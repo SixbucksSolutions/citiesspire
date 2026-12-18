@@ -38,15 +38,15 @@ without forcing their way through conflicting traffic.
 2. Follow a driver preparing for the exit. Show legal lane selection and
    yielding. When no safe gap opens, the driver should continue legally
    past the turn.
-3. Block the downstream road and show waiting vehicles keeping the junction
-   box clear. Release the blockage and observe recovery.
+3. Block the north exit and show left-turning vehicles waiting outside the
+   junction box. Release the blockage and observe recovery.
 4. Compare completed trips, unfinished trips and waiting time over the same
    window. Record missed turns separately so lower waiting time cannot conceal
    a failed turn.
 
-**Pass when** vehicles obey turn restrictions, yield to conflicting traffic,
-use safe gaps to reach the turn lane and keep the box clear when downstream
-space is unavailable. Earlier and later guidance produce a visible, matched
+**Pass when** vehicles obey turn restrictions, yield to conflicting traffic
+and use safe gaps to reach the turn lane. Left-turning drivers keep the box
+clear until the north exit has room. Both drives show a matched
 wait comparison. A legal missed turn is a valid outcome.
 
 **Depends on** acceptance of the Connected Roads comparison. Keep this demo
@@ -74,11 +74,17 @@ start. Learn whether a player can build a legal route between regional gateways.
 4. Pause and edit a junction. Inspect permitted turns and lane legality, then
    compare regional trips before and after the edit with matched demand and
    measurement windows. Show any loss of connectivity or illegal movement.
+5. Fill the exit lane. Drivers going straight or turning must wait outside
+   the intersection until they can clear it. Open one space and check that
+   two drivers cannot both claim it.
 
 **Pass when** the player can draw roads, snap endpoints and edit a junction
 on the bare terrain. Traffic uses connected, legal lanes and turns. Disconnected
 or forbidden routes cannot silently carry trips. The player can inspect the
 network and compare regional trips before and after construction and the edit.
+Before entering, a driver must have a clear path through the conflict area
+and reserve enough room beyond it for the whole vehicle and its following gap.
+Right of way alone never grants entry to a full exit.
 
 **Depends on** acceptance of the turn-and-exit junction demo. This combines
 both original construction briefs. Preserve the bare-terrain start and all three
