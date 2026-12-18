@@ -28,7 +28,7 @@ def target():
             value = source.read(64).strip()
         if str(UUID(value)) == value:
             return value
-    except (OSError, ValueError):
+    except OSError, ValueError:
         pass
     return None
 

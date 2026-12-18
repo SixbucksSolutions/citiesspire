@@ -74,7 +74,7 @@ class BridgeMap:
             "CitiesSpire  ·  Bay Bridge traffic" + ("  ·  Guided demo" if demo else "")
         )
         root.resizable(False, False)
-        # Use integer image sampling so Python 3.11+ needs only the standard library.
+        # Integer image sampling keeps the map within the standard library.
         fit = min(
             (root.winfo_screenwidth() - 36) / WIDTH,
             (root.winfo_screenheight() - 98) / HEIGHT,

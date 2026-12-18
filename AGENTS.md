@@ -1,5 +1,12 @@
 # CitiesSpire agent instructions
 
+## Temporary Python prototypes
+
+Python 3.15 is the minimum. Test the prototypes on Python 3.15 only.
+Use `python -B -m unittest discover -s prototypes/milestones` from the repo
+root and target `py315` for Ruff checks and formatting. Keep this requirement
+scoped to the temporary prototypes.
+
 ## Iteration workflow
 
 Track work on the CitiesSpire board using the shared localswim V2 CLI as Bot.

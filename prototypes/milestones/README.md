@@ -1,8 +1,9 @@
 # Traffic and milestone prototypes
 
-## Compare detour policies
+Use Python 3.15 or newer. These scripts use the standard library, including
+Tkinter for the native windows. Run commands below from the repository root.
 
-Run from the repository root with Python 3.11+ and Tkinter.
+## Compare detour policies
 
 ```shell
 python -B prototypes/milestones/policy_demo.py --seed 42
@@ -41,8 +42,6 @@ python -B prototypes/milestones/policy_study.py --seed 42 --limit 0 --workers 4
 ```
 
 ## Replay across workers
-
-Run the comparison window from the repository root with Python 3.11+ and Tkinter.
 
 ```shell
 python -B prototypes/milestones/replay_demo.py --workers 4 --seed 42
@@ -87,8 +86,6 @@ does not send chat notices.
 
 ## Compare early and late warnings
 
-From the repository root, run with Python 3.11+ and Tkinter.
-
 ```shell
 python -B prototypes/milestones/warning_demo.py --seed 42
 ```
@@ -126,8 +123,6 @@ assumptions for [testing report timing](../../docs/traffic.md#what-drivers-know)
 
 ## Watch a zipper merge
 
-Run from the repository root with Python 3.11+ and Tkinter.
-
 ```shell
 python -B prototypes/milestones/incident_demo.py --seed 42
 ```
@@ -160,8 +155,6 @@ tick. See the [research credits](../../CREDITS.md#driver-behavior-and-field-obse
 for lane-choice research and possible validation data.
 
 ## Play the Bay Bridge map
-
-From the repository root, run the following with Python 3.11+ and Tkinter.
 
 ```shell
 python -B prototypes/milestones/bridge.py
@@ -304,8 +297,7 @@ map after changing the destination.
 
 ## Scripted milestone demo
 
-Run a scripted San Francisco scenario from the repository root with Python
-3.11 or newer. The demo prints each check, how many rules ran, the elapsed
+Run a scripted San Francisco scenario. The demo prints each check, how many rules ran, the elapsed
 microseconds and any newly earned badges.
 
 ```shell

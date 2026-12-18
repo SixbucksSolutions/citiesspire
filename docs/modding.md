@@ -17,7 +17,7 @@ same frozen observation. The prototype assumes drivers can see how many
 vehicles are already on each approach. Counts exclude trips waiting off map.
 The driver learns about closures through the report received so far.
 
-Try this from `prototypes/milestones` with Python 3.11+.
+Try this from `prototypes/milestones` with Python 3.15+.
 
 ```python
 from detour import Decision, Observation
@@ -51,7 +51,7 @@ identify the work we plan to build on.
 
 The [headless queue prototype](../prototypes/milestones/README.md#traffic-run)
 already supports a small version of this experiment. Run this example from
-`prototypes/milestones` with Python 3.11+. It gives the other approach a
+`prototypes/milestones` with Python 3.15+. It gives the other approach a
 chance at the second of two bridge slots. The rule lives outside the engine.
 
 ```python

@@ -21,7 +21,7 @@ def _uuid(value):
     try:
         parsed = UUID(value)
         return str(parsed) == value and parsed.version == 4
-    except (ValueError, TypeError, AttributeError):
+    except ValueError, TypeError, AttributeError:
         return False
 
 
@@ -123,7 +123,7 @@ class PlaytestReader:
                     state.offset = stream.tell()
                     try:
                         row = json.loads(line)
-                    except (ValueError, UnicodeError, RecursionError):
+                    except ValueError, UnicodeError, RecursionError:
                         continue
                     message = self._checkpoint(row, run_id, state)
                     if message:
