@@ -18,7 +18,7 @@ from warning import EARLY_TICK
 LEVELS = (0, 30, 100)
 
 
-def _run(case, percent, workers, trace, policy):
+def _run(case, percent, workers, trace, policy, *, report_after=EARLY_TICK):
     records = []
 
     def capture(left, right, one_ns, many_ns):
@@ -40,7 +40,7 @@ def _run(case, percent, workers, trace, policy):
         workers,
         inspect_tick=capture,
         policy=policy,
-        flow_factory=partial(AdoptionFlow, percent=percent),
+        flow_factory=partial(AdoptionFlow, percent=percent, report_after=report_after),
     )
     decisions = {
         ident: decision

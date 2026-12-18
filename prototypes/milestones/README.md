@@ -3,6 +3,64 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Compare Connected Roads
+
+```shell
+python -B prototypes/milestones/connected_demo.py --seed 42
+```
+
+1. Start at **30%** guidance. The closure is requested after tick 12.
+   The city report arrives after tick 16 and the crowdsourced report after
+   tick 28. The delays are measured from the request. Both reports expire
+   after tick 36. Only drivers who have yet to choose a road can divert.
+2. Compare the two rows. Select a driver group to see who changed roads
+   and how each trip fared. The last row lists the trips excluded from savings.
+3. Try **1**, **4** or **12** comparable incidents per month. Each projection
+   repeats this single measured incident's benefit at the selected frequency.
+4. Try **0%** and **100%** guidance. Each setting reruns both feeds at the
+   same adoption level. **Next seed** changes demand for a new paired test.
+
+| Seed 42 at 30% guidance | Crowd | City |
+| --- | ---: | ---: |
+| Report delay in ticks | 16 | 4 |
+| Warned before the fork | 4 | 8 |
+| Diverted | 3 | 7 |
+| Freeway peak stopped | 4 | 3 |
+| Freeway wait in vehicle-ticks | 31.58 | 21.75 |
+| Surface road peak stopped | 1 | 1 |
+| Surface road wait in vehicle-ticks | 1.50 | 1.83 |
+
+Across 87 completed pairs the city feed saves 5.42 travel ticks in total.
+Ten drivers gain time and four lose time. Three unfinished pairs are excluded.
+At 0% the effect is zero. At 100% the city feed adds 8.75 ticks even though
+freeway waiting falls. Travel time includes moving time and the wait to enter.
+
+**Illustrative budget.** The test installation adds sensors to four new
+segments at 3,000 credits each, retrofits six existing segments at 5,000 each
+and includes a 78,000-credit operations center. Spread the 120,000 upfront
+credits evenly over 60 months and add 1,000 credits of monthly IT expenses.
+The resulting 3,000 credits per month are incremental to crowdsourcing.
+The test compares the same road geometry under both reporting arrangements.
+
+At four incidents per month the cost is 138.46 credits per net travel tick
+saved at 30% guidance. The [budget calculation](connected_study.py) uses
+unrounded travel times. It omits the ratio unless savings are positive.
+These assumptions describe a game experiment. No real municipal prices,
+live traffic feeds or conversion to real minutes are involved.
+
+For headless JSON results run the following.
+
+```shell
+python -B prototypes/milestones/connected_study.py --seed 42 --percent 30 --incidents 4
+```
+
+The [feed comparison](connected.py) holds the 90 trips, subscriber IDs,
+physical incident, stock policy and 60-tick window fixed. Each feed must
+replay identically with one and multiple workers. The window logs
+`feed_tick` records and a final `comparison` with itemized costs, assumptions
+and individual outcomes. [Playtest feedback](#automatic-playtest-feedback)
+sends a bounded numeric summary when enabled.
+
 ## Compare guidance adoption
 
 ```shell

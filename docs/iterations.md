@@ -14,36 +14,11 @@ driving behavior, dynamic routing and [deterministic scaling](simulation.md#traf
 when choosing future demos. Leave 3D in the backlog while we prove the
 traffic engine.
 
-<a id="iteration-3--send-more-drivers-down-the-detour"></a>
-<a id="iteration-2--send-more-drivers-down-the-detour"></a>
-
-## Iteration 1 — Send more drivers down the detour
-
-Draw from `navigation`, `driving` and `metrics`. Test whether wider adoption
-of live guidance helps the network or shifts delay onto the alternate road.
-
-**Demo**
-
-1. [Run the guidance adoption comparison](../prototypes/milestones/README.md#compare-guidance-adoption).
-   Give 0%, 30% and 100% of eligible drivers live guidance in three matched
-   runs. Keep demand, closure, warning timing and the accepted detour policy
-   the same. Record eligible drivers, guidance recipients and actual diversions.
-2. Compare matched trips to show gains and losses for diverted drivers and
-   traffic already using the alternate road. Use the same measurement window
-   and report unfinished trips separately.
-3. Compare both roads' peak queues and stopped time. Check whether more
-   diversions improve travel times, move the queue or reverse earlier gains.
-
-**Pass when** the comparison distinguishes guidance adoption from actual
-diversions and shows gains, losses, both queues and unfinished trips. A result
-with no reversal is valid.
-
-**Depends on** acceptance of the policy swap and its matched-trip report.
-Keep the same policy throughout this adoption comparison.
-
 <a id="iteration-3--price-the-connected-roads-program"></a>
 
-## Iteration 2 — Price the Connected Roads program
+<a id="iteration-2--price-the-connected-roads-program"></a>
+
+## Iteration 1 — Price the Connected Roads program
 
 Draw from `navigation`, `services` and `metrics`. Test whether an
 earlier municipal incident feed adds enough traffic benefit to justify its cost
@@ -51,7 +26,8 @@ compared with crowdsourced reports.
 
 **Demo**
 
-1. Compare crowdsourced reports with an earlier municipal feed. Keep demand,
+1. [Run the Connected Roads comparison](../prototypes/milestones/README.md#compare-connected-roads).
+   Compare crowdsourced reports with an earlier municipal feed. Keep demand,
    detour policy, guidance adoption, closure commands and measurement window
    fixed. Change only the incident-report feed and its timing.
 2. Show report delay, actual diversions and matched-trip gains and losses for
@@ -73,7 +49,9 @@ result. Exclude incomplete trips from savings.
 This bounded test carries the sensors, retrofits, operations center and IT cost
 scope forward. A complete municipal program and budget simulation remain open.
 
-## Iteration 3 — Make the turn or miss the exit
+<a id="iteration-3--make-the-turn-or-miss-the-exit"></a>
+
+## Iteration 2 — Make the turn or miss the exit
 
 Draw from `junctions`, `driving` and `metrics`.
 Test whether earlier guidance gives drivers time to reach a legal turn lane
@@ -102,6 +80,36 @@ wait comparison. A legal missed turn is a valid outcome.
 to one junction. Broader junction networks, general turn restrictions and
 lane selection across multiple exits remain open.
 
+## Iteration 3 — Draw the first road on bare terrain
+
+Draw from `construction`, `junctions` and `maps`. Combine drawing roads,
+snapping endpoints and editing junctions with the bare San Francisco terrain
+start. Learn whether a player can build a legal route between regional gateways.
+
+**Demo**
+
+1. Start on fixed, bare San Francisco terrain with only US-101, I-280 and
+   small Bay Bridge stubs. The Bay Bridge has two lanes each way. The Golden
+   Gate remains unbuilt. Inspect the disconnected gateways and regional trips
+   before construction.
+2. Draw roads between the stubs and snap their endpoints into connections.
+   Inspect the resulting junctions and lane connections before starting traffic.
+3. Run cars and freight trucks between the connected gateways and the shared
+   outside market. Record completed and unfinished regional trips.
+4. Pause and edit a junction. Inspect permitted turns and lane legality, then
+   compare regional trips before and after the edit with matched demand and
+   measurement windows. Show any loss of connectivity or illegal movement.
+
+**Pass when** the player can draw roads, snap endpoints and edit a junction
+on the bare terrain. Traffic uses connected, legal lanes and turns. Disconnected
+or forbidden routes cannot silently carry trips. The player can inspect the
+network and compare regional trips before and after construction and the edit.
+
+**Depends on** acceptance of the turn-and-exit junction demo. This combines
+both original construction briefs. Preserve the bare-terrain start and all three
+editing controls. Bridge widening, building the Golden Gate and additional
+regional routes remain open.
+
 ## Move the window after each demo
 
 - Record what worked, what confused the player and what remains. Keep the
@@ -128,19 +136,20 @@ lane selection across multiple exits remain open.
 - **Connected Roads pricing** covers illustrative sensors, retrofits, operations
   center capital and recurring IT costs. Citywide deployment, reliable coverage,
   service operations and municipal budget integration remain open.
+- **First road construction** combines endpoint snapping and junction editing
+  with the bare SF terrain start. Bridge expansion and new regional routes
+  remain open.
 - **Turn and exit behavior** covers one junction with conflicting traffic and
   downstream blockage. Broader turn restrictions, yielding across junction
   networks and lane selection ahead of multiple exits remain open.
 
 ## Tagged backlog
 
-16 unscheduled features remain. Tags overlap so a feature can fit more than one
+14 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
-| Draw roads, snap endpoints and edit junctions | `construction` `junctions` |
-| Start on bare SF terrain with three highway stubs | `construction` `maps` |
 | Two-way regional trips, freight delivery and service dispatch | `regional` `driving` |
 | Widen the Bay Bridge, fund the Golden Gate and unlock new regional routes | `construction` `regional` |
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
@@ -155,6 +164,42 @@ future demo.
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
 | Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
 | Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
+
+<a id="iteration-3--send-more-drivers-down-the-detour"></a>
+<a id="iteration-2--send-more-drivers-down-the-detour"></a>
+
+<a id="iteration-1--send-more-drivers-down-the-detour"></a>
+
+## Accepted demo — Send more drivers down the detour
+
+**Accepted.** Draw from `navigation`, `driving` and `metrics`. Test whether wider adoption
+of live guidance helps the network or shifts delay onto the alternate road.
+
+**Demo**
+
+1. [Run the guidance adoption comparison](../prototypes/milestones/README.md#compare-guidance-adoption).
+   Give 0%, 30% and 100% of eligible drivers live guidance in three matched
+   runs. Keep demand, closure, warning timing and the accepted detour policy
+   the same. Record eligible drivers, guidance recipients and actual diversions.
+2. Compare matched trips to show gains and losses for diverted drivers and
+   traffic already using the alternate road. Use the same measurement window
+   and report unfinished trips separately.
+3. Compare both roads' peak queues and stopped time. Check whether more
+   diversions improve travel times, move the queue or reverse earlier gains.
+
+**Pass when** the comparison distinguishes guidance adoption from actual
+diversions and shows gains, losses, both queues and unfinished trips. A result
+with no reversal is valid.
+
+**Depends on** acceptance of the policy swap and its matched-trip report.
+Keep the same policy throughout this adoption comparison.
+
+**Accepted comparison** · Each adoption level replayed identically across
+60 ticks, for 180 matching ticks in total. The report compared 87 common
+completed trips over matching demand and measurement windows. Against 0%
+guidance, seed 42 saved 9.83 travel ticks at 30% adoption and 3.17 at 100%.
+Seed 43 saved 12.17 ticks at 30% but lost 1.83 at 100%. Wider adoption
+can reverse a gain in these scenarios. The exact threshold remains unknown.
 
 <a id="iteration-2--swap-a-detour-policy"></a>
 <a id="iteration-1--swap-a-detour-policy"></a>

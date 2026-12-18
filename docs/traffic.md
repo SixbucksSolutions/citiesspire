@@ -59,6 +59,12 @@ The real-world inspiration is municipal data sharing through
 [partner feeds](https://support.google.com/waze/partners/answer/10618039?hl=en).
 CitiesSpire would simulate its own service and decide how these reports affect routing.
 
+The [Connected Roads experiment](../prototypes/milestones/README.md#compare-connected-roads)
+isolates the timing of one closure report. A fixed illustrative equipment
+budget buys a shorter reporting delay. The dashboard compares the cost
+with the change in total travel time for matched trips. A faster report
+can increase delay when many drivers choose a longer detour.
+
 ## What did the investment buy?
 
 | Player question | Measure |

@@ -30,8 +30,8 @@ bundling those runtimes or Matplotlib.
 Colossal Order and the *Cities: Skylines* modding community inspired our
 approach to customization. See [the original game and trademark acknowledgment](README.md#inspiration-and-acknowledgment).
 [Waze for Cities](https://www.waze.com/partners/wazeforcities) inspired
-[Connected Roads](docs/traffic.md#connected-roads). The proposed navigation
-service simulates its own reports and uses no live partner feed.
+[Connected Roads](docs/traffic.md#connected-roads). Our [feed comparison](prototypes/milestones/README.md#compare-connected-roads)
+simulates its own reports, timings and prices. It uses no live partner feed.
 
 ## Traffic simulators
 

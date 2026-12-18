@@ -16,8 +16,10 @@ Use [worker replay](prototypes/milestones/README.md#replay-across-workers)
 to check the same trips on one and several local worker threads.
 Then [swap the detour rule](prototypes/milestones/README.md#compare-detour-policies)
 to see which drivers gain or lose time.
-Finally, [vary live guidance adoption](prototypes/milestones/README.md#compare-guidance-adoption)
+Next, [vary live guidance adoption](prototypes/milestones/README.md#compare-guidance-adoption)
 to see how sending more drivers down the shortcut changes both queues.
+In [Connected Roads](prototypes/milestones/README.md#compare-connected-roads),
+compare a faster city report with a crowdsourced report and price the difference.
 The [rolling iteration plan](docs/iterations.md) describes the next three
 playable demos and the tagged backlog.
 

@@ -31,10 +31,21 @@ class AdoptionDecision:
 class AdoptionFlow(WarningFlow):
     """Choose each trip's route once, with nested seeded subscription cohorts."""
 
-    def __init__(self, seed=42, dispatch=None, *, percent=0, policy=stock):
+    def __init__(
+        self,
+        seed=42,
+        dispatch=None,
+        *,
+        percent=0,
+        policy=stock,
+        report_after=EARLY_TICK,
+    ):
         if type(percent) is not int or percent not in (0, 30, 100):
             raise ValueError("percent must be 0, 30 or 100")
+        if type(report_after) is not int or not 12 < report_after < 36:
+            raise ValueError("report_after must be an integer between 13 and 35")
         super().__init__(seed, dispatch, policy=policy)
+        self.report_after = report_after
         self.percent = percent
         self.decisions = {}
         trips = tuple(
@@ -50,8 +61,8 @@ class AdoptionFlow(WarningFlow):
         self.guided_ids = frozenset(t.id for t in ranked[: len(trips) * percent // 100])
 
     def advance(self, eligible, *, select, roads, capacity):
-        if self.automatic_closure and self.tick == EARLY_TICK:
-            self.warn(EARLY_TICK)
+        if self.automatic_closure and self.tick == self.report_after:
+            self.warn(self.report_after)
         return super().advance(eligible, select=select, roads=roads, capacity=capacity)
 
     def assign_routes(self, eligible):
@@ -61,9 +72,9 @@ class AdoptionFlow(WarningFlow):
             guided = trip.id in self.guided_ids
             warned = bool(
                 guided
-                and self.report_tick == EARLY_TICK
+                and self.report_tick == self.report_after
                 and self.reported_block
-                and EARLY_TICK < self.tick <= 36
+                and self.report_after < self.tick <= 36
             )
             original = "surface" if trip.slot % 8 == 0 else "freeway"
             choice = Decision(original, "original route")
@@ -72,7 +83,7 @@ class AdoptionFlow(WarningFlow):
                     trip.id,
                     trip.slot,
                     self.tick,
-                    EARLY_TICK if warned else None,
+                    self.report_after if warned else None,
                     warned,
                     len(self.surface),
                     len(self.freeway.bodies),
