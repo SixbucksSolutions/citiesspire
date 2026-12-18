@@ -1,5 +1,40 @@
 # Traffic and milestone prototypes
 
+## Watch a zipper merge
+
+Run from the repository root with Python 3.11+ and Tkinter.
+
+```shell
+python -B prototypes/milestones/incident_demo.py --seed 42
+```
+
+1. Press **Space**. Traffic starts on a two-lane freeway. This experiment
+   counts vehicles as they reach the **entrance** to the Bay Bridge.
+2. At tick **12**, select **Block right lane** and resume. The crew waits for
+   traffic already committed to the work zone to pass. Watch the lower lane
+   in the close-up. Use **Slow motion** for quarter speed and **1** to return
+   to normal. The tracker highlights a truck until it exits.
+3. At tick **36**, look for truck **#62** partway through its merge. Select
+   **Clear right lane** and resume. The truck finishes changing lanes before
+   the waiting drivers use the gap. Watch the queue drain by tick 60.
+4. Select **Restart** and press **Space**. Resume at tick 12 without blocking
+   the lane. At tick 60 the comparison opens for the two matched runs.
+
+| Seed 42, same 90 trips | Right lane blocked then cleared | Both lanes open |
+| --- | ---: | ---: |
+| At bridge entry by tick 36 | 45 | 51 |
+| At bridge entry by tick 60 | 87 | 87 |
+| Peak queue | 10 | 2 |
+| Stopped vehicle-ticks | 96.8 | 10.0 |
+
+The final counts hide the delay. Waiting includes stopped samples on admission
+and vehicles held off map. Three trips are still traveling at the end of each run.
+The [movement model](incident.py) alternates grants when both lane heads
+are waiting. It reserves both lanes during a change. This is a controlled
+stop-and-go experiment with simplified demand and a two-vehicle exit limit per
+tick. See the [research credits](../../CREDITS.md#driver-behavior-and-field-observations)
+for lane-choice research and possible validation data.
+
 ## Play the Bay Bridge map
 
 From the repository root, run the following with Python 3.11+ and Tkinter.
@@ -93,6 +128,12 @@ window closes.
   the visible movement step. The `run_end` record includes `comparison` with
   the run IDs, measurement window and readings. Check `complete` and `matched`
   before comparing totals.
+- In the blocked-lane scenario, `incident` distinguishes the requested and
+  active closure. Each tick's `lane_steps` records 12 movement samples. Each
+  position contains the vehicle ID, front distance and lateral coordinate
+  (0 left, 1 right). Map coordinates in vehicle rows include the lane offset.
+  Use `rendered_lateral` for the interpolated offset. See `incident_current`
+  and `incident_baseline` in the final comparison for the tick 36 counts.
 
 For a quick check in PowerShell with one window open, read the latest record.
 

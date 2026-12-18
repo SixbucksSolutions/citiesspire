@@ -6,6 +6,8 @@ or a new municipal service.
 
 **Project stage — early prototypes.** Try the [Bay Bridge map](prototypes/milestones/README.md#play-the-bay-bridge-map)
 to connect US-101 and I-280, inspect traffic and [compare two road designs](prototypes/milestones/README.md#compare-two-mornings).
+In the [blocked-lane demo](prototypes/milestones/README.md#watch-a-zipper-merge),
+follow a truck through a zipper merge and measure the cost of the closure.
 The [rolling iteration plan](docs/iterations.md) describes the next three
 playable demos and the tagged backlog.
 

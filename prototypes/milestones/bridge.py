@@ -55,6 +55,11 @@ BADGES = {
 
 
 class BridgeMap:
+    exit_road = "bridge"
+    slow = False
+    panel_heading = "Bay Bridge"
+    trip_labels = ("Cars across", "Trucks across")
+
     def __init__(
         self, root, demo=False, *, seed=42, trace_dir=None, trace_enabled=True
     ):
@@ -115,15 +120,12 @@ class BridgeMap:
         previous = getattr(self, "trace", None)
         previous_run_id = previous.run_id if previous else None
         self.finish_trace("restart")
-        self.city = City(getattr(self, "seed", 42), interactive=True)
         self.clock = Clock(paused=True)
-        self.built = set()
         self.earned = set()
         self.crossed = Counter()
-        self.sample = Sample({}, 0, ())
         self.history = []
         self.queue_peak = 0
-        self.flow = TrafficFlow()
+        self.setup_traffic()
         self.stats = TrafficStats(self.city.seed)
         self.readings = []
         self.reading = self.stats.current
@@ -131,7 +133,6 @@ class BridgeMap:
         self.congestion = False
         self.comparing = False
         self.matched = False
-        self.run_label = "No connection"
         self.rate = None
         self.focus = None
         self.final_sample = False
@@ -161,20 +162,29 @@ class BridgeMap:
                     "speed_window_substeps": 5 * STEPS,
                     "wait_units": "stopped vehicle-ticks",
                     "offmap_wait": "separate from road wait; included in network wait",
-                    "completed": "trips observed on road and finished at bridge",
+                    "completed": f"trips observed on road and finished at {self.exit_road} exit",
                 },
                 minimum_gap=GAP,
                 run_length=RUN_LENGTH,
-                built=[],
+                built=sorted(self.built),
                 awards=[],
                 displayed=self.displayed_summary(),
             )
             if not self.trace.error and getattr(self, "root", None):
-                self.root.title(
-                    "CitiesSpire  ·  Bay Bridge traffic"
-                    + ("  ·  Guided demo" if self.demo else "")
-                )
+                self.root.title(self.window_title())
         self.draw()
+
+    def window_title(self):
+        return "CitiesSpire  ·  Bay Bridge traffic" + (
+            "  ·  Guided demo" if self.demo else ""
+        )
+
+    def setup_traffic(self):
+        self.city = City(getattr(self, "seed", 42), interactive=True)
+        self.built = set()
+        self.sample = Sample({}, 0, ())
+        self.flow = TrafficFlow()
+        self.run_label = "No connection"
 
     def trace_status(self):
         trace = getattr(self, "trace", None)
@@ -276,21 +286,24 @@ class BridgeMap:
                 for sample in reversed(self.flow.frames)
                 if trip["id"] in sample.bodies
             )
-            front = LENGTHS["bridge"]
+            front = LENGTHS[self.exit_road]
             rear = front - PROFILES[trip["kind"]].length
+            lateral = getattr(before_exit, "lateral", None)
             exits.append(
                 dict(
                     trip,
                     status="exited",
-                    road="bridge",
+                    road=self.exit_road,
                     front=front,
                     rear=rear,
                     speed=front - before_exit.front,
                     entering_from=before_exit.entering_from,
-                    front_xy=on_road("bridge", front, None),
-                    rear_xy=on_road("bridge", rear, None),
+                    front_xy=on_road(self.exit_road, front, None, lateral),
+                    rear_xy=on_road(self.exit_road, rear, None, lateral),
                 )
             )
+            if lateral is not None:
+                exits[-1].update(lane=before_exit.lane, lateral=lateral)
         by_id = {row["id"]: row for row in vehicles + exits}
         crossed = self.crossed + Counter(t.kind for t in end.departures)
         self.trace_event(
@@ -585,7 +598,7 @@ class BridgeMap:
         controls.append(("restart", "Restart", 1180, 108))
         for key, name, x, w in controls:
             enabled = key == "restart" or (not done and (key != " " or self.built))
-            active = SPEEDS.get(key) == self.clock.speed
+            active = SPEEDS.get(key) == self.clock.speed and not self.slow
             fill = MINT if active else "#385762" if self.focus == key else "#203e4a"
             self.box(x, 13, w, 37, fill)
             self.label(
@@ -602,7 +615,7 @@ class BridgeMap:
 
     def draw_panel(self, available):
         x = 988
-        self.label(x, 105, "Bay Bridge", 30, INK, "bold")
+        self.label(x, 105, self.panel_heading, 30, INK, "bold")
         self.label(x, 145, "Eastbound traffic", 16, MUTED)
         if self.sample.outside:
             self.label(
@@ -611,8 +624,8 @@ class BridgeMap:
         counts = self.crossed + Counter(t.kind for t in self.sample.departures)
         for i, (name, value) in enumerate(
             [
-                ("Cars across", counts["car"]),
-                ("Trucks across", counts["truck"]),
+                (self.trip_labels[0], counts["car"]),
+                (self.trip_labels[1], counts["truck"]),
                 ("Queued", self.sample.queued),
             ]
         ):
@@ -627,6 +640,10 @@ class BridgeMap:
             height = 58 * n / max(peak, 1)
             self.box(x + i * 5, 342 - height, 4, height, "#e78d3b")
         self.box(x, 342, 300, 1, LINE)
+        self.draw_tools(available)
+
+    def draw_tools(self, available):
+        x = 988
         self.label(
             x, 383, "Guided demo" if self.demo else "Road works", 20, INK, "bold"
         )
@@ -794,6 +811,17 @@ class BridgeMap:
         if hasattr(self.view, "tag_raise"):
             self.view.tag_raise("overlay")
 
+    def on_tick(self):
+        """Record any scenario measurements and return a guided pause reason."""
+        if (
+            self.demo
+            and self.city.tick == 40
+            and self.city.route == "surface"
+            and self.city.ramp
+        ):
+            return "guided_tick_40"
+        return None
+
     def step(self):
         self.final_sample = False
         if self.flow.frames:
@@ -806,12 +834,8 @@ class BridgeMap:
             self.city.tick, self.flow.frames, event["arrivals"]
         )
         self.earned.update(event["awards"])
-        if (
-            self.demo
-            and self.city.tick == 40
-            and self.city.route == "surface"
-            and self.city.ramp
-        ):
+        hold = self.on_tick()
+        if hold:
             self.final_sample = True
             self.clock.paused = True
             self.clock.progress_ns = 0
@@ -830,7 +854,7 @@ class BridgeMap:
         if self.final_sample or self.city.tick == RUN_LENGTH:
             self.trace_event(
                 "auto_pause",
-                reason="guided_tick_40" if self.final_sample else "complete",
+                reason=hold or "complete",
                 displayed=self.displayed_summary(include_vehicles=True),
             )
         if self.city.tick == RUN_LENGTH:
@@ -851,7 +875,7 @@ class BridgeMap:
 
     def frame(self):
         now = time.monotonic_ns()
-        if self.clock.due(now - self.last):
+        if self.clock.due((now - self.last) // (4 if self.slow else 1)):
             self.rate = self.clock.completed(now)
             self.step()
         elif not self.clock.paused and self.flow.frames:
@@ -860,9 +884,11 @@ class BridgeMap:
         self.view.after(30 if not self.clock.paused else 80, self.frame)
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--demo", action="store_true", help="Guide a 60-tick road demo")
+def launch(map_type=BridgeMap, *, guided=False):
+    parser = argparse.ArgumentParser(description=map_type.__doc__ or __doc__)
+    parser.add_argument(
+        "--demo", action="store_true", default=guided, help="Guide a 60-tick road demo"
+    )
     parser.add_argument(
         "--seed", type=int, default=42, help="Deterministic scenario seed"
     )
@@ -871,7 +897,7 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     window = tk.Tk()
-    app = BridgeMap(window, demo=args.demo, seed=args.seed, trace_dir=args.trace_dir)
+    app = map_type(window, demo=args.demo, seed=args.seed, trace_dir=args.trace_dir)
     from playtest_watch import start_for_window
 
     stop = start_for_window(app.trace)
@@ -879,3 +905,7 @@ if __name__ == "__main__":
         window.mainloop()
     finally:
         stop.set()
+
+
+if __name__ == "__main__":
+    launch()

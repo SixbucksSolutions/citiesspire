@@ -23,11 +23,13 @@ demonstrated on the Bay Bridge map.
 
 **Demo**
 
-1. Start with a single approach and demand below the two-lane capacity.
-2. Block the designated lane. Follow a truck and the cars behind it as they
-   approach, wait and merge. Inspect the growing queue.
-3. Clear the obstruction and watch the queue drain. Restart and repeat without
-   the obstruction to compare the same interval.
+1. [Run the guided closure](../prototypes/milestones/README.md#watch-a-zipper-merge)
+   with seed 42. Press Space to start.
+2. At tick 12, block the right lane and resume. Follow a truck and the cars
+   behind it as they approach, wait and merge.
+3. At tick 36, inspect the queue, clear the obstruction and resume. Restart
+   after tick 60 and repeat with both lanes open. Compare the waiting time
+   even if both runs deliver the same number of trips by the end.
 
 **Pass when** no vehicle enters the obstruction or shares an occupied
 gap. The open lane continues serving trips, the queue occupies real upstream

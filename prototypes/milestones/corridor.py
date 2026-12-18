@@ -67,8 +67,15 @@ def position(path, progress):
     return path[-1]
 
 
-def on_road(road, distance, previous):
+def on_road(road, distance, previous, lateral=None):
     if distance < 0 and previous:
         road = previous
         distance += LENGTHS[road]
-    return position(PATHS[road], max(0, distance) / LENGTHS[road])
+    x, y = position(PATHS[road], max(0, distance) / LENGTHS[road])
+    if lateral is None:
+        return x, y
+    # The incident map has two lanes with centers eleven logical pixels apart.
+    a, b = on_road(road, distance - 4, None)
+    c, d = on_road(road, distance + 4, None)
+    offset = (lateral - 0.5) * 11 / max(1, math.hypot(c - a, d - b))
+    return x - (d - b) * offset, y + (c - a) * offset

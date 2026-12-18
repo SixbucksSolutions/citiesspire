@@ -162,7 +162,8 @@ class PlaytestReader:
             (event == "action" and row.get("control") == "pause")
             or (
                 event == "auto_pause"
-                and row.get("reason") == "guided_tick_40"
+                and row.get("reason")
+                in ("guided_tick_40", "incident_place", "incident_clear")
                 and row.get("demo") is True
             )
         ):
@@ -177,6 +178,17 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        incident = _mapping(shown.get("incident"))
+        if type(incident.get("blocked")) is bool:
+            parts.append("finish_line=bridge_entry")
+            parts.append(
+                "right_lane=blocked" if incident["blocked"] else "right_lane=open"
+            )
+            if _number(incident.get("merges")):
+                parts.append(f"merges={incident['merges']:g}")
+            wait = _mapping(shown.get("road_stats")).get("wait")
+            if _number(wait):
+                parts.append(f"stopped_vehicle_ticks={wait:.1f}")
         for key in ("queued", "onmap", "offmap", "peak_queue"):
             if _number(shown.get(key)):
                 parts.append(f"{key}={shown[key]:g}")
@@ -193,6 +205,10 @@ class PlaytestReader:
         comparison = _mapping(row.get("comparison"))
         if status == "complete" and comparison.get("complete") is True:
             if comparison.get("matched") is True:
+                for side in ("baseline", "current"):
+                    at_36 = _mapping(comparison.get(f"incident_{side}")).get("at_36")
+                    if _number(at_36):
+                        parts.append(f"{side}_at_36={at_36:g}")
                 for key in ("wait", "completed"):
                     before = _mapping(comparison.get("baseline")).get(key)
                     after = _mapping(comparison.get("current")).get(key)

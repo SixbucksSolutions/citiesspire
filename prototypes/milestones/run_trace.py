@@ -27,6 +27,14 @@ def vehicle_rows(sample, trips, previous=None, following=None, fraction=0):
             after = following.bodies.get(trip.id) if following else None
             old_speed = before[1].speed if before else None
             shift = after[1].speed * fraction if after else 0
+            lateral = getattr(body, "lateral", None)
+            offset = lateral
+            if lateral is not None:
+                row.update(lane=body.lane, lateral=lateral)
+                if following is not None:
+                    target = after[1].lateral if after else lateral
+                    offset = lateral + fraction * (target - lateral)
+                    row["rendered_lateral"] = offset
             row.update(
                 status="onmap",
                 road=road,
@@ -36,18 +44,18 @@ def vehicle_rows(sample, trips, previous=None, following=None, fraction=0):
                 previous_substep_speed=old_speed,
                 braking=body.speed < old_speed if old_speed is not None else None,
                 entering_from=body.entering_from,
-                front_xy=on_road(road, body.front, body.entering_from),
-                rear_xy=on_road(road, body.rear, body.entering_from),
+                front_xy=on_road(road, body.front, body.entering_from, lateral),
+                rear_xy=on_road(road, body.rear, body.entering_from, lateral),
             )
             if following is not None:
                 row.update(
                     rendered_front=body.front + shift,
                     rendered_rear=body.rear + shift,
                     rendered_front_xy=on_road(
-                        road, body.front + shift, body.entering_from
+                        road, body.front + shift, body.entering_from, offset
                     ),
                     rendered_rear_xy=on_road(
-                        road, body.rear + shift, body.entering_from
+                        road, body.rear + shift, body.entering_from, offset
                     ),
                 )
         else:
