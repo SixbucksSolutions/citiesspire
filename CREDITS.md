@@ -33,6 +33,16 @@ approach to customization. See [the original game and trademark acknowledgment](
 [Connected Roads](docs/traffic.md#connected-roads). Our [feed comparison](prototypes/milestones/README.md#compare-connected-roads)
 simulates its own reports, timings and prices. It uses no live partner feed.
 
+## Traffic signals
+
+Audi and Traffic Technology Services described [time-to-green forecasting
+in Düsseldorf](https://www.audi-mediacenter.com/en/press-releases/audi-networks-with-traffic-lights-in-duesseldorf-12516/download#page=2).
+The Federal Highway Administration explains [actuated controller parameters](https://ops.fhwa.dot.gov/Publications/signal_timing/04.htm)
+and [phase timing](https://ops.fhwa.dot.gov/publications/fhwahop08024/chapter5.htm).
+These informed our [signal experiment](prototypes/milestones/README.md#inspect-the-city-feed).
+CitiesSpire uses its own simplified rules, synthetic detector data and
+simulated time. There is no connection to a vehicle or a municipal network.
+
 ## Traffic simulators
 
 These projects inform our design. We have incorporated no code, assets or

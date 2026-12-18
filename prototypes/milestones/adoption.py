@@ -1,7 +1,7 @@
 """Stable guidance cohorts sharing the physical warning experiment.
 
-All demand trips can subscribe. A single report made after tick 28 is valid
-at the fork during ticks 29 through 36; route commitments survive its expiry.
+All demand trips can subscribe. The default tick 28 report is valid at the
+fork during ticks 29 through 36. Route commitments survive its expiry.
 Adoption levels are test assumptions. See ../../docs/traffic.md and
 ../../CREDITS.md for the distinction between using an app and taking advice.
 """
@@ -47,6 +47,7 @@ class AdoptionFlow(WarningFlow):
         super().__init__(seed, dispatch, policy=policy)
         self.report_after = report_after
         self.percent = percent
+        self.city_feed = None
         self.decisions = {}
         trips = tuple(
             t for tick in range(1, RUN_LENGTH + 1) for t in demand(seed, tick)
@@ -87,6 +88,7 @@ class AdoptionFlow(WarningFlow):
                     warned,
                     len(self.surface),
                     len(self.freeway.bodies),
+                    city_feed=self.city_feed,
                 )
                 selected = self.policy(observation)
                 if not isinstance(selected, Decision):

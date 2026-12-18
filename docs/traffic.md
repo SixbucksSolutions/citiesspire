@@ -65,6 +65,34 @@ budget buys a shorter reporting delay. The dashboard compares the cost
 with the change in total travel time for matched trips. A faster report
 can increase delay when many drivers choose a longer detour.
 
+## How far can a driver see?
+
+The optional [signal experiment](../prototypes/milestones/README.md#inspect-the-city-feed)
+models a local controller and a separate information service. Stopped
+vehicles and detector calls affect who gets green. The controller publishes
+the current phase and the range of possible change times. A competing
+approach can request service while vehicles on the green approach extend it.
+Once a switch is committed, a fixed clearance interval narrows the estimate.
+
+Treat timing data like fog of war. A signal can advertise a finite number
+of upcoming service windows. This prototype uses **one** at the next
+junction. For later windows, distant lights, expired data or an unknown
+switch time, use segment history or a free-flow estimate. An unknown wait
+is different from a forecast of zero. Re-evaluate at the next legal choice.
+Drivers never see future simulation samples, even during a replay.
+
+**Prediction target.** Try a favorable-green threshold of **80% probability
+of green on arrival**. Separately measure the probability of clearing the
+queue during that green. A percentile of travel time answers a different
+question. Record forecasts before the outcome, validate them on held-out
+seeds and report sample counts and calibration by time horizon. Until then
+the demo shows intervals and qualitative advice only. A favorable light is
+one input to expected travel time, never a reason to ignore a queue.
+
+For a larger network, share one forecast per signal across approaching
+drivers, refresh it when calls change and benchmark the cost before expanding
+coverage. The prototype uses one controlled junction.
+
 ## What did the investment buy?
 
 | Player question | Measure |

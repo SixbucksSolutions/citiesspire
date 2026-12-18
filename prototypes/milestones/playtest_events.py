@@ -187,6 +187,8 @@ class PlaytestReader:
         connected = _mapping(row.get("connected"))
         if connected:
             for field in (
+                "actuated",
+                "probe_slot",
                 "seed",
                 "percent",
                 "matched_ticks",
@@ -207,9 +209,10 @@ class PlaytestReader:
             ):
                 if _number(connected.get(field)):
                     parts.append(f"connected_{field}={connected[field]:g}")
-            net = connected.get("net_ticks")
-            if type(net) in (float, int) and _number(abs(net)):
-                parts.append(f"connected_net_ticks={net:g}")
+            for field in ("net_ticks", "probe_net_ticks"):
+                net = connected.get(field)
+                if type(net) in (float, int) and _number(abs(net)):
+                    parts.append(f"connected_{field}={net:g}")
             return " ".join(parts)
         adoption = _mapping(row.get("adoption"))
         if adoption:

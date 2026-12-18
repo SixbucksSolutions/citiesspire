@@ -97,6 +97,14 @@ def _snapshot(city, flow, event, reading):
         "tick": city.tick,
         "choice": choice,
         **({"decisions": entrants} if entrants is not None else {}),
+        **(
+            {"signal": flow.signal} if getattr(flow, "signal", None) is not None else {}
+        ),
+        **(
+            {"city_feed": asdict(flow.city_feed), "forecasts": flow.forecasts}
+            if getattr(flow, "city_feed", None) is not None
+            else {}
+        ),
         "steps": [_step(sample) for sample in flow.frames[1:]],
         "events": event,
         "waiting": [v._asdict() for v in city.waiting],

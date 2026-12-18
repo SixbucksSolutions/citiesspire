@@ -57,7 +57,14 @@ class Program:
 
 
 def study(
-    seed=42, *, percent=30, workers=4, incidents=4, program=Program(), trace=None
+    seed=42,
+    *,
+    percent=30,
+    workers=4,
+    incidents=4,
+    program=Program(),
+    trace=None,
+    actuated=False,
 ):
     """Measure the single incident before applying a monthly budget assumption."""
     if trace:
@@ -65,14 +72,18 @@ def study(
             "run_start",
             0,
             scenario="connected_roads",
+            actuated=actuated,
             percent=percent,
             workers=workers,
             program=asdict(program),
             incidents_per_month=incidents,
         )
     try:
-        result = compare_feeds(seed, percent=percent, workers=workers, trace=trace)
+        result = compare_feeds(
+            seed, percent=percent, workers=workers, trace=trace, actuated=actuated
+        )
         summary = result["summary"]
+        summary["actuated"] = int(actuated)
         report = result["report"]
         if report is not None:
             total = report["groups"]["total"]
@@ -96,6 +107,12 @@ def study(
             for feed in ("crowd", "city"):
                 for field in ("report_tick", "delay", "warned", "diverted"):
                     summary[f"{feed}_{field}"] = result[feed][field]
+            probe = result["city"].get("probe")
+            if probe:
+                summary.update(
+                    probe_slot=probe["slot"],
+                    probe_net_ticks=probe["trip"]["saved_ticks"],
+                )
         if trace:
             trace.finish("complete", RUN_LENGTH, connected=summary, comparison=result)
         return result
@@ -107,6 +124,12 @@ def study(
 def arguments(description):
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--signals",
+        dest="actuated",
+        action="store_true",
+        help="enable the experimental traffic-actuated signal on both feeds",
+    )
     parser.add_argument("--percent", type=int, choices=(0, 30, 100), default=30)
     parser.add_argument(
         "--incidents",

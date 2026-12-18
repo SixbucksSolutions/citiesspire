@@ -55,6 +55,8 @@ class WarningFlow:
         self.departure_tick = None
         self.departure_substep = None
         self.tick = 0
+        self.controller = None
+        self.signal = None
         self.freeway = IncidentFlow(dispatch=self.dispatch)
         self.surface = []
         self.frames = []
@@ -108,6 +110,13 @@ class WarningFlow:
 
     def advance(self, eligible, *, select, roads, capacity):
         self.tick += 1
+        self.signal = (
+            self.controller.advance(
+                self.tick, tuple(self.freeway.bodies), tuple(self.surface)
+            )
+            if self.controller is not None
+            else None
+        )
         if self.automatic_closure:
             self.freeway.set_blocked(12 < self.tick <= 36)
         surface_trips = self.assign_routes(eligible)
@@ -115,7 +124,9 @@ class WarningFlow:
         freeway_trips = tuple(t for t in eligible if t.id not in surface_ids)
         # Give one slot to a surface head that can actually reach the gate.
         reserve = 0
-        if self.surface:
+        surface_green = self.signal is None or self.signal["green"] == "surface"
+        freeway_green = self.signal is None or self.signal["green"] == "freeway"
+        if self.surface and surface_green:
             head = self.surface[0]
             for _ in range(STEPS):
                 head = head.move(LENGTHS["surface"], "surface")
@@ -123,7 +134,10 @@ class WarningFlow:
                     reserve = 1
                     break
         freeway_done = self.freeway.advance(
-            freeway_trips, select=select, roads=roads, capacity=capacity - reserve
+            freeway_trips,
+            select=select,
+            roads=roads,
+            capacity=capacity - reserve if freeway_green else 0,
         )
         present = {b.trip.id for b in self.surface}
         pending = deque(t for t in surface_trips if t.id not in present)
@@ -148,6 +162,7 @@ class WarningFlow:
             limit = LENGTHS["surface"] - 1
             if (
                 len(done) < capacity - len(freeway_done)
+                and surface_green
                 and self.surface
                 and self.surface[0].move(limit + 1, "surface").front == limit + 1
             ):

@@ -41,6 +41,12 @@ compared with crowdsourced reports.
    positive gains. Show zero or negative gains directly. Retain losses and
    unfinished trips so a favorable ratio cannot hide them.
 
+**Optional experiment.** [Inspect the city feed](../prototypes/milestones/README.md#inspect-the-city-feed)
+for segment speeds, travel times, lane detectors and a short signal countdown.
+Keep both approaches under the same controller when comparing feeds. The
+separate driver routing test uses one local green window and does not
+contribute to the price calculation.
+
 **Pass when** the player can compare report timing, traffic benefits and harms,
 and capital versus recurring costs under matching inputs. No benefit is a valid
 result. Exclude incomplete trips from savings.

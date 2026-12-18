@@ -61,6 +61,54 @@ replay identically with one and multiple workers. The window logs
 and individual outcomes. [Playtest feedback](#automatic-playtest-feedback)
 sends a bounded numeric summary when enabled.
 
+## Inspect the city feed
+
+Select **Signal lab** in Connected Roads or start the experiment directly.
+
+```shell
+python -B prototypes/milestones/connected_demo.py --signals --seed 42
+```
+
+- At **30%** guidance, press **Play** from tick 30. Driver #46 sees the
+  surface road's next green narrow from 2–6 seconds to 2 seconds at tick 34.
+  The light turns green at tick 36. Use **Step**, **Back**, **Next driver**
+  or the recorded phase strip to explore. One tick equals one simulated second.
+- **Next seed** shows seed 43. In the separate routing test, segment times
+  send driver #46 to the freeway. Accounting for the projected light wait
+  sends the same driver to the surface road. Compare the predictions with
+  both measured trips. A forecast can be wrong.
+- **Signal costs** compares the two feeds with the same actuated controller
+  on both runs. **Original** restores the unmetered comparison above. The
+  routing test never contributes to the budget calculation.
+
+The [controller](signals.py) reads the preceding lane state before movement.
+Either a queue or a vehicle within 100 map pixels of the stop line can call
+for service. Both freeway lanes share green. A green lasts at least three
+ticks and can extend to eight with competing demand. Without a competing
+call there is no fixed end. The prototype combines change and clearance
+into one all-red tick, with no separate yellow phase.
+
+The city publishes [segment measurements](city_feed.py) for the last five
+completed ticks. Mean speed includes stopped vehicles. Mean on-road travel
+time uses completed transits, from admission to exit. Missing samples show
+as a dash. Driver guidance uses only the bulletin available at that tick.
+The replay strip shows recorded history for the player.
+
+The separate [routing test](signal_eta.py) varies only one driver's choice
+between segment estimates and an estimate adjusted for the next signal.
+It follows #46 when eligible, otherwise the first warned freeway driver.
+It excludes past stops near the light before estimating new delay, allows
+two exits per tick, and uses the midpoint of bounded timing estimates.
+An arrival beyond the current or next local green falls back to the segment
+estimate. No later cycle is extrapolated. “Stopped on red” counts time
+stationary near the stop line during red, which can include other congestion.
+See [forecast limits and the 80% target](../../docs/traffic.md#how-far-can-a-driver-see).
+
+For JSON output, use `connected_study.py --signals`. Only the city side
+publishes driver bulletins. Each `feed_tick` includes the physical signal
+state for replay checks. The final comparison contains the city bulletins
+and the separate route test.
+
 ## Compare guidance adoption
 
 ```shell

@@ -7,6 +7,8 @@ information, not a query of the current incident or future travel times.
 
 from dataclasses import dataclass
 
+from city_feed import Bulletin
+
 
 @dataclass(frozen=True)
 class Observation:
@@ -17,6 +19,7 @@ class Observation:
     known_blocked: bool
     surface_count: int
     freeway_count: int
+    city_feed: Bulletin | None = None
 
 
 @dataclass(frozen=True)

@@ -6,6 +6,7 @@ from connected import REQUEST_TICK
 from connected_study import arguments, study
 from policy_demo import GROUPS, PALE, draw_groups, show_trips
 from replay_demo import INK, MINT, MUTED, NAVY, PAPER, RUST, TEAL, ExperimentWindow
+from signal_view import SignalReplay
 
 GROUP_TOP = 332
 GUIDANCE = (0, 30, 100)
@@ -26,11 +27,24 @@ def price_label(price):
 
 
 class ConnectedWindow(ExperimentWindow):
-    def __init__(self, root, seed=42, percent=30, workers=4, incidents=4):
+    def __init__(
+        self, root, seed=42, percent=30, workers=4, incidents=4, actuated=False
+    ):
+        self.actuated = actuated
+        self.lab = actuated
+        self.replay = SignalReplay(self)
         self.percent = percent
         self.workers = workers
         self.incidents = incidents
         super().__init__(root, seed, "Connected Roads", 718)
+
+    def run(self):
+        self.replay.pause()
+        super().run()
+
+    def close(self):
+        self.replay.pause()
+        super().close()
 
     def submit(self):
         return self.pool.submit(
@@ -39,12 +53,15 @@ class ConnectedWindow(ExperimentWindow):
             percent=self.percent,
             workers=self.workers,
             incidents=self.incidents,
+            actuated=self.actuated,
             trace=self.trace,
         )
 
     def accept(self, result):
         self.results = result
         self.summary = result["summary"]
+        if self.actuated and result["report"] is not None:
+            self.replay.reset()
         if result["report"] is None:
             failure = (
                 result["crowd"]["replay"]["difference"]
@@ -57,16 +74,31 @@ class ConnectedWindow(ExperimentWindow):
             return
         x, y = event.x, event.y
         if 16 <= y <= 52:
+            self.replay.pause()
             for i, level in enumerate(GUIDANCE):
                 if 513 + 64 * i <= x <= 570 + 64 * i:
                     self.percent = level
                     self.run()
                     return
             if 720 <= x <= 846:
-                self.seed += 1
+                if self.actuated and not self.lab:
+                    self.actuated = False
+                else:
+                    self.seed += 1
                 self.run()
             elif 858 <= x <= 1010:
-                self.run()
+                if self.error:
+                    self.actuated = self.lab = False
+                    self.run()
+                    return
+                self.lab = not self.lab
+                if not self.actuated:
+                    self.actuated = True
+                    self.run()
+                else:
+                    self.draw()
+        elif self.lab and not self.error:
+            self.replay.click(x, y)
         elif not self.error and GROUP_TOP <= y < GROUP_TOP + 200 and 30 <= x <= 1010:
             group = (*GROUPS, "unfinished")[(y - GROUP_TOP) // 40]
             show_trips(
@@ -93,12 +125,20 @@ class ConnectedWindow(ExperimentWindow):
             self.box(x, 16, 57, 36, MINT if active else "#264650")
             self.text(x + 28, 34, f"{n}%", 14, INK if active else PAPER, True, "center")
         self.box(720, 16, 126, 36, "#264650")
-        self.text(783, 34, "Next seed", 14, PAPER, True, "center")
+        self.text(
+            783,
+            34,
+            "Original" if self.actuated and not self.lab else "Next seed",
+            14,
+            PAPER,
+            True,
+            "center",
+        )
         self.box(858, 16, 152, 36, TEAL)
         self.text(
             934,
             34,
-            "Running…" if self.future else "Run again",
+            "Running…" if self.future else "Signal costs" if self.lab else "Signal lab",
             14,
             PAPER,
             True,
@@ -114,6 +154,9 @@ class ConnectedWindow(ExperimentWindow):
                 True,
             )
             return
+        if self.lab:
+            self.replay.draw()
+            return
         s = self.summary
         self.text(
             30,
@@ -127,7 +170,7 @@ class ConnectedWindow(ExperimentWindow):
         self.text(
             1010,
             101,
-            f"Seed {self.seed}   /   {users} guidance users   /   {s['matched_ticks']} ticks verified",
+            f"{'Actuated   /   ' if self.actuated else ''}Seed {self.seed}   /   {users} guidance users   /   {s['matched_ticks']} ticks verified",
             14,
             INK,
             True,
