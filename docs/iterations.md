@@ -14,33 +14,9 @@ driving behavior, dynamic routing and [deterministic scaling](simulation.md#traf
 when choosing future demos. Leave 3D in the backlog while we prove the
 traffic engine.
 
-<a id="iteration-2--warn-drivers-before-the-last-exit"></a>
-
-## Iteration 1 — Warn drivers before the last exit
-
-Use one incident and two report timings to test how much a driver benefits
-from getting a warning in time. Draw from `navigation` and `incidents`.
-
-**Demo**
-
-1. [Run the guided warning demo](../prototypes/milestones/README.md#compare-early-and-late-warnings).
-   Both roads start open. The right freeway lane closes automatically
-   downstream of the fork after the request at tick 12.
-2. Keep **Early** selected at tick 28. Look for driver #60 at tick 32
-   and record the arrival time at the bridge entrance.
-3. Restart after tick 60. Use **Late** to deliver the same report after
-   the fork. Compare the trip time and both roads' peak queues and waits.
-
-**Pass when** the driver can divert only at a legal decision point, a late
-report leaves the chosen route intact, and the player can tell whether
-the diversion saved time or moved congestion to the surface road.
-
-**Depends on** the inspection tools and a repeatable blocked-lane scenario.
-The full municipal data program stays in the backlog.
-
 <a id="iteration-3--replay-the-same-incident-across-workers"></a>
 
-## Iteration 2 — Replay the same incident across workers
+## Iteration 1 — Replay the same incident across workers
 
 Draw from `performance`, `metrics` and `diagnostics`. Check
 whether local worker count changes the traffic outcome for one repeatable
@@ -48,7 +24,8 @@ incident. Keep this a bounded replay comparison.
 
 **Demo**
 
-1. Record each incident's seed and commands, including the ticks for construction, obstruction,
+1. [Run the worker replay comparison](../prototypes/milestones/README.md#replay-across-workers).
+   Record each incident's seed and commands, including the ticks for construction, obstruction,
    warning and clearance.
 2. Replay those same scenarios with one local worker and then multiple local
    workers, using the same seed and commands for each paired run.
@@ -66,7 +43,7 @@ different tick. Timing remains a separate measurement from correctness.
 **Depends on** acceptance of the blocked-lane and warning demos.
 LAN and self-hosted workers stay in the backlog.
 
-## Iteration 3 — Swap a detour policy
+## Iteration 2 — Swap a detour policy
 
 Draw from `navigation`, `modding` and `metrics`. After replay is accepted,
 compare the built-in detour acceptance rule with a replacement through one
@@ -90,23 +67,55 @@ traffic groups. The player can judge who benefits and who bears the delay.
 **Depends on** acceptance of the worker replay demo. Keep the experiment to
 one built-in rule and one replacement, with matching demand and warning timing.
 
+## Iteration 3 — Send more drivers down the detour
+
+Draw from `navigation`, `driving` and `metrics`. Test whether wider adoption
+of live guidance helps the network or shifts delay onto the alternate road.
+
+**Demo**
+
+1. Give 0%, 30% and 100% of eligible drivers live guidance in three matched
+   runs. Keep demand, closure, warning timing and the accepted detour policy
+   the same. Record eligible drivers, guidance recipients and actual diversions.
+2. Compare matched trips to show gains and losses for diverted drivers and
+   traffic already using the alternate road. Use the same measurement window
+   and report unfinished trips separately.
+3. Compare both roads' peak queues and stopped time. Check whether more
+   diversions improve travel times, move the queue or reverse earlier gains.
+
+**Pass when** the comparison distinguishes guidance adoption from actual
+diversions and shows gains, losses, both queues and unfinished trips. A result
+with no reversal is valid.
+
+**Depends on** acceptance of the policy swap and its matched-trip report.
+Keep the same policy throughout this adoption comparison.
+
 ## Move the window after each demo
 
 - Record what worked, what confused the player and what remains. Keep the
   current iteration at the head until the player accepts its demo.
 - When the head is accepted, move the remaining iterations forward. Preserve
   unfinished scope and dependencies visibly when revising their contents.
-- Filter the backlog by a shared tag and choose the smallest set of features
-  that answers one player question. Move just that set into Iteration 3.
+- Group related features that answer one player question into one demo.
+  Promote an existing backlog card and retain every source and outstanding
+  goal on it. Remove superseded entries from the unscheduled list.
   Write the demo steps, pass condition and prerequisites before starting.
 - If a demo needs another pass, revise these same three slots. Features in the
   pool have no iteration number or promised delivery order.
 
+## Wider goals carried by scheduled demos
+
+- **Worker replay** establishes a correctness baseline. Cost-based balancing
+  and throughput at a million residents remain open.
+- **Policy swap and matched trips** cover one routing rule. Whole-model
+  replacements, the [mod debugging tools](modding.md), district effects and
+  [city-assisted versus crowdsourced navigation](traffic.md) remain open.
+- **Guidance adoption** uses controlled percentages. Persistent driver
+  preferences, trip familiarity and personal diversion thresholds remain open.
+
 ## Tagged backlog
 
-Tags overlap so a feature can fit more than one future demo. For example,
-`navigation` and `incidents` could pair a closure with drivers learning
-about it at different times.
+Tags overlap so a feature can fit more than one future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
@@ -114,10 +123,7 @@ about it at different times.
 | Start on bare SF terrain with three highway stubs | `construction` `maps` |
 | Turn restrictions, yielding and lane selection ahead of exits | `junctions` `driving` |
 | Two-way regional trips, freight delivery and service dispatch | `regional` `driving` |
-| Driver familiarity, live guidance adoption and diversion thresholds | `navigation` `driving` |
-| Closures, delayed reports and rerouting before the last exit | `navigation` `incidents` |
 | Connected Roads sensors, retrofits, operations center and IT costs | `navigation` `services` |
-| [Nav Advantage](traffic.md), minutes lost or saved and neighborhood spillover | `navigation` `metrics` |
 | Widen the Bay Bridge, fund the Golden Gate and unlock new regional routes | `construction` `regional` |
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
 | Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
@@ -129,10 +135,37 @@ about it at different times.
 | Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |
 | Rail and boat connections for passengers and goods | `mobility` `regional` |
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
-| Measure CPU scaling toward one million residents, balance jobs by execution cost | `performance` `metrics` |
 | Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
 | Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
-| Replace whole models and expose a [mod console, breakpoints, logs and traces](modding.md) | `modding` `diagnostics` |
+
+<a id="iteration-2--warn-drivers-before-the-last-exit"></a>
+
+## Accepted demo — Warn drivers before the last exit
+
+**Accepted, with no carryover.** Use one incident and two report timings to
+test how much a driver benefits from getting a warning in time.
+
+**Demo**
+
+1. [Run the guided warning demo](../prototypes/milestones/README.md#compare-early-and-late-warnings).
+   Both roads start open. The right freeway lane closes automatically
+   downstream of the fork after the request at tick 12.
+2. Keep **Early** selected at tick 28. Look for driver #60 at tick 32
+   and record the arrival time at the bridge entrance.
+3. Restart after tick 60. Use **Late** to deliver the same report after
+   the fork. Compare the trip time and both roads' peak queues and waits.
+
+**Pass when** the driver can divert only at a legal decision point, a late
+report leaves the chosen route intact, and the player can tell whether
+the diversion saved time or moved congestion to the surface road.
+
+**Accepted comparison** · Seed 42, 90 requested trips in each run. Driver
+#60 took 4.42 ticks with the early warning versus 5.08 with the late warning,
+saving 8 substeps. Network stopped time was 40.75 versus 45.5 vehicle-ticks;
+both runs completed 87 trips.
+
+**Depends on** the accepted inspection tools and repeatable blocked-lane
+scenario. The full municipal data program stays in the backlog.
 
 <a id="iteration-1--get-past-a-blocked-lane"></a>
 

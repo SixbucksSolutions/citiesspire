@@ -20,25 +20,57 @@ MERGE = BLOCK_START - 35
 HOLD = MERGE - 22
 
 
-def demand(seed, tick):
+def inline(work, inputs):
+    return work(inputs)
+
+
+def demand(seed, tick, *, dispatch=inline):
     """Three trips per two ticks, including a reproducible freight share."""
+
+    def generate(slots):
+        return [
+            Vehicle.seeded(
+                seed,
+                slot,
+                "us101",
+                "truck"
+                if blake2s(f"{seed}/{slot}".encode(), digest_size=1).digest()[0] < 85
+                else "car",
+            )
+            for slot in slots
+        ]
+
     return tuple(
-        Vehicle.seeded(
-            seed,
-            tick * 2 + i,
-            "us101",
-            "truck"
-            if blake2s(f"{seed}/{tick * 2 + i}".encode(), digest_size=1).digest()[0]
-            < 85
-            else "car",
+        sorted(
+            dispatch(generate, range(tick * 2, tick * 2 + 1 + tick % 2)),
+            key=lambda trip: trip.slot,
         )
-        for i in range(1 + tick % 2)
     )
+
+
+def motion_proposals(inputs):
+    """Propose unconstrained motion and its braking horizon independently."""
+    results = []
+    for body, road in inputs:
+        proposal = body.move(LENGTHS[road], road)
+        braking = PROFILES[body.trip.kind].braking
+        horizon = sum(range(proposal.speed, 0, -braking))
+        results.append((body.trip.id, (proposal, horizon)))
+    return results
+
+
+def proposed_move(proposal, body, limit, road):
+    new, horizon = proposal
+    if limit - body.front >= horizon and new.front <= limit:
+        return new
+    return body.move(limit, road)
 
 
 def make_city(seed=42, *, include_surface=False):
     original = TurnGraph.load()
-    models = dict(MODELS, incident_demand=Model("demand", ("seed", "tick"), demand))
+    models = dict(
+        MODELS, incident_demand=Model("demand", ("seed", "tick"), demand, batched=True)
+    )
     nodes = original.definition()
     nodes["demand"] = ["incident_demand", "seed", "tick"]
     city = City(seed, TurnGraph(nodes, models), interactive=True)
@@ -58,6 +90,7 @@ class LaneBody(Body):
 class IncidentSample(Sample):
     blocked: bool = False
     merges: int = 0
+    grant: str | None = None
 
 
 def stopping(body):
@@ -72,7 +105,8 @@ class IncidentFlow:
     reserves both lanes until its lateral movement is complete.
     """
 
-    def __init__(self):
+    def __init__(self, dispatch=None):
+        self.dispatch = inline if dispatch is None else dispatch
         self.bodies = []
         self.frames = []
         self.requested = False
@@ -96,6 +130,7 @@ class IncidentFlow:
             tuple(finished),
             self.blocked,
             self.merges,
+            self._grant,
         )
 
     def _prepare(self):
@@ -161,12 +196,19 @@ class IncidentFlow:
             self.bodies.sort(key=lambda b: (-b.front, b.trip.slot))
             self._prepare()
             self._choose()
+            proposals = dict(
+                self.dispatch(
+                    motion_proposals, tuple((b, "freeway") for b in self.bodies)
+                )
+            )
             moved = []
             for b in self.bodies:
                 limit = LENGTHS["freeway"] - 1
                 if (
                     len(finished) < min(2, capacity)
-                    and b.move(LENGTHS["freeway"], "freeway").front
+                    and proposed_move(
+                        proposals[b.trip.id], b, LENGTHS["freeway"], "freeway"
+                    ).front
                     == LENGTHS["freeway"]
                 ):
                     limit += 1
@@ -204,7 +246,9 @@ class IncidentFlow:
                         self.merges += 1
                 if grant and b.lane == 1 and lateral < 1:
                     limit = min(limit, BLOCK_START - 1)
-                new = b.move(max(b.front, limit), "freeway")
+                new = proposed_move(
+                    proposals[b.trip.id], b, max(b.front, limit), "freeway"
+                )
                 result = LaneBody(new.trip, new.front, new.speed, None, lane, lateral)
                 if result.front == LENGTHS["freeway"]:
                     finished.append(result.trip)

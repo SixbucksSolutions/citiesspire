@@ -1,5 +1,50 @@
 # Traffic and milestone prototypes
 
+## Replay across workers
+
+Run the comparison window from the repository root with Python 3.11+ and Tkinter.
+
+```shell
+python -B prototypes/milestones/replay_demo.py --workers 4 --seed 42
+```
+
+The four rows replay open lanes, the blocked lane, and both last-exit
+warnings. Each pair uses the same seed, road setup and commands. Construction
+is at tick 0. The closure request follows tick 12, clearance follows tick 36,
+and the early and late reports follow ticks 28 and 32 respectively.
+
+- Choose **2**, **4**, **8** or **16** to run again with that many threads
+  against one. Each green mark represents one matching tick. Select a mark
+  to inspect that tick's traffic and elapsed time.
+- Look for **240 of 240** matching ticks. Each tick includes all 12 movement
+  steps, vehicle positions, merge grants, route choices, arrivals and exits.
+  A mismatch highlights the first affected tick and differing field. The
+  local trace holds both records for every differing tick.
+- Compare the worst tick in each run separately. Small Python workloads can
+  spend more time coordinating threads than they save. The worker count
+  measures distinct threads executing jobs across the run. It says nothing
+  about how many physical cores executed simultaneously.
+
+For a single recorded incident, pass `--trace PATH` instead of `--seed`.
+Use a complete JSONL from the blocked-lane or last-exit map. The reader
+extracts the seed, initial roads, toggles and delivered report time. Each
+worker configuration simulates those inputs anew. The comparison checks
+the two replays against each other. Original outcomes, playback controls
+and recording IDs are excluded from the inputs.
+
+The [headless runner](replay.py) accepts the same options and prints a JSON
+summary per case. A difference returns exit code 1.
+
+```shell
+python -B prototypes/milestones/replay.py --workers 16
+```
+
+The window writes a [local trace](#live-playtest-traces) for each comparison.
+Each `replay_tick` includes the reference state, a candidate state on mismatch
+and separate timings in nanoseconds. The final `replay` summary feeds one
+automatic checkpoint when playtest feedback is enabled. The headless runner
+does not send chat notices.
+
 ## Compare early and late warnings
 
 From the repository root, run with Python 3.11+ and Tkinter.

@@ -10,6 +10,8 @@ In the [blocked-lane demo](prototypes/milestones/README.md#watch-a-zipper-merge)
 follow a truck through a zipper merge and measure the cost of the closure.
 Then [warn a driver before or after the last exit](prototypes/milestones/README.md#compare-early-and-late-warnings)
 and see where the delay goes.
+Use [worker replay](prototypes/milestones/README.md#replay-across-workers)
+to check the same trips on one and several local worker threads.
 The [rolling iteration plan](docs/iterations.md) describes the next three
 playable demos and the tagged backlog.
 

@@ -1,0 +1,272 @@
+"""Compare physical traffic replays on one and several local worker threads."""
+
+import argparse
+import json
+import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import ExitStack
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from threading import get_ident
+from time import perf_counter_ns
+
+import incident
+import warning
+from replay_inputs import ReplayCase, from_trace, suite
+from road_metrics import TrafficStats
+from traffic import RUN_LENGTH
+
+
+def _batch(work, inputs):
+    return get_ident(), work(inputs)
+
+
+class Workers:
+    """Rotate nonempty batches among dedicated threads, collect in completion order."""
+
+    def __init__(self, count, stack):
+        if not 1 <= count <= 64:
+            raise ValueError("choose 1 to 64 local workers")
+        self.pools = [
+            stack.enter_context(ThreadPoolExecutor(max_workers=1)) for _ in range(count)
+        ]
+        # Exclude thread creation from timed ticks. Count only actual work below.
+        for pool in self.pools:
+            pool.submit(get_ident).result()
+        self.used = set()
+        self.jobs = 0
+
+    def dispatch(self, work, inputs):
+        items = tuple(inputs)
+        width = min(len(self.pools), len(items))
+        futures = []
+        for offset in range(width):
+            pool = self.pools[self.jobs % len(self.pools)]
+            futures.append(pool.submit(_batch, work, items[offset::width]))
+            self.jobs += 1
+        results = []
+        for future in as_completed(futures):
+            worker, batch = future.result()
+            self.used.add(worker)
+            results.extend(batch)
+        return results
+
+
+def _step(sample):
+    return {
+        "blocked": sample.blocked,
+        "grant": sample.grant,
+        "merges": sample.merges,
+        "outside": sample.outside,
+        "departures": [trip.id for trip in sample.departures],
+        "occupancy": {
+            ident: {
+                "road": road,
+                "slot": body.trip.slot,
+                "kind": body.trip.kind,
+                "front": body.front,
+                "speed": body.speed,
+                "lane": getattr(body, "lane", 0),
+                "lateral": getattr(body, "lateral", 0),
+            }
+            for ident, (road, body) in sorted(sample.bodies.items())
+        },
+    }
+
+
+def _snapshot(city, flow, event, reading):
+    freeway = flow.freeway if isinstance(flow, warning.WarningFlow) else flow
+    choice = None
+    if isinstance(flow, warning.WarningFlow):
+        choice = {
+            "driver": flow.target_id,
+            "report": flow.report_tick,
+            "reported_block": flow.reported_block,
+            "fork": flow.arrival_tick,
+            "route": flow.route,
+            "arrival": flow.departure_tick,
+            "arrival_step": flow.departure_substep,
+        }
+    return {
+        "tick": city.tick,
+        "choice": choice,
+        "steps": [_step(sample) for sample in flow.frames[1:]],
+        "events": event,
+        "waiting": [v._asdict() for v in city.waiting],
+        "merge": {
+            "requested": freeway.requested,
+            "held": sorted(freeway._held),
+            "next_lane": freeway._turn,
+            "admission": freeway._admission,
+        },
+        "roads": {name: asdict(r) for name, r in reading.roads.items()},
+        "completed": reading.completed,
+        "wait": reading.wait,
+    }
+
+
+@dataclass
+class Run:
+    ticks: list
+    durations: list
+    workers_used: int
+    jobs: int
+
+    def timing(self):
+        worst = max(self.durations)
+        return {
+            "workers_used": self.workers_used,
+            "jobs": self.jobs,
+            "worst_tick": self.durations.index(worst) + 1,
+            "worst_ms": worst / 1_000_000,
+        }
+
+
+def simulate(case: ReplayCase, count: int) -> Run:
+    """Rebuild the approved road layout and apply commands after the named ticks."""
+    timing = []
+    records = []
+    with ExitStack() as stack:
+        team = Workers(count, stack)
+        if case.scenario not in ("last_exit", "blocked_lane"):
+            raise ValueError("unknown replay scenario")
+        has_fork = case.scenario == "last_exit"
+        setup = (
+            ((0, "build_surface"), (0, "build_freeway"))
+            if has_fork
+            else ((0, "build_freeway"),)
+        )
+        if case.commands[: len(setup)] != setup:
+            raise ValueError("unexpected initial roads")
+        city = incident.make_city(case.seed, include_surface=has_fork)
+        if has_fork:
+            flow = warning.WarningFlow(
+                case.seed, dispatch=team.dispatch, automatic_closure=False
+            )
+            freeway = flow.freeway
+        else:
+            flow = freeway = incident.IncidentFlow(dispatch=team.dispatch)
+        inputs = {}
+        for after, cmd in case.commands[len(setup) :]:
+            if not 0 <= after < RUN_LENGTH:
+                raise ValueError("command outside replay window")
+            inputs.setdefault(after, []).append(cmd)
+        stats = TrafficStats(case.seed)
+        for tick in range(1, RUN_LENGTH + 1):
+            start = perf_counter_ns()
+            for cmd in inputs.get(tick - 1, ()):
+                if cmd == "warn" and has_fork:
+                    flow.warn(tick - 1)
+                elif cmd in ("block_right", "clear_right"):
+                    freeway.set_blocked(cmd == "block_right")
+                else:
+                    raise ValueError("unsupported replay command")
+            event = city.step(team.dispatch, flow=flow)
+            stats.record(tick, flow.frames, event["arrivals"])
+            timing.append(perf_counter_ns() - start)
+            records.append(_snapshot(city, flow, event, stats.current))
+    return Run(records, timing, len(team.used), team.jobs)
+
+
+def first_change(left, right, path=""):
+    """Locate one differing value in a pair of committed records."""
+    if isinstance(left, dict) and isinstance(right, dict):
+        for key in dict.fromkeys([*left, *right]):
+            if key not in left or key not in right or left[key] != right[key]:
+                return first_change(
+                    left.get(key, "<missing>"),
+                    right.get(key, "<missing>"),
+                    f"{path}.{key}",
+                )
+    elif isinstance(left, list) and isinstance(right, list):
+        for i, (a, b) in enumerate(zip(left, right)):
+            if a != b:
+                return first_change(a, b, f"{path}[{i}]")
+        if len(left) != len(right):
+            return first_change(len(left), len(right), path + ".length")
+    return {"field": path.lstrip("."), "one": left, "many": right}
+
+
+def compare(case, one, many):
+    if len(one.ticks) != RUN_LENGTH or len(many.ticks) != RUN_LENGTH:
+        raise ValueError("incomplete replay")
+    difference = None
+    for i, (left, right) in enumerate(zip(one.ticks, many.ticks), 1):
+        if left != right:
+            difference = {"tick": i, **first_change(left, right)}
+            for step, (a, b) in enumerate(zip(left["steps"], right["steps"]), 1):
+                if a != b:
+                    difference["first_different_substep"] = step
+                    break
+            break
+    return {
+        "case": asdict(case),
+        "matched_ticks": sum(a == b for a, b in zip(one.ticks, many.ticks)),
+        "difference": difference,
+        "one": one.timing(),
+        "many": many.timing(),
+        "completed": one.ticks[-1]["completed"],
+        "wait": one.ticks[-1]["wait"],
+        "choice": one.ticks[-1]["choice"],
+    }
+
+
+def paired(case, workers, trace=None, *, inspect_tick=None):
+    if not 2 <= workers <= 64:
+        raise ValueError("choose 2 to 64 workers for comparison")
+    one = simulate(case, 1)
+    many = simulate(case, workers)
+    if one.workers_used != 1 or many.workers_used != workers:
+        raise RuntimeError("requested workers did not execute simulation jobs")
+    result = compare(case, one, many)
+    if inspect_tick:
+        for i, (a, b) in enumerate(zip(one.ticks, many.ticks)):
+            inspect_tick(a, b, one.durations[i], many.durations[i])
+    if trace:
+        for i, (a, b) in enumerate(zip(one.ticks, many.ticks)):
+            trace.emit(
+                "replay_tick",
+                i + 1,
+                case=case.name,
+                reference=a,
+                candidate=b if a != b else None,
+                matched=a == b,
+                one_ns=one.durations[i],
+                many_ns=many.durations[i],
+            )
+        trace.emit("replay_case", RUN_LENGTH, result=result)
+    return result
+
+
+def arguments(description):
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument(
+        "--workers", type=int, default=4, help="local threads to compare with one"
+    )
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--seed", type=int, default=42)
+    inputs.add_argument(
+        "--trace", type=Path, help="replay commands from one completed map JSONL"
+    )
+    args = parser.parse_args()
+    if not 2 <= args.workers <= 64:
+        parser.error("--workers must be between 2 and 64")
+    try:
+        cases = (from_trace(args.trace),) if args.trace else suite(args.seed)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    return cases, args.workers
+
+
+def main():
+    cases, workers = arguments(__doc__)
+    failed = False
+    for case in cases:
+        result = paired(case, workers)
+        print(json.dumps(result, sort_keys=True), flush=True)
+        failed |= result["difference"] is not None
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

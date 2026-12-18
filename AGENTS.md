@@ -27,6 +27,13 @@ Keep a [rolling three-iteration plan](docs/iterations.md). After Terry approves
 the head, preserve feedback and carryover, advance the remaining two demos and
 draw a new third demo from the tagged backlog.
 
+Promote an existing Backlog card for each new queue entry. Combine related
+backlog cards into one Ready For Work ticket when they support a single demo.
+Keep the original briefs, sources, dependencies and any remaining goals
+visible on the surviving card. Verify the consolidation before archiving
+superseded duplicates. Avoid parallel copies in Backlog. Only Terry approves
+completion. Keep the public backlog and private plan in sync with the board.
+
 ## Live playtests
 
 Terry operates the map. For simulation questions, read the latest complete

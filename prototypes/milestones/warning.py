@@ -8,7 +8,13 @@ uses the navigation design and research credited in ../../CREDITS.md.
 from collections import deque
 
 from corridor import LENGTHS
-from incident import IncidentFlow, IncidentSample
+from incident import (
+    IncidentFlow,
+    IncidentSample,
+    inline,
+    motion_proposals,
+    proposed_move,
+)
 from incident import make_city as incident_city
 from motion import GAP, PROFILES, STEPS, Body
 from turn import vehicle_id
@@ -32,7 +38,9 @@ class WarningFlow:
 
     target_slot = 60
 
-    def __init__(self, seed=42):
+    def __init__(self, seed=42, dispatch=None, *, automatic_closure=True):
+        self.dispatch = inline if dispatch is None else dispatch
+        self.automatic_closure = automatic_closure
         self.target_id = vehicle_id(seed, self.target_slot)
         self.route = None
         self.report_tick = None
@@ -41,7 +49,7 @@ class WarningFlow:
         self.departure_tick = None
         self.departure_substep = None
         self.tick = 0
-        self.freeway = IncidentFlow()
+        self.freeway = IncidentFlow(dispatch=self.dispatch)
         self.surface = []
         self.frames = []
 
@@ -69,7 +77,8 @@ class WarningFlow:
 
     def advance(self, eligible, *, select, roads, capacity):
         self.tick += 1
-        self.freeway.set_blocked(12 < self.tick <= 36)
+        if self.automatic_closure:
+            self.freeway.set_blocked(12 < self.tick <= 36)
         if self.tick == FORK_TICK:
             self.arrival_tick = self.tick
             self.route = (
@@ -111,6 +120,7 @@ class WarningFlow:
                 base.departures + tuple(done),
                 base.blocked,
                 base.merges,
+                base.grant,
             )
 
         self.frames.append(snapshot(0))
@@ -122,9 +132,14 @@ class WarningFlow:
                 and self.surface[0].move(limit + 1, "surface").front == limit + 1
             ):
                 limit += 1
+            proposals = dict(
+                self.dispatch(
+                    motion_proposals, tuple((b, "surface") for b in self.surface)
+                )
+            )
             moved = []
             for body in self.surface:
-                new = body.move(limit, "surface")
+                new = proposed_move(proposals[body.trip.id], body, limit, "surface")
                 limit = new.rear - GAP
                 if new.front == LENGTHS["surface"]:
                     done.append(new.trip)

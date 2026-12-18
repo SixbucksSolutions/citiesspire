@@ -184,6 +184,20 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        replay = _mapping(row.get("replay"))
+        if replay:
+            for field in (
+                "workers",
+                "cases",
+                "matched_ticks",
+                "total_ticks",
+                "first_divergence",
+                "worst_one_ms",
+                "worst_many_ms",
+            ):
+                if _number(replay.get(field)):
+                    parts.append(f"replay_{field}={replay[field]:g}")
+            return " ".join(parts)
         warning = _mapping(shown.get("warning"))
         if warning:
             parts.extend(_trip_fields(warning, "trip"))

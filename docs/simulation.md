@@ -137,6 +137,18 @@ trips and compare outcomes across runs so that lost work can't look like a speed
 
 ## Local design to test
 
+The [worker replay experiment](../prototypes/milestones/README.md#replay-across-workers)
+partitions seeded demand and per-vehicle motion proposals. Workers read
+immutable inputs. The simulation orders demand by slot, retrieves proposals
+by vehicle ID and resolves contested gaps and exit capacity serially. If a
+leader leaves less room than a proposal needs, the driver brakes again
+against the permitted distance before committing movement.
+
+Worst-tick time includes dispatch, the simulation step and traffic counters.
+Thread startup, snapshot comparison, drawing and file output are outside
+that interval. Keep the distinction between reproducibility and CPU scaling
+when interpreting these small runs.
+
 - Run the simulation independently of rendering. A headless run should exercise
   the same city rules as a playable build. Let the UI read a consistent snapshot.
 - Split the busiest systems into many jobs. Batch related data together and
