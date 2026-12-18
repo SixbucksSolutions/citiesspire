@@ -36,12 +36,14 @@ def demand(seed, tick):
     )
 
 
-def make_city(seed=42):
+def make_city(seed=42, *, include_surface=False):
     original = TurnGraph.load()
     models = dict(MODELS, incident_demand=Model("demand", ("seed", "tick"), demand))
     nodes = original.definition()
     nodes["demand"] = ["incident_demand", "seed", "tick"]
     city = City(seed, TurnGraph(nodes, models), interactive=True)
+    if include_surface:
+        city.build("surface")
     city.build("freeway")
     return city
 

@@ -1,5 +1,44 @@
 # Traffic and milestone prototypes
 
+## Compare early and late warnings
+
+From the repository root, run with Python 3.11+ and Tkinter.
+
+```shell
+python -B prototypes/milestones/warning_demo.py --seed 42
+```
+
+1. Leave **Early** selected and press **Space**. Both roads lead to the
+   bridge entrance. The freeway closure is requested after tick 12 and
+   cleared after tick 36 in both runs.
+2. At tick **28**, press **Space** to confirm the warning time. Driver #60
+   chooses a road at the start of tick 30. At tick **32**, find the blue
+   marker. Resume to see when the driver arrives.
+3. At tick 60, **Restart** selects the other timing. Start and resume at the
+   same pauses. **Late** delivers the report after tick 32, when the driver
+   has already passed the fork. The final display compares matched trips
+   and both queues. Select either road card for a closer look.
+
+| Seed 42, 90 trips | Early | Late |
+| --- | ---: | ---: |
+| Driver #60 route | Surface | Freeway |
+| Entry tick and movement step | 34, step 5 | 35, step 1 |
+| Travel time from fork in ticks | 4.42 | 5.08 |
+| Freeway peak stopped | 4 | 5 |
+| Surface road peak stopped | 1 | 1 |
+| Freeway waiting in vehicle-ticks | 36.92 | 41.75 |
+| Surface road waiting in vehicle-ticks | 1.33 | 1.25 |
+
+The early warning saved eight movement steps, or two-thirds of a tick.
+Travel time starts at the fork, including any wait to enter the road.
+Each road's queue counts stopped vehicles on that road. Network totals
+also include vehicles waiting off map.
+
+This [routing experiment](warning.py) gives one driver one report. A known
+blockage at the fork triggers a diversion. Other drivers keep fixed routes.
+Both approaches share two bridge entries per tick. These are schematic
+assumptions for [testing report timing](../../docs/traffic.md#what-drivers-know).
+
 ## Watch a zipper merge
 
 Run from the repository root with Python 3.11+ and Tkinter.
@@ -134,6 +173,10 @@ window closes.
   (0 left, 1 right). Map coordinates in vehicle rows include the lane offset.
   Use `rendered_lateral` for the interpolated offset. See `incident_current`
   and `incident_baseline` in the final comparison for the tick 36 counts.
+- In the last-exit experiment, `warning` identifies the trip, its report,
+  route decision and arrival. Use `displayed.warning` during playback.
+  Matched final comparisons include `reference_trip` and `current_trip`,
+  each with the peak number stopped on each road.
 
 For a quick check in PowerShell with one window open, read the latest record.
 

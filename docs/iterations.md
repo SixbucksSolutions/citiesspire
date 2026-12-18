@@ -14,44 +14,22 @@ driving behavior, dynamic routing and [deterministic scaling](simulation.md#traf
 when choosing future demos. Leave 3D in the backlog while we prove the
 traffic engine.
 
-## Iteration 1 — Get past a blocked lane
+<a id="iteration-2--warn-drivers-before-the-last-exit"></a>
 
-Give one bridge approach two lanes and a temporary obstruction. Drivers slow down,
-wait for a safe gap and merge into the open lane. Let the player place and clear
-the obstruction at a designated location. Keep route choice at the level already
-demonstrated on the Bay Bridge map.
-
-**Demo**
-
-1. [Run the guided closure](../prototypes/milestones/README.md#watch-a-zipper-merge)
-   with seed 42. Press Space to start.
-2. At tick 12, block the right lane and resume. Follow a truck and the cars
-   behind it as they approach, wait and merge.
-3. At tick 36, inspect the queue, clear the obstruction and resume. Restart
-   after tick 60 and repeat with both lanes open. Compare the waiting time
-   even if both runs deliver the same number of trips by the end.
-
-**Pass when** no vehicle enters the obstruction or shares an occupied
-gap. The open lane continues serving trips, the queue occupies real upstream
-space and clearing the lane allows recovery. Learn whether players understand
-the merge and can see the cost in waiting time and completed trips.
-
-**Depends on** the accepted inspection tools. Limit the experiment
-to one obstruction and one merge area.
-
-## Iteration 2 — Warn drivers before the last exit
+## Iteration 1 — Warn drivers before the last exit
 
 Use one incident and two report timings to test how much a driver benefits
 from getting a warning in time. Draw from `navigation` and `incidents`.
 
 **Demo**
 
-1. Open the surface road and freeway. Block a freeway lane downstream of
-   the fork and choose a trip that normally takes the freeway.
-2. Give the driver a warning while the surface route is still available.
-   Observe the route choice and arrival time.
-3. Repeat with the same seed, trip and incident. Delay the warning until
-   the driver has passed the fork. Compare the trip and both queues.
+1. [Run the guided warning demo](../prototypes/milestones/README.md#compare-early-and-late-warnings).
+   Both roads start open. The right freeway lane closes automatically
+   downstream of the fork after the request at tick 12.
+2. Keep **Early** selected at tick 28. Look for driver #60 at tick 32
+   and record the arrival time at the bridge entrance.
+3. Restart after tick 60. Use **Late** to deliver the same report after
+   the fork. Compare the trip time and both roads' peak queues and waits.
 
 **Pass when** the driver can divert only at a legal decision point, a late
 report leaves the chosen route intact, and the player can tell whether
@@ -60,7 +38,9 @@ the diversion saved time or moved congestion to the surface road.
 **Depends on** the inspection tools and a repeatable blocked-lane scenario.
 The full municipal data program stays in the backlog.
 
-## Iteration 3 — Replay the same incident across workers
+<a id="iteration-3--replay-the-same-incident-across-workers"></a>
+
+## Iteration 2 — Replay the same incident across workers
 
 Draw from `performance`, `metrics` and `diagnostics`. Check
 whether local worker count changes the traffic outcome for one repeatable
@@ -85,6 +65,30 @@ different tick. Timing remains a separate measurement from correctness.
 
 **Depends on** acceptance of the blocked-lane and warning demos.
 LAN and self-hosted workers stay in the backlog.
+
+## Iteration 3 — Swap a detour policy
+
+Draw from `navigation`, `modding` and `metrics`. After replay is accepted,
+compare the built-in detour acceptance rule with a replacement through one
+common interface. Learn whether a different rule helps diverted drivers
+without hiding costs imposed on traffic already using the alternate road.
+
+**Demo**
+
+1. Run the built-in rule, then substitute a replacement through the same
+   interface. Keep demand, incident commands and warning timing identical.
+2. Replay each rule with identical inputs and confirm identical results within
+   that rule. A policy change may change outcomes between the two rules.
+3. Show a matched-trip report of gains and losses in travel time for diverted
+   traffic and traffic already using the alternate road. Measure time in
+   simulation ticks over the same window. Report unfinished trips separately.
+
+**Pass when** both rules use the common interface, each replays identically,
+and the comparison makes gains, losses and unfinished trips visible for both
+traffic groups. The player can judge who benefits and who bears the delay.
+
+**Depends on** acceptance of the worker replay demo. Keep the experiment to
+one built-in rule and one replacement, with matching demand and warning timing.
 
 ## Move the window after each demo
 
@@ -129,6 +133,39 @@ about it at different times.
 | Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
 | Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
 | Replace whole models and expose a [mod console, breakpoints, logs and traces](modding.md) | `modding` `diagnostics` |
+
+<a id="iteration-1--get-past-a-blocked-lane"></a>
+
+## Accepted demo — Get past a blocked lane
+
+**Accepted.** Give one bridge approach two lanes and a temporary obstruction. Drivers slow down,
+wait for a safe gap and merge into the open lane. Let the player place and clear
+the obstruction at a designated location. Keep route choice at the level already
+demonstrated on the Bay Bridge map.
+
+**Demo**
+
+1. [Run the guided closure](../prototypes/milestones/README.md#watch-a-zipper-merge)
+   with seed 42. Press Space to start.
+2. At tick 12, block the right lane and resume. Follow a truck and the cars
+   behind it as they approach, wait and merge.
+3. At tick 36, inspect the queue, clear the obstruction and resume. Restart
+   after tick 60 and repeat with both lanes open. Compare the waiting time
+   even if both runs deliver the same number of trips by the end.
+
+**Pass when** no vehicle enters the obstruction or shares an occupied
+gap. The open lane continues serving trips, the queue occupies real upstream
+space and clearing the lane allows recovery. Learn whether players understand
+the merge and can see the cost in waiting time and completed trips.
+
+**Depends on** the accepted inspection tools. Limit the experiment
+to one obstruction and one merge area.
+
+**Accepted comparison** · Seed 42, matching demand and measurement windows.
+At tick 36, the blocked run had completed 45 trips and the open run 51.
+Both finished with 87 completed trips, while stopped time was 96.8
+vehicle-ticks with the obstruction versus 10.0 with both lanes open.
+The waiting-time comparison preserves the cost hidden by equal final throughput.
 
 <a id="iteration-1--find-the-bottleneck-and-try-a-fix"></a>
 

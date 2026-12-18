@@ -163,7 +163,13 @@ class PlaytestReader:
             or (
                 event == "auto_pause"
                 and row.get("reason")
-                in ("guided_tick_40", "incident_place", "incident_clear")
+                in (
+                    "guided_tick_40",
+                    "incident_place",
+                    "incident_clear",
+                    "warning_choice",
+                    "warning_route",
+                )
                 and row.get("demo") is True
             )
         ):
@@ -178,6 +184,9 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        warning = _mapping(shown.get("warning"))
+        if warning:
+            parts.extend(_trip_fields(warning, "trip"))
         incident = _mapping(shown.get("incident"))
         if type(incident.get("blocked")) is bool:
             parts.append("finish_line=bridge_entry")
@@ -205,6 +214,9 @@ class PlaytestReader:
         comparison = _mapping(row.get("comparison"))
         if status == "complete" and comparison.get("complete") is True:
             if comparison.get("matched") is True:
+                parts.extend(
+                    _trip_fields(_mapping(comparison.get("reference_trip")), "previous")
+                )
                 for side in ("baseline", "current"):
                     at_36 = _mapping(comparison.get(f"incident_{side}")).get("at_36")
                     if _number(at_36):
@@ -221,3 +233,15 @@ class PlaytestReader:
             ):
                 parts.append("comparison=mismatched")
         return " ".join(parts)
+
+
+def _trip_fields(trip, prefix):
+    for key in ("slot", "report_tick", "fork_tick", "bridge_tick", "travel_ticks"):
+        if _number(trip.get(key)):
+            yield f"{prefix}_{key}={trip[key]:g}"
+    for key, choices in (
+        ("route", ("surface", "freeway")),
+        ("timing", ("Early", "Late")),
+    ):
+        if trip.get(key) in choices:
+            yield f"{prefix}_{key}={trip[key]}"

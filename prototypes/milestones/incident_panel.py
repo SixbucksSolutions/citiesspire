@@ -18,11 +18,13 @@ def display_pose(app, body):
         progress = STEPS
     following = app.flow.frames[min(STEPS, int(progress) + 1)].bodies
     after = following.get(body.trip.id)
+    lateral = getattr(body, "lateral", None)
     if not after:
-        return body.front, body.rear, body.lateral
+        return body.front, body.rear, lateral
     fraction = progress - int(progress)
     shift = after[1].speed * fraction
-    lateral = body.lateral + fraction * (after[1].lateral - body.lateral)
+    if lateral is not None:
+        lateral += fraction * (after[1].lateral - lateral)
     return body.front + shift, body.rear + shift, lateral
 
 
@@ -30,7 +32,7 @@ def map_point(distance, lateral):
     return on_road("freeway", distance, None, lateral)
 
 
-def draw_corridor(app):
+def draw_corridor(app, origin="US-101"):
     path = app.visible_roads()["freeway"]
     for width, color in [(34, PAPER), (30, INK), (24, "#355565")]:
         app.road(path, width, color)
@@ -39,7 +41,7 @@ def draw_corridor(app):
         app.road(
             [map_point(n, 1) for n in range(BLOCK_START, BLOCK_END + 1)], 8, "#f16c44"
         )
-    for x, y, name in ((507, 518, "US-101"), (730, 252, "Bridge entry")):
+    for x, y, name in ((507, 518, origin), (730, 252, "Bridge entry")):
         app.box(x, y, 118, 30, NAVY)
         app.label(x + 59, y + 15, name, 14, PAPER, "bold", "center")
     x, y = map_point((BLOCK_START + BLOCK_END) // 2, 1)
@@ -56,10 +58,10 @@ def draw_corridor(app):
 
 
 def draw_traffic(app, header):
-    for ident, (_, body) in app.sample.bodies.items():
+    for ident, (road, body) in app.sample.bodies.items():
         front, rear, lateral = display_pose(app, body)
-        a, b = map_point(rear, lateral)
-        c, d = map_point(front, lateral)
+        a, b = on_road(road, rear, None, lateral)
+        c, d = on_road(road, front, None, lateral)
         color = GOLD if body.trip.kind == "truck" else PAPER
         for width, fill in ((9, MINT if ident == app.tracked_id else INK), (5, color)):
             app.view.create_line(

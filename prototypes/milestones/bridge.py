@@ -281,25 +281,25 @@ class BridgeMap:
         exits = []
         for trip in event["crossings"]:
             # The final live body before departure determines its exit speed.
-            before_exit = next(
-                sample.bodies[trip["id"]][1]
+            exit_road, before_exit = next(
+                sample.bodies[trip["id"]]
                 for sample in reversed(self.flow.frames)
                 if trip["id"] in sample.bodies
             )
-            front = LENGTHS[self.exit_road]
+            front = LENGTHS[exit_road]
             rear = front - PROFILES[trip["kind"]].length
             lateral = getattr(before_exit, "lateral", None)
             exits.append(
                 dict(
                     trip,
                     status="exited",
-                    road=self.exit_road,
+                    road=exit_road,
                     front=front,
                     rear=rear,
                     speed=front - before_exit.front,
                     entering_from=before_exit.entering_from,
-                    front_xy=on_road(self.exit_road, front, None, lateral),
-                    rear_xy=on_road(self.exit_road, rear, None, lateral),
+                    front_xy=on_road(exit_road, front, None, lateral),
+                    rear_xy=on_road(exit_road, rear, None, lateral),
                 )
             )
             if lateral is not None:
