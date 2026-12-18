@@ -18,9 +18,8 @@ municipal budget to decide whether the change was worth it.
 
 ## What we're building toward
 
-- **A familiar city builder.** Take inspiration from the ease of building and
-  modding in the original *Cities: Skylines*. Give players direct tools to lay
-  out streets, inspect a problem and try another design.
+- **A familiar city builder.** Make it easy to lay out streets, inspect a
+  bottleneck and try another design as the city grows.
 - **A city that reacts.** Drivers can change lanes, reconsider routes and act on
   different information. A decision that helps one commuter can delay hundreds
   of other people.
@@ -55,3 +54,16 @@ and build on it. The license includes the warranty disclaimer.
 investigating defects in the stock game and its documented extension points.
 Mod authors and users are responsible for changes they make, conflicts between
 mods and damage to saves caused by those changes.
+
+## Inspiration and acknowledgment
+
+The freedom to build and mod the original *Cities: Skylines* inspired
+CitiesSpire. We're grateful to its developer, Colossal Order, and to the
+modders who showed us how much players can add to a city builder.
+
+*Cities: Skylines* is a [registered trademark](https://tsdr.uspto.gov/#caseNumber=86397034&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch)
+of Paradox Interactive AB, which retains all rights in the mark. All rights
+to the original game and its assets remain with their respective owners.
+
+CitiesSpire is independent of both companies. Neither sponsors or endorses
+this project.
