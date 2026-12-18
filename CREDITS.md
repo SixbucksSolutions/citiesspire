@@ -43,6 +43,17 @@ These informed our [signal experiment](prototypes/milestones/README.md#inspect-t
 CitiesSpire uses its own simplified rules, synthetic detector data and
 simulated time. There is no connection to a vehicle or a municipal network.
 
+The Federal Highway Administration's [Travel Time Data Collection Handbook,
+chapter 6](https://www.fhwa.dot.gov/ohim/handbook/chap6.pdf#page=4) describes
+estimating speed from traffic counts and detector occupancy. It informs how
+we distinguish measured speeds from estimates in the navigation design.
+
+Google DeepMind's [traffic prediction research](https://deepmind.google/blog/traffic-prediction-with-advanced-graph-neural-networks/)
+describes combining historical traffic patterns and live observations. It
+informs our [navigation forecast design](docs/traffic.md#navigation-forecast-design).
+The proposed local sampling experiment is our own. We use no Google routing
+code, traffic data or trained models.
+
 ## Traffic simulators
 
 These projects inform our design. We have incorporated no code, assets or

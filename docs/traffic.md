@@ -93,6 +93,66 @@ For a larger network, share one forecast per signal across approaching
 drivers, refresh it when calls change and benchmark the cost before expanding
 coverage. The prototype uses one controlled junction.
 
+## Navigation forecast design
+
+Use history, live phone observations and the optional city feed together.
+This is the intended backend design. The current Signal lab uses one short
+replay and has no multi-day history or Monte Carlo engine.
+
+1. **Start with a typical trip.** Store distributions of segment times and
+   turn delays by direction, day of week and time of day. Look them up for
+   the expected arrival time on each segment. For sparse samples, widen the
+   time window, pool comparable weekdays and finally use a road-class
+   estimate. Retire obsolete history when a published update reaches the app
+   or observations reveal a change. A road edit or signal retiming alone
+   cannot alter the app's knowledge.
+2. **Update from participating drivers.** Simulated phone beacons report
+   progress with delay and gaps. Weight recent independent observations by
+   coverage and age. A stopped phone is evidence of delay. An empty sample
+   is uncertainty. Let fresh observations displace history during a disruption.
+3. **Add city observations when funded.** Use measured speeds, travel times,
+   detector calls, closures and phase ranges. Keep an authoritative closure
+   in force until a reopening or expiry. With the feed off, the app sees
+   only what it could infer from participating phones and its own history.
+   Never train on unobserved vehicles or the simulator's future.
+
+Keep **flow** (vehicles per second), **speed** (distance per second) and
+**density** (vehicles per unit distance) distinct. Prefer a measured speed
+or traversal time. Where compatible flow and positive density measurements
+cover the same lanes, direction, space and time, estimate mean speed as
+flow divided by density. A point detector's occupied fraction can help
+estimate density with a calibrated effective vehicle length. Truck mix and
+detector geometry matter. A single presence flag cannot supply that fraction.
+With counts alone, retain the flow and leave speed unknown. Zero crossings
+could mean an empty road or a stopped queue. Record source, window, units
+and uncertainty so guidance can distinguish measurements from estimates.
+
+**Spend compute where advice could change.** Start with expected travel
+time. Near a fork where signal uncertainty could change the best route,
+try a bounded Monte Carlo forecast. Sample plausible cross traffic, queue
+discharge and arrival times together. Use the same sampled traffic for both
+routes, including demand from likely diversions. Estimate waits and the
+chance of both arriving on green and clearing on that green separately.
+Replace the historical signal-delay component when using a local forecast
+so the wait is counted once.
+
+Share a forecast by intersection, movement, arrival window and observation
+version. Keep the local horizon even with abundant history. Beyond it, use
+typical delay without claiming to know a specific phase. Key samples by
+scenario seed, forecast identity and sample index. Use a fixed sample count,
+stable reduction order and simulated refresh times so worker speed never
+changes the advice.
+
+**Test before scaling.** Replay held-out days with identical demand, first
+with historical estimates, then with beacons, then with the city feed. For
+each, compare the simple estimator with sampled forecasts. Include low
+adoption, a new road and an unexpected closure. Check arrival-time error,
+calibration around 80%, missed greens, matched travel time, neighborhood
+spillover, unfinished trips and compute time. Keep sampling only where the
+benefit justifies its cost.
+
+The [forecasting references](../CREDITS.md#traffic-signals) informed this design.
+
 ## What did the investment buy?
 
 | Player question | Measure |
