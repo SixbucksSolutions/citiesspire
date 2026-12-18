@@ -108,6 +108,31 @@ Add `-Wait` to `Get-Content` to follow that run live. After a restart,
 follow the new file with the same session prefix. The window title shows
 **Trace unavailable** if the game loses write access.
 
+## Automatic playtest feedback
+
+On Windows, the interactive map can send playtest checkpoints to a Codex
+chat. This is off by default. From the intended Codex project thread, verify
+the thread ID and run these PowerShell commands in the repository root.
+
+```powershell
+python -B prototypes/milestones/playtest_watch.py enable $env:CODEX_THREAD_ID
+python -B prototypes/milestones/playtest_watch.py status
+```
+
+Open the map after enabling. Each window reads its own JSONL about every
+750 ms, including new files on Restart. Starting a run is quiet. A pause,
+completion or early stop with traffic sends the latest checkpoint per run
+in that interval. The chat gets session and run IDs, counts and comparison
+metrics. Full vehicle records stay local. No network listener is needed.
+
+The setting persists in `%LOCALAPPDATA%\CitiesSpire\playtest-chat.txt`.
+Delivery uses the native CLI at `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe`.
+The monitor makes one attempt per notice. The adjacent
+`playtest-<session_id>.status` records its latest activity. A queued message
+can take time to reach a busy chat. Turn off future notices for all windows
+with `python -B prototypes/milestones/playtest_watch.py disable`. Reopen the
+map after changing the destination.
+
 ## Scripted milestone demo
 
 Run a scripted San Francisco scenario from the repository root with Python

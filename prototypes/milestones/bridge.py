@@ -871,5 +871,11 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     window = tk.Tk()
-    BridgeMap(window, demo=args.demo, seed=args.seed, trace_dir=args.trace_dir)
-    window.mainloop()
+    app = BridgeMap(window, demo=args.demo, seed=args.seed, trace_dir=args.trace_dir)
+    from playtest_watch import start_for_window
+
+    stop = start_for_window(app.trace)
+    try:
+        window.mainloop()
+    finally:
+        stop.set()

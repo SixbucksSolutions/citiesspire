@@ -1,0 +1,207 @@
+"""Bounded, read-only checkpoints from one map window's local JSONL traces.
+
+No trace prose is forwarded. Each poll keeps the last significant checkpoint
+per run; incomplete lines remain unread until the writer flushes their LF.
+"""
+
+import json
+import math
+from dataclasses import dataclass
+from pathlib import Path
+from uuid import UUID
+
+from run_trace import SCHEMA
+
+MAX_LINE = 1024 * 1024
+POLL_BYTES = 8 * MAX_LINE
+ROADS = ("us101", "i280", "surface", "freeway", "bridge")
+
+
+def _uuid(value):
+    try:
+        parsed = UUID(value)
+        return str(parsed) == value and parsed.version == 4
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+
+def _number(value):
+    return (
+        type(value) in (int, float)
+        and 0 <= value <= 1_000_000_000
+        and math.isfinite(value)
+    )
+
+
+def _mapping(value):
+    return value if isinstance(value, dict) else {}
+
+
+@dataclass
+class _Run:
+    offset: int = 0
+    dropping: bool = False
+    sequence: int = -1
+    started: bool = False
+    traffic: bool = False
+    ended: bool = False
+
+
+class PlaytestReader:
+    """Follow only canonical UUIDv4 filenames and records for ``session_id``.
+
+    Fresh readers replay from the beginning. ``skip_history`` may be called
+    once at attachment to consume existing complete records without emitting
+    them. Deleted or unreadable files are harmless; files are never changed.
+    """
+
+    def __init__(self, directory: Path, session_id: str):
+        if not _uuid(session_id):
+            raise ValueError("session_id must be a canonical UUIDv4")
+        self.directory = Path(directory)
+        self.session_id = session_id
+        self._runs = {}
+        self._skipped = False
+
+    def skip_history(self):
+        if self._skipped:
+            return
+        self._skipped = True
+        # Drain the snapshot even if history exceeds one poll's IO budget.
+        for path, run_id in self._files():
+            try:
+                limit = path.stat().st_size
+                self._read(path, run_id, limit)
+            except OSError:
+                continue
+
+    def _files(self):
+        found = []
+        try:
+            for path in self.directory.glob(f"{self.session_id}-*.jsonl"):
+                run_id = path.name[len(self.session_id) + 1 : -6]
+                if _uuid(run_id) and path.is_file() and not path.is_symlink():
+                    found.append((path.stat().st_ctime_ns, path.name, path, run_id))
+        except OSError:
+            pass
+        return [(path, run_id) for _, _, path, run_id in sorted(found)]
+
+    def poll(self) -> list[str]:
+        messages = []
+        remaining = POLL_BYTES
+        for path, run_id in self._files():
+            if remaining <= 0:
+                break
+            latest, consumed = self._read(path, run_id, remaining)
+            remaining -= consumed
+            if latest:
+                messages.append(latest)
+        return messages
+
+    def _read(self, path, run_id, budget):
+        state = self._runs.setdefault(run_id, _Run())
+        if state.ended:
+            return None, 0
+        latest = None
+        consumed = 0
+        try:
+            with path.open("rb") as stream:
+                stream.seek(state.offset)
+                while consumed < budget:
+                    line = stream.readline(min(MAX_LINE + 1, budget - consumed))
+                    consumed += len(line)
+                    if not line:
+                        break
+                    complete = line.endswith(b"\n")
+                    if state.dropping or len(line) > MAX_LINE:
+                        state.offset = stream.tell()
+                        state.dropping = not complete
+                        continue
+                    if not complete:
+                        # A budget boundary is not evidence of an oversized line.
+                        break
+                    state.offset = stream.tell()
+                    try:
+                        row = json.loads(line)
+                    except (ValueError, UnicodeError, RecursionError):
+                        continue
+                    message = self._checkpoint(row, run_id, state)
+                    if message:
+                        latest = message
+        except OSError:
+            pass
+        return latest, consumed
+
+    def _checkpoint(self, row, run_id, state):
+        if not isinstance(row, dict) or state.ended:
+            return None
+        seq, tick = row.get("sequence"), row.get("tick")
+        if (
+            row.get("schema") != SCHEMA
+            or row.get("session_id") != self.session_id
+            or row.get("run_id") != run_id
+            or type(seq) is not int
+            or not 0 <= seq <= 1_000_000_000
+            or seq <= state.sequence
+            or type(tick) is not int
+            or not 0 <= tick <= 1_000_000_000
+        ):
+            return None
+        state.sequence = seq
+        shown = _mapping(row.get("displayed"))
+        counts = _mapping(shown.get("crossed_by_kind"))
+        traffic = [shown.get(key) for key in ("queued", "onmap", "offmap")]
+        traffic += [counts.get(key) for key in ("car", "truck")]
+        state.traffic |= any(_number(value) and value > 0 for value in traffic)
+        event = row.get("event")
+        status = None
+        if event == "tick_snapshot" and tick > 0 and not state.started:
+            state.started = True
+            status = "started"
+        elif tick > 0 and (
+            (event == "action" and row.get("control") == "pause")
+            or (
+                event == "auto_pause"
+                and row.get("reason") == "guided_tick_40"
+                and row.get("demo") is True
+            )
+        ):
+            status = "paused"
+        elif event == "run_end":
+            state.ended = True
+            reason = row.get("reason")
+            if reason == "complete":
+                status = "complete"
+            elif state.traffic and reason in ("restart", "window_close"):
+                status = "restarted" if reason == "restart" else "closed"
+        if status is None:
+            return None
+        parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        for key in ("queued", "onmap", "offmap", "peak_queue"):
+            if _number(shown.get(key)):
+                parts.append(f"{key}={shown[key]:g}")
+        for kind in ("car", "truck"):
+            if _number(counts.get(kind)):
+                parts.append(f"crossed_{kind}={counts[kind]:g}")
+        stats = _mapping(shown.get("road_stats"))
+        roads = _mapping(stats.get("roads"))
+        for road in ROADS:
+            reading = _mapping(roads.get(road))
+            stopped, onmap = reading.get("stopped"), reading.get("onmap")
+            if _number(stopped) and _number(onmap) and stopped <= onmap:
+                parts.append(f"{road}_stopped/onmap={stopped:g}/{onmap:g}")
+        comparison = _mapping(row.get("comparison"))
+        if status == "complete" and comparison.get("complete") is True:
+            if comparison.get("matched") is True:
+                for key in ("wait", "completed"):
+                    before = _mapping(comparison.get("baseline")).get(key)
+                    after = _mapping(comparison.get("current")).get(key)
+                    if _number(before) and _number(after):
+                        parts.extend(
+                            (f"baseline_{key}={before:g}", f"current_{key}={after:g}")
+                        )
+            elif comparison.get("matched") is False and isinstance(
+                comparison.get("baseline"), dict
+            ):
+                parts.append("comparison=mismatched")
+        return " ".join(parts)
