@@ -77,6 +77,9 @@ start. Learn whether a player can build a legal route between regional gateways.
 5. Fill the exit lane. Drivers going straight or turning must wait outside
    the intersection until they can clear it. Open one space and check that
    two drivers cannot both claim it.
+6. Give a car and a truck late guidance while an adjacent lane is free.
+   Test both a straight crossing and a turn. Check that each vehicle follows
+   its chosen lane connection even while its rear is still in the junction.
 
 **Pass when** the player can draw roads, snap endpoints and edit a junction
 on the bare terrain. Traffic uses connected, legal lanes and turns. Disconnected
@@ -85,6 +88,10 @@ network and compare regional trips before and after construction and the edit.
 Before entering, a driver must have a clear path through the conflict area
 and reserve enough room beyond it for the whole vehicle and its following gap.
 Right of way alone never grants entry to a full exit.
+Drivers must finish changing lanes before entering the intersection. They
+must follow the selected connection to the reserved exit lane until the
+rear of the vehicle clears the junction. A late instruction can mean a
+missed turn.
 
 **Depends on** acceptance of the turn-and-exit junction demo. This combines
 both original construction briefs. Preserve the bare-terrain start and all three
