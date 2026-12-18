@@ -14,37 +14,7 @@ driving behavior, dynamic routing and [deterministic scaling](simulation.md#traf
 when choosing future demos. Leave 3D in the backlog while we prove the
 traffic engine.
 
-## Iteration 1 — Find the bottleneck and try a fix
-
-Let the player click a road to see its queue, recent speed and completed trips.
-Add a simple congestion view and a comparison panel for two runs of the same
-morning. Use the existing surface and freeway construction choices as the tools
-for changing traffic.
-
-**Demo**
-
-1. [Start the guided map](../prototypes/milestones/README.md#compare-two-mornings).
-   Build **Surface road** and **I-280 connector**. Press Space. At the tick 40
-   pause, turn on **Congestion** and click the bridge. Resume without building.
-2. At tick 60, select **Restart**. Repeat the same setup. This time build
-   **Freeway** at the tick 40 pause, then resume.
-3. Compare ticks 1–60. Which road saw the biggest drop in waiting time?
-   Which approach still accumulated the most delay?
-
-With seed 42, both mornings request the same 148 trips. The upgrade increases
-completed trips from 50 to 70 and cuts stopped time from 1,388.4 to 947.4
-vehicle-ticks, including off-map waits. The bridge saves 151.6 vehicle-ticks.
-I-280 still accounts for 259.0 vehicle-ticks, the largest remaining share.
-
-**Pass when** the display agrees with the vehicles on the road and
-both runs use the same demand and measurement window. The player can identify a
-bottleneck, predict an effect and check it. More throughput can still leave a
-bridge queue. Learn whether the measurements help explain that outcome.
-
-**Depends on** the accepted vehicle movement and trip accounting model.
-Keep comparison records in memory for the current session.
-
-## Iteration 2 — Get past a blocked lane
+## Iteration 1 — Get past a blocked lane
 
 Give one bridge approach two lanes and a temporary obstruction. Drivers slow down,
 wait for a safe gap and merge into the open lane. Let the player place and clear
@@ -64,10 +34,10 @@ gap. The open lane continues serving trips, the queue occupies real upstream
 space and clearing the lane allows recovery. Learn whether players understand
 the merge and can see the cost in waiting time and completed trips.
 
-**Depends on** acceptance of the Iteration 1 inspection tools. Limit the experiment
+**Depends on** the accepted inspection tools. Limit the experiment
 to one obstruction and one merge area.
 
-## Iteration 3 — Warn drivers before the last exit
+## Iteration 2 — Warn drivers before the last exit
 
 Use one incident and two report timings to test how much a driver benefits
 from getting a warning in time. Draw from `navigation` and `incidents`.
@@ -87,6 +57,32 @@ the diversion saved time or moved congestion to the surface road.
 
 **Depends on** the inspection tools and a repeatable blocked-lane scenario.
 The full municipal data program stays in the backlog.
+
+## Iteration 3 — Replay the same incident across workers
+
+Draw from `performance`, `metrics` and `diagnostics`. Check
+whether local worker count changes the traffic outcome for one repeatable
+incident. Keep this a bounded replay comparison.
+
+**Demo**
+
+1. Record each incident's seed and commands, including the ticks for construction, obstruction,
+   warning and clearance.
+2. Replay those same scenarios with one local worker and then multiple local
+   workers, using the same seed and commands for each paired run.
+3. Compare driver choices, lane occupancy and events at every tick. Show the
+   first divergence with its tick and differing records, or report the matched
+   tick count when the full comparison agrees.
+4. Report worst tick time separately for each worker count over the same
+   measurement window.
+
+**Pass when** each paired replay has the same driver choices, lane occupancy
+and events at every compared tick, with an explicit matched tick count.
+Any divergence is a failed comparison with enough evidence to locate the first
+different tick. Timing remains a separate measurement from correctness.
+
+**Depends on** acceptance of the blocked-lane and warning demos.
+LAN and self-hosted workers stay in the backlog.
 
 ## Move the window after each demo
 
@@ -131,6 +127,37 @@ about it at different times.
 | Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
 | Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
 | Replace whole models and expose a [mod console, breakpoints, logs and traces](modding.md) | `modding` `diagnostics` |
+
+<a id="iteration-1--find-the-bottleneck-and-try-a-fix"></a>
+
+## Accepted demo — Find the bottleneck and try a fix
+
+**Accepted.** Click a road to see its queue, recent speed and completed trips.
+Use the congestion view and comparison panel to try two road layouts under
+the same morning's demand.
+
+**Demo**
+
+1. [Start the guided map](../prototypes/milestones/README.md#compare-two-mornings).
+   Build **Surface road** and **I-280 connector**. Press Space. At the tick 40
+   pause, turn on **Congestion** and click the bridge. Resume without building.
+2. At tick 60, select **Restart**. Repeat the same setup. This time build
+   **Freeway** at the tick 40 pause, then resume.
+3. Compare ticks 1–60. Which road saw the biggest drop in waiting time?
+   Which approach still accumulated the most delay?
+
+With seed 42, both mornings request the same 148 trips. The upgrade increases
+completed trips from 50 to 70 and cuts stopped time from 1,388.4 to 947.4
+vehicle-ticks, including off-map waits. The bridge saves 151.6 vehicle-ticks.
+I-280 still accounts for 259.0 vehicle-ticks, the largest remaining share.
+
+**Pass when** the display agrees with the vehicles on the road and
+both runs use the same demand and measurement window. The player can identify a
+bottleneck, predict an effect and check it. More throughput can still leave a
+bridge queue. Learn whether the measurements help explain that outcome.
+
+**Depends on** the accepted vehicle movement and trip accounting model.
+Keep comparison records in memory for the current session.
 
 <a id="iteration-1--watch-the-queue-reach-the-junction"></a>
 
