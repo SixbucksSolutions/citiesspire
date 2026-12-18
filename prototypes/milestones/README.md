@@ -62,6 +62,42 @@ shared across all interested rules.
 The demo uses a small scripted network. Timings cover the milestone check
 including any lazy graph traversal. Snapshot construction happens separately.
 
+## Traffic run
+
+Run a 60-tick Bay Bridge experiment in a Windows terminal. Space pauses and
+resumes. Keys 1, 2 and 3 select 1×, 2× and 4× respectively.
+The display compares requested speed with the measured rate over up to
+eight completed tick intervals. All progress lives in memory for one run.
+
+```shell
+python -B prototypes/milestones/traffic.py --seed 42 --workers 4 --speed 2
+```
+
+US-101 gains a surface connection at tick 6, a freeway bypass at tick 11
+and an I-280 interchange at tick 21. Trips enter only from connected
+gateways. Two vehicles can cross per tick in this small queue model.
+The scenario tests ordering and contention. Its throughput says little
+about the eventual performance of a full lane simulation.
+
+Copy [turn.toml](turn.toml) and pass the copy with `--graph PATH`. Each
+entry names a result, the model that produces it and the inputs it reads.
+For example, change the crossings entry to
+`crossings = ["freight_first", "eligible"]` to prioritize trucks.
+[turn.py](turn.py) lists the available models and input types. The loader
+rejects missing inputs, incompatible types and same-turn cycles. See the
+[dependency diagram](../../docs/simulation.md#first-turn-graph).
+
+For an unpaced comparison, use `--batch` or run outside a Windows terminal.
+Each line records arrivals, crossings, queue length and badges. Changing the
+worker count should give byte-identical output for the same seed and graph.
+
+```shell
+python -B prototypes/milestones/traffic.py --seed 42 --workers 1 --batch
+python -B prototypes/milestones/traffic.py --seed 42 --workers 7 --batch
+```
+
+## Tests
+
 ```shell
 python -B -m unittest discover -s prototypes/milestones
 ```

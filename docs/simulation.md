@@ -4,6 +4,95 @@ Spend the available CPU time on choices the player can see and investigate.
 The first performance question is how much detail a modern Windows PC can
 sustain while the player moves the camera, inspects traffic and edits roads.
 
+## MVP scope
+
+Start with road traffic on fixed San Francisco terrain. Cars and freight
+trucks travel between highway connections to a shared outside market.
+US-101, I-280 and the Bay Bridge start as stubs. The Bay Bridge starts with
+two lanes each way. Upgrading it and eventually building the Golden Gate
+Bridge give players regional goals.
+
+Run entirely in memory from start to finish. Pause and speed controls change
+wall-clock pacing. Use Space for pause and resume, with keys 1, 2 and 3
+for 1×, 2× and 4×. Show both the requested and achieved rates, run every
+tick in sequence and speed back up as work subsides.
+
+## Deterministic turns
+
+With the same map, seed, model versions, configuration and ordered inputs at
+the same ticks, every committed state and event must match. This holds across
+worker counts, batch boundaries, completion orders, pauses and speed changes.
+
+- Address random draws by seed, purpose and stable entity or event ID.
+- Game logic declares dependencies and independent work. Compute may use
+  measured costs per entity and operation to rebalance jobs. Timing informs
+  scheduling. Game rules read only simulation inputs.
+- Resolve contested resources with explicit tie-breakers. Wait for required
+  results or recompute them before publishing the next tick.
+- When saves arrive, require the same outcomes after loading mid-run. Preserve
+  the tick, seed, active models, queued events and pending milestone inputs.
+  Compare the first tick after loading and every subsequent tick to a continuous run.
+
+## First turn graph
+
+The [traffic experiment](../prototypes/milestones/README.md#traffic-run)
+uses an editable [turn graph](../prototypes/milestones/turn.toml).
+Road access and demand can be computed independently. Each gateway is a
+physical endpoint even though all connections lead to the same market.
+
+```mermaid
+flowchart LR
+    Seed[Seed and tick] --> Demand[Regional trips]
+    Roads[Road topology] --> Gates[Connected gateways]
+    Demand --> Admit[Admit trips]
+    Gates --> Admit
+    Prior[Previous queue] --> Queue[Eligible vehicles]
+    Admit --> Queue
+    Queue --> Cross[Bridge allocation]
+    Queue --> Wait[Next queue]
+    Cross --> Wait
+    Roads --> Badges[Milestones when due]
+```
+
+## Later experiments
+
+Keep the traffic baseline to measure the effects of walking, cycling and
+public transit in later builds. One candidate graph follows. Each consumer
+reads completed outputs. Feedback through new housing supply reaches
+the economy on the following turn.
+
+```mermaid
+flowchart TD
+    Cars[Traffic] --> Noise[Noise per structure]
+    Sports[Stadium activity] --> Noise
+    Noise --> Impact[Sensitivity by land use]
+    Cars --> Air[Air pollution]
+    Industry[Factory activity] --> Soil[Soil contamination]
+    Outfall[Wastewater and river flow] --> Water[Water pollution]
+    Air --> Health[Citizen health]
+    Soil --> Health
+    Water --> Health
+    Air --> Value[Land value]
+    Soil --> Value
+    Water --> Value
+    Impact --> Value
+    Parks[Nearby parks by number, type and size] --> Value
+    Shops[Shopping access] --> Value
+    Jobs[Commute time and transit access] --> Value
+    Market[Economy using prior housing supply] --> Value
+    Value --> Levels[Building upgrades and downgrades]
+```
+
+Test whether land value alone can drive upgrades and downgrades. A home
+could respond strongly to noise while a shop or factory barely reacts.
+Separate exposure from its effect on value so health can use the same fields.
+
+Keep the route graph in memory for pathfinding. A spatial index could find
+nearby noise sources. Evaluate relational storage for durable city records
+and a time-series store for historical comparisons when those needs arise.
+Background writes should consume committed observations independently of
+simulation timing.
+
 ## What to measure
 
 The city size is an architectural target. The other figures below are proposed
@@ -13,7 +102,7 @@ test cases we can revise as the first playable builds teach us about the workloa
 | --- | --- |
 | Mature city | One million residents. The depth of individual life histories is open. |
 | Busy period | 100,000 active vehicles, including 30,000 using live guidance. |
-| Simulation speed | Normal speed, then 2× and 3× with the same input. |
+| Simulation speed | Compare requested and achieved rates on identical inputs. |
 | CPU scaling | Sweep worker counts, including runs on 16+ physical cores. Record physical cores and hardware threads separately. |
 | Player experience | Measure input latency and frame times while building. Test 60 FPS as an initial target. |
 

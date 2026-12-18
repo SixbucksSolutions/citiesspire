@@ -1,0 +1,7 @@
+# Results name a model followed by its inputs. File order has no meaning.
+demand = ["regional_demand", "seed", "tick"]
+open_gateways = ["connections", "roads"]
+arrivals = ["admit", "demand", "open_gateways"]
+eligible = ["join_queue", "previous_queue", "arrivals"]
+crossings = ["oldest_first", "eligible"]
+waiting = ["remaining", "eligible", "crossings"]
