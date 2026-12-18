@@ -1,0 +1,39 @@
+[[milestone]]
+id = "city.first-arrival"
+name = "First Arrival"
+when = "peak_population >= 1"
+
+[[milestone]]
+id = "city.open-for-business"
+name = "Open for Business"
+when = "exports >= 1"
+
+[[milestone]]
+id = "city.regional-connector"
+name = "Regional Connector"
+when = "any_connected('road')"
+
+[[milestone]]
+id = "city.full-throttle"
+name = "Full Throttle"
+when = "any_connected('freeway')"
+
+[[milestone]]
+id = "city.crossroads"
+name = "Crossroads"
+when = "all_connected('freeway')"
+
+[[milestone]]
+id = "city.across-the-bay"
+name = "Across the Bay"
+when = "completed('bay_bridge_upgrade_1')"
+
+[[milestone]]
+id = "city.golden-gate"
+name = "The Golden Gate"
+when = "completed('golden_gate_bridge')"
+
+[[milestone]]
+id = "city.metropolis"
+name = "Metropolis"
+when = "peak_population >= 1000000"

@@ -1,0 +1,4 @@
+[[milestone]]
+id = "peninsula.morning-express"
+name = "Morning Express"
+when = "population >= 10000 and connected('us101', 'bay_bridge', 'freeway')"
