@@ -4,8 +4,8 @@ CitiesSpire is an open-source city planning game for Windows. Build a city, foll
 the people who live there, and see who benefits from a change to the street network
 or a new municipal service.
 
-**Project stage — early prototypes.** Try the [milestone demo](prototypes/milestones/README.md)
-to see how stock and custom rules respond to the same simulated city.
+**Project stage — early prototypes.** Try the [Bay Bridge map](prototypes/milestones/README.md#play-the-bay-bridge-map)
+to connect US-101 and I-280, watch traffic build up and earn milestones.
 
 ## What happens when the bridge backs up?
 

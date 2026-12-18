@@ -150,7 +150,7 @@ class TurnGraph:
     def definition(self):
         return {name: list(spec) for name, spec in self.bindings.items()}
 
-    def run(self, *, tick, seed, roads, previous_queue, dispatch):
+    def run(self, *, tick, seed, roads, previous_queue, dispatch, capacity=None):
         outputs = {
             "tick": tick,
             "seed": seed,
@@ -167,4 +167,6 @@ class TurnGraph:
                     else model.run
                 )
                 outputs[name] = run(*(outputs[key] for key in args))
+                if capacity is not None and model.output == "crossings":
+                    outputs[name] = outputs[name][:capacity]
         return outputs

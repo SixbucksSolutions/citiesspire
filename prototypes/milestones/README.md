@@ -1,4 +1,30 @@
-# Milestone prototype
+# Traffic and milestone prototypes
+
+## Play the Bay Bridge map
+
+From the repository root, run the following with Python 3.11+ and Tkinter.
+
+```shell
+python -B prototypes/milestones/bridge.py
+```
+
+Click a gold **+** on the map or a **Build** button. The first connection
+starts a 60-tick run. Try the surface road, connect I-280 and watch the
+queue grow. Add the freeway to increase service from one to two vehicles
+per tick. Restart repeats the same demand so you can compare strategies.
+Space pauses or resumes. Keys 1, 2 and 3 select 1×, 2× and 4×.
+
+White cars and gold trucks illustrate eastbound trips served by the queue.
+Each marker follows its route for five ticks. The counters update when the
+bridge admits a trip. Only the highlighted corridors participate in the
+simulation. The routes and capacity assumptions are schematic.
+
+The offline [base map](peninsula.png) combines [USGS 3DEP elevation](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services)
+with [2025 Census TIGER/Line](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.2025.html)
+street and water geometry. The north-up map uses UTM zone 10N, 20 meters
+per pixel, with its northwest corner at 540000 E, 4186680 N.
+
+## Scripted milestone demo
 
 Run a scripted San Francisco scenario from the repository root with Python
 3.11 or newer. The demo prints each check, how many rules ran, the elapsed

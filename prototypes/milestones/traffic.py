@@ -57,26 +57,70 @@ class City:
     tick: int = 0
     waiting: tuple[Vehicle, ...] = ()
     milestones: MilestoneSystem = field(default_factory=lambda: MilestoneSystem(PACKS))
+    interactive: bool = False
+    route: str = field(default="none", init=False)
+    ramp: bool = field(default=False, init=False)
+    roads: Connectivity = field(
+        default_factory=lambda: Connectivity(GATEWAYS, ()), init=False
+    )
+
+    def build(self, stage: str) -> bool:
+        """Add a connection between turns; return whether topology changed."""
+        if not self.interactive:
+            raise ValueError("building requires interactive mode")
+        if stage not in ("surface", "freeway", "ramp"):
+            raise ValueError("stage must be surface, freeway or ramp")
+        if stage == "ramp":
+            if self.route == "none":
+                return False
+            additions = two_way("i280", "junction", "ramp")
+        elif stage == "surface":
+            if self.route != "none":
+                return False
+            additions = two_way("us101", "junction", "freeway") + two_way(
+                "junction", "bay_bridge", "surface"
+            )
+        else:
+            additions = two_way("us101", "junction", "freeway") + two_way(
+                "junction", "bay_bridge", "freeway"
+            )
+        links = self.roads.links + tuple(
+            link for link in additions if link not in self.roads.links
+        )
+        if links == self.roads.links:
+            return False
+        self.roads = Connectivity(GATEWAYS, links)
+        if stage == "ramp":
+            self.ramp = True
+        else:
+            self.route = stage
+        self.milestones.roads_changed(self.roads)
+        return True
 
     def step(self, dispatch) -> dict:
         """Resolve a whole turn before publishing any changes."""
         tick = self.tick + 1
-        roads = roads_at(tick)
+        roads = self.roads if self.interactive else roads_at(tick)
+        capacity = (
+            1 if self.interactive and self.route == "surface" else BRIDGE_CAPACITY
+        )
+        options = {"capacity": capacity} if self.interactive else {}
         outputs = self.graph.run(
             tick=tick,
             seed=self.seed,
             roads=roads,
             previous_queue=self.waiting,
             dispatch=dispatch,
+            **options,
         )
         arrivals = outputs["arrivals"]
         crossings = outputs["crossings"]
         waiting = outputs["waiting"]
-        if len(crossings) > BRIDGE_CAPACITY or sorted(crossings + waiting) != sorted(
+        if len(crossings) > capacity or sorted(crossings + waiting) != sorted(
             self.waiting + arrivals
         ):
             raise ValueError("turn must conserve vehicles and respect bridge capacity")
-        if tick in EDITS:
+        if not self.interactive and tick in EDITS:
             self.milestones.roads_changed(roads)
         sweep = self.milestones.advance(tick)
         self.waiting = waiting
