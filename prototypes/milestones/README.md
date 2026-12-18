@@ -40,6 +40,32 @@ with [2025 Census TIGER/Line](https://www.census.gov/geographies/mapping-files/t
 street and water geometry. The north-up map uses UTM zone 10N, 20 meters
 per pixel, with its northwest corner at 540000 E, 4186680 N.
 
+## Compare two mornings
+
+```shell
+python -B prototypes/milestones/bridge.py --demo --seed 42
+```
+
+1. Build **Surface road** and **I-280 connector**. Press Space. At the tick 40
+   pause, turn on **Congestion** and click the Bay Bridge. You should see
+   20 of 21 vehicles stopped. Press Space to finish without adding the freeway.
+2. After tick 60, select **Restart** and repeat the same setup. At tick 40,
+   build **Freeway** before resuming.
+3. The comparison opens at tick 60. Look for 50 trips finished in the first
+   run and 70 in the second. Click a road to inspect it, then **Compare runs**
+   to return to the table.
+
+The window remembers the last finished run across restarts. Abandoning a
+partial run keeps that reference. Comparisons require the same seed and the
+same trip IDs requested at the same ticks. Both runs cover ticks 1–60.
+
+Click any solid road to see its current queue and mean speed over the last
+five ticks, including stops. A vehicle belongs to the road under its front.
+Each stopped movement step adds 1/12 of a vehicle-tick of wait. The network
+total also includes vehicles waiting off map. Each road gets credit for a
+trip that used it once the vehicle exits the bridge. Counting those trips
+across roads would count some vehicles more than once.
+
 ## Live playtest traces
 
 Both map modes write one local JSON Lines file per run under
@@ -62,6 +88,10 @@ window closes.
 - Use `displayed` on a pause or control event to see what the player saw.
   Playback may be partway through a tick. Compare runs by tick and seed,
   ignoring recording IDs, wall time and playback controls.
+- Read `road_stats` for the committed tick and `displayed.road_stats` for
+  the visible movement step. The `run_end` record includes `comparison` with
+  the run IDs, measurement window and readings. Check `complete` and `matched`
+  before comparing totals.
 
 For a quick check in PowerShell with one window open, read the latest record.
 

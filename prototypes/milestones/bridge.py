@@ -6,10 +6,13 @@ import time
 import tkinter as tk
 from collections import Counter
 from dataclasses import asdict
+from itertools import pairwise
 from pathlib import Path
 
-from corridor import BRIDGE, I280, LENGTHS, LINKS, US101, on_road
+from corridor import BRIDGE, I280, LENGTHS, LINKS, PATHS, US101, on_road
+from inspector import draw_comparison, draw_inspector
 from motion import GAP, PROFILES, STEPS, Sample, TrafficFlow
+from road_metrics import TrafficStats
 from rules import load_packs
 from run_trace import RunTrace, vehicle_rows
 from traffic import RUN_LENGTH, SECOND_NS, SPEEDS, STOCK, City, Clock
@@ -30,6 +33,20 @@ ROADS = {
     "freeway": ("Freeway", "2 vehicles per tick", (660, 323)),
     "ramp": ("I-280 connector", "Open the second approach", (555, 502)),
 }
+
+
+def reading_data(reading):
+    """Serialize an immutable reading without copying its mapping proxy."""
+    return {
+        "tick": reading.tick,
+        "substep": reading.substep,
+        "roads": {key: asdict(value) for key, value in reading.roads.items()},
+        "wait": reading.wait,
+        "offmap_wait": reading.offmap_wait,
+        "completed": reading.completed,
+    }
+
+
 BADGES = {
     "city.regional-connector": "Connect two gateways",
     "city.full-throttle": "Connect two by freeway",
@@ -83,6 +100,18 @@ class BridgeMap:
         self.frame()
 
     def reset(self):
+        if getattr(self, "city", None) and self.city.tick == RUN_LENGTH:
+            self.baseline = self.stats.current
+            self.baseline_demand = self.stats.demand
+            self.baseline_label = self.run_label
+            self.baseline_run_id = (
+                self.trace.run_id if getattr(self, "trace", None) else None
+            )
+        elif not hasattr(self, "baseline"):
+            self.baseline = None
+            self.baseline_demand = None
+            self.baseline_label = "Previous run"
+            self.baseline_run_id = None
         previous = getattr(self, "trace", None)
         previous_run_id = previous.run_id if previous else None
         self.finish_trace("restart")
@@ -95,6 +124,14 @@ class BridgeMap:
         self.history = []
         self.queue_peak = 0
         self.flow = TrafficFlow()
+        self.stats = TrafficStats(self.city.seed)
+        self.readings = []
+        self.reading = self.stats.current
+        self.selected_road = None
+        self.congestion = False
+        self.comparing = False
+        self.matched = False
+        self.run_label = "No connection"
         self.rate = None
         self.focus = None
         self.final_sample = False
@@ -119,6 +156,13 @@ class BridgeMap:
                 },
                 profiles={kind: asdict(profile) for kind, profile in PROFILES.items()},
                 road_lengths=LENGTHS,
+                road_measurements={
+                    "ownership": "road containing vehicle front",
+                    "speed_window_substeps": 5 * STEPS,
+                    "wait_units": "stopped vehicle-ticks",
+                    "offmap_wait": "separate from road wait; included in network wait",
+                    "completed": "trips observed on road and finished at bridge",
+                },
                 minimum_gap=GAP,
                 run_length=RUN_LENGTH,
                 built=[],
@@ -162,6 +206,7 @@ class BridgeMap:
                 built=sorted(self.built),
                 awards=sorted(self.earned),
                 displayed=self.displayed_summary(include_vehicles=True),
+                comparison=self.comparison_data(),
             )
         self.trace_status()
 
@@ -186,6 +231,9 @@ class BridgeMap:
             "speed": self.clock.speed,
             "paused": self.clock.paused,
             "actual_rate": self.rate,
+            "road_stats": reading_data(self.reading),
+            "selected_road": self.selected_road,
+            "congestion": self.congestion,
         }
         if include_vehicles:
             progress = self.clock.progress_ns * STEPS / SECOND_NS
@@ -276,8 +324,24 @@ class BridgeMap:
                     kind: sum(v["kind"] == kind for v in vehicles) for kind in PROFILES
                 },
             },
+            road_stats=reading_data(self.stats.current),
             displayed=self.displayed_summary(),
         )
+
+    def comparison_data(self):
+        return {
+            "window": [1, RUN_LENGTH],
+            "complete": self.city.tick == RUN_LENGTH,
+            "baseline": reading_data(self.baseline) if self.baseline else None,
+            "current": reading_data(self.stats.current),
+            "matched": self.matched,
+            "baseline_label": self.baseline_label,
+            "run_label": self.run_label,
+            "baseline_run_id": self.baseline_run_id,
+            "current_run_id": self.trace.run_id
+            if getattr(self, "trace", None)
+            else None,
+        }
 
     def px(self, n):
         return round(n * self.scale)
@@ -290,7 +354,7 @@ class BridgeMap:
             fill=color,
             anchor=anchor,
             font=("Segoe UI", -self.px(size), weight),
-            tags="ui",
+            tags=("ui", "overlay") if getattr(self, "drawing_overlay", False) else "ui",
         )
 
     def box(self, x, y, w, h, fill, outline=""):
@@ -301,7 +365,7 @@ class BridgeMap:
             self.px(y + h),
             fill=fill,
             outline=outline,
-            tags="ui",
+            tags=("ui", "overlay") if getattr(self, "drawing_overlay", False) else "ui",
         )
 
     def hit(self, x, y, w, h, action):
@@ -309,9 +373,46 @@ class BridgeMap:
 
     def target(self, event):
         x, y = event.x / self.scale, event.y / self.scale
-        return next(
-            (a for l, t, r, b, a in self.actions if l <= x <= r and t <= y <= b), None
+        action = next(
+            (
+                a
+                for l, t, r, b, a in reversed(self.actions)
+                if l <= x <= r and t <= y <= b
+            ),
+            None,
         )
+        if action is not None:
+            return action
+        if x >= 972 or y < HEADER:
+            return None
+        # Logical pixels keep the selection tolerance identical at every UI scale.
+        nearest = (float("inf"), None)
+        for key, path in self.visible_roads().items():
+            for a, b in pairwise(path):
+                dx, dy = b[0] - a[0], b[1] - a[1]
+                ratio = max(
+                    0,
+                    min(
+                        1,
+                        ((x - a[0]) * dx + (y - HEADER - a[1]) * dy)
+                        / (dx * dx + dy * dy),
+                    ),
+                )
+                distance = (
+                    (x - a[0] - ratio * dx) ** 2 + (y - HEADER - a[1] - ratio * dy) ** 2
+                ) ** 0.5
+                if distance < nearest[0]:
+                    nearest = (distance, key)
+        return f"inspect:{nearest[1]}" if nearest[0] <= 12 else None
+
+    def visible_roads(self):
+        roads = {"us101": US101, "i280": I280, "bridge": BRIDGE}
+        roads.update(
+            {key: LINKS[key] for key in ("surface", "freeway") if key in self.built}
+        )
+        if "ramp" in self.built:
+            roads["i280"] = PATHS["i280"]
+        return roads
 
     def hover(self, action):
         if self.focus != action:
@@ -326,6 +427,31 @@ class BridgeMap:
         self.hover(self.target(event))
 
     def act(self, action):
+        if action == "overlay":
+            return
+        if action and (
+            action.startswith("inspect:")
+            or action in ("congestion", "comparison", "close_inspector")
+        ):
+            if action.startswith("inspect:"):
+                self.selected_road = action.split(":", 1)[1]
+                self.comparing = False
+            elif action == "congestion":
+                self.congestion = not self.congestion
+            elif action == "comparison":
+                self.comparing = True
+                self.selected_road = None
+            else:
+                self.selected_road = None
+                self.comparing = False
+            self.trace_event(
+                "action",
+                action=action,
+                control=action,
+                displayed=self.displayed_summary(include_vehicles=True),
+            )
+            self.draw()
+            return
         if action == "restart":
             self.trace_event(
                 "action",
@@ -344,6 +470,14 @@ class BridgeMap:
                 self.clock.paused = False
                 self.last = time.monotonic_ns()
             self.built.add(action)
+            if action in ("surface", "freeway"):
+                self.run_label = (
+                    "Surface only"
+                    if action == "surface"
+                    else "Freeway at start"
+                    if self.city.tick == 0
+                    else f"Freeway at tick {self.city.tick}"
+                )
             control = f"build_{action}"
         elif action in SPEEDS or (action == " " and self.built):
             self.clock.control(action)
@@ -377,12 +511,22 @@ class BridgeMap:
         )
 
     def draw_map(self, available):
-        roads = [US101, I280, BRIDGE] + [p for k, p in LINKS.items() if k in self.built]
+        visible = self.visible_roads()
+        roads = list(visible.values())
+        for key, path in visible.items():
+            if key == self.selected_road or self.focus == f"inspect:{key}":
+                self.road(path, 24, GOLD if key == self.selected_road else MINT)
         for width, color in ((17, PAPER), (14, INK), (9, "#355565")):
             for path in roads:
                 self.road(path, width, color)
         for path in roads:
             self.road(path, 1, "#eaf3f0", True)
+        if self.congestion:
+            for key, path in visible.items():
+                row = self.reading.roads[key]
+                ratio = row.stopped / row.onmap if row.onmap else 0
+                color = "#ce493b" if ratio >= 0.5 else GOLD if ratio else TEAL
+                self.road(path, 5, color)
         for key in available:
             color = TEAL if key == self.focus else INK
             self.road(LINKS[key], 9, PAPER)
@@ -551,13 +695,14 @@ class BridgeMap:
             return "Both approaches connected.\nPress Space to start."
         if self.final_sample and self.city.tick == 40 and self.clock.paused:
             if self.city.route == "surface":
-                return "Inspect tick 40 queue and counters.\nAdd Freeway, then Space / Resume."
+                return "Inspect tick 40 queue and counters.\nResume as-is or build Freeway."
             return "Freeway built. Still paused.\nPress Space / Resume to continue."
         if self.city.tick < 40 and self.city.route == "surface" and self.city.ramp:
             return "At tick 40, inspect the queue.\nThen try adding the freeway."
         return "Watch traffic through tick 60.\nSpace pauses. 1 / 2 / 3 set speed."
 
     def draw(self):
+        self.drawing_overlay = False
         self.view.delete("ui")
         self.actions = []
         available = []
@@ -571,8 +716,42 @@ class BridgeMap:
         self.draw_map(available)
         self.draw_header()
         self.draw_panel(available)
-        self.view.configure(cursor="hand2" if self.focus else "")
+        self.view.configure(
+            cursor="hand2" if self.focus and self.focus != "overlay" else ""
+        )
         self.vehicles()
+        self.drawing_overlay = True
+        self.draw_inspection_controls()
+        if self.comparing:
+            self.hit(25, 130, 344, 474, "overlay")
+            draw_comparison(self)
+        elif self.selected_road:
+            self.hit(25, 130, 344, 474, "overlay")
+            draw_inspector(self)
+        self.drawing_overlay = False
+
+    def draw_inspection_controls(self):
+        for x, name, action in (
+            (100, "Congestion: " + ("on" if self.congestion else "off"), "congestion"),
+            (290, "Compare runs", "comparison"),
+        ):
+            self.box(x, 88, 180, 34, PAPER, LINE)
+            self.label(x + 12, 105, name, 14, INK, "bold")
+            self.hit(x, 88, 180, 34, action)
+        if self.comparing or self.selected_road:
+            return
+        self.box(100, 130, 275, 67 if self.congestion else 32, PAPER)
+        self.hit(100, 130, 275, 67 if self.congestion else 32, "overlay")
+        self.label(112, 146, "Click a solid road to inspect traffic", 13, MUTED)
+        if self.congestion:
+            self.label(112, 169, "Stopped / vehicles on road", 12, MUTED)
+            for x, color, text in (
+                (112, TEAL, "No stops"),
+                (205, GOLD, "<50%"),
+                (286, "#ce493b", "≥50%"),
+            ):
+                self.box(x, 185, 12, 5, color)
+                self.label(x + 17, 187, text, 11)
 
     def vehicles(self):
         self.view.delete("traffic")
@@ -612,6 +791,8 @@ class BridgeMap:
                     outline="",
                     tags="traffic",
                 )
+        if hasattr(self.view, "tag_raise"):
+            self.view.tag_raise("overlay")
 
     def step(self):
         self.final_sample = False
@@ -621,6 +802,9 @@ class BridgeMap:
             self.history.append(max(sample.queued for sample in self.flow.frames))
             self.crossed.update(t.kind for t in previous.departures)
         event = self.city.step(lambda work, items: work(items), flow=self.flow)
+        self.readings = self.stats.record(
+            self.city.tick, self.flow.frames, event["arrivals"]
+        )
         self.earned.update(event["awards"])
         if (
             self.demo
@@ -635,6 +819,12 @@ class BridgeMap:
             self.rate = None
         if self.city.tick == RUN_LENGTH:
             self.clock.paused = True
+            self.matched = (
+                self.baseline is not None and self.baseline_demand == self.stats.demand
+            )
+            self.comparing = self.baseline is not None
+            if self.comparing:
+                self.selected_road = None
         self.show_sample()
         self.trace_tick(event)
         if self.final_sample or self.city.tick == RUN_LENGTH:
@@ -652,6 +842,7 @@ class BridgeMap:
             index = STEPS
         self.queue_peak = max(sample.queued for sample in self.flow.frames[: index + 1])
         current = self.flow.frames[index]
+        self.reading = self.readings[index]
         if current is not self.sample:
             self.sample = current
             self.draw()

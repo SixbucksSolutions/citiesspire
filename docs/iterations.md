@@ -18,10 +18,18 @@ for changing traffic.
 
 **Demo**
 
-1. Run the surface connection with I-280 feeding it. Inspect the busiest approach
-   and record completed trips and time spent waiting over a fixed interval.
-2. Restart with the same demand. Build the freeway at a stated simulation time.
-3. Compare the same interval and inspect where any remaining queue has moved.
+1. [Start the guided map](../prototypes/milestones/README.md#compare-two-mornings).
+   Build **Surface road** and **I-280 connector**. Press Space. At the tick 40
+   pause, turn on **Congestion** and click the bridge. Resume without building.
+2. At tick 60, select **Restart**. Repeat the same setup. This time build
+   **Freeway** at the tick 40 pause, then resume.
+3. Compare ticks 1–60. Which road saw the biggest drop in waiting time?
+   Which approach still accumulated the most delay?
+
+With seed 42, both mornings request the same 148 trips. The upgrade increases
+completed trips from 50 to 70 and cuts stopped time from 1,388.4 to 947.4
+vehicle-ticks, including off-map waits. The bridge saves 151.6 vehicle-ticks.
+I-280 still accounts for 259.0 vehicle-ticks, the largest remaining share.
 
 **Pass when** the display agrees with the vehicles on the road and
 both runs use the same demand and measurement window. The player can identify a
