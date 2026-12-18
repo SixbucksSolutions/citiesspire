@@ -9,6 +9,11 @@ memory. Cars and freight trucks connect highway gateways to a shared outside
 market. Keep the Bay Bridge map, road-building controls, milestones, Restart,
 Space to pause and keys 1, 2 and 3 for 1×, 2× and 4×.
 
+**Traffic comes first.** Keep the 2D overhead map for playtests. Favor
+driving behavior, dynamic routing and [deterministic scaling](simulation.md#traffic-engine-priority)
+when choosing future demos. Leave 3D in the backlog while we prove the
+traffic engine.
+
 ## Iteration 1 — Find the bottleneck and try a fix
 
 Let the player click a road to see its queue, recent speed and completed trips.

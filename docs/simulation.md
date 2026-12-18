@@ -4,6 +4,23 @@ Spend the available CPU time on choices the player can see and investigate.
 The first performance question is how much detail a modern Windows PC can
 sustain while the player moves the camera, inspects traffic and edits roads.
 
+## Traffic engine priority
+
+Use the 2D overhead map to inspect a simulation that can also run without a
+display. A future 3D view should be able to draw the same committed snapshots.
+Keep decisions about speed, gaps, lane changes and routing in the simulation.
+
+Keep Python as a reference for small, repeatable scenarios. Once we can
+replay a queue, a contested merge and a diversion, use those cases to check
+a compiled implementation. Compare vehicle states and events at every tick,
+then measure how much more traffic it can handle within the same tick budget.
+Move the measured bottlenecks first. The map can stay in Python throughout.
+
+Design work so independent batches can run on other machines. Prove identical
+outcomes with one worker and many local workers. If local throughput falls
+short, [test a LAN worker](#when-to-use-another-machine) on the same demand,
+including a run where the worker disconnects.
+
 ## MVP scope
 
 Start with road traffic on fixed San Francisco terrain. Cars and freight
