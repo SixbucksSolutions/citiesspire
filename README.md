@@ -20,6 +20,8 @@ Next, [vary live guidance adoption](prototypes/milestones/README.md#compare-guid
 to see how sending more drivers down the shortcut changes both queues.
 In [Connected Roads](prototypes/milestones/README.md#compare-connected-roads),
 compare a faster city report with a crowdsourced report and price the difference.
+At [one junction](prototypes/milestones/README.md#compare-junction-guidance),
+watch the same driver get directions five ticks apart and see who makes the turn.
 The [rolling iteration plan](docs/iterations.md) describes the next three
 playable demos and the tagged backlog.
 

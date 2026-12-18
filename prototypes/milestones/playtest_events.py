@@ -152,13 +152,22 @@ class PlaytestReader:
         counts = _mapping(shown.get("crossed_by_kind"))
         traffic = [shown.get(key) for key in ("queued", "onmap", "offmap")]
         traffic += [counts.get(key) for key in ("car", "truck")]
-        state.traffic |= any(_number(value) and value > 0 for value in traffic)
         event = row.get("event")
+        junction = _mapping(row.get("junction"))
+        moving_pair = event == "junction_frame" and all(
+            _number(junction.get(key)) and junction[key] > 0
+            for key in ("early_unfinished", "late_unfinished")
+        )
+        state.traffic |= moving_pair or any(
+            _number(value) and value > 0 for value in traffic
+        )
         status = None
-        if event == "tick_snapshot" and tick > 0 and not state.started:
+        if not state.started and (
+            moving_pair or (event == "tick_snapshot" and tick > 0)
+        ):
             state.started = True
             status = "started"
-        elif tick > 0 and (
+        elif (tick > 0 or (junction and state.started)) and (
             (event == "action" and row.get("control") == "pause")
             or (
                 event == "auto_pause"
@@ -169,6 +178,7 @@ class PlaytestReader:
                     "incident_clear",
                     "warning_choice",
                     "warning_route",
+                    "junction_guide",
                 )
                 and row.get("demo") is True
             )
@@ -184,6 +194,25 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        if junction:
+            fields = ["substep", "initial_blockage", "blocked"]
+            for side in ("early", "late"):
+                fields.extend(
+                    f"{side}_{key}"
+                    for key in (
+                        "waiting",
+                        "queued",
+                        "completed",
+                        "unfinished",
+                        "missed",
+                        "x",
+                        "y",
+                    )
+                )
+            for key in fields:
+                if _number(junction.get(key)):
+                    parts.append(f"junction_{key}={junction[key]:g}")
+            return " ".join(parts)
         connected = _mapping(row.get("connected"))
         if connected:
             for field in (

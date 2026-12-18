@@ -3,6 +3,53 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Compare junction guidance
+
+```shell
+python -B prototypes/milestones/junction_demo.py --seed 42
+```
+
+1. Press **Space** or **Play**. Follow the blue car in both views. Guidance
+   arrives at tick 0 on the left and tick 5 on the right. The driver needs
+   120 map units of forward travel to change lanes before the solid line.
+2. At the first pause, check which lane each driver reached. The turning
+   truck yields to oncoming traffic. Even after that car passes, the truck
+   needs space beyond the striped box. The north exit releases at tick 14.
+3. Resume to see the early driver turn at the second pause. Press **Finish**
+   to compare both drives at tick 65. Try **Always open** to remove the
+   blockage and restart the same comparison.
+
+**Next stop** advances to the next pause or the end. **Step +1** or the
+right arrow advances up to one tick. Keys **1**, **2** and **3** set
+1×, 2× and 4× playback. **Restart** keeps the current exit setting.
+
+| North exit | Guidance | Stopped vehicle-ticks | Finished | Unfinished | Missed turns |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Blocked until tick 14 | Early | 52.67 | 5 | 2 | 0 |
+| Blocked until tick 14 | Late | 35.00 | 6 | 1 | 1 |
+| Always open | Early | 22.42 | 6 | 1 | 0 |
+| Always open | Late | 6.50 | 6 | 1 | 1 |
+
+The late driver spends less time in the turn queue by missing the turn.
+Finished counts vehicles that fully leave the scene, including a driver
+who had to continue straight. The [junction model](junction.py) has no
+return route. Stopped time sums waiting across all seven vehicles.
+
+This is one fixed, unsignalized junction. The seed determines vehicle
+identities. Both views use the same positions, traffic and priority rules.
+The gap check reserves both lanes during the maneuver. The car follows
+an S-curve as it travels forward. Each step limits combined forward and
+sideways travel to the distance its speed allows. Stopping also stops
+the lane change. These schematic distances have yet to be calibrated.
+The earlier blocked-lane prototype still uses four fixed sideways steps.
+
+For a headless JSON summary, append `--batch` and optionally `--open`.
+The window records both drives in a single [trace](#live-playtest-traces)
+per comparison. Each `junction_frame` contains the vehicle positions,
+speeds, events and counters for both drives at 12 steps per tick. Skipping
+ahead preserves every step. Pauses and completion use the existing
+[playtest feedback](#automatic-playtest-feedback) setting.
+
 ## Compare Connected Roads
 
 ```shell

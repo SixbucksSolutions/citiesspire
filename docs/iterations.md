@@ -16,13 +16,173 @@ map for playtests. Prioritize driving behavior, dynamic routing and
 when choosing future demos. Leave 3D in the backlog while we prove the
 traffic engine.
 
+Keep accidents out of the MVP. Drivers must avoid collisions. A blocked lane
+or exit is an input to a traffic experiment. Crash generation, reporting
+and response remain separate ideas for later.
+
+<a id="iteration-3--make-the-turn-or-miss-the-exit"></a>
+<a id="iteration-2--make-the-turn-or-miss-the-exit"></a>
+
+## Iteration 1 — Make the turn or miss the exit
+
+Draw from `junctions`, `driving` and `metrics`.
+Test whether earlier guidance gives drivers time to reach a legal turn lane
+without forcing their way through conflicting traffic.
+
+**Demo**
+
+1. [Run the junction guidance comparison](../prototypes/milestones/README.md#compare-junction-guidance).
+   Compare earlier and later guidance at one junction with a turn lane and
+   conflicting traffic. Keep demand, road layout, restrictions and the
+   measurement window fixed. Change only guidance timing.
+2. Follow a driver preparing for the exit. Show legal lane selection and
+   yielding. When no safe gap opens, the driver should continue legally
+   past the turn.
+3. Block the downstream road and show waiting vehicles keeping the junction
+   box clear. Release the blockage and observe recovery.
+4. Compare completed trips, unfinished trips and waiting time over the same
+   window. Record missed turns separately so lower waiting time cannot conceal
+   a failed turn.
+
+**Pass when** vehicles obey turn restrictions, yield to conflicting traffic,
+use safe gaps to reach the turn lane and keep the box clear when downstream
+space is unavailable. Earlier and later guidance produce a visible, matched
+wait comparison. A legal missed turn is a valid outcome.
+
+**Depends on** acceptance of the Connected Roads comparison. Keep this demo
+to one junction. Broader junction networks, general turn restrictions and
+lane selection across multiple exits remain open.
+
+<a id="iteration-3--draw-the-first-road-on-bare-terrain"></a>
+
+## Iteration 2 — Draw the first road on bare terrain
+
+Draw from `construction`, `junctions` and `maps`. Combine drawing roads,
+snapping endpoints and editing junctions with the bare San Francisco terrain
+start. Learn whether a player can build a legal route between regional gateways.
+
+**Demo**
+
+1. Start on fixed, bare San Francisco terrain with only US-101, I-280 and
+   small Bay Bridge stubs. The Bay Bridge has two lanes each way. The Golden
+   Gate remains unbuilt. Inspect the disconnected gateways and regional trips
+   before construction.
+2. Draw roads between the stubs and snap their endpoints into connections.
+   Inspect the resulting junctions and lane connections before starting traffic.
+3. Run cars and freight trucks between the connected gateways and the shared
+   outside market. Record completed and unfinished regional trips.
+4. Pause and edit a junction. Inspect permitted turns and lane legality, then
+   compare regional trips before and after the edit with matched demand and
+   measurement windows. Show any loss of connectivity or illegal movement.
+
+**Pass when** the player can draw roads, snap endpoints and edit a junction
+on the bare terrain. Traffic uses connected, legal lanes and turns. Disconnected
+or forbidden routes cannot silently carry trips. The player can inspect the
+network and compare regional trips before and after construction and the edit.
+
+**Depends on** acceptance of the turn-and-exit junction demo. This combines
+both original construction briefs. Preserve the bare-terrain start and all three
+editing controls. Bridge widening, building the Golden Gate and additional
+regional routes remain open.
+
+## Iteration 3 — Run cars and freight both ways
+
+Draw from `regional`, `driving` and `metrics`. Carry the two-way regional trips
+and freight delivery brief forward from the backlog. Test whether cars and
+trucks can use the player's first connection in both directions.
+
+**Demo**
+
+1. Use the accepted player-built connection on the bare terrain. Follow a car
+   and a freight truck in each direction between regional gateways and the
+   shared outside market, Away. Inspect their legal lanes and turns.
+2. Restrict travel in one direction. Repeat with matched demand and measurement
+   windows. Show a legal fallback when one exists. Otherwise record the trip
+   as unserved. Away must not provide a shortcut between disconnected gateways
+   or bypass the direction restriction.
+3. Compare waiting time, peak queues, completed and unfinished trips by direction
+   and vehicle type. Report unserved demand separately so fewer vehicles on the
+   road cannot conceal lost connectivity.
+
+**Pass when** cars and freight trucks visibly use the player's connection in
+both directions, obey restrictions and cannot shortcut through shared Away.
+The matched comparison exposes waiting, queues, completions, unfinished trips
+and unserved demand for each direction and vehicle type.
+
+**Depends on** acceptance of the first-road construction demo. Service dispatch
+from the original regional brief remains an unscheduled wider goal. This demo
+covers regional cars and freight only.
+
+## Move the window after each demo
+
+- Record what worked, what confused the player and what remains. Keep the
+  current iteration at the head until the player accepts its demo.
+- When the head is accepted, move the remaining iterations forward. Preserve
+  unfinished scope and dependencies visibly when revising their contents.
+- Group related features that answer one player question into one demo.
+  Promote an existing backlog card and retain every source and outstanding
+  goal on it. Remove superseded entries from the unscheduled list.
+  Write the demo steps, pass condition and prerequisites before starting.
+- If a demo needs another pass, revise these same three slots. Features in the
+  pool have no iteration number or promised delivery order.
+
+## Wider goals carried by scheduled demos
+
+- **Worker replay** establishes a correctness baseline. Cost-based balancing
+  and throughput at a million residents remain open.
+- **Policy swap and matched trips** cover one routing rule. Whole-model
+  replacements, the [mod debugging tools](modding.md), district effects and
+  broader [city-assisted versus crowdsourced navigation](traffic.md) remain open.
+  The Connected Roads demo compares one fixed incident feed and its costs.
+- **Guidance adoption** uses controlled percentages. Persistent driver
+  preferences, trip familiarity and personal diversion thresholds remain open.
+- **Connected Roads pricing** covers illustrative sensors, retrofits, operations
+  center capital and recurring IT costs. Citywide deployment, reliable coverage,
+  service operations and municipal budget integration remain open.
+- **First road construction** combines endpoint snapping and junction editing
+  with the bare SF terrain start. Bridge expansion and new regional routes
+  remain open.
+- **Regional trips and freight** cover both directions on the player-built
+  connection and legal fallback or unserved demand under a restriction. Service
+  dispatch from the original regional brief remains open.
+- **Turn and exit behavior** covers one junction with conflicting traffic and
+  downstream blockage. Broader turn restrictions, yielding across junction
+  networks and lane selection ahead of multiple exits remain open.
+
+## Tagged backlog
+
+17 unscheduled features remain. Tags overlap so a feature can fit more than one
+future demo.
+
+| Feature | Possible groupings |
+| --- | --- |
+| Give players per-lane turn arrows, explicit connections to exit lanes and junction priority overrides. Show how edits affect drivers and routes. | `driving` `intersections` `road-tools` |
+| Compare lane changes and junction behavior in open-source engines. Include merges from rest, braking mid-change and the distance each vehicle can travel per step. | `driving` `junctions` `research` `performance` |
+| After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
+| 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
+| Widen the Bay Bridge, fund the Golden Gate and unlock new regional routes | `construction` `regional` |
+| Add population and infrastructure achievements through rule packs | `regional` `modding` |
+| Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
+| Explore optional procedural terrain in V3 or later | `maps` `world building` |
+| Zoning, households, jobs, shopping, industry and trade with Away | `economy` `regional` |
+| Weather, maintenance, utilities and municipal budgets | `services` `economy` |
+| Noise exposure by land use, parks, accessibility, land value and building levels | `neighborhoods` `economy` |
+| Air, soil and water pollution, exposure and citizen health | `neighborhoods` `environment` |
+| Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |
+| Rail and boat connections for passengers and goods | `mobility` `regional` |
+| Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
+| Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
+| Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
+
 <a id="iteration-3--price-the-connected-roads-program"></a>
 
 <a id="iteration-2--price-the-connected-roads-program"></a>
 
-## Iteration 1 — Price the Connected Roads program
+<a id="iteration-1--price-the-connected-roads-program"></a>
 
-Draw from `navigation`, `services` and `metrics`. Test whether an
+## Accepted demo — Price the Connected Roads program
+
+**Accepted.** Draw from `navigation`, `services` and `metrics`. Test whether an
 earlier municipal incident feed adds enough traffic benefit to justify its cost
 compared with crowdsourced reports.
 
@@ -57,122 +217,13 @@ result. Exclude incomplete trips from savings.
 This bounded test carries the sensors, retrofits, operations center and IT cost
 scope forward. A complete municipal program and budget simulation remain open.
 
-<a id="iteration-3--make-the-turn-or-miss-the-exit"></a>
-
-## Iteration 2 — Make the turn or miss the exit
-
-Draw from `junctions`, `driving` and `metrics`.
-Test whether earlier guidance gives drivers time to reach a legal turn lane
-without forcing their way through conflicting traffic.
-
-**Demo**
-
-1. Compare earlier and later guidance at one junction with a turn lane and
-   conflicting traffic. Keep demand, road layout, restrictions and the
-   measurement window fixed. Change only guidance timing.
-2. Follow a driver preparing for the exit. Show legal lane selection and
-   yielding. When no safe gap opens, the driver should continue legally
-   past the turn.
-3. Block the downstream road and show waiting vehicles keeping the junction
-   box clear. Release the blockage and observe recovery.
-4. Compare completed trips, unfinished trips and waiting time over the same
-   window. Record missed turns separately so lower waiting time cannot conceal
-   a failed turn.
-
-**Pass when** vehicles obey turn restrictions, yield to conflicting traffic,
-use safe gaps to reach the turn lane and keep the box clear when downstream
-space is unavailable. Earlier and later guidance produce a visible, matched
-wait comparison. A legal missed turn is a valid outcome.
-
-**Depends on** acceptance of the Connected Roads comparison. Keep this demo
-to one junction. Broader junction networks, general turn restrictions and
-lane selection across multiple exits remain open.
-
-## Iteration 3 — Draw the first road on bare terrain
-
-Draw from `construction`, `junctions` and `maps`. Combine drawing roads,
-snapping endpoints and editing junctions with the bare San Francisco terrain
-start. Learn whether a player can build a legal route between regional gateways.
-
-**Demo**
-
-1. Start on fixed, bare San Francisco terrain with only US-101, I-280 and
-   small Bay Bridge stubs. The Bay Bridge has two lanes each way. The Golden
-   Gate remains unbuilt. Inspect the disconnected gateways and regional trips
-   before construction.
-2. Draw roads between the stubs and snap their endpoints into connections.
-   Inspect the resulting junctions and lane connections before starting traffic.
-3. Run cars and freight trucks between the connected gateways and the shared
-   outside market. Record completed and unfinished regional trips.
-4. Pause and edit a junction. Inspect permitted turns and lane legality, then
-   compare regional trips before and after the edit with matched demand and
-   measurement windows. Show any loss of connectivity or illegal movement.
-
-**Pass when** the player can draw roads, snap endpoints and edit a junction
-on the bare terrain. Traffic uses connected, legal lanes and turns. Disconnected
-or forbidden routes cannot silently carry trips. The player can inspect the
-network and compare regional trips before and after construction and the edit.
-
-**Depends on** acceptance of the turn-and-exit junction demo. This combines
-both original construction briefs. Preserve the bare-terrain start and all three
-editing controls. Bridge widening, building the Golden Gate and additional
-regional routes remain open.
-
-## Move the window after each demo
-
-- Record what worked, what confused the player and what remains. Keep the
-  current iteration at the head until the player accepts its demo.
-- When the head is accepted, move the remaining iterations forward. Preserve
-  unfinished scope and dependencies visibly when revising their contents.
-- Group related features that answer one player question into one demo.
-  Promote an existing backlog card and retain every source and outstanding
-  goal on it. Remove superseded entries from the unscheduled list.
-  Write the demo steps, pass condition and prerequisites before starting.
-- If a demo needs another pass, revise these same three slots. Features in the
-  pool have no iteration number or promised delivery order.
-
-## Wider goals carried by scheduled demos
-
-- **Worker replay** establishes a correctness baseline. Cost-based balancing
-  and throughput at a million residents remain open.
-- **Policy swap and matched trips** cover one routing rule. Whole-model
-  replacements, the [mod debugging tools](modding.md), district effects and
-  broader [city-assisted versus crowdsourced navigation](traffic.md) remain open.
-  The Connected Roads demo compares one fixed incident feed and its costs.
-- **Guidance adoption** uses controlled percentages. Persistent driver
-  preferences, trip familiarity and personal diversion thresholds remain open.
-- **Connected Roads pricing** covers illustrative sensors, retrofits, operations
-  center capital and recurring IT costs. Citywide deployment, reliable coverage,
-  service operations and municipal budget integration remain open.
-- **First road construction** combines endpoint snapping and junction editing
-  with the bare SF terrain start. Bridge expansion and new regional routes
-  remain open.
-- **Turn and exit behavior** covers one junction with conflicting traffic and
-  downstream blockage. Broader turn restrictions, yielding across junction
-  networks and lane selection ahead of multiple exits remain open.
-
-## Tagged backlog
-
-15 unscheduled features remain. Tags overlap so a feature can fit more than one
-future demo.
-
-| Feature | Possible groupings |
-| --- | --- |
-| Two-way regional trips, freight delivery and service dispatch | `regional` `driving` |
-| 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
-| Widen the Bay Bridge, fund the Golden Gate and unlock new regional routes | `construction` `regional` |
-| Add population and infrastructure achievements through rule packs | `regional` `modding` |
-| Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
-| Explore optional procedural terrain in V3 or later | `maps` `world building` |
-| Zoning, households, jobs, shopping, industry and trade with Away | `economy` `regional` |
-| Weather, maintenance, utilities and municipal budgets | `services` `economy` |
-| Noise exposure by land use, parks, accessibility, land value and building levels | `neighborhoods` `economy` |
-| Air, soil and water pollution, exposure and citizen health | `neighborhoods` `environment` |
-| Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |
-| Rail and boat connections for passengers and goods | `mobility` `regional` |
-| Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
-| Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
-| Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
+**Accepted comparison** · Original unmetered seed 42, with matching demand
+and measurement windows: at 30% adoption the city feed saved 5.42 travel
+ticks against crowdsourced reports; at 100% it cost 8.75 ticks. These
+results do not establish a universal adoption threshold. Capital and
+recurring costs are illustrative pricing assumptions, separate from
+measured traffic results. The optional signal experiment remains separate
+from this price calculation.
 
 <a id="iteration-3--send-more-drivers-down-the-detour"></a>
 <a id="iteration-2--send-more-drivers-down-the-detour"></a>
