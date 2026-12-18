@@ -35,6 +35,13 @@ def _read(ticks):
                 raise ValueError("vehicle identity changed within run")
             trips[ident]["identity"] = dict(identity)
         choice = record.get("choice")
+        for ident, decision in record.get("decisions", {}).items():
+            if ident not in record["events"]["arrivals"] or decision["route"] not in (
+                "surface",
+                "freeway",
+            ):
+                raise ValueError("invalid fork decision")
+            trips[ident]["route"] = decision["route"]
         if choice and choice.get("route") in ("surface", "freeway"):
             target = trips.get(choice["driver"])
             if target is not None:

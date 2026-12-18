@@ -14,43 +14,18 @@ driving behavior, dynamic routing and [deterministic scaling](simulation.md#traf
 when choosing future demos. Leave 3D in the backlog while we prove the
 traffic engine.
 
-<a id="iteration-2--swap-a-detour-policy"></a>
-
-## Iteration 1 — Swap a detour policy
-
-Draw from `navigation`, `modding` and `metrics`. Compare the built-in
-detour acceptance rule with a replacement through one
-common interface. Learn whether a different rule helps diverted drivers
-without hiding costs imposed on traffic already using the alternate road.
-
-**Demo**
-
-1. [Run the policy comparison](../prototypes/milestones/README.md#compare-detour-policies).
-   Run the built-in rule, then substitute a replacement through the same
-   interface. Keep demand, incident commands and warning timing identical.
-2. Replay each rule with identical inputs and confirm identical results within
-   that rule. A policy change may change outcomes between the two rules.
-3. Show a matched-trip report of gains and losses in travel time for diverted
-   traffic and traffic already using the alternate road. Measure time in
-   simulation ticks over the same window. Report unfinished trips separately.
-
-**Pass when** both rules use the common interface, each replays identically,
-and the comparison makes gains, losses and unfinished trips visible for both
-traffic groups. The player can judge who benefits and who bears the delay.
-
-**Depends on** acceptance of the worker replay demo. Keep the experiment to
-one built-in rule and one replacement, with matching demand and warning timing.
-
 <a id="iteration-3--send-more-drivers-down-the-detour"></a>
+<a id="iteration-2--send-more-drivers-down-the-detour"></a>
 
-## Iteration 2 — Send more drivers down the detour
+## Iteration 1 — Send more drivers down the detour
 
 Draw from `navigation`, `driving` and `metrics`. Test whether wider adoption
 of live guidance helps the network or shifts delay onto the alternate road.
 
 **Demo**
 
-1. Give 0%, 30% and 100% of eligible drivers live guidance in three matched
+1. [Run the guidance adoption comparison](../prototypes/milestones/README.md#compare-guidance-adoption).
+   Give 0%, 30% and 100% of eligible drivers live guidance in three matched
    runs. Keep demand, closure, warning timing and the accepted detour policy
    the same. Record eligible drivers, guidance recipients and actual diversions.
 2. Compare matched trips to show gains and losses for diverted drivers and
@@ -66,7 +41,9 @@ with no reversal is valid.
 **Depends on** acceptance of the policy swap and its matched-trip report.
 Keep the same policy throughout this adoption comparison.
 
-## Iteration 3 — Price the Connected Roads program
+<a id="iteration-3--price-the-connected-roads-program"></a>
+
+## Iteration 2 — Price the Connected Roads program
 
 Draw from `navigation`, `services` and `metrics`. Test whether an
 earlier municipal incident feed adds enough traffic benefit to justify its cost
@@ -96,6 +73,35 @@ result. Exclude incomplete trips from savings.
 This bounded test carries the sensors, retrofits, operations center and IT cost
 scope forward. A complete municipal program and budget simulation remain open.
 
+## Iteration 3 — Make the turn or miss the exit
+
+Draw from `junctions`, `driving` and `metrics`.
+Test whether earlier guidance gives drivers time to reach a legal turn lane
+without forcing their way through conflicting traffic.
+
+**Demo**
+
+1. Compare earlier and later guidance at one junction with a turn lane and
+   conflicting traffic. Keep demand, road layout, restrictions and the
+   measurement window fixed. Change only guidance timing.
+2. Follow a driver preparing for the exit. Show legal lane selection and
+   yielding. When no safe gap opens, the driver should continue legally
+   past the turn.
+3. Block the downstream road and show waiting vehicles keeping the junction
+   box clear. Release the blockage and observe recovery.
+4. Compare completed trips, unfinished trips and waiting time over the same
+   window. Record missed turns separately so lower waiting time cannot conceal
+   a failed turn.
+
+**Pass when** vehicles obey turn restrictions, yield to conflicting traffic,
+use safe gaps to reach the turn lane and keep the box clear when downstream
+space is unavailable. Earlier and later guidance produce a visible, matched
+wait comparison. A legal missed turn is a valid outcome.
+
+**Depends on** acceptance of the Connected Roads comparison. Keep this demo
+to one junction. Broader junction networks, general turn restrictions and
+lane selection across multiple exits remain open.
+
 ## Move the window after each demo
 
 - Record what worked, what confused the player and what remains. Keep the
@@ -122,17 +128,19 @@ scope forward. A complete municipal program and budget simulation remain open.
 - **Connected Roads pricing** covers illustrative sensors, retrofits, operations
   center capital and recurring IT costs. Citywide deployment, reliable coverage,
   service operations and municipal budget integration remain open.
+- **Turn and exit behavior** covers one junction with conflicting traffic and
+  downstream blockage. Broader turn restrictions, yielding across junction
+  networks and lane selection ahead of multiple exits remain open.
 
 ## Tagged backlog
 
-17 unscheduled features remain. Tags overlap so a feature can fit more than one
+16 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
 | Draw roads, snap endpoints and edit junctions | `construction` `junctions` |
 | Start on bare SF terrain with three highway stubs | `construction` `maps` |
-| Turn restrictions, yielding and lane selection ahead of exits | `junctions` `driving` |
 | Two-way regional trips, freight delivery and service dispatch | `regional` `driving` |
 | Widen the Bay Bridge, fund the Golden Gate and unlock new regional routes | `construction` `regional` |
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
@@ -147,6 +155,39 @@ future demo.
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
 | Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
 | Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
+
+<a id="iteration-2--swap-a-detour-policy"></a>
+<a id="iteration-1--swap-a-detour-policy"></a>
+
+## Accepted demo — Swap a detour policy
+
+**Accepted.** Draw from `navigation`, `modding` and `metrics`. Compare the built-in
+detour acceptance rule with a replacement through one
+common interface. Learn whether a different rule helps diverted drivers
+without hiding costs imposed on traffic already using the alternate road.
+
+**Demo**
+
+1. [Run the policy comparison](../prototypes/milestones/README.md#compare-detour-policies).
+   Run the built-in rule, then substitute a replacement through the same
+   interface. Keep demand, incident commands and warning timing identical.
+2. Replay each rule with identical inputs and confirm identical results within
+   that rule. A policy change may change outcomes between the two rules.
+3. Show a matched-trip report of gains and losses in travel time for diverted
+   traffic and traffic already using the alternate road. Measure time in
+   simulation ticks over the same window. Report unfinished trips separately.
+
+**Pass when** both rules use the common interface, each replays identically,
+and the comparison makes gains, losses and unfinished trips visible for both
+traffic groups. The player can judge who benefits and who bears the delay.
+
+**Depends on** acceptance of the worker replay demo. Keep the experiment to
+one built-in rule and one replacement, with matching demand and warning timing.
+
+**Accepted comparison** · Each rule replayed identically across 60 ticks,
+for 120 matching ticks in total. The report compared 87 completed pairs
+and listed three unfinished trips separately. In this scenario the empty-only
+rule cost 10 drivers a total of 5.92 travel ticks. Nobody gained time.
 
 <a id="iteration-3--replay-the-same-incident-across-workers"></a>
 

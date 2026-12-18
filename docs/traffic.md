@@ -33,6 +33,12 @@ of 30% of active vehicles using live guidance is a test assumption. Survey
 responses about using an app on a commute address a different question.
 [Trip routing research, chapter 1, figures 1-8 and 1-12](https://rosap.ntl.bts.gov/view/dot/60067/dot_60067_DS1.pdf)
 
+The [guidance adoption experiment](../prototypes/milestones/README.md#compare-guidance-adoption)
+holds the stock acceptance rule and warning time fixed. It varies enrollment
+and measures how many drivers reach the fork with useful information, how
+many switch roads and who saves time. The seed also determines the vehicle
+mix, so compare enrollment levels within a seed.
+
 ## Connected Roads
 
 The player can opt into sharing municipal traffic data with the navigation

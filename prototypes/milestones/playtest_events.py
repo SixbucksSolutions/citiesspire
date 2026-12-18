@@ -184,6 +184,12 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        adoption = _mapping(row.get("adoption"))
+        if adoption:
+            if _number(row.get("seed")):
+                parts.append(f"adoption_seed={row['seed']:g}")
+            parts.extend(_guidance_fields(adoption))
+            return " ".join(parts)
         policy = _mapping(row.get("policy"))
         if policy:
             for key in (
@@ -267,6 +273,32 @@ class PlaytestReader:
             ):
                 parts.append("comparison=mismatched")
         return " ".join(parts)
+
+
+def _guidance_fields(result):
+    summary = _mapping(result.get("summary"))
+    for key in ("matched_ticks", "total_ticks", "common_completed"):
+        if _number(summary.get(key)):
+            yield f"adoption_{key}={summary[key]:g}"
+    rows = result.get("runs")
+    if (
+        not isinstance(rows, list)
+        or len(rows) != 3
+        or not _number(summary.get("common_completed"))
+    ):
+        return
+    totals = summary.get("common_saved")
+    for i, level in enumerate((0, 30, 100)):
+        row = _mapping(rows[i])
+        if row.get("percent") != level:
+            continue
+        for key in ("eligible", "guided", "warned", "diverted"):
+            if _number(row.get(key)):
+                yield f"adoption{level}_{key}={row[key]:g}"
+        if isinstance(totals, list) and len(totals) == 3:
+            value = totals[i]
+            if type(value) in (int, float) and _number(abs(value)):
+                yield f"adoption{level}_net_ticks_saved={value:g}"
 
 
 def _trip_fields(trip, prefix):

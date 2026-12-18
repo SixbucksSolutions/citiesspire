@@ -81,10 +81,7 @@ class WarningFlow:
             self.report_tick = tick
             self.reported_block = self.blocked
 
-    def advance(self, eligible, *, select, roads, capacity):
-        self.tick += 1
-        if self.automatic_closure:
-            self.freeway.set_blocked(12 < self.tick <= 36)
+    def assign_routes(self, eligible):
         if self.tick == FORK_TICK and any(t.id == self.target_id for t in eligible):
             self.arrival_tick = self.tick
             self.observation = Observation(
@@ -107,6 +104,13 @@ class WarningFlow:
             for t in eligible
             if (self.route == "surface" if t.id == self.target_id else t.slot % 8 == 0)
         )
+        return surface_trips
+
+    def advance(self, eligible, *, select, roads, capacity):
+        self.tick += 1
+        if self.automatic_closure:
+            self.freeway.set_blocked(12 < self.tick <= 36)
+        surface_trips = self.assign_routes(eligible)
         surface_ids = {t.id for t in surface_trips}
         freeway_trips = tuple(t for t in eligible if t.id not in surface_ids)
         # Give one slot to a surface head that can actually reach the gate.

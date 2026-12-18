@@ -3,6 +3,55 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Compare guidance adoption
+
+```shell
+python -B prototypes/milestones/adoption_demo.py --seed 42
+```
+
+1. Compare the **30%** and **100%** rows against the same **0%** run.
+   **Users** have live guidance. **Warned** drivers reach the fork while
+   the closure report is active. **Diverted** drivers actually change roads.
+   A driver already taking the surface road can be warned and stay on it.
+2. Select **100%**, then **Stayed on surface road** to see the effect on
+   existing users. The unfinished row shows which pairs were excluded.
+3. Choose **Next seed** to try seed 43. **Run again** repeats the current
+   experiment. **Seed 42** returns to the original inputs.
+
+| Seed 42 | Users | Warned | Diverted | Freeway peak | Surface peak | Travel ticks saved vs 0% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0% | 0 | 0 | 0 | 5 | 1 | 0 |
+| 30% | 27 | 4 | 3 | 4 | 1 | 9.83 |
+| 100% | 90 | 12 | 10 | 4 | 1 | 3.17 |
+
+At seed 42, surface-road stopped time rises from 1.25 to 2.42 vehicle-ticks
+between 0% and 100% even though the peak stays at one vehicle. At seed 43,
+30% saves 12.17 travel ticks and 100% costs 1.83. The sign changes between
+the tested levels. These scenarios cannot locate an exact tipping point.
+
+All 90 trips are eligible. The [assignment model](adoption.py) ranks the
+vehicle slots using the seed. The 27 users at 30% stay in the 100% group.
+Both roads open at the start. The same right-lane closure is requested after
+tick 12 and cleared after tick 36. One report after tick 28 informs guided
+arrivals at ticks 29–36. The [stock rule](detour.py) diverts a warned
+freeway driver once, at the fork. Every eighth slot normally takes the
+surface road. These are [experiment settings](../../docs/traffic.md#what-drivers-know).
+
+Top-line savings include only trips completed at all three levels. The
+selected group's table compares trips finished in both that run and the
+baseline. Travel time includes waiting to enter. Each road's wait counts
+stopped vehicles on the road. Each level must replay identically with one
+and multiple workers before the dashboard shows savings.
+
+The [headless study](adoption_study.py) prints the JSON comparison with
+per-driver decisions and matched outcomes. The native window also logs
+each level's movement records and sends one summary per experiment when
+[playtest feedback](#automatic-playtest-feedback) is enabled.
+
+```shell
+python -B prototypes/milestones/adoption_study.py --seed 43 --workers 4
+```
+
 ## Compare detour policies
 
 ```shell

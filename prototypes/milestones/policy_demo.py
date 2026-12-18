@@ -30,7 +30,7 @@ def elapsed(trip):
     return "Unfinished" if value is None else f"{value:.2f}"
 
 
-def show_trips(root, report, group):
+def show_trips(root, report, group, *, labels=("Stock", "New"), decisions=None):
     """Display recorded per-driver effects without starting another simulation."""
     dialog = tk.Toplevel(root)
     title = "Unfinished pairs" if group == "unfinished" else GROUPS[group]
@@ -38,10 +38,11 @@ def show_trips(root, report, group):
     columns = {
         "Trip": 70,
         "Type": 78,
-        "Stock route": 125,
-        "New route": 125,
-        "Stock time": 110,
-        "New time": 110,
+        **({"Guidance": 115} if decisions is not None else {}),
+        f"{labels[0]} route": 125,
+        f"{labels[1]} route": 125,
+        f"{labels[0]} time": 110,
+        f"{labels[1]} time": 110,
         "Saved": 90,
     }
     grid = ttk.Treeview(dialog, columns=tuple(columns), show="headings", height=15)
@@ -61,12 +62,19 @@ def show_trips(root, report, group):
     for t in rows:
         a, b = t["baseline"], t["candidate"]
         diff = t["saved_ticks"]
+        guidance = ()
+        if decisions is not None:
+            d = decisions[t["id"]]
+            guidance = (
+                "Warned" if d["warned"] else "Guided" if d["guided"] else "None",
+            )
         grid.insert(
             "",
             "end",
             values=(
                 f"#{t['identity']['slot']}",
                 t["identity"]["kind"].title(),
+                *guidance,
                 a["route"] or "—",
                 b["route"] or "—",
                 elapsed(a),
@@ -79,6 +87,61 @@ def show_trips(root, report, group):
     bar.pack(side="right", fill="y")
     grid.pack(fill="both", expand=True)
     dialog.bind("<Escape>", lambda _: dialog.destroy())
+
+
+def draw_groups(app, report, top):
+    headers = (
+        (332, "Pairs"),
+        (438, "Faster"),
+        (535, "Slower"),
+        (641, "Same"),
+        (751, "Ticks saved"),
+        (865, "Ticks lost"),
+        (979, "Net saved"),
+    )
+    for x, title in headers:
+        app.text(x, top - 16, title, 13, MUTED, False, "e")
+    for i, (key, name) in enumerate(GROUPS.items()):
+        row = report["groups"][key]
+        y = top + i * 40
+        app.box(
+            30,
+            y,
+            980,
+            38,
+            PALE if key == "total" else "#f0f2ed" if i % 2 == 0 else PAPER,
+        )
+        app.text(43, y + 19, name + "   ›", 15, INK, True)
+        for (x, _), field in zip(
+            headers,
+            (
+                "paired_completed",
+                "gainers",
+                "losers",
+                "unchanged",
+                "ticks_gained",
+                "ticks_lost",
+                "net_saved",
+            ),
+        ):
+            n = row[field]
+            value = (
+                f"{n:+.2f}"
+                if field == "net_saved"
+                else f"{n:.2f}"
+                if field.startswith("ticks")
+                else str(n)
+            )
+            color = RUST if n < 0 or (field in ("losers", "ticks_lost") and n) else INK
+            app.text(x, y + 19, value, 15, color, key == "total", "e")
+    app.text(
+        43,
+        top + 180,
+        f"{len(report['unfinished'])} unfinished pairs excluded from savings    ›",
+        14,
+        TEAL,
+        True,
+    )
 
 
 class PolicyWindow(ExperimentWindow):
@@ -200,60 +263,7 @@ class PolicyWindow(ExperimentWindow):
             self.text(x + 20, 252, decision["reason"].capitalize(), 14, MUTED)
         self.text(30, 302, "Who gained or lost time?", 18, INK, True)
         self.text(1010, 302, "Select a row for individual trips", 13, TEAL, True, "e")
-        headers = (
-            (332, "Pairs"),
-            (438, "Faster"),
-            (535, "Slower"),
-            (641, "Same"),
-            (751, "Ticks saved"),
-            (865, "Ticks lost"),
-            (979, "Net saved"),
-        )
-        for x, title in headers:
-            self.text(x, 327, title, 13, MUTED, False, "e")
-        for i, (key, name) in enumerate(GROUPS.items()):
-            row = report["groups"][key]
-            y = 343 + i * 40
-            self.box(
-                30,
-                y,
-                980,
-                38,
-                PALE if key == "total" else "#f0f2ed" if i % 2 == 0 else PAPER,
-            )
-            self.text(43, y + 19, name + "   ›", 15, INK, True)
-            for (x, _), field in zip(
-                headers,
-                (
-                    "paired_completed",
-                    "gainers",
-                    "losers",
-                    "unchanged",
-                    "ticks_gained",
-                    "ticks_lost",
-                    "net_saved",
-                ),
-            ):
-                n = row[field]
-                value = (
-                    f"{n:+.2f}"
-                    if field == "net_saved"
-                    else f"{n:.2f}"
-                    if field.startswith("ticks")
-                    else str(n)
-                )
-                color = (
-                    RUST if n < 0 or (field in ("losers", "ticks_lost") and n) else INK
-                )
-                self.text(x, y + 19, value, 15, color, key == "total", "e")
-        self.text(
-            43,
-            523,
-            f"{len(report['unfinished'])} unfinished pairs excluded from savings    ›",
-            14,
-            TEAL,
-            True,
-        )
+        draw_groups(self, report, 343)
         self.box(30, 551, 980, 103, NAVY)
         self.text(
             46, 574, "ROAD QUEUES     /     STOCK  →  REPLACEMENT", 12, MINT, True

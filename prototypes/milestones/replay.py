@@ -78,7 +78,10 @@ def _step(sample):
 def _snapshot(city, flow, event, reading):
     freeway = flow.freeway if isinstance(flow, warning.WarningFlow) else flow
     choice = None
-    if isinstance(flow, warning.WarningFlow):
+    entrants = None
+    if hasattr(flow, "decisions"):
+        entrants = {ident: asdict(flow.decisions[ident]) for ident in event["arrivals"]}
+    elif isinstance(flow, warning.WarningFlow):
         choice = {
             "driver": flow.target_id,
             "report": flow.report_tick,
@@ -93,6 +96,7 @@ def _snapshot(city, flow, event, reading):
     return {
         "tick": city.tick,
         "choice": choice,
+        **({"decisions": entrants} if entrants is not None else {}),
         "steps": [_step(sample) for sample in flow.frames[1:]],
         "events": event,
         "waiting": [v._asdict() for v in city.waiting],
@@ -125,7 +129,9 @@ class Run:
         }
 
 
-def simulate(case: ReplayCase, count: int, *, policy=stock) -> Run:
+def simulate(
+    case: ReplayCase, count: int, *, policy=stock, flow_factory=warning.WarningFlow
+) -> Run:
     """Rebuild the approved road layout and apply commands after the named ticks."""
     timing = []
     records = []
@@ -143,12 +149,12 @@ def simulate(case: ReplayCase, count: int, *, policy=stock) -> Run:
             raise ValueError("unexpected initial roads")
         city = incident.make_city(case.seed, include_surface=has_fork)
         if has_fork:
-            flow = warning.WarningFlow(
+            flow = flow_factory(
                 case.seed,
                 dispatch=team.dispatch,
-                automatic_closure=False,
                 policy=policy,
             )
+            flow.automatic_closure = False
             freeway = flow.freeway
         else:
             flow = freeway = incident.IncidentFlow(dispatch=team.dispatch)
@@ -217,11 +223,19 @@ def compare(case, one, many):
     }
 
 
-def paired(case, workers, trace=None, *, inspect_tick=None, policy=stock):
+def paired(
+    case,
+    workers,
+    trace=None,
+    *,
+    inspect_tick=None,
+    policy=stock,
+    flow_factory=warning.WarningFlow,
+):
     if not 2 <= workers <= 64:
         raise ValueError("choose 2 to 64 workers for comparison")
-    one = simulate(case, 1, policy=policy)
-    many = simulate(case, workers, policy=policy)
+    one = simulate(case, 1, policy=policy, flow_factory=flow_factory)
+    many = simulate(case, workers, policy=policy, flow_factory=flow_factory)
     if one.workers_used != 1 or many.workers_used != workers:
         raise RuntimeError("requested workers did not execute simulation jobs")
     result = compare(case, one, many)
