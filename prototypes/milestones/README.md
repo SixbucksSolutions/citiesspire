@@ -14,10 +14,20 @@ queue grow. Add the freeway to increase service from one to two vehicles
 per tick. Restart repeats the same demand so you can compare strategies.
 Space pauses or resumes. Keys 1, 2 and 3 select 1×, 2× and 4×.
 
-White cars and gold trucks illustrate eastbound trips served by the queue.
-Each marker follows its route for five ticks. The counters update when the
-bridge admits a trip. Only the highlighted corridors participate in the
-simulation. The routes and capacity assumptions are schematic.
+White cars and longer gold trucks occupy space on the highlighted roads.
+Red tail lights mark stopped traffic. Each road has a single line of traffic.
+There are twelve movement steps per tick. Distances and speeds use schematic
+map units. The street grid in the background is for orientation.
+
+At the junction, drivers compare free-flow travel time and current traffic
+on the available links. They keep their choice once they enter a link.
+The far end of the bridge releases at most one vehicle per tick with the
+surface connection and two after the freeway opens. A queue can block a
+junction and spread onto the approaches.
+
+Cars and trucks count as across only when they exit. The queue chart samples
+stopped vehicles and those waiting off map at the end of each tick. The
+console experiment below retains its original aggregate model for comparison.
 
 The offline [base map](peninsula.png) combines [USGS 3DEP elevation](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services)
 with [2025 Census TIGER/Line](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.2025.html)

@@ -6,6 +6,8 @@ or a new municipal service.
 
 **Project stage — early prototypes.** Try the [Bay Bridge map](prototypes/milestones/README.md#play-the-bay-bridge-map)
 to connect US-101 and I-280, watch traffic build up and earn milestones.
+The [rolling iteration plan](docs/iterations.md) describes the next three
+playable demos and the tagged backlog.
 
 ## What happens when the bridge backs up?
 

@@ -97,7 +97,7 @@ class City:
         self.milestones.roads_changed(self.roads)
         return True
 
-    def step(self, dispatch) -> dict:
+    def step(self, dispatch, *, flow=None) -> dict:
         """Resolve a whole turn before publishing any changes."""
         tick = self.tick + 1
         roads = self.roads if self.interactive else roads_at(tick)
@@ -105,6 +105,8 @@ class City:
             1 if self.interactive and self.route == "surface" else BRIDGE_CAPACITY
         )
         options = {"capacity": capacity} if self.interactive else {}
+        if flow is not None:
+            options.update(flow=flow, capacity=capacity)
         outputs = self.graph.run(
             tick=tick,
             seed=self.seed,

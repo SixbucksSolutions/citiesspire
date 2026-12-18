@@ -1,12 +1,12 @@
 """Play a short San Francisco traffic run on an offline map."""
 
-import math
 import time
 import tkinter as tk
 from collections import Counter
-from itertools import pairwise
 from pathlib import Path
 
+from corridor import BRIDGE, I280, LINKS, US101, on_road
+from motion import STEPS, Sample, TrafficFlow
 from rules import load_packs
 from traffic import RUN_LENGTH, SECOND_NS, SPEEDS, STOCK, City, Clock
 
@@ -21,44 +21,6 @@ LINE = "#d5dfda"
 WIDTH, HEIGHT = 1312, 832
 HEADER = 64
 
-# Map pixels, measured from the upper left. The colored routes are schematic.
-JUNCTION = (609, 443)
-LANDING = (700, 223)
-US101 = [
-    (678, 768),
-    (682, 708),
-    (699, 659),
-    (681, 616),
-    (673, 560),
-    (650, 511),
-    (637, 477),
-    JUNCTION,
-]
-I280 = [(443, 768), (441, 716), (429, 644), (446, 594), (483, 566), (510, 531)]
-BRIDGE = [
-    LANDING,
-    (739, 176),
-    (778, 109),
-    (796, 90),
-    (806, 76),
-    (849, 79),
-    (914, 95),
-    (960, 95),
-]
-LINKS = {
-    "surface": [
-        JUNCTION,
-        (585, 418),
-        (585, 361),
-        (569, 344),
-        (569, 315),
-        (607, 277),
-        (650, 277),
-        LANDING,
-    ],
-    "freeway": [JUNCTION, (621, 391), (643, 348), (661, 322), (672, 261), LANDING],
-    "ramp": [I280[-1], (535, 510), (581, 491), JUNCTION],
-}
 ROADS = {
     "surface": ("Surface road", "1 vehicle per tick", (569, 328)),
     "freeway": ("Freeway", "2 vehicles per tick", (660, 323)),
@@ -71,21 +33,9 @@ BADGES = {
 }
 
 
-def position(path, progress):
-    """Interpolate a crossing along the path by distance."""
-    distance = progress * sum(math.dist(a, b) for a, b in pairwise(path))
-    for a, b in pairwise(path):
-        length = math.dist(a, b)
-        if distance <= length:
-            ratio = distance / length
-            return (a[0] + (b[0] - a[0]) * ratio, a[1] + (b[1] - a[1]) * ratio)
-        distance -= length
-    return path[-1]
-
-
 class BridgeMap:
     def __init__(self, root):
-        root.title("CitiesSpire  ·  Bay Bridge")
+        root.title("CitiesSpire  ·  Bay Bridge traffic")
         root.resizable(False, False)
         # Use integer image sampling so Python 3.11+ needs only the standard library.
         fit = min(
@@ -122,8 +72,9 @@ class BridgeMap:
         self.built = set()
         self.earned = set()
         self.crossed = Counter()
+        self.sample = Sample({}, 0, ())
         self.history = []
-        self.trips = []
+        self.flow = TrafficFlow()
         self.rate = None
         self.focus = None
         self.last = time.monotonic_ns()
@@ -292,20 +243,26 @@ class BridgeMap:
         x = 988
         self.label(x, 105, "Bay Bridge", 30, INK, "bold")
         self.label(x, 145, "Eastbound traffic", 16, MUTED)
+        if self.sample.outside:
+            self.label(
+                1284, 145, f"{self.sample.outside} off map", 14, MUTED, anchor="e"
+            )
+        counts = self.crossed + Counter(t.kind for t in self.sample.departures)
         for i, (name, value) in enumerate(
             [
-                ("Cars", self.crossed["car"]),
-                ("Trucks", self.crossed["truck"]),
-                ("Waiting", len(self.city.waiting)),
+                ("Cars across", counts["car"]),
+                ("Trucks across", counts["truck"]),
+                ("Queued", self.sample.queued),
             ]
         ):
             left = x + i * 105
             self.label(left, 193, str(value), 29, TEAL if i < 2 else INK, "bold")
             self.label(left, 223, name, 14, MUTED)
         self.label(x, 264, "Queue over time", 14, INK, "bold")
-        peak = max(self.history, default=0)
+        history = self.history + [self.sample.queued]
+        peak = max(history)
         self.label(1284, 264, f"Peak {peak}", 14, MUTED, anchor="e")
-        for i, n in enumerate(self.history):
+        for i, n in enumerate(history):
             height = 58 * n / max(peak, 1)
             self.box(x + i * 5, 342 - height, 4, height, "#e78d3b")
         self.box(x, 342, 300, 1, LINE)
@@ -381,17 +338,22 @@ class BridgeMap:
 
     def vehicles(self):
         self.view.delete("traffic")
-        now = self.city.tick + self.clock.progress_ns / SECOND_NS
-        self.trips = [trip for trip in self.trips if now - trip[0] < 5]
-        for start, path, kind in self.trips:
-            if now < start:
-                continue
-            along = (now - start) / 5
-            a, b = (
-                position(path, along),
-                position(path, min(1, along + (0.023 if kind == "truck" else 0.012))),
-            )
-            for width, fill in [(8, INK), (5, GOLD if kind == "truck" else "#fffefd")]:
+        if not self.flow.frames:
+            return
+        # Interpolate only between consecutive committed motion samples.
+        progress = self.clock.progress_ns * STEPS / SECOND_NS
+        if self.city.tick == RUN_LENGTH:
+            progress = STEPS
+        index = int(progress)
+        fraction = progress - index
+        following = self.flow.frames[min(STEPS, index + 1)].bodies
+        for vehicle_id, (road, body) in self.sample.bodies.items():
+            after = following.get(vehicle_id)
+            shift = after[1].speed * fraction if after else 0
+            a = on_road(road, body.rear + shift, body.entering_from)
+            b = on_road(road, body.front + shift, body.entering_from)
+            color = GOLD if body.trip.kind == "truck" else PAPER
+            for width, fill in [(8, INK), (5, color)]:
                 self.view.create_line(
                     self.px(a[0]),
                     self.px(a[1] + HEADER),
@@ -399,35 +361,49 @@ class BridgeMap:
                     self.px(b[1] + HEADER),
                     width=self.px(width),
                     fill=fill,
-                    capstyle="round",
+                    capstyle="butt",
+                    tags="traffic",
+                )
+            if not body.speed:
+                self.view.create_oval(
+                    self.px(a[0] - 2),
+                    self.px(a[1] + HEADER - 2),
+                    self.px(a[0] + 2),
+                    self.px(a[1] + HEADER + 2),
+                    fill="#fa553a",
+                    outline="",
                     tags="traffic",
                 )
 
     def step(self):
-        event = self.city.step(lambda work, items: work(items))
-        self.history.append(len(self.city.waiting))
+        if self.flow.frames:
+            previous = self.flow.frames[-1]
+            self.history.append(previous.queued)
+            self.crossed.update(t.kind for t in previous.departures)
+        event = self.city.step(lambda work, items: work(items), flow=self.flow)
         self.earned.update(event["awards"])
-        for i, trip in enumerate(event["crossings"]):
-            path = US101 if trip["origin"] == "us101" else I280 + LINKS["ramp"][1:]
-            self.trips.append(
-                (
-                    self.city.tick + i * 0.45,
-                    path + LINKS[self.city.route][1:] + BRIDGE[1:],
-                    trip["kind"],
-                )
-            )
-            self.crossed[trip["kind"]] += 1
         if self.city.tick == RUN_LENGTH:
             self.clock.paused = True
-        self.draw()
+        self.show_sample()
+
+    def show_sample(self):
+        index = self.clock.progress_ns * STEPS // SECOND_NS
+        if self.city.tick == RUN_LENGTH:
+            index = STEPS
+        current = self.flow.frames[index]
+        if current is not self.sample:
+            self.sample = current
+            self.draw()
+        else:
+            self.vehicles()
 
     def frame(self):
         now = time.monotonic_ns()
         if self.clock.due(now - self.last):
             self.rate = self.clock.completed(now)
             self.step()
-        elif not self.clock.paused:
-            self.vehicles()
+        elif not self.clock.paused and self.flow.frames:
+            self.show_sample()
         self.last = now
         self.view.after(30 if not self.clock.paused else 80, self.frame)
 

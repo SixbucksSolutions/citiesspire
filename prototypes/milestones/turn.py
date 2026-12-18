@@ -150,7 +150,9 @@ class TurnGraph:
     def definition(self):
         return {name: list(spec) for name, spec in self.bindings.items()}
 
-    def run(self, *, tick, seed, roads, previous_queue, dispatch, capacity=None):
+    def run(
+        self, *, tick, seed, roads, previous_queue, dispatch, capacity=None, flow=None
+    ):
         outputs = {
             "tick": tick,
             "seed": seed,
@@ -166,6 +168,11 @@ class TurnGraph:
                     if model.batched
                     else model.run
                 )
+                if flow is not None and name == "crossings":
+                    outputs[name] = flow.advance(
+                        outputs[args[0]], select=run, roads=roads, capacity=capacity
+                    )
+                    continue
                 outputs[name] = run(*(outputs[key] for key in args))
                 if capacity is not None and model.output == "crossings":
                     outputs[name] = outputs[name][:capacity]
