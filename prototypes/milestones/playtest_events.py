@@ -184,6 +184,26 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        policy = _mapping(row.get("policy"))
+        if policy:
+            for key in (
+                "surface_limit",
+                "completed",
+                "changed",
+                "unfinished",
+                "gainers",
+                "losers",
+                "ticks_gained",
+                "ticks_lost",
+                "matched_ticks",
+                "total_ticks",
+            ):
+                if _number(policy.get(key)):
+                    parts.append(f"policy_{key}={policy[key]:g}")
+            for key in ("stock_route", "candidate_route"):
+                if policy.get(key) in ("surface", "freeway"):
+                    parts.append(f"policy_{key}={policy[key]}")
+            return " ".join(parts)
         replay = _mapping(row.get("replay"))
         if replay:
             for field in (

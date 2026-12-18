@@ -12,6 +12,7 @@ from time import perf_counter_ns
 
 import incident
 import warning
+from detour import stock
 from replay_inputs import ReplayCase, from_trace, suite
 from road_metrics import TrafficStats
 from traffic import RUN_LENGTH
@@ -84,6 +85,8 @@ def _snapshot(city, flow, event, reading):
             "reported_block": flow.reported_block,
             "fork": flow.arrival_tick,
             "route": flow.route,
+            "observation": asdict(flow.observation) if flow.observation else None,
+            "reason": flow.decision.reason if flow.decision else None,
             "arrival": flow.departure_tick,
             "arrival_step": flow.departure_substep,
         }
@@ -122,7 +125,7 @@ class Run:
         }
 
 
-def simulate(case: ReplayCase, count: int) -> Run:
+def simulate(case: ReplayCase, count: int, *, policy=stock) -> Run:
     """Rebuild the approved road layout and apply commands after the named ticks."""
     timing = []
     records = []
@@ -141,7 +144,10 @@ def simulate(case: ReplayCase, count: int) -> Run:
         city = incident.make_city(case.seed, include_surface=has_fork)
         if has_fork:
             flow = warning.WarningFlow(
-                case.seed, dispatch=team.dispatch, automatic_closure=False
+                case.seed,
+                dispatch=team.dispatch,
+                automatic_closure=False,
+                policy=policy,
             )
             freeway = flow.freeway
         else:
@@ -211,11 +217,11 @@ def compare(case, one, many):
     }
 
 
-def paired(case, workers, trace=None, *, inspect_tick=None):
+def paired(case, workers, trace=None, *, inspect_tick=None, policy=stock):
     if not 2 <= workers <= 64:
         raise ValueError("choose 2 to 64 workers for comparison")
-    one = simulate(case, 1)
-    many = simulate(case, workers)
+    one = simulate(case, 1, policy=policy)
+    many = simulate(case, workers, policy=policy)
     if one.workers_used != 1 or many.workers_used != workers:
         raise RuntimeError("requested workers did not execute simulation jobs")
     result = compare(case, one, many)

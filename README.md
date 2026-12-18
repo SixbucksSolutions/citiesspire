@@ -12,6 +12,8 @@ Then [warn a driver before or after the last exit](prototypes/milestones/README.
 and see where the delay goes.
 Use [worker replay](prototypes/milestones/README.md#replay-across-workers)
 to check the same trips on one and several local worker threads.
+Then [swap the detour rule](prototypes/milestones/README.md#compare-detour-policies)
+to see which drivers gain or lose time.
 The [rolling iteration plan](docs/iterations.md) describes the next three
 playable demos and the tagged backlog.
 

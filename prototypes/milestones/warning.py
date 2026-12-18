@@ -8,6 +8,7 @@ uses the navigation design and research credited in ../../CREDITS.md.
 from collections import deque
 
 from corridor import LENGTHS
+from detour import Decision, Observation, stock
 from incident import (
     IncidentFlow,
     IncidentSample,
@@ -38,7 +39,12 @@ class WarningFlow:
 
     target_slot = 60
 
-    def __init__(self, seed=42, dispatch=None, *, automatic_closure=True):
+    def __init__(self, seed=42, dispatch=None, *, automatic_closure=True, policy=stock):
+        if not callable(policy):
+            raise TypeError("policy must be callable")
+        self.policy = policy
+        self.observation = None
+        self.decision = None
         self.dispatch = inline if dispatch is None else dispatch
         self.automatic_closure = automatic_closure
         self.target_id = vehicle_id(seed, self.target_slot)
@@ -79,13 +85,23 @@ class WarningFlow:
         self.tick += 1
         if self.automatic_closure:
             self.freeway.set_blocked(12 < self.tick <= 36)
-        if self.tick == FORK_TICK:
+        if self.tick == FORK_TICK and any(t.id == self.target_id for t in eligible):
             self.arrival_tick = self.tick
-            self.route = (
-                "surface"
-                if self.reported_block and self.report_tick < FORK_TICK
-                else "freeway"
+            self.observation = Observation(
+                vehicle_id=self.target_id,
+                slot=self.target_slot,
+                tick=self.tick,
+                report_tick=self.report_tick,
+                known_blocked=bool(self.reported_block),
+                surface_count=len(self.surface),
+                freeway_count=len(self.freeway.bodies),
             )
+            decision = self.policy(self.observation)
+            if not isinstance(decision, Decision):
+                raise TypeError("policy must return a Decision")
+            # Revalidate at the boundary even if a callback bypassed construction.
+            self.decision = Decision(decision.route, decision.reason)
+            self.route = self.decision.route
         surface_trips = tuple(
             t
             for t in eligible

@@ -1,5 +1,45 @@
 # Traffic and milestone prototypes
 
+## Compare detour policies
+
+Run from the repository root with Python 3.11+ and Tkinter.
+
+```shell
+python -B prototypes/milestones/policy_demo.py --seed 42
+```
+
+1. Start with **Empty only**. Both rules receive the blockage report at
+   tick 28. At tick 30, one vehicle is on the surface road. The stock rule
+   diverts driver #60. The replacement keeps that driver on the freeway.
+2. Select **Changed route** and **Stayed on freeway** to see individual
+   trip times. Select **Unfinished pairs** to inspect the exclusions.
+3. Select **Allow one** to relax the replacement rule. Both policies now
+   select the surface road and all 87 completed pairs match in travel time.
+
+| Empty only vs stock, seed 42 | Completed pairs | Faster | Slower | Same | Extra travel ticks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Switched routes | 1 | 0 | 1 | 0 | 0.67 |
+| Stayed on the freeway | 72 | 0 | 9 | 63 | 5.25 |
+| Stayed on the surface road | 14 | 0 | 0 | 14 | 0.00 |
+
+The [trip report](trip_report.py) pairs IDs across the same 60 ticks and
+checks request time, origin, vehicle type and slot. Elapsed time includes
+waiting to enter and ends at the first movement step reaching the bridge.
+Three of the 90 pairs have an unfinished trip and contribute no savings.
+Positive savings favor the replacement. The queue panel separately counts
+stopped vehicles and stopped time on each road.
+
+Each rule runs once with one worker and again with four by default.
+The comparison is withheld if either replay differs. The window records
+per-tick evidence in local JSONL and sends a numeric summary with route
+names when [playtest feedback](#automatic-playtest-feedback) is enabled.
+For a headless JSON report, run the command below. See the
+[callback example](../../docs/modding.md#replace-the-detour-rule) to try your own rule.
+
+```shell
+python -B prototypes/milestones/policy_study.py --seed 42 --limit 0 --workers 4
+```
+
 ## Replay across workers
 
 Run the comparison window from the repository root with Python 3.11+ and Tkinter.

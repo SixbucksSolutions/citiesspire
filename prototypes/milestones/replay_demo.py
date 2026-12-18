@@ -69,11 +69,12 @@ def run_suite(cases, workers, trace):
             trace.finish("error", 0)
 
 
-class ReplayWindow:
-    def __init__(self, root, cases, workers):
+class ExperimentWindow:
+    """Run experiments outside Tk, with one trace reader per window."""
+
+    def __init__(self, root, seed, title, height):
         self.root = root
-        self.cases = cases
-        self.workers = workers
+        self.seed = seed
         self.session = str(uuid4())
         self.stop = None
         self.pool = ThreadPoolExecutor(max_workers=1)
@@ -81,9 +82,8 @@ class ReplayWindow:
         self.results = []
         self.summary = {}
         self.error = None
-        self.selection = (0, 0)
-        self.height = 370 + len(cases) * 79
-        root.title("CitiesSpire  ·  Worker replay")
+        self.height = height
+        root.title(f"CitiesSpire  ·  {title}")
         root.resizable(False, False)
         self.view = tk.Canvas(
             root, width=1040, height=self.height, highlightthickness=0, bg=PAPER
@@ -106,10 +106,10 @@ class ReplayWindow:
         self.results = []
         self.summary = {}
         self.error = None
-        self.trace = RunTrace(self.cases[0].seed, True, session_id=self.session)
+        self.trace = RunTrace(self.seed, True, session_id=self.session)
         if not self.stop:
             self.stop = start_for_window(self.trace)
-        self.future = self.pool.submit(run_suite, self.cases, self.workers, self.trace)
+        self.future = self.submit()
         self.draw()
         self.root.after(50, self.poll)
 
@@ -118,19 +118,46 @@ class ReplayWindow:
             self.root.after(50, self.poll)
             return
         try:
-            self.results, self.summary = self.future.result()
-            self.selection = next(
-                (
-                    (i, r["difference"]["tick"] - 1)
-                    for i, (r, _) in enumerate(self.results)
-                    if r["difference"]
-                ),
-                (min(1, len(self.results) - 1), 35),
-            )
+            self.accept(self.future.result())
         except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
-            self.error = f"Replay stopped ({type(error).__name__}). Check the command-line replay."
+            self.error = f"Experiment stopped ({type(error).__name__}). Check the command-line report."
         self.future = None
         self.draw()
+
+    def box(self, x, y, w, h, color):
+        self.view.create_rectangle(x, y, x + w, y + h, fill=color, outline="")
+
+    def text(self, x, y, value, size=14, color=INK, bold=False, anchor="w"):
+        self.view.create_text(
+            x,
+            y,
+            text=value,
+            fill=color,
+            anchor=anchor,
+            font=("Segoe UI", -size, "bold" if bold else "normal"),
+        )
+
+
+class ReplayWindow(ExperimentWindow):
+    def __init__(self, root, cases, workers):
+        self.cases = cases
+        self.workers = workers
+        self.selection = (0, 0)
+        super().__init__(root, cases[0].seed, "Worker replay", 370 + len(cases) * 79)
+
+    def submit(self):
+        return self.pool.submit(run_suite, self.cases, self.workers, self.trace)
+
+    def accept(self, result):
+        self.results, self.summary = result
+        self.selection = next(
+            (
+                (i, r["difference"]["tick"] - 1)
+                for i, (r, _) in enumerate(self.results)
+                if r["difference"]
+            ),
+            (min(1, len(self.results) - 1), 35),
+        )
 
     def click(self, event):
         if self.future is not None:
@@ -147,19 +174,6 @@ class ReplayWindow:
         if 0 <= row < len(self.results) and 233 <= event.x < 593:
             self.selection = row, (event.x - 233) // 6
             self.draw()
-
-    def box(self, x, y, w, h, color):
-        self.view.create_rectangle(x, y, x + w, y + h, fill=color, outline="")
-
-    def text(self, x, y, value, size=14, color=INK, bold=False, anchor="w"):
-        self.view.create_text(
-            x,
-            y,
-            text=value,
-            fill=color,
-            anchor=anchor,
-            font=("Segoe UI", -size, "bold" if bold else "normal"),
-        )
 
     def draw(self):
         self.view.delete("all")

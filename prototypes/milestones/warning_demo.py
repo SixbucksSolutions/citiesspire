@@ -58,6 +58,7 @@ class WarningMap(BridgeMap):
             "reported_block": flow.reported_block,
             "fork_tick": flow.arrival_tick,
             "route": flow.route,
+            "reason": flow.decision.reason if flow.decision else None,
             "bridge_tick": finish,
             "bridge_substep": flow.departure_substep if finish is not None else None,
             "travel_ticks": finish - flow.arrival_tick + flow.departure_substep / STEPS

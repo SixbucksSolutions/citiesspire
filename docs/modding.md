@@ -6,7 +6,40 @@ economy or weather model. Both should be able to use the same engine as the
 stock game and compare results in the same city.
 
 This is a design commitment. The examples illustrate proposed boundaries.
-The plugin language, packaging, loading mechanism and API are open.
+The production plugin language, packaging, loading mechanism and API are open.
+
+## Replace the detour rule
+
+The [policy demo](../prototypes/milestones/README.md#compare-detour-policies)
+uses a Python callback at one legal fork. The [stock rule](../prototypes/milestones/detour.py)
+and the [replacement](../prototypes/milestones/example_policy.py) receive the
+same frozen observation. The prototype assumes drivers can see how many
+vehicles are already on each approach. Counts exclude trips waiting off map.
+The driver learns about closures through the report received so far.
+
+Try this from `prototypes/milestones` with Python 3.11+.
+
+```python
+from detour import Decision, Observation
+from policy_study import study
+
+
+def prefer_empty(road: Observation) -> Decision:
+    if road.known_blocked and road.surface_count == 0:
+        return Decision("surface", "Clear detour around a reported blockage")
+    return Decision("freeway", "No clear detour needed or available")
+
+
+result = study(42, prefer_empty)
+if result["report"] is not None:
+    print(result["report"]["groups"]["total"])
+```
+
+Return a `Decision` with route `surface` or `freeway` and a nonempty
+explanation. The engine asks once when driver #60 reaches the fork. Reports
+that arrive later cannot change the route. Use a deterministic function of
+the observation and fixed configuration. The callback runs as ordinary
+Python code in your process, so only use code you trust.
 
 ## An experiment outside the game
 

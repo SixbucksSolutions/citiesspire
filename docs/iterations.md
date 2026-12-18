@@ -14,11 +14,145 @@ driving behavior, dynamic routing and [deterministic scaling](simulation.md#traf
 when choosing future demos. Leave 3D in the backlog while we prove the
 traffic engine.
 
+<a id="iteration-2--swap-a-detour-policy"></a>
+
+## Iteration 1 — Swap a detour policy
+
+Draw from `navigation`, `modding` and `metrics`. Compare the built-in
+detour acceptance rule with a replacement through one
+common interface. Learn whether a different rule helps diverted drivers
+without hiding costs imposed on traffic already using the alternate road.
+
+**Demo**
+
+1. [Run the policy comparison](../prototypes/milestones/README.md#compare-detour-policies).
+   Run the built-in rule, then substitute a replacement through the same
+   interface. Keep demand, incident commands and warning timing identical.
+2. Replay each rule with identical inputs and confirm identical results within
+   that rule. A policy change may change outcomes between the two rules.
+3. Show a matched-trip report of gains and losses in travel time for diverted
+   traffic and traffic already using the alternate road. Measure time in
+   simulation ticks over the same window. Report unfinished trips separately.
+
+**Pass when** both rules use the common interface, each replays identically,
+and the comparison makes gains, losses and unfinished trips visible for both
+traffic groups. The player can judge who benefits and who bears the delay.
+
+**Depends on** acceptance of the worker replay demo. Keep the experiment to
+one built-in rule and one replacement, with matching demand and warning timing.
+
+<a id="iteration-3--send-more-drivers-down-the-detour"></a>
+
+## Iteration 2 — Send more drivers down the detour
+
+Draw from `navigation`, `driving` and `metrics`. Test whether wider adoption
+of live guidance helps the network or shifts delay onto the alternate road.
+
+**Demo**
+
+1. Give 0%, 30% and 100% of eligible drivers live guidance in three matched
+   runs. Keep demand, closure, warning timing and the accepted detour policy
+   the same. Record eligible drivers, guidance recipients and actual diversions.
+2. Compare matched trips to show gains and losses for diverted drivers and
+   traffic already using the alternate road. Use the same measurement window
+   and report unfinished trips separately.
+3. Compare both roads' peak queues and stopped time. Check whether more
+   diversions improve travel times, move the queue or reverse earlier gains.
+
+**Pass when** the comparison distinguishes guidance adoption from actual
+diversions and shows gains, losses, both queues and unfinished trips. A result
+with no reversal is valid.
+
+**Depends on** acceptance of the policy swap and its matched-trip report.
+Keep the same policy throughout this adoption comparison.
+
+## Iteration 3 — Price the Connected Roads program
+
+Draw from `navigation`, `services` and `metrics`. Test whether an
+earlier municipal incident feed adds enough traffic benefit to justify its cost
+compared with crowdsourced reports.
+
+**Demo**
+
+1. Compare crowdsourced reports with an earlier municipal feed. Keep demand,
+   detour policy, guidance adoption, closure commands and measurement window
+   fixed. Change only the incident-report feed and its timing.
+2. Show report delay, actual diversions and matched-trip gains and losses for
+   diverted drivers and traffic already on the alternate road. Report unfinished
+   trips, both roads' peak queues and stopped time over the same window.
+3. Price new-road sensors, retrofits and an operations center as separate capital
+   test costs. Show recurring IT costs separately, with explicit assumptions and
+   the period covered. Keep these illustrative costs separate from measured
+   traffic results.
+4. Show cost per simulation tick saved only where the matched comparison shows
+   positive gains. Show zero or negative gains directly. Retain losses and
+   unfinished trips so a favorable ratio cannot hide them.
+
+**Pass when** the player can compare report timing, traffic benefits and harms,
+and capital versus recurring costs under matching inputs. No benefit is a valid
+result. Exclude incomplete trips from savings.
+
+**Depends on** acceptance of the adoption demo and its matched-trip report.
+This bounded test carries the sensors, retrofits, operations center and IT cost
+scope forward. A complete municipal program and budget simulation remain open.
+
+## Move the window after each demo
+
+- Record what worked, what confused the player and what remains. Keep the
+  current iteration at the head until the player accepts its demo.
+- When the head is accepted, move the remaining iterations forward. Preserve
+  unfinished scope and dependencies visibly when revising their contents.
+- Group related features that answer one player question into one demo.
+  Promote an existing backlog card and retain every source and outstanding
+  goal on it. Remove superseded entries from the unscheduled list.
+  Write the demo steps, pass condition and prerequisites before starting.
+- If a demo needs another pass, revise these same three slots. Features in the
+  pool have no iteration number or promised delivery order.
+
+## Wider goals carried by scheduled demos
+
+- **Worker replay** establishes a correctness baseline. Cost-based balancing
+  and throughput at a million residents remain open.
+- **Policy swap and matched trips** cover one routing rule. Whole-model
+  replacements, the [mod debugging tools](modding.md), district effects and
+  broader [city-assisted versus crowdsourced navigation](traffic.md) remain open.
+  The Connected Roads demo compares one fixed incident feed and its costs.
+- **Guidance adoption** uses controlled percentages. Persistent driver
+  preferences, trip familiarity and personal diversion thresholds remain open.
+- **Connected Roads pricing** covers illustrative sensors, retrofits, operations
+  center capital and recurring IT costs. Citywide deployment, reliable coverage,
+  service operations and municipal budget integration remain open.
+
+## Tagged backlog
+
+17 unscheduled features remain. Tags overlap so a feature can fit more than one
+future demo.
+
+| Feature | Possible groupings |
+| --- | --- |
+| Draw roads, snap endpoints and edit junctions | `construction` `junctions` |
+| Start on bare SF terrain with three highway stubs | `construction` `maps` |
+| Turn restrictions, yielding and lane selection ahead of exits | `junctions` `driving` |
+| Two-way regional trips, freight delivery and service dispatch | `regional` `driving` |
+| Widen the Bay Bridge, fund the Golden Gate and unlock new regional routes | `construction` `regional` |
+| Add population and infrastructure achievements through rule packs | `regional` `modding` |
+| Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
+| Explore optional procedural terrain in V3 or later | `maps` `world building` |
+| Zoning, households, jobs, shopping, industry and trade with Away | `economy` `regional` |
+| Weather, maintenance, utilities and municipal budgets | `services` `economy` |
+| Noise exposure by land use, parks, accessibility, land value and building levels | `neighborhoods` `economy` |
+| Air, soil and water pollution, exposure and citizen health | `neighborhoods` `environment` |
+| Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |
+| Rail and boat connections for passengers and goods | `mobility` `regional` |
+| Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
+| Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
+| Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
+
 <a id="iteration-3--replay-the-same-incident-across-workers"></a>
 
-## Iteration 1 — Replay the same incident across workers
+## Accepted demo — Replay the same incident across workers
 
-Draw from `performance`, `metrics` and `diagnostics`. Check
+**Accepted.** Draw from `performance`, `metrics` and `diagnostics`. Check
 whether local worker count changes the traffic outcome for one repeatable
 incident. Keep this a bounded replay comparison.
 
@@ -43,100 +177,10 @@ different tick. Timing remains a separate measurement from correctness.
 **Depends on** acceptance of the blocked-lane and warning demos.
 LAN and self-hosted workers stay in the backlog.
 
-## Iteration 2 — Swap a detour policy
-
-Draw from `navigation`, `modding` and `metrics`. After replay is accepted,
-compare the built-in detour acceptance rule with a replacement through one
-common interface. Learn whether a different rule helps diverted drivers
-without hiding costs imposed on traffic already using the alternate road.
-
-**Demo**
-
-1. Run the built-in rule, then substitute a replacement through the same
-   interface. Keep demand, incident commands and warning timing identical.
-2. Replay each rule with identical inputs and confirm identical results within
-   that rule. A policy change may change outcomes between the two rules.
-3. Show a matched-trip report of gains and losses in travel time for diverted
-   traffic and traffic already using the alternate road. Measure time in
-   simulation ticks over the same window. Report unfinished trips separately.
-
-**Pass when** both rules use the common interface, each replays identically,
-and the comparison makes gains, losses and unfinished trips visible for both
-traffic groups. The player can judge who benefits and who bears the delay.
-
-**Depends on** acceptance of the worker replay demo. Keep the experiment to
-one built-in rule and one replacement, with matching demand and warning timing.
-
-## Iteration 3 — Send more drivers down the detour
-
-Draw from `navigation`, `driving` and `metrics`. Test whether wider adoption
-of live guidance helps the network or shifts delay onto the alternate road.
-
-**Demo**
-
-1. Give 0%, 30% and 100% of eligible drivers live guidance in three matched
-   runs. Keep demand, closure, warning timing and the accepted detour policy
-   the same. Record eligible drivers, guidance recipients and actual diversions.
-2. Compare matched trips to show gains and losses for diverted drivers and
-   traffic already using the alternate road. Use the same measurement window
-   and report unfinished trips separately.
-3. Compare both roads' peak queues and stopped time. Check whether more
-   diversions improve travel times, move the queue or reverse earlier gains.
-
-**Pass when** the comparison distinguishes guidance adoption from actual
-diversions and shows gains, losses, both queues and unfinished trips. A result
-with no reversal is valid.
-
-**Depends on** acceptance of the policy swap and its matched-trip report.
-Keep the same policy throughout this adoption comparison.
-
-## Move the window after each demo
-
-- Record what worked, what confused the player and what remains. Keep the
-  current iteration at the head until the player accepts its demo.
-- When the head is accepted, move the remaining iterations forward. Preserve
-  unfinished scope and dependencies visibly when revising their contents.
-- Group related features that answer one player question into one demo.
-  Promote an existing backlog card and retain every source and outstanding
-  goal on it. Remove superseded entries from the unscheduled list.
-  Write the demo steps, pass condition and prerequisites before starting.
-- If a demo needs another pass, revise these same three slots. Features in the
-  pool have no iteration number or promised delivery order.
-
-## Wider goals carried by scheduled demos
-
-- **Worker replay** establishes a correctness baseline. Cost-based balancing
-  and throughput at a million residents remain open.
-- **Policy swap and matched trips** cover one routing rule. Whole-model
-  replacements, the [mod debugging tools](modding.md), district effects and
-  [city-assisted versus crowdsourced navigation](traffic.md) remain open.
-- **Guidance adoption** uses controlled percentages. Persistent driver
-  preferences, trip familiarity and personal diversion thresholds remain open.
-
-## Tagged backlog
-
-Tags overlap so a feature can fit more than one future demo.
-
-| Feature | Possible groupings |
-| --- | --- |
-| Draw roads, snap endpoints and edit junctions | `construction` `junctions` |
-| Start on bare SF terrain with three highway stubs | `construction` `maps` |
-| Turn restrictions, yielding and lane selection ahead of exits | `junctions` `driving` |
-| Two-way regional trips, freight delivery and service dispatch | `regional` `driving` |
-| Connected Roads sensors, retrofits, operations center and IT costs | `navigation` `services` |
-| Widen the Bay Bridge, fund the Golden Gate and unlock new regional routes | `construction` `regional` |
-| Add population and infrastructure achievements through rule packs | `regional` `modding` |
-| Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
-| Explore optional procedural terrain in V3 or later | `maps` `world building` |
-| Zoning, households, jobs, shopping, industry and trade with Away | `economy` `regional` |
-| Weather, maintenance, utilities and municipal budgets | `services` `economy` |
-| Noise exposure by land use, parks, accessibility, land value and building levels | `neighborhoods` `economy` |
-| Air, soil and water pollution, exposure and citizen health | `neighborhoods` `environment` |
-| Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |
-| Rail and boat connections for passengers and goods | `mobility` `regional` |
-| Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
-| Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
-| Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
+**Accepted comparison** · One versus 16 local threads matched all 240/240
+compared ticks for driver choices, lane occupancy and events. The 16-thread run
+had a slower worst tick. This establishes replay correctness for the measured
+window; it makes no speedup claim.
 
 <a id="iteration-2--warn-drivers-before-the-last-exit"></a>
 
