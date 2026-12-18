@@ -1,0 +1,70 @@
+# Traffic, navigation and municipal investment
+
+The city knows a bridge is closed. A commuter may find out at breakfast, at
+the last exit, or at the back of a queue. That difference should affect where
+traffic goes and what the player can do about it.
+
+## What drivers know
+
+Keep the actual state of the street, the navigation service's estimate and
+each driver's knowledge distinct. A driver can respond to a stopped car ahead
+even if the navigation service still thinks the street is clear.
+
+| Decision | Example |
+| --- | --- |
+| Route | Choose a crossing based on expected travel time. Reconsider it when a delay becomes known. |
+| Lane | Move toward an upcoming exit early, or pass a stopped vehicle when a gap opens. |
+| Movement | Brake, yield and leave room for traffic to clear the intersection. |
+
+Give each driver a tendency to use navigation. Trip familiarity can influence
+whether they turn it on. Some check once before leaving, others accept live
+updates. Drivers can ignore a suggestion that saves too little time or sends
+them down a road they distrust.
+
+Track three different rates — how many drivers use live navigation, how often
+they use it on a trip and how often they accept a diversion. A starting workload
+of 30% of active vehicles using live guidance is a test assumption. Survey
+responses about using an app on a commute address a different question.
+[Trip routing research, chapter 1, figures 1-8 and 1-12](https://rosap.ntl.bts.gov/view/dot/60067/dot_60067_DS1.pdf)
+
+## Connected Roads
+
+The player can opt into sharing municipal traffic data with the navigation
+service. Without the feed, the service learns from driver reports, observed
+speeds and historical patterns. Reports can arrive late or become stale.
+
+With the program enabled, new roads cost more to equip with sensors and
+communications. Existing roads can be retrofitted. The city pays for a traffic
+operations center and ongoing IT, reporting and maintenance. Show the upfront
+cost and recurring budget impact when the player considers an investment.
+Prices, coverage and reporting intervals are tuning questions.
+
+The city could publish scheduled closures and reopenings, snowplow positions,
+observed segment speeds and signal timing plans. A plow's position tells us
+where it is. A report of completed work tells us which road has been cleared.
+The real-world inspiration is municipal data sharing through
+[Waze for Cities](https://www.waze.com/partners/wazeforcities) and its
+[partner feeds](https://support.google.com/waze/partners/answer/10618039?hl=en).
+CitiesSpire would simulate its own service and decide how these reports affect routing.
+
+## What did the investment buy?
+
+| Player question | Measure |
+| --- | --- |
+| Did navigation help its users? | **Nav Advantage** — estimated net driver-minutes saved against the routes those drivers would have taken without guidance. |
+| What did the municipal feed add? | Time to detect disruptions, drivers warned before the last diversion, and estimated additional minutes saved over crowdsourced guidance alone. |
+| Who else felt the effects? | Travel times for drivers without guidance, neighborhood through traffic, bus delays and citywide person-hours spent traveling. |
+| Was it worth the money? | Construction and operating costs, coverage and cost per additional hour saved when the estimated benefit is positive. |
+
+For a sample of journeys, keep the alternative route and estimate its travel
+time using observed conditions as the trip unfolds. Count each journey once,
+even after several reroutes. A 31-minute trip against an estimated 47-minute
+alternative contributes 16 minutes. A detour that costs four minutes subtracts
+four. Show the sample size and label estimates.
+
+For the municipal comparison, keep ordinary navigation available in both
+cases. A trip estimate uses traffic that already reflects everyone's choices.
+To study changes to the whole network, try running the same morning twice
+from the same saved state with the same initial demand and random seed.
+Switch only the municipal feed and let traffic evolve independently. Compare
+outcomes by district as well as across the city.

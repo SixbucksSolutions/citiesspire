@@ -1,0 +1,91 @@
+# Modding and diagnostics
+
+Any built-in simulation rule or entire model should be replaceable. A player
+might tune how drivers accept detours. A university might bring an entire
+economy or weather model. Both should be able to use the same engine as the
+stock game and compare results in the same city.
+
+This is a design commitment. The examples illustrate proposed boundaries.
+The plugin language, packaging, loading mechanism and API are open.
+
+## Give built-in logic and mods the same entry points
+
+Whenever the engine creates an entity, chooses a policy, computes a model
+update or publishes a result, identify what another implementation would need
+to do that work. Expose the smallest useful replaceable rule as well as the
+whole system that owns it. Register the stock implementation through the same
+factory or provider interface a mod uses.
+
+| Area | Replace one decision | Replace the model | Observe through callbacks |
+| --- | --- | --- | --- |
+| Citizens | Select a workplace | Create households and schedule their activities | Trip requested, shift missed |
+| Transport | Score a lane change | Plan routes and handle diversions | Route proposed, accepted or rejected |
+| Economy | Set a wage or price | Run a different market for labor, goods and services | Trade settled, employment changed |
+| Weather | Set the rain-to-snow threshold | Supply a regional forecast and local surface conditions | Storm arrived, road conditions changed |
+| Municipal services | Prioritize a street | Dispatch and coordinate the entire snowplow fleet | Plow assigned, road cleared |
+
+The same rule applies to future systems. For each new model, ask whether a
+third party could supply a different implementation without editing engine
+source. If the answer is no, identify the missing contract while the model
+is still small.
+
+## How models work together
+
+Consider a weather mod that predicts freezing rain. It publishes the location,
+time and severity of ice. Road maintenance can dispatch a truck, traffic can
+reduce safe speeds and a navigation service can learn about the slowdown
+through its usual observations. The weather author can change the forecast
+algorithm without learning how the router stores its graph.
+
+The following conventions would make these boundaries testable.
+
+- **Declare the contract.** Name the inputs, outputs, units, cadence, state
+  owner and dependencies. Use stable identities for models and entities.
+  Allow a model to introduce its own state and events.
+- **Make choices explicit.** Select one active provider for each exclusive
+  role. Allow multiple observers. Explain conflicts and missing dependencies
+  before starting a city. Expose which provider won each selection.
+- **Control writes and ordering.** Give observers read-only events. Models
+  propose changes at defined simulation steps. Document when callbacks run,
+  which may run concurrently and how to submit a change for a later step.
+  Make bulk operations possible for frequently executed decisions.
+- **Preserve experiments.** Record active model IDs, versions, configuration,
+  random seeds and versioned model state with a save. Identify missing or
+  incompatible models before loading. Keep the original save available
+  through any migration or recovery attempt.
+- **Keep execution portable.** Models declare their requirements for replay
+  and parallel execution. A remote worker must have compatible models and
+  inputs for the work it accepts. Local execution is the fallback.
+
+## Design for debugging from the first prototype
+
+Make the active model, simulation step, affected entity or batch, inputs,
+decision and outcome identifiable at each boundary. Provide a way to explain a
+decision, including why a proposed change was rejected. Keep diagnostic
+collection optional, filterable and cheap when disabled.
+
+The developer tools below are **post-MVP**. Design the hooks now and build
+the tools as needed.
+
+| Tool | What a mod author should be able to do |
+| --- | --- |
+| Console | Inspect active providers and query a selected vehicle, household or road. |
+| Breakpoints and stepping | Pause at a safe simulation boundary when a condition matches, inspect state and advance one step. |
+| Structured logging | Filter records by mod, severity, simulation step and entity. |
+| Tracing | Follow a single cause across models and workers, including time spent waiting and computing. |
+
+A useful test would be to follow one late delivery from a weather event through
+road conditions, rerouting, arrival and the receiving business's inventory.
+The same tools should work when any of those decisions comes from a mod.
+
+## What we support
+
+Use mods at your own risk. Keep a separate save before changing a city's
+models. Mod authors and players own the effects of their modifications and
+the interactions among them.
+
+For a stock-game defect, share the smallest reproduction with built-in models.
+For a suspected extension defect, share a minimal plugin that demonstrates
+where the engine violates its documented contract. Both belong with the core
+project. Include the game version, model versions, seed and relevant trace
+when available.
