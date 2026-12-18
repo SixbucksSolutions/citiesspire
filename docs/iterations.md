@@ -9,8 +9,10 @@ memory. Cars and freight trucks connect highway gateways to a shared outside
 market. Keep the Bay Bridge map, road-building controls, milestones, Restart,
 Space to pause and keys 1, 2 and 3 for 1×, 2× and 4×.
 
-**Traffic comes first.** Keep the 2D overhead map for playtests. Favor
-driving behavior, dynamic routing and [deterministic scaling](simulation.md#traffic-engine-priority)
+**Traffic simulation is the sole development focus.** Keep other ideas as
+unscheduled notes until the project changes direction. Use the 2D overhead
+map for playtests. Prioritize driving behavior, dynamic routing and
+[deterministic scaling](simulation.md#traffic-engine-priority)
 when choosing future demos. Leave 3D in the backlog while we prove the
 traffic engine.
 
@@ -151,12 +153,13 @@ regional routes remain open.
 
 ## Tagged backlog
 
-14 unscheduled features remain. Tags overlap so a feature can fit more than one
+15 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
 | Two-way regional trips, freight delivery and service dispatch | `regional` `driving` |
+| 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
 | Widen the Bay Bridge, fund the Golden Gate and unlock new regional routes | `construction` `regional` |
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
 | Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |

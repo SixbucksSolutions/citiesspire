@@ -1,5 +1,13 @@
 # CitiesSpire agent instructions
 
+## Development focus
+
+Until Terry explicitly changes direction, focus implementation and queue
+selection on the traffic simulator. Prioritize driver behavior, road networks,
+routing, measurable realism, extensibility and deterministic performance.
+Keep other ideas as brief notes to revisit. Brainstorming alone does not
+authorize new work or a change to the demo queue.
+
 ## Temporary Python prototypes
 
 Python 3.15 is the minimum. Test the prototypes on Python 3.15 only.
