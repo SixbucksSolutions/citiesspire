@@ -11,28 +11,41 @@ Space to pause and keys 1, 2 and 3 for 1×, 2× and 4×.
 
 ## Iteration 1 — Watch the queue reach the junction
 
-**In playtesting.** Trucks are longer and slower to accelerate than cars.
+**Ready to demo.** Trucks are longer and slower to accelerate than cars.
 Vehicles brake when space runs out. Queues reach upstream junctions, and
 drivers choose between the surface road and freeway when both are available.
 
-**Demo** · [Launch the Bay Bridge map](../prototypes/milestones/README.md#play-the-bay-bridge-map)
+**Demo** · [Bay Bridge controls](../prototypes/milestones/README.md#play-the-bay-bridge-map)
 
-1. Build the surface connection and pause before tick 1. Connect I-280 and resume.
-2. Watch the red tail lights work back from the bridge. Pause at tick 40 and
-   inspect the gap behind a truck on an upstream approach.
-3. Build the freeway while paused. Resume and watch drivers choose a route.
-4. Restart with the same seed. Build the freeway and connector from the start.
-   Compare completed trips and the peak queue at tick 60.
+```shell
+python -B prototypes/milestones/bridge.py --demo
+```
+
+1. Build **Surface road** and **I-280 connector**. Press Space to start.
+2. Watch the red tail lights work back from the bridge. The demo pauses at
+   tick 40. Inspect the gap behind a truck on an upstream approach.
+3. Build **Freeway** while paused. Press Space and watch new trips choose a
+   route. Record the crossing counts and peak queue at tick 60.
+4. Select **Restart**. Build **Freeway** and **I-280 connector** before
+   pressing Space. Compare the same measures at tick 60.
 
 **Pass when** vehicles brake behind occupied space, trucks visibly
 gain speed more slowly, and a full downstream road holds upstream traffic.
 Completed-trip counts change when vehicles finish their journeys. Repeating
 the same actions at the same ticks gives the same outcomes.
 
-**Playtest finding.** Braking and merging were visible in the first playtest.
-With seed 42 and both approaches open from the start, the tick 40 upgrade let
-52 cars and 18 trucks finish. Opening the freeway from the start let 98
-vehicles finish. The next question is where the extra delay occurred.
+**Reference runs** · Seed 42, I-280 connected before the first tick, 148 trips
+requested in each run. The peak includes vehicles waiting off map.
+
+| Freeway opens | Cars across | Trucks across | Total across | Peak queue |
+| --- | ---: | ---: | ---: | ---: |
+| After tick 40 | 50 | 20 | 70 | 59 |
+| Before tick 1 | 75 | 25 | 100 | 16 |
+
+**Playtest finding.** Braking and merging were visible in the first playtest
+([original build](https://github.com/SixbucksSolutions/citiesspire/commit/8771c2f)).
+That build completed 70 and 98 trips. The table reflects the updated braking
+and junction rules. The next question is where the extra delay occurred.
 
 **Depends on** the existing Bay Bridge prototype and its repeatable demand.
 Keep the first movement model small enough to inspect on this map.

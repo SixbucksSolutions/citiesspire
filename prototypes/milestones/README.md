@@ -14,6 +14,11 @@ queue grow. Add the freeway to increase service from one to two vehicles
 per tick. Restart repeats the same demand so you can compare strategies.
 Space pauses or resumes. Keys 1, 2 and 3 select 1×, 2× and 4×.
 
+For the [repeatable Iteration 1 demo](../../docs/iterations.md#iteration-1--watch-the-queue-reach-the-junction),
+add `--demo`. Build both approaches while paused at tick 0. A surface road
+with the I-280 connector triggers a pause at tick 40 so you can inspect the
+queue and add the freeway. Restart keeps the demo mode and seed.
+
 White cars and longer gold trucks occupy space on the highlighted roads.
 Red tail lights mark stopped traffic. Each road has a single line of traffic.
 There are twelve movement steps per tick. Distances and speeds use schematic
@@ -25,9 +30,10 @@ The far end of the bridge releases at most one vehicle per tick with the
 surface connection and two after the freeway opens. A queue can block a
 junction and spread onto the approaches.
 
-Cars and trucks count as across only when they exit. The queue chart samples
-stopped vehicles and those waiting off map at the end of each tick. The
-console experiment below retains its original aggregate model for comparison.
+Cars and trucks count as across only when they exit. **Queued** includes
+stopped vehicles on the map and vehicles waiting to enter. Each bar shows
+the largest queue seen during that tick, including movement steps between
+rendered frames. The console experiment below uses the aggregate model.
 
 The offline [base map](peninsula.png) combines [USGS 3DEP elevation](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services)
 with [2025 Census TIGER/Line](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.2025.html)

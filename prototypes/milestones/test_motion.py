@@ -3,9 +3,9 @@
 import unittest
 
 from corridor import LENGTHS
-from motion import GAP, STEPS, Body, TrafficFlow, choose_route
+from motion import GAP, PROFILES, STEPS, Body, TrafficFlow, choose_route
 from traffic import City
-from turn import Vehicle
+from turn import Vehicle, oldest_first
 
 
 def serial(work, items):
@@ -17,6 +17,69 @@ def reverse(work, items):
 
 
 class MovementTests(unittest.TestCase):
+    def test_surface_entry_slows_with_profile_braking(self):
+        body = Body(Vehicle(0, "us101", "car"), 4, 11)
+        speeds = []
+        for _ in range(3):
+            previous = body.speed
+            body = body.move(100, "surface")
+            self.assertLessEqual(previous - body.speed, PROFILES["car"].braking)
+            speeds.append(body.speed)
+        self.assertEqual(speeds, [8, 6, 6])
+
+    def test_empty_junction_does_not_brake_free_flow(self):
+        flow = TrafficFlow()
+        trip = Vehicle(10, "us101", "car")
+        flow.lanes["us101"] = [Body(trip, LENGTHS["us101"] - 60, 11)]
+        for _ in range(6):
+            flow._junction(("us101", "i280"), ("freeway",), oldest_first)
+            body = (flow.lanes["us101"] or flow.lanes["freeway"])[0]
+            self.assertEqual(body.speed, 11)
+        self.assertEqual(flow.lanes["freeway"][0].trip, trip)
+
+    def test_approaching_winner_keeps_grant_when_older_trip_arrives(self):
+        flow = TrafficFlow()
+        winner = Vehicle(10, "us101", "car")
+        flow.lanes["us101"] = [Body(winner, LENGTHS["us101"] - 40, 11)]
+        flow._junction(("us101", "i280"), ("freeway",), oldest_first)
+        flow.lanes["i280"] = [
+            Body(Vehicle(0, "i280", "truck"), LENGTHS["i280"] - 41, 8)
+        ]
+        flow._junction(("us101", "i280"), ("freeway",), oldest_first)
+        self.assertEqual(flow.lanes["us101"][0].speed, 11)
+        self.assertEqual(flow.lanes["i280"][0].speed, 7)
+
+    def test_braking_is_bounded_through_merges_and_timed_exits(self):
+        # These runs cover surface speed changes, followers crossing behind a
+        # leader, new arbitration candidates, and opening/closing bridge slots.
+        for seed, start, upgrade in (
+            (1, "surface", None),
+            (8, "freeway", None),
+            (42, "surface", 41),
+        ):
+            with self.subTest(seed=seed, start=start):
+                city, flow = City(seed, interactive=True), TrafficFlow()
+                city.build(start)
+                city.build("ramp")
+                previous = {}
+                for tick in range(1, 61):
+                    if tick == upgrade:
+                        city.build("freeway")
+                    city.step(serial, flow=flow)
+                    for sample in flow.frames:
+                        self.check_spacing(sample.bodies)
+                        for ident, (_, body) in sample.bodies.items():
+                            if ident in previous:
+                                old = previous[ident][1]
+                                profile = PROFILES[body.trip.kind]
+                                self.assertLessEqual(
+                                    old.speed - body.speed, profile.braking
+                                )
+                                self.assertLessEqual(
+                                    body.speed - old.speed, profile.acceleration
+                                )
+                        previous = sample.bodies
+
     def test_profiles_and_stopping(self):
         car = Body(Vehicle(0, "us101", "car"), 30, 0)
         truck = Body(Vehicle(1, "us101", "truck"), 30, 0)

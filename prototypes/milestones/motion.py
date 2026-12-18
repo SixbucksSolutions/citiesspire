@@ -47,7 +47,13 @@ class Body:
         profile = PROFILES[self.trip.kind]
         room = max(0, limit - self.front)
         top = min(profile.top_speed, 6) if road == "surface" else profile.top_speed
-        speed = min(top, self.speed + profile.acceleration)
+        # A lower speed limit takes effect through braking, rather than an
+        # instantaneous speed change when the nose enters the surface road.
+        speed = (
+            max(top, self.speed - profile.braking)
+            if self.speed > top
+            else min(top, self.speed + profile.acceleration)
+        )
         # Leave enough room to brake to a stop in subsequent substeps.
         while speed > 1 and sum(range(speed, 0, -profile.braking)) > room:
             speed -= 1
@@ -82,22 +88,26 @@ class TrafficFlow:
     def __init__(self):
         self.lanes = {road: [] for road in LENGTHS}
         self.frames = []
+        self._grants = {}
 
     def _tail(self, road):
         lane = self.lanes[road]
         return lane[-1].rear if lane else LENGTHS[road]
 
-    def _advance(self, road, limit):
+    def _advance(self, road, limit, *, follower_limit=None):
         lane = self.lanes[road]
         for index, body in enumerate(lane):
             moved = body.move(limit, road)
             lane[index] = moved
             limit = moved.rear - GAP
+            if follower_limit is not None:
+                limit = min(limit, follower_limit)
 
     def _junction(self, sources, destinations, select):
         """Grant one approach the shared junction until it clears the merge."""
         candidates = []
-        committed = None
+        junction = tuple(sources)
+        committed = self._grants.get(junction)
         for road in sources:
             if not self.lanes[road]:
                 continue
@@ -105,7 +115,9 @@ class TrafficFlow:
             remaining = LENGTHS[road] - head.front
             if remaining < STOP_LINE:
                 committed = head.trip
-            if remaining <= STOP_LINE + PROFILES[head.trip.kind].top_speed:
+            profile = PROFILES[head.trip.kind]
+            stopping_distance = sum(range(profile.top_speed, 0, -profile.braking))
+            if remaining <= STOP_LINE + stopping_distance:
                 candidates.append(head.trip)
 
         winner = None
@@ -114,6 +126,7 @@ class TrafficFlow:
         if candidates and min(self._tail(d) for d in destinations) >= GAP:
             winner = committed or select(tuple(sorted(candidates)))[0]
             target = choose_route(self.lanes, destinations, winner.kind)
+            self._grants[junction] = winner
 
         for road in sources:
             lane = self.lanes[road]
@@ -123,12 +136,19 @@ class TrafficFlow:
             if lane[0].trip != winner:
                 self._advance(road, end - STOP_LINE)
                 continue
-            self._advance(road, end + self._tail(target) - GAP)
+            # Only the selected head owns the junction. Followers must still
+            # approach its stop line, even while their leader crosses it.
+            self._advance(
+                road,
+                end + self._tail(target) - GAP,
+                follower_limit=end - STOP_LINE,
+            )
             if lane[0].front >= end:
                 head = lane.pop(0)
                 self.lanes[target].append(
                     Body(head.trip, head.front - end, head.speed, road)
                 )
+                self._grants.pop(junction, None)
 
     def _admit(self, pending):
         for road, arrivals in pending.items():
@@ -155,8 +175,14 @@ class TrafficFlow:
             # Model the downstream bottleneck as timed departure slots.
             can_exit = substep % (STEPS // capacity) == 0
             end = LENGTHS["bridge"]
-            self._advance("bridge", end if can_exit else end - 1)
             bridge = self.lanes["bridge"]
+            # Approach the closed gate unless this step can complete the trip.
+            # A briefly open slot must not invite acceleration followed by an
+            # impossible stop when the next substep closes it again.
+            limit = end - 1
+            if can_exit and bridge and bridge[0].move(end, "bridge").front == end:
+                limit = end
+            self._advance("bridge", limit)
             if bridge and bridge[0].front == end:
                 finished.append(bridge.pop(0).trip)
             self._junction(routes, ("bridge",), select)

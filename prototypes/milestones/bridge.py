@@ -1,5 +1,6 @@
 """Play a short San Francisco traffic run on an offline map."""
 
+import argparse
 import time
 import tkinter as tk
 from collections import Counter
@@ -34,8 +35,11 @@ BADGES = {
 
 
 class BridgeMap:
-    def __init__(self, root):
-        root.title("CitiesSpire  ·  Bay Bridge traffic")
+    def __init__(self, root, demo=False):
+        self.demo = demo
+        root.title(
+            "CitiesSpire  ·  Bay Bridge traffic" + ("  ·  Guided demo" if demo else "")
+        )
         root.resizable(False, False)
         # Use integer image sampling so Python 3.11+ needs only the standard library.
         fit = min(
@@ -74,9 +78,11 @@ class BridgeMap:
         self.crossed = Counter()
         self.sample = Sample({}, 0, ())
         self.history = []
+        self.queue_peak = 0
         self.flow = TrafficFlow()
         self.rate = None
         self.focus = None
+        self.final_sample = False
         self.last = time.monotonic_ns()
         self.draw()
 
@@ -135,7 +141,7 @@ class BridgeMap:
         if action in ROADS:
             if not self.city.build(action):
                 return
-            if not self.built:
+            if not self.built and not self.demo:
                 self.clock.paused = False
                 self.last = time.monotonic_ns()
             self.built.add(action)
@@ -258,16 +264,20 @@ class BridgeMap:
             left = x + i * 105
             self.label(left, 193, str(value), 29, TEAL if i < 2 else INK, "bold")
             self.label(left, 223, name, 14, MUTED)
-        self.label(x, 264, "Queue over time", 14, INK, "bold")
-        history = self.history + [self.sample.queued]
+        self.label(x, 264, "Peak queue per tick", 14, INK, "bold")
+        history = self.history + [self.queue_peak]
         peak = max(history)
         self.label(1284, 264, f"Peak {peak}", 14, MUTED, anchor="e")
         for i, n in enumerate(history):
             height = 58 * n / max(peak, 1)
             self.box(x + i * 5, 342 - height, 4, height, "#e78d3b")
         self.box(x, 342, 300, 1, LINE)
-        self.label(x, 383, "Road works", 20, INK, "bold")
-        if self.city.tick == RUN_LENGTH:
+        self.label(
+            x, 383, "Guided demo" if self.demo else "Road works", 20, INK, "bold"
+        )
+        if self.demo:
+            prompt = self.demo_prompt()
+        elif self.city.tick == RUN_LENGTH:
             prompt = "Run complete. Restart to try another route."
         elif not self.built:
             prompt = "Build a link from US-101 to start."
@@ -319,6 +329,23 @@ class BridgeMap:
             self.label(x + 30, y, self.names[key], 15, TEAL if earned else INK, "bold")
             self.label(x + 30, y + 18, detail, 13, MUTED)
 
+    def demo_prompt(self):
+        if self.city.tick == RUN_LENGTH:
+            return "Tick 60 complete.\nRestart to try the other route."
+        if not self.built:
+            return "Choose Surface road or Freeway.\nThen add I-280 before starting."
+        if self.city.tick == 0 and self.clock.paused:
+            if not self.city.ramp:
+                return "Add I-280 before starting.\nPress Space to start."
+            return "Both approaches connected.\nPress Space to start."
+        if self.final_sample and self.city.tick == 40 and self.clock.paused:
+            if self.city.route == "surface":
+                return "Inspect tick 40 queue and counters.\nAdd Freeway, then Space / Resume."
+            return "Freeway built. Still paused.\nPress Space / Resume to continue."
+        if self.city.tick < 40 and self.city.route == "surface" and self.city.ramp:
+            return "At tick 40, inspect the queue.\nThen try adding the freeway."
+        return "Watch traffic through tick 60.\nSpace pauses. 1 / 2 / 3 set speed."
+
     def draw(self):
         self.view.delete("ui")
         self.actions = []
@@ -342,7 +369,7 @@ class BridgeMap:
             return
         # Interpolate only between consecutive committed motion samples.
         progress = self.clock.progress_ns * STEPS / SECOND_NS
-        if self.city.tick == RUN_LENGTH:
+        if self.city.tick == RUN_LENGTH or self.final_sample:
             progress = STEPS
         index = int(progress)
         fraction = progress - index
@@ -376,20 +403,34 @@ class BridgeMap:
                 )
 
     def step(self):
+        self.final_sample = False
         if self.flow.frames:
             previous = self.flow.frames[-1]
-            self.history.append(previous.queued)
+            # Include fixed substeps skipped by the display's playback rate.
+            self.history.append(max(sample.queued for sample in self.flow.frames))
             self.crossed.update(t.kind for t in previous.departures)
         event = self.city.step(lambda work, items: work(items), flow=self.flow)
         self.earned.update(event["awards"])
+        if (
+            self.demo
+            and self.city.tick == 40
+            and self.city.route == "surface"
+            and self.city.ramp
+        ):
+            self.final_sample = True
+            self.clock.paused = True
+            self.clock.progress_ns = 0
+            self.clock.completions.clear()
+            self.rate = None
         if self.city.tick == RUN_LENGTH:
             self.clock.paused = True
         self.show_sample()
 
     def show_sample(self):
         index = self.clock.progress_ns * STEPS // SECOND_NS
-        if self.city.tick == RUN_LENGTH:
+        if self.city.tick == RUN_LENGTH or self.final_sample:
             index = STEPS
+        self.queue_peak = max(sample.queued for sample in self.flow.frames[: index + 1])
         current = self.flow.frames[index]
         if current is not self.sample:
             self.sample = current
@@ -409,6 +450,9 @@ class BridgeMap:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--demo", action="store_true", help="Guide a 60-tick road demo")
+    args = parser.parse_args()
     window = tk.Tk()
-    BridgeMap(window)
+    BridgeMap(window, demo=args.demo)
     window.mainloop()
