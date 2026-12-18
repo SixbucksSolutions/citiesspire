@@ -1,11 +1,12 @@
 """Regressions for the physical map model, independent of Tk and the display rate."""
 
 import unittest
+from uuid import UUID
 
 from corridor import LENGTHS
 from motion import GAP, PROFILES, STEPS, Body, TrafficFlow, choose_route
 from traffic import City
-from turn import Vehicle, oldest_first
+from turn import Vehicle, oldest_first, vehicle_id
 
 
 def serial(work, items):
@@ -18,7 +19,7 @@ def reverse(work, items):
 
 class MovementTests(unittest.TestCase):
     def test_surface_entry_slows_with_profile_braking(self):
-        body = Body(Vehicle(0, "us101", "car"), 4, 11)
+        body = Body(Vehicle.seeded(42, 0, "us101", "car"), 4, 11)
         speeds = []
         for _ in range(3):
             previous = body.speed
@@ -29,7 +30,7 @@ class MovementTests(unittest.TestCase):
 
     def test_empty_junction_does_not_brake_free_flow(self):
         flow = TrafficFlow()
-        trip = Vehicle(10, "us101", "car")
+        trip = Vehicle.seeded(42, 10, "us101", "car")
         flow.lanes["us101"] = [Body(trip, LENGTHS["us101"] - 60, 11)]
         for _ in range(6):
             flow._junction(("us101", "i280"), ("freeway",), oldest_first)
@@ -39,11 +40,11 @@ class MovementTests(unittest.TestCase):
 
     def test_approaching_winner_keeps_grant_when_older_trip_arrives(self):
         flow = TrafficFlow()
-        winner = Vehicle(10, "us101", "car")
+        winner = Vehicle.seeded(42, 10, "us101", "car")
         flow.lanes["us101"] = [Body(winner, LENGTHS["us101"] - 40, 11)]
         flow._junction(("us101", "i280"), ("freeway",), oldest_first)
         flow.lanes["i280"] = [
-            Body(Vehicle(0, "i280", "truck"), LENGTHS["i280"] - 41, 8)
+            Body(Vehicle.seeded(42, 0, "i280", "truck"), LENGTHS["i280"] - 41, 8)
         ]
         flow._junction(("us101", "i280"), ("freeway",), oldest_first)
         self.assertEqual(flow.lanes["us101"][0].speed, 11)
@@ -81,8 +82,8 @@ class MovementTests(unittest.TestCase):
                         previous = sample.bodies
 
     def test_profiles_and_stopping(self):
-        car = Body(Vehicle(0, "us101", "car"), 30, 0)
-        truck = Body(Vehicle(1, "us101", "truck"), 30, 0)
+        car = Body(Vehicle.seeded(42, 0, "us101", "car"), 30, 0)
+        truck = Body(Vehicle.seeded(42, 1, "us101", "truck"), 30, 0)
         self.assertLess(truck.rear, car.rear)
         self.assertGreater(car.move(100, "us101").speed, truck.move(100, "us101").speed)
         for body in (truck, car):
@@ -99,7 +100,8 @@ class MovementTests(unittest.TestCase):
         for kind in ("truck", "car"):
             self.assertEqual(choose_route(lanes, tuple(lanes), kind), "freeway")
         lanes["freeway"] = [
-            Body(Vehicle(i, "us101", "car"), 160 - 16 * i, 0) for i in range(10)
+            Body(Vehicle.seeded(42, i, "us101", "car"), 160 - 16 * i, 0)
+            for i in range(10)
         ]
         for kind in ("truck", "car"):
             self.assertEqual(choose_route(lanes, tuple(lanes), kind), "surface")
@@ -132,7 +134,10 @@ class MovementTests(unittest.TestCase):
             self.assertEqual(len(flow.frames), STEPS + 1)
             for frame in flow.frames:
                 self.check_spacing(frame.bodies)
-                for road, body in frame.bodies.values():
+                for ident, (road, body) in frame.bodies.items():
+                    self.assertEqual(ident, body.trip.id)
+                    self.assertEqual(UUID(ident).version, 4)
+                    self.assertEqual(ident, vehicle_id(city.seed, body.trip.slot))
                     if tick < 41 and not body.speed and body.front > 80:
                         blocked.add(road)
                     if road in ("surface", "freeway"):

@@ -26,3 +26,11 @@ resuming work.
 Keep a [rolling three-iteration plan](docs/iterations.md). After Terry approves
 the head, preserve feedback and carryover, advance the remaining two demos and
 draw a new third demo from the tagged backlog.
+
+## Live playtests
+
+Terry operates the map. For simulation questions, read the latest complete
+records from the [local JSON Lines trace](prototypes/milestones/README.md#live-playtest-traces)
+in the playing user's Windows profile. Match the window by session ID and
+follow its new run on Restart. Use the displayed sample for a pause and the
+committed snapshots for comparisons. Keep playtest traces out of Git.

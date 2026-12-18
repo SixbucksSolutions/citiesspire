@@ -9,6 +9,7 @@ from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 from types import MappingProxyType
 from typing import NamedTuple
+from uuid import UUID
 
 DEFAULT_GRAPH = Path(__file__).with_name("turn.toml")
 APPROACHES = ("us101", "i280")
@@ -17,19 +18,32 @@ BRIDGE_CAPACITY = 2
 
 
 class Vehicle(NamedTuple):
-    id: int
+    slot: int
     origin: str
     kind: str
+    id: str
+
+    @classmethod
+    def seeded(cls, seed, slot, origin, kind):
+        """Build an identified vehicle from its run seed and departure slot."""
+        return cls(slot, origin, kind, vehicle_id(seed, slot))
 
 
-def candidate(seed, vehicle_id):
+def vehicle_id(seed, slot):
+    """Reconstruct a trip identity without consuming demand or traversal state."""
+    key = f"vehicle-id-v1/{seed}/{slot}".encode("ascii")
+    draw = hashlib.blake2s(key, digest_size=16).digest()
+    return str(UUID(bytes=draw, version=4))
+
+
+def candidate(seed, slot):
     """One stable draw per possible departure, independent of traversal order."""
-    key = f"trip-v1/{seed}/{vehicle_id}".encode("ascii")
+    key = f"trip-v1/{seed}/{slot}".encode("ascii")
     draw = hashlib.blake2s(key, digest_size=2).digest()
     if draw[0] >= 40:
         return None
-    origin = APPROACHES[vehicle_id % len(APPROACHES)]
-    return Vehicle(vehicle_id, origin, "truck" if draw[1] < 64 else "car")
+    origin = APPROACHES[slot % len(APPROACHES)]
+    return Vehicle.seeded(seed, slot, origin, "truck" if draw[1] < 64 else "car")
 
 
 def regional_demand(seed, tick, *, dispatch):
@@ -43,7 +57,7 @@ def regional_demand(seed, tick, *, dispatch):
 
     start = (tick - 1) * SLOTS_PER_TICK
     trips = dispatch(generate, range(start, start + SLOTS_PER_TICK))
-    return tuple(sorted(trips))
+    return tuple(sorted(trips, key=lambda v: v.slot))
 
 
 def connections(roads):
@@ -61,12 +75,12 @@ def join_queue(previous, arrivals):
 
 
 def oldest_first(eligible):
-    """Trip IDs sort by scheduled departure tick, then by slot."""
+    """Demand and the waiting queue retain numeric departure-slot order."""
     return eligible[:BRIDGE_CAPACITY]
 
 
 def freight_first(eligible):
-    ranked = sorted(eligible, key=lambda v: (v.kind != "truck", v.id))
+    ranked = sorted(eligible, key=lambda v: (v.kind != "truck", v.slot))
     return tuple(ranked[:BRIDGE_CAPACITY])
 
 

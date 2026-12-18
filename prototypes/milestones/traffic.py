@@ -118,9 +118,9 @@ class City:
         arrivals = outputs["arrivals"]
         crossings = outputs["crossings"]
         waiting = outputs["waiting"]
-        if len(crossings) > capacity or sorted(crossings + waiting) != sorted(
-            self.waiting + arrivals
-        ):
+        if len(crossings) > capacity or sorted(
+            crossings + waiting, key=lambda v: v.slot
+        ) != sorted(self.waiting + arrivals, key=lambda v: v.slot):
             raise ValueError("turn must conserve vehicles and respect bridge capacity")
         if not self.interactive and tick in EDITS:
             self.milestones.roads_changed(roads)

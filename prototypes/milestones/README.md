@@ -40,6 +40,43 @@ with [2025 Census TIGER/Line](https://www.census.gov/geographies/mapping-files/t
 street and water geometry. The north-up map uses UTM zone 10N, 20 meters
 per pixel, with its northwest corner at 540000 E, 4186680 N.
 
+## Live playtest traces
+
+Both map modes write one local JSON Lines file per run under
+`%LOCALAPPDATA%\CitiesSpire\traces` on Windows. Use `--trace-dir PATH` to
+choose another location. Records flush as play continues, even before the
+window closes.
+
+- A window keeps its `session_id`. Restart opens a separate file with a new
+  `run_id` and links it to the previous run via `previous_run_id`. The file
+  name is `<session_id>-<run_id>.jsonl`.
+- The default seed is 42. Set `--seed N` to try another city. The same seed
+  and departure slot produce the same vehicle UUIDv4 across runs, road
+  choices and worker counts. Traffic decisions still use the numeric slot
+  for ordering. For example, the I-280 truck in slot 5 with seed 42 always
+  has ID `6b009084-d5cd-4b46-b9bf-b32b50c4c088`.
+- Each `tick_snapshot` captures the end of a simulated tick. Follow a vehicle
+  by `id` from `arrivals`, through `vehicles`, to `exits`. The `counters`
+  describe that committed state. A vehicle still traveling is in `waiting`
+  but only stopped and off-map vehicles count toward `queued`.
+- Use `displayed` on a pause or control event to see what the player saw.
+  Playback may be partway through a tick. Compare runs by tick and seed,
+  ignoring recording IDs, wall time and playback controls.
+
+For a quick check in PowerShell with one window open, read the latest record.
+
+```powershell
+$folder = Join-Path $env:LOCALAPPDATA 'CitiesSpire\traces'
+$run = Get-ChildItem -LiteralPath $folder -Filter '*.jsonl' |
+    Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+Get-Content -LiteralPath $run.FullName -Tail 1 | ConvertFrom-Json |
+    Select-Object event, tick, seed, run_id, displayed
+```
+
+Add `-Wait` to `Get-Content` to follow that run live. After a restart,
+follow the new file with the same session prefix. The window title shows
+**Trace unavailable** if the game loses write access.
+
 ## Scripted milestone demo
 
 Run a scripted San Francisco scenario from the repository root with Python

@@ -60,13 +60,13 @@ class InteractiveRoadTests(unittest.TestCase):
         city.build("surface")
         city.build("ramp")
         city.waiting = (
-            Vehicle(0, "us101", "car"),
-            Vehicle(1, "i280", "truck"),
-            Vehicle(2, "us101", "truck"),
+            Vehicle.seeded(42, 0, "us101", "car"),
+            Vehicle.seeded(42, 1, "i280", "truck"),
+            Vehicle.seeded(42, 2, "us101", "truck"),
         )
         event = city.step(serial)
-        self.assertEqual([v["id"] for v in event["crossings"]], [1])
-        self.assertIn(Vehicle(0, "us101", "car"), city.waiting)
+        self.assertEqual([v["slot"] for v in event["crossings"]], [1])
+        self.assertIn(Vehicle.seeded(42, 0, "us101", "car"), city.waiting)
         city.build("freeway")
         self.assertEqual(len(city.step(serial)["crossings"]), 2)
 

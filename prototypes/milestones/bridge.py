@@ -1,14 +1,17 @@
 """Play a short San Francisco traffic run on an offline map."""
 
 import argparse
+import sys
 import time
 import tkinter as tk
 from collections import Counter
+from dataclasses import asdict
 from pathlib import Path
 
-from corridor import BRIDGE, I280, LINKS, US101, on_road
-from motion import STEPS, Sample, TrafficFlow
+from corridor import BRIDGE, I280, LENGTHS, LINKS, US101, on_road
+from motion import GAP, PROFILES, STEPS, Sample, TrafficFlow
 from rules import load_packs
+from run_trace import RunTrace, vehicle_rows
 from traffic import RUN_LENGTH, SECOND_NS, SPEEDS, STOCK, City, Clock
 
 INK = "#102f39"
@@ -35,8 +38,16 @@ BADGES = {
 
 
 class BridgeMap:
-    def __init__(self, root, demo=False):
+    def __init__(
+        self, root, demo=False, *, seed=42, trace_dir=None, trace_enabled=True
+    ):
         self.demo = demo
+        self.seed = seed
+        self.trace_dir = trace_dir
+        self.trace_enabled = trace_enabled
+        self.root = root
+        self.trace = None
+        self.trace_error_reported = False
         root.title(
             "CitiesSpire  ·  Bay Bridge traffic" + ("  ·  Guided demo" if demo else "")
         )
@@ -66,12 +77,16 @@ class BridgeMap:
         self.view.bind("<Leave>", lambda event: self.hover(None))
         self.view.bind("<Button-1>", self.click)
         root.bind("<KeyPress>", lambda event: self.act(event.char))
+        root.protocol("WM_DELETE_WINDOW", self.close)
         self.names = {key: entry.name for key, entry in load_packs([STOCK]).items()}
         self.reset()
         self.frame()
 
     def reset(self):
-        self.city = City(42, interactive=True)
+        previous = getattr(self, "trace", None)
+        previous_run_id = previous.run_id if previous else None
+        self.finish_trace("restart")
+        self.city = City(getattr(self, "seed", 42), interactive=True)
         self.clock = Clock(paused=True)
         self.built = set()
         self.earned = set()
@@ -84,7 +99,185 @@ class BridgeMap:
         self.focus = None
         self.final_sample = False
         self.last = time.monotonic_ns()
+        if getattr(self, "trace_enabled", False):
+            self.trace = RunTrace(
+                self.city.seed,
+                self.demo,
+                getattr(self, "trace_dir", None),
+                getattr(self, "session_id", None),
+            )
+            self.session_id = self.trace.session_id
+            self.trace_error_reported = False
+            self.trace_event(
+                "run_start",
+                previous_run_id=previous_run_id,
+                reason="restart" if previous_run_id else "window_open",
+                units={
+                    "position": "map_pixels",
+                    "speed": "map_pixels_per_substep",
+                    "substeps_per_tick": STEPS,
+                },
+                profiles={kind: asdict(profile) for kind, profile in PROFILES.items()},
+                road_lengths=LENGTHS,
+                minimum_gap=GAP,
+                run_length=RUN_LENGTH,
+                built=[],
+                awards=[],
+                displayed=self.displayed_summary(),
+            )
+            if not self.trace.error and getattr(self, "root", None):
+                self.root.title(
+                    "CitiesSpire  ·  Bay Bridge traffic"
+                    + ("  ·  Guided demo" if self.demo else "")
+                )
         self.draw()
+
+    def trace_status(self):
+        trace = getattr(self, "trace", None)
+        if trace and trace.error and not self.trace_error_reported:
+            self.trace_error_reported = True
+            if sys.stderr is not None:
+                try:
+                    print(
+                        f"CitiesSpire: run trace unavailable ({trace.error}).",
+                        file=sys.stderr,
+                    )
+                except OSError:
+                    pass
+            if getattr(self, "root", None):
+                self.root.title("CitiesSpire · Bay Bridge traffic · Trace unavailable")
+
+    def trace_event(self, event, **payload):
+        trace = getattr(self, "trace", None)
+        if trace and not trace.closed:
+            trace.emit(event, self.city.tick, **payload)
+        self.trace_status()
+
+    def finish_trace(self, reason):
+        trace = getattr(self, "trace", None)
+        if trace and not trace.closed:
+            trace.finish(
+                reason,
+                self.city.tick,
+                built=sorted(self.built),
+                awards=sorted(self.earned),
+                displayed=self.displayed_summary(include_vehicles=True),
+            )
+        self.trace_status()
+
+    def close(self):
+        self.finish_trace("window_close")
+        self.root.destroy()
+
+    def displayed_summary(self, include_vehicles=False):
+        """Exactly the committed sample and counters currently shown in the panel."""
+        index = self.clock.progress_ns * STEPS // SECOND_NS
+        if self.city.tick == RUN_LENGTH or self.final_sample:
+            index = STEPS
+        counts = self.crossed + Counter(t.kind for t in self.sample.departures)
+        summary = {
+            "sample_substep": index if self.flow.frames else None,
+            "crossed_by_kind": {kind: counts[kind] for kind in PROFILES},
+            "queued": self.sample.queued,
+            "offmap": self.sample.outside,
+            "onmap": len(self.sample.bodies),
+            "peak_queue": max(self.history + [self.queue_peak]),
+            "current_tick_peak": self.queue_peak,
+            "speed": self.clock.speed,
+            "paused": self.clock.paused,
+            "actual_rate": self.rate,
+        }
+        if include_vehicles:
+            progress = self.clock.progress_ns * STEPS / SECOND_NS
+            fraction = 0 if index == STEPS else progress - int(progress)
+            trips = self.city.waiting + (
+                self.flow.frames[-1].departures if self.flow.frames else ()
+            )
+            following = (
+                self.flow.frames[min(STEPS, index + 1)] if self.flow.frames else None
+            )
+            previous = (
+                self.flow.frames[index - 1] if self.flow.frames and index else None
+            )
+            summary["render_fraction"] = fraction
+            summary["vehicles"] = vehicle_rows(
+                self.sample,
+                trips,
+                previous=previous,
+                following=following,
+                fraction=fraction,
+            )
+        return summary
+
+    def trace_tick(self, event):
+        trace = getattr(self, "trace", None)
+        if trace is None or trace.closed or trace.error:
+            return
+        end = (
+            self.flow.frames[-1]
+            if self.flow.frames
+            else Sample({}, len(self.city.waiting), ())
+        )
+        prior = self.flow.frames[-2] if len(self.flow.frames) > 1 else end
+        vehicles = vehicle_rows(end, self.city.waiting, previous=prior)
+        exits = []
+        for trip in event["crossings"]:
+            # The final live body before departure determines its exit speed.
+            before_exit = next(
+                sample.bodies[trip["id"]][1]
+                for sample in reversed(self.flow.frames)
+                if trip["id"] in sample.bodies
+            )
+            front = LENGTHS["bridge"]
+            rear = front - PROFILES[trip["kind"]].length
+            exits.append(
+                dict(
+                    trip,
+                    status="exited",
+                    road="bridge",
+                    front=front,
+                    rear=rear,
+                    speed=front - before_exit.front,
+                    entering_from=before_exit.entering_from,
+                    front_xy=on_road("bridge", front, None),
+                    rear_xy=on_road("bridge", rear, None),
+                )
+            )
+        by_id = {row["id"]: row for row in vehicles + exits}
+        crossed = self.crossed + Counter(t.kind for t in end.departures)
+        self.trace_event(
+            "tick_snapshot",
+            sample_substep=STEPS,
+            built=sorted(self.built),
+            route=self.city.route,
+            ramp=self.city.ramp,
+            roads=self.city.roads.links,
+            speed=self.clock.speed,
+            paused=self.clock.paused,
+            arrivals=[
+                {key: by_id[identity][key] for key in ("id", "slot", "kind", "origin")}
+                for identity in event["arrivals"]
+            ],
+            exits=exits,
+            vehicles=vehicles,
+            awards=sorted(self.earned),
+            new_awards=event["awards"],
+            counters={
+                "waiting": len(vehicles),
+                "onmap": len(end.bodies),
+                "offmap": end.outside,
+                "queued": end.queued,
+                "current_tick_peak": max(s.queued for s in self.flow.frames),
+                "peak_queue": max(
+                    self.history + [max(s.queued for s in self.flow.frames)]
+                ),
+                "crossed_by_kind": {kind: crossed[kind] for kind in PROFILES},
+                "waiting_by_kind": {
+                    kind: sum(v["kind"] == kind for v in vehicles) for kind in PROFILES
+                },
+            },
+            displayed=self.displayed_summary(),
+        )
 
     def px(self, n):
         return round(n * self.scale)
@@ -134,6 +327,12 @@ class BridgeMap:
 
     def act(self, action):
         if action == "restart":
+            self.trace_event(
+                "action",
+                action=action,
+                control="restart",
+                displayed=self.displayed_summary(include_vehicles=True),
+            )
             self.reset()
             return
         if self.city.tick >= RUN_LENGTH:
@@ -145,12 +344,24 @@ class BridgeMap:
                 self.clock.paused = False
                 self.last = time.monotonic_ns()
             self.built.add(action)
+            control = f"build_{action}"
         elif action in SPEEDS or (action == " " and self.built):
             self.clock.control(action)
             self.rate = None
             self.last = time.monotonic_ns()
+            if action == " ":
+                control = "pause" if self.clock.paused else "resume"
+            else:
+                control = f"speed_{self.clock.speed}x"
         else:
             return
+        self.trace_event(
+            "action",
+            action=action,
+            control=control,
+            built=sorted(self.built),
+            displayed=self.displayed_summary(include_vehicles=True),
+        )
         self.draw()
 
     def road(self, path, width, color, dashed=False):
@@ -425,6 +636,15 @@ class BridgeMap:
         if self.city.tick == RUN_LENGTH:
             self.clock.paused = True
         self.show_sample()
+        self.trace_tick(event)
+        if self.final_sample or self.city.tick == RUN_LENGTH:
+            self.trace_event(
+                "auto_pause",
+                reason="guided_tick_40" if self.final_sample else "complete",
+                displayed=self.displayed_summary(include_vehicles=True),
+            )
+        if self.city.tick == RUN_LENGTH:
+            self.finish_trace("complete")
 
     def show_sample(self):
         index = self.clock.progress_ns * STEPS // SECOND_NS
@@ -452,7 +672,13 @@ class BridgeMap:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true", help="Guide a 60-tick road demo")
+    parser.add_argument(
+        "--seed", type=int, default=42, help="Deterministic scenario seed"
+    )
+    parser.add_argument(
+        "--trace-dir", type=Path, help="Override the local run trace directory"
+    )
     args = parser.parse_args()
     window = tk.Tk()
-    BridgeMap(window, demo=args.demo)
+    BridgeMap(window, demo=args.demo, seed=args.seed, trace_dir=args.trace_dir)
     window.mainloop()

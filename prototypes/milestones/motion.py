@@ -63,7 +63,7 @@ class Body:
 
 @dataclass(frozen=True)
 class Sample:
-    bodies: dict[int, tuple[str, Body]]
+    bodies: dict[str, tuple[str, Body]]
     outside: int
     departures: tuple[Vehicle, ...]
 
@@ -124,7 +124,9 @@ class TrafficFlow:
         target = None
         # A departing vehicle's tail can block *both* approaches at the fork.
         if candidates and min(self._tail(d) for d in destinations) >= GAP:
-            winner = committed or select(tuple(sorted(candidates)))[0]
+            winner = (
+                committed or select(tuple(sorted(candidates, key=lambda v: v.slot)))[0]
+            )
             target = choose_route(self.lanes, destinations, winner.kind)
             self._grants[junction] = winner
 

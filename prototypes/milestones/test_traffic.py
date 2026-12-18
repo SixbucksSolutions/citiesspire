@@ -1,13 +1,24 @@
 """Prove that pacing, batching and graph declaration order leave traffic intact."""
 
+import hashlib
+import json
 import os
 import subprocess
 import sys
 import unittest
 from pathlib import Path
+from uuid import RFC_4122, UUID
 
 from traffic import City, Clock
-from turn import TurnGraph, Vehicle, freight_first, oldest_first
+from turn import (
+    TurnGraph,
+    Vehicle,
+    candidate,
+    freight_first,
+    oldest_first,
+    regional_demand,
+    vehicle_id,
+)
 
 
 def serial(work, items):
@@ -20,6 +31,56 @@ def reverse_batches(work, items):
 
 
 class TurnTests(unittest.TestCase):
+    def test_known_seeded_vehicle_identity(self):
+        self.assertEqual(
+            candidate(42, 5),
+            Vehicle(5, "i280", "truck", "6b009084-d5cd-4b46-b9bf-b32b50c4c088"),
+        )
+
+    def test_seeded_uuid_identity_preserves_seed42_demand_and_traffic(self):
+        trips = [trip for slot in range(960) if (trip := candidate(42, slot))]
+        self.assertEqual(len(trips), 148)
+        legacy = [[v.slot, v.origin, v.kind] for v in trips]
+        self.assertEqual(
+            hashlib.sha256(json.dumps(legacy).encode()).hexdigest(),
+            "045c00cc4e8dd75cdd714aec2c74a8c5ced9b4555833d641ba0c79f0bf46b69d",
+        )
+        slots = {trip.id: trip.slot for trip in trips}
+        self.assertEqual(len(slots), len(trips))
+        for trip in trips:
+            parsed = UUID(trip.id)
+            self.assertEqual(str(parsed), trip.id)
+            self.assertEqual(parsed.version, 4)
+            self.assertEqual(parsed.variant, RFC_4122)
+            self.assertEqual(trip.id, vehicle_id(42, trip.slot))
+            self.assertNotEqual(trip.id, vehicle_id(43, trip.slot))
+        city = City(42)
+        events = [city.step(serial) for _ in range(60)]
+        for event in events:
+            event["arrivals"] = [slots[ident] for ident in event["arrivals"]]
+            for trip in event["crossings"]:
+                self.assertEqual(trip["slot"], slots[trip["id"]])
+                trip["id"] = trip.pop("slot")
+        self.assertEqual(
+            hashlib.sha256(json.dumps(events, sort_keys=True).encode()).hexdigest(),
+            "525430a57d7d4404fea910880704226396ac6ac1c88fad4a6e5146de98f035b2",
+        )
+
+    def test_uuid_reconstruction_ignores_partitions_and_road_choices(self):
+        surface, freeway = City(42, interactive=True), City(42, interactive=True)
+        for city, road in ((surface, "surface"), (freeway, "freeway")):
+            city.build(road)
+            city.build("ramp")
+        for tick in range(1, 61):
+            demand = regional_demand(42, tick, dispatch=serial)
+            self.assertEqual(
+                demand, regional_demand(42, tick, dispatch=reverse_batches)
+            )
+            self.assertEqual(
+                surface.step(serial)["arrivals"],
+                freeway.step(reverse_batches)["arrivals"],
+            )
+
     def test_gateway_access_and_vehicle_conservation(self):
         city = City(42)
         arrived, crossed, awards = set(), set(), []
@@ -43,10 +104,12 @@ class TurnTests(unittest.TestCase):
 
     def test_policy_swap_and_stable_ties(self):
         trips = (
-            Vehicle(1, "i280", "car"),
-            Vehicle(2, "us101", "car"),
-            Vehicle(3, "i280", "truck"),
+            Vehicle.seeded(42, 2, "i280", "car"),
+            Vehicle.seeded(42, 3, "us101", "car"),
+            Vehicle.seeded(42, 4, "i280", "truck"),
         )
+        # UUID lexical order reverses the cars' departure order.
+        self.assertGreater(trips[0].id, trips[1].id)
         self.assertEqual(oldest_first(trips), trips[:2])
         self.assertEqual(freight_first(trips), (trips[2], trips[0]))
 
