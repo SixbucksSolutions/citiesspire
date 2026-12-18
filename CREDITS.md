@@ -1,0 +1,86 @@
+# CitiesSpire credits
+
+Thank you to the researchers, public agencies, open-source developers and
+modders who make this work possible. CitiesSpire is independent. Credit here
+does not imply sponsorship or endorsement.
+
+## The San Francisco map
+
+The [map distributed with the prototype](prototypes/milestones/peninsula.png)
+is our rendering of two geographic sources. The simulated roads and traffic
+are schematic. We use the underlying street grid for orientation.
+
+| Source | Contribution and terms |
+| --- | --- |
+| U.S. Geological Survey, [3D Elevation Program](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) | Terrain relief. USGS-produced data are generally in the U.S. public domain. [USGS credit guidance](https://www.usgs.gov/information-policies-and-instructions/acknowledging-or-crediting-usgs) |
+| U.S. Census Bureau, [2025 TIGER/Line® Shapefiles](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.2025.html) | Street and water geometry. The Bureau permits reproduction and requests credit. TIGER/Line® is its registered trademark. [Source terms, chapter 1](https://www2.census.gov/geo/pdfs/maps-data/data/tiger/tgrshp2025/TGRSHP2025_TechDoc.pdf) |
+
+The PNG identifies [Matplotlib](https://matplotlib.org/stable/project/citing.html)
+3.11.2 as its rendering tool. Thanks to John D. Hunter and the Matplotlib
+contributors. The map uses UTM zone 10N at 20 meters per pixel. The original
+elevation tile IDs and acquisition dates were not recorded in the repository.
+
+## Tools and inspiration
+
+The prototype runs on the player's installation of [Python](https://www.python.org/)
+and uses [Tkinter and Tcl/Tk](https://docs.python.org/3/library/tkinter.html)
+for the overhead view. We distribute the map image and Python source without
+bundling those runtimes or Matplotlib.
+
+Colossal Order and the *Cities: Skylines* modding community inspired our
+approach to customization. See [the original game and trademark acknowledgment](README.md#inspiration-and-acknowledgment).
+[Waze for Cities](https://www.waze.com/partners/wazeforcities) inspired
+[Connected Roads](docs/traffic.md#connected-roads). The proposed navigation
+service simulates its own reports and uses no live partner feed.
+
+## Traffic simulators
+
+These projects inform our design. We have incorporated no code, assets or
+datasets from these simulators. The links identify their repository licenses.
+Check the specific files and version before any future reuse.
+
+| People and project | What we are studying | Upstream license |
+| --- | --- | --- |
+| Delft University of Technology and the [OpenTrafficSim contributors](https://github.com/averbraeck/opentrafficsim) | [Mandatory and voluntary lane changes](https://opentrafficsim.readthedocs.io/en/stable/06-behavior/lane-change/), cooperation and gap acceptance | [BSD 3-Clause](https://github.com/averbraeck/opentrafficsim/blob/main/LICENSE) |
+| The [Eclipse SUMO team and contributors](https://github.com/eclipse-sumo/sumo) | [Junction priority and zipper merges](https://sumo.dlr.de/docs/Simulation/VehicleSpeed.html) and [rerouting with live travel times](https://sumo.dlr.de/docs/Demand/Automatic_Routing.html) | [EPL 2.0](https://github.com/eclipse-sumo/sumo/blob/main/LICENSE) |
+| Kotagiri Ramamohanarao and colleagues at the University of Melbourne, [SMARTS](https://github.com/SmartsDev/SMARTS) | [Dividing a road network among workers](https://www.ruizhang.info/publications/TIST2016_SMARTS.pdf) and exchanging traffic at the boundaries | [AGPL 3.0](https://github.com/SmartsDev/SMARTS/blob/main/LICENSE) |
+| Huichu Zhang and coauthors, [CityFlow](https://github.com/cityflow-project/CityFlow) | [Multithreaded traffic simulation](https://arxiv.org/abs/1905.05217) and experiments controlled from Python | [Apache 2.0](https://github.com/cityflow-project/CityFlow/blob/master/LICENSE.txt) |
+| Dustin Carlino, Yuwen Li, Michael Kirk and [A/B Street contributors](https://github.com/a-b-street/abstreet) | [Editing streets and observing the consequences](https://a-b-street.github.io/docs/software/abstreet.html) | [Apache 2.0](https://github.com/a-b-street/abstreet/blob/main/LICENSE) |
+
+## Driver behavior and field observations
+
+These are research references. We don't distribute the reports or observations
+or claim that the current prototype reproduces measured driving behavior.
+
+- **Lane choice.** Wouter J. Schakel, Victor L. Knoop and Bart van Arem
+  published the [lane-change model with relaxation and synchronization](https://doi.org/10.3141/2316-06)
+  studied in [our merge design](docs/traffic.md#what-drivers-know). Their work
+  connects decisions about changing lanes with the way drivers follow traffic.
+- **Freeway merging.** The Federal Highway Administration's NGSIM team
+  recorded [I-80 traffic in Emeryville](https://rosap.ntl.bts.gov/view/dot/38708).
+  The [federal catalog](https://catalog.data.gov/dataset/next-generation-simulation-ngsim-vehicle-trajectories-and-supporting-data)
+  lists the vehicle trajectories and supporting data under
+  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+  Treat these as a separate validation source. Our MIT license does not cover them.
+- **Everyday lane changes.** Suzanne E. Lee, Erik C. B. Olsen and Walter W.
+  Wierwille of the Virginia Tech Transportation Institute studied
+  [naturalistic lane changes](https://www.nhtsa.gov/sites/nhtsa.gov/files/documents/lane_change_final.pdf)
+  for the National Highway Traffic Safety Administration (NHTSA).
+- **Conflicts and near misses.** G. M. Fitch and colleagues at Virginia Tech
+  examined [lane-change crashes and near-crashes](https://www.nhtsa.gov/sites/nhtsa.gov/files/811147.pdf)
+  for NHTSA. These observations help distinguish emergency reactions from
+  everyday decisions.
+- **Emergency braking.** Mike Shulman and Richard K. Deering describe
+  [Crash Avoidance Metrics Partnership research](https://www.nhtsa.gov/sites/nhtsa.gov/files/campii.pdf)
+  on when drivers brake or steer at the last moment.
+- **Navigation.** Angshuman Guin and coauthors investigated
+  [how smartphone apps influence route choice](https://rosap.ntl.bts.gov/view/dot/60067).
+  Their work informs the questions in [our traffic design](docs/traffic.md#what-drivers-know).
+
+## Building on this work
+
+Our default is to implement published methods independently in the engine's
+chosen language. Name the authors and original work here and beside each
+model. Describe what we changed and link to evidence for any improvement.
+Our [source review checklist](AGENTS.md#source-review-and-credits) also
+covers material we copy, adapt or ship under separate terms.

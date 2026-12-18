@@ -9,6 +9,12 @@ to connect US-101 and I-280, inspect traffic and [compare two road designs](prot
 The [rolling iteration plan](docs/iterations.md) describes the next three
 playable demos and the tagged backlog.
 
+**Map credits.** The San Francisco map uses elevation from the U.S. Geological
+Survey and streets and water from the U.S. Census Bureau's 2025 TIGER/Line®
+Shapefiles. TIGER/Line® is a registered trademark of the U.S. Census Bureau.
+The CitiesSpire team rendered the map independently. Meet the
+[people and projects behind the map and traffic research](CREDITS.md).
+
 ## What happens when the bridge backs up?
 
 Drivers with live navigation discover a shortcut through a residential street.
@@ -30,8 +36,9 @@ municipal budget to decide whether the change was worth it.
   work across 16 or more physical CPU cores. Measure how much city a single
   modern PC can sustain before committing to distributed compute.
 - **An engine people can change.** Give modders, universities and planners the
-  same extension points the built-in models use. A different theory of driver
-  behavior should be something you can plug in and test.
+  same extension points the built-in models use. A researcher should be able
+  to [test a new driver model](docs/modding.md#an-experiment-outside-the-game)
+  without running the game or maintaining a fork.
 
 ## How we'll learn
 
@@ -50,8 +57,10 @@ change direction whenever playtesting gives us a better idea.
 
 ## License and mod support
 
-CitiesSpire is [MIT licensed](LICENSE). You're welcome to use, study, modify
-and build on it. The license includes the warranty disclaimer.
+CitiesSpire's original code and documentation use the [MIT license](LICENSE).
+You're welcome to use, study, modify and build on them. The license includes
+the warranty disclaimer. See [credits and source terms](CREDITS.md) for the
+map inputs and the projects we study.
 
 **Use mods and custom builds at your own risk.** We take responsibility for
 investigating defects in the stock game and its documented extension points.
@@ -70,3 +79,8 @@ to the original game and its assets remain with their respective owners.
 
 CitiesSpire is independent of both companies. Neither sponsors or endorses
 this project.
+
+We're also grateful to the teams behind **OpenTrafficSim, Eclipse SUMO,
+SMARTS, CityFlow and A/B Street** for sharing their work on traffic behavior,
+simulation and street design. Our [credits](CREDITS.md#traffic-simulators)
+explain what we're learning from each project.

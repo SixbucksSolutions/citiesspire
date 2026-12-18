@@ -34,3 +34,27 @@ records from the [local JSON Lines trace](prototypes/milestones/README.md#live-p
 in the playing user's Windows profile. Match the window by session ID and
 follow its new run on Restart. Use the displayed sample for a pause and the
 committed snapshots for comparisons. Keep playtest traces out of Git.
+
+## Source review and credits
+
+Keep the original CitiesSpire engine MIT licensed. Prefer independent
+implementations of published methods in the chosen engine language.
+
+- **Credit the work even for a fresh implementation.** Name the authors,
+  project, paper or model and link the original source in [CREDITS.md](CREDITS.md)
+  and beside the relevant model or asset. Explain our changes. Keep prominent
+  acknowledgments in the README and carry credits into packaged builds.
+- **Check the actual material.** Before copying, translating, adapting,
+  bundling or adding a dependency, verify the terms for the exact files,
+  version, data, assets and dependencies. Record the upstream URL, revision,
+  copyright holders, terms, files used and modifications. A translation of
+  upstream code still needs a reuse review. Credit alone grants no permission.
+- **Preserve upstream terms.** Include required license texts, notices,
+  attribution, change records and any required source in both the repository
+  and applicable distributions. Check the shipped artifact. Keep separately
+  licensed material clearly identified. If rights are unclear or incompatible
+  with the intended release, leave the material out and use a documented,
+  independently developed alternative.
+- **Make improvements testable.** Credit the baseline, state what differs,
+  and publish a reproducible comparison at matched demand and fidelity.
+  Distinguish goals and research references from code and data in the build.

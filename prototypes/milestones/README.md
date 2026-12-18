@@ -36,9 +36,10 @@ the largest queue seen during that tick, including movement steps between
 rendered frames. The console experiment below uses the aggregate model.
 
 The offline [base map](peninsula.png) combines [USGS 3DEP elevation](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services)
-with [2025 Census TIGER/Line](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.2025.html)
+with [2025 Census TIGER/Line®](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.2025.html)
 street and water geometry. The north-up map uses UTM zone 10N, 20 meters
-per pixel, with its northwest corner at 540000 E, 4186680 N.
+per pixel, with its northwest corner at 540000 E, 4186680 N. See
+[map credits and source terms](../../CREDITS.md#the-san-francisco-map).
 
 ## Compare two mornings
 

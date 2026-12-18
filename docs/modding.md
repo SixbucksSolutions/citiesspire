@@ -8,6 +8,52 @@ stock game and compare results in the same city.
 This is a design commitment. The examples illustrate proposed boundaries.
 The plugin language, packaging, loading mechanism and API are open.
 
+## An experiment outside the game
+
+Our goal is for a researcher to run a published scenario without the game,
+replace one driver model through the same interface we use, and publish
+results that another team can reproduce. Keep the project, contributor and
+model credits with the experiment. The [traffic research credits](../CREDITS.md#traffic-simulators)
+identify the work we plan to build on.
+
+The [headless queue prototype](../prototypes/milestones/README.md#traffic-run)
+already supports a small version of this experiment. Run this example from
+`prototypes/milestones` with Python 3.11+. It gives the other approach a
+chance at the second of two bridge slots. The rule lives outside the engine.
+
+```python
+from traffic import City
+from turn import MODELS, Model, TurnGraph, oldest_first
+
+
+def share(eligible):
+    for trip in eligible[1:]:
+        if trip.origin != eligible[0].origin:
+            return eligible[0], trip
+    return oldest_first(eligible)
+
+
+rules = TurnGraph.load().definition()
+rules["crossings"] = ["share", "eligible"]
+models = {**MODELS, "share": Model("crossings", ("eligible",), share)}
+for graph in (TurnGraph.load(), TurnGraph(rules, models)):
+    city = City(seed=42, graph=graph)
+    for _ in range(21):
+        event = city.step(lambda work, items: work(items))
+    print([trip["origin"] for trip in event["crossings"]])
+```
+
+At tick 21 the stock rule serves two US-101 vehicles. The replacement serves
+one from US-101 and one from I-280. This tests access to the queue policy.
+Physical merging and gap acceptance need their own experiment.
+
+For that experiment, hold the road geometry, arrival stream and incident
+timing fixed. Compare accepted gaps, hard braking and queue recovery across
+models. Validate ordinary merges against [field observations](../CREDITS.md#driver-behavior-and-field-observations)
+separately from blocked lanes. Within each model, vary worker count and
+require identical events at every tick. Report hardware, simulation step,
+throughput and worst tick times alongside the behavioral results.
+
 ## Give built-in logic and mods the same entry points
 
 Whenever the engine creates an entity, chooses a policy, computes a model

@@ -16,6 +16,12 @@ even if the navigation service still thinks the street is clear.
 | Lane | Move toward an upcoming exit early, or pass a stopped vehicle when a gap opens. |
 | Movement | Brake, yield and leave room for traffic to clear the intersection. |
 
+For the first merge experiment, study [Schakel, Knoop and van Arem's model](https://doi.org/10.3141/2316-06)
+and [OpenTrafficSim's implementation](https://opentrafficsim.readthedocs.io/en/stable/06-behavior/lane-change/).
+It distinguishes a driver's need to change lanes from a preference for a
+faster one. We want to make it possible to [swap a rule and measure its effects](modding.md#an-experiment-outside-the-game).
+See [the model authors and research sources](../CREDITS.md#traffic-simulators).
+
 Give each driver a tendency to use navigation. Trip familiarity can influence
 whether they turn it on. Some check once before leaving, others accept live
 updates. Drivers can ignore a suggestion that saves too little time or sends

@@ -21,6 +21,12 @@ outcomes with one worker and many local workers. If local throughput falls
 short, [test a LAN worker](#when-to-use-another-machine) on the same demand,
 including a run where the worker disconnects.
 
+The [SMARTS team at the University of Melbourne](../CREDITS.md#traffic-simulators)
+studied spatial partitions and how workers share boundary traffic. A question
+for CitiesSpire is whether moving work as a queue grows can lower the slowest
+tick times while preserving every vehicle decision. Compare fixed and
+cost-based assignments on the same incident before claiming a speedup.
+
 ## MVP scope
 
 Start with road traffic on fixed San Francisco terrain. Cars and freight
