@@ -9,48 +9,7 @@ memory. Cars and freight trucks connect highway gateways to a shared outside
 market. Keep the Bay Bridge map, road-building controls, milestones, Restart,
 Space to pause and keys 1, 2 and 3 for 1×, 2× and 4×.
 
-## Iteration 1 — Watch the queue reach the junction
-
-**Ready to demo.** Trucks are longer and slower to accelerate than cars.
-Vehicles brake when space runs out. Queues reach upstream junctions, and
-drivers choose between the surface road and freeway when both are available.
-
-**Demo** · [Bay Bridge controls](../prototypes/milestones/README.md#play-the-bay-bridge-map)
-
-```shell
-python -B prototypes/milestones/bridge.py --demo
-```
-
-1. Build **Surface road** and **I-280 connector**. Press Space to start.
-2. Watch the red tail lights work back from the bridge. The demo pauses at
-   tick 40. Inspect the gap behind a truck on an upstream approach.
-3. Build **Freeway** while paused. Press Space and watch new trips choose a
-   route. Record the crossing counts and peak queue at tick 60.
-4. Select **Restart**. Build **Freeway** and **I-280 connector** before
-   pressing Space. Compare the same measures at tick 60.
-
-**Pass when** vehicles brake behind occupied space, trucks visibly
-gain speed more slowly, and a full downstream road holds upstream traffic.
-Completed-trip counts change when vehicles finish their journeys. Repeating
-the same actions at the same ticks gives the same outcomes.
-
-**Reference runs** · Seed 42, I-280 connected before the first tick, 148 trips
-requested in each run. The peak includes vehicles waiting off map.
-
-| Freeway opens | Cars across | Trucks across | Total across | Peak queue |
-| --- | ---: | ---: | ---: | ---: |
-| After tick 40 | 50 | 20 | 70 | 59 |
-| Before tick 1 | 75 | 25 | 100 | 16 |
-
-**Playtest finding.** Braking and merging were visible in the first playtest
-([original build](https://github.com/SixbucksSolutions/citiesspire/commit/8771c2f)).
-That build completed 70 and 98 trips. The table reflects the updated braking
-and junction rules. The next question is where the extra delay occurred.
-
-**Depends on** the existing Bay Bridge prototype and its repeatable demand.
-Keep the first movement model small enough to inspect on this map.
-
-## Iteration 2 — Find the bottleneck and try a fix
+## Iteration 1 — Find the bottleneck and try a fix
 
 Let the player click a road to see its queue, recent speed and completed trips.
 Add a simple congestion view and a comparison panel for two runs of the same
@@ -69,15 +28,15 @@ both runs use the same demand and measurement window. The player can identify a
 bottleneck, predict an effect and check it. More throughput can still leave a
 bridge queue. Learn whether the measurements help explain that outcome.
 
-**Depends on** accepted Iteration 1 movement and trip accounting. Keep comparison
-records in memory for the current session.
+**Depends on** the accepted vehicle movement and trip accounting model.
+Keep comparison records in memory for the current session.
 
-## Iteration 3 — Get past a blocked lane
+## Iteration 2 — Get past a blocked lane
 
 Give one bridge approach two lanes and a temporary obstruction. Drivers slow down,
 wait for a safe gap and merge into the open lane. Let the player place and clear
 the obstruction at a designated location. Keep route choice at the level already
-demonstrated in Iteration 1.
+demonstrated on the Bay Bridge map.
 
 **Demo**
 
@@ -92,8 +51,29 @@ gap. The open lane continues serving trips, the queue occupies real upstream
 space and clearing the lane allows recovery. Learn whether players understand
 the merge and can see the cost in waiting time and completed trips.
 
-**Depends on** accepted Iteration 1 movement and Iteration 2 inspection. Limit the
-experiment to one obstruction and one merge area.
+**Depends on** acceptance of the Iteration 1 inspection tools. Limit the experiment
+to one obstruction and one merge area.
+
+## Iteration 3 — Warn drivers before the last exit
+
+Use one incident and two report timings to test how much a driver benefits
+from getting a warning in time. Draw from `navigation` and `incidents`.
+
+**Demo**
+
+1. Open the surface road and freeway. Block a freeway lane downstream of
+   the fork and choose a trip that normally takes the freeway.
+2. Give the driver a warning while the surface route is still available.
+   Observe the route choice and arrival time.
+3. Repeat with the same seed, trip and incident. Delay the warning until
+   the driver has passed the fork. Compare the trip and both queues.
+
+**Pass when** the driver can divert only at a legal decision point, a late
+report leaves the chosen route intact, and the player can tell whether
+the diversion saved time or moved congestion to the surface road.
+
+**Depends on** the inspection tools and a repeatable blocked-lane scenario.
+The full municipal data program stays in the backlog.
 
 ## Move the window after each demo
 
@@ -138,3 +118,47 @@ about it at different times.
 | Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
 | Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
 | Replace whole models and expose a [mod console, breakpoints, logs and traces](modding.md) | `modding` `diagnostics` |
+
+<a id="iteration-1--watch-the-queue-reach-the-junction"></a>
+
+## Accepted demo — Watch the queue reach the junction
+
+**Accepted.** Trucks are longer and slower to accelerate than cars.
+Vehicles brake when space runs out. Queues reach upstream junctions, and
+drivers choose between the surface road and freeway when both are available.
+
+**Demo** · [Bay Bridge controls](../prototypes/milestones/README.md#play-the-bay-bridge-map)
+
+```shell
+python -B prototypes/milestones/bridge.py --demo
+```
+
+1. Build **Surface road** and **I-280 connector**. Press Space to start.
+2. Watch the red tail lights work back from the bridge. The demo pauses at
+   tick 40. Inspect the gap behind a truck on an upstream approach.
+3. Build **Freeway** while paused. Press Space and watch new trips choose a
+   route. Record the crossing counts and peak queue at tick 60.
+4. Select **Restart**. Build **Freeway** and **I-280 connector** before
+   pressing Space. Compare the same measures at tick 60.
+
+**Pass when** vehicles brake behind occupied space, trucks visibly
+gain speed more slowly, and a full downstream road holds upstream traffic.
+Completed-trip counts change when vehicles finish their journeys. Repeating
+the same actions at the same ticks gives the same outcomes.
+
+**Reference runs** · Seed 42, I-280 connected before the first tick, 148 trips
+requested in each run. The peak includes vehicles waiting off map.
+
+| Freeway opens | Cars across | Trucks across | Total across | Peak queue |
+| --- | ---: | ---: | ---: | ---: |
+| After tick 40 | 50 | 20 | 70 | 59 |
+| Before tick 1 | 75 | 25 | 100 | 16 |
+
+**Playtest finding.** Braking and merging were visible in the first playtest
+([original build](https://github.com/SixbucksSolutions/citiesspire/commit/8771c2f)).
+That build completed 70 and 98 trips. The table reflects the updated braking
+and junction rules. The next question is where the extra delay occurred.
+
+The [accepted build](https://github.com/SixbucksSolutions/citiesspire/commit/42d4a44) also records
+[live JSONL traces](../prototypes/milestones/README.md#live-playtest-traces).
+Use the same seed to follow individual trips through both layouts.

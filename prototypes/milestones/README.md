@@ -14,7 +14,7 @@ queue grow. Add the freeway to increase service from one to two vehicles
 per tick. Restart repeats the same demand so you can compare strategies.
 Space pauses or resumes. Keys 1, 2 and 3 select 1×, 2× and 4×.
 
-For the [repeatable Iteration 1 demo](../../docs/iterations.md#iteration-1--watch-the-queue-reach-the-junction),
+For the [accepted Bay Bridge demo](../../docs/iterations.md#accepted-demo--watch-the-queue-reach-the-junction),
 add `--demo`. Build both approaches while paused at tick 0. A surface road
 with the I-280 connector triggers a pause at tick 40 so you can inspect the
 queue and add the freeway. Restart keeps the demo mode and seed.
