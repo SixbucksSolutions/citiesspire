@@ -3,6 +3,82 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Reroute around roadworks under load
+
+```shell
+python -B prototypes/milestones/roadworks_demo.py --seed 42
+python -B prototypes/milestones/roadworks_study.py --seed 42 --check
+```
+
+**What happens when there is nowhere to go after crossing?** Both plans
+use the original [trip demand](#compare-trip-demand-by-purpose) and the
+same signal schedules. The only intervention is closing the entrance to
+outbound Bay lane 2 from tick 18 until tick 62.
+
+1. Start **Roadworks** and press **Play**. At tick 18 drivers already
+   on the deck can clear. The first selected commuter, #8 on seed 42,
+   changes bridges. Compare the two routes in the lower right.
+2. Press Space or select **Queue**. The replay pauses at the largest
+   number of vehicles held on the bridges during the closure. Check
+   receiving spaces and the upstream green light. Toggle **Both lanes open**
+   and **Roadworks** at the same tick.
+3. **Reopen** goes to tick 62. **Tick 90** compares both plans after
+   reopening. **Find handoff** follows the selected vehicle into a
+   reserved receiving space. Use the chevrons to inspect other trips.
+4. **Final** shows the last arrival for that plan. **Check 2 workers**
+   independently replays both plans in two local processes and compares
+   every committed turn against the direct run. A mismatch reports the
+   first plan and tick and retains both records under
+   `%LOCALAPPDATA%\CitiesSpire\roadworks-differences`.
+
+The two chart lines share a time scale. Click to seek, use Left and Right
+to step and 1, 2 or 3 to change playback speed. The table always shows
+both plans. Counts on the diagram use the committed tick. The vehicles
+on the decks also show the twelve recorded movement steps per tick.
+
+### Seed 42 results
+
+| Plan | Done / left at 90 | No route | Peak held through 90 | Mean trip | p95 trip | Last exit |
+|---|---:|---:|---:|---:|---:|---:|
+| Open | 21 / 51 | 0 | 31 | 122.22 | 209.58 | 252.58 |
+| Roadworks | 20 / 52 | 0 | 25 | 122.50 | 205.25 | 250.00 |
+
+Both cases served all 72 trips. Twelve took a different bridge between
+plans. Two had already selected the affected lane and switched bridges at
+closure. Travel times use ticks from the original request to the final exit.
+Throughput at tick 90 counts final exits divided by 90. Unserved requests
+stay separate from trips in progress. A lower peak on the bridge can
+coexist with a longer average trip.
+
+### How the queue travels upstream
+
+- Each direction has five approach places shared between the two crossings.
+  Traffic entering from a signal must reserve a place before entering
+  the junction, even on green. Local demand can wait outside this link.
+  Vehicles choose using connector times, deck times and current load per
+  open lane. Drivers redirected to another bridge pay for the new connector.
+  Pre-entry lane choices are abstract. Vehicles stay in lane on the deck.
+- A queue on the deck preserves order and following space. Cars require
+  0.25 deck lengths of spacing, trucks 0.375. Both routes share five
+  receiving places per direction, counted from handoff through the exit
+  signal and final departure. When those places run out, vehicles stop
+  on the deck. When the queue tail blocks entry, the approach backs up.
+  These are deliberately short synthetic links with simplified spacing
+  and timed admissions. They have no real-world capacity calibration.
+- One partition runs the approaches and decks. The other runs receiving
+  links and exit signals. At each turn boundary, newly transferred vehicles
+  reserve space before the receiver processes them on the next turn.
+  Freed space becomes available to the sender next turn. Both the direct
+  and two-process paths follow this rule. Runtime covers worker advancement
+  and exchange, excluding startup, layout, rendering and replay comparison.
+  A single sample does not establish a speedup.
+
+For a storage sensitivity check, pass `--capacity 1` or `--capacity 72`
+to the headless command. The latter has room for every request on each
+receiving side. In the earlier bridge and demand experiments this link
+had unlimited storage. Compare roadworks against its own open baseline.
+This experiment uses local processes only.
+
 ## Compare trip demand by purpose
 
 ```shell
@@ -60,7 +136,8 @@ routes because other drivers changed theirs.
 - **Wait** counts stopped vehicle-ticks including pending admissions.
   **Spill** counts the subset spent in a continuous stopped queue from
   a stop line back at least 45 map units. This measures exposure to a
-  queue at a signal. Connector storage remains unlimited until #0018.
+  queue at a signal. Connector storage is unlimited in this demo.
+  [Roadworks](#reroute-around-roadworks-under-load) adds finite storage.
 - The diagram highlights the selected trip's path. Vehicle positions on
   the decks use recorded entry, speed and exit timing. The controller
   can change focus, speed or display time without changing a turn.

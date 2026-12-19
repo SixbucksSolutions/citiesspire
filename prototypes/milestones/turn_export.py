@@ -43,6 +43,7 @@ FIELDS = {
     "signal_frame": ("sample",),
     "crossing_frame": ("sample",),
     "demand_frame": ("sample",),
+    "roadworks_frame": ("sample",),
 }
 SETUP = (
     "loads",

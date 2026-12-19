@@ -46,6 +46,7 @@ def iter_frames(
     ticks=first_flow.TICKS,
     tick_snapshots=False,
     measure=False,
+    reserve_exit=None,
 ):
     """Run identical requested demand against explicit lane connections."""
     errors = rules.errors()
@@ -121,6 +122,7 @@ def iter_frames(
         ticks=ticks,
         tick_snapshots=tick_snapshots,
         measure=measure,
+        reserve_exit=reserve_exit,
     )
 
 

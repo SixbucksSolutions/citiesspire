@@ -13,6 +13,9 @@ require field data, calibration and independent validation.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Roadworks](prototypes/milestones/README.md#reroute-around-roadworks-under-load),
+watch a closed bridge lane divert drivers, follow queues back to a green
+light and replay the same traffic across two worker processes.
 In [Trip demand](prototypes/milestones/README.md#compare-trip-demand-by-purpose),
 move a job cluster or freight depot, track the same requests across layouts
 and verify each run without the map.

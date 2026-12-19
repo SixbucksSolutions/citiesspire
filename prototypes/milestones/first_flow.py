@@ -109,12 +109,15 @@ def iter_frames(
     ticks=TICKS,
     tick_snapshots=False,
     measure=False,
+    reserve_exit=None,
 ):
     """Return initial state and every substep; missing routes are unserved.
 
     ``tick_snapshots`` captures full state only on tick boundaries and omits
     capture-derived historical approach/stop/spillback/peak counters. Intermediate
     samples contain only events and departures. Physical motion is unchanged.
+    An optional reserve_exit(step, trip) may reserve downstream storage.
+    It runs only when a vehicle would otherwise enter the junction.
 
     ``routes`` maps legal movements to (approach, conflict, exit) lengths.
     With ``two_way``, ``to_us101`` and ``to_i280`` depart the shared bridge
@@ -598,6 +601,7 @@ def iter_frames(
                     and stop_ready
                     and not priority_wait
                     and (signal is None or signal(step, body.trip["origin"]))
+                    and (reserve_exit is None or reserve_exit(step, body.trip))
                 ):
                     owner = slot
                     body.entered = True

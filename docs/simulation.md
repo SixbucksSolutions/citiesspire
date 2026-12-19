@@ -77,8 +77,8 @@ rule change is a separate experiment with its own repeatability check.
 For example, the [bridge study](../prototypes/milestones/crossing_study.py)
 and [desktop demo](../prototypes/milestones/crossing_demo.py) already use
 the same experiment. A planner could chart the recorded queues differently.
-To answer whether a downstream queue can block the bridge, the engine first
-needs [finite storage](iterations.md#iteration-2--reroute-around-roadworks-under-load).
+The separate [roadworks experiment](../prototypes/milestones/README.md#reroute-around-roadworks-under-load)
+tests how finite receiving space changes the queue on the bridge itself.
 
 ## Traffic engine priority
 

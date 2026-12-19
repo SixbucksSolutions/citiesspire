@@ -175,7 +175,11 @@ class PlaytestReader:
             for key in ("early_unfinished", "late_unfinished")
         )
         state.traffic |= (
-            (event in ("signal_frame", "crossing_frame", "demand_frame") and tick > 0)
+            (
+                event
+                in ("signal_frame", "crossing_frame", "demand_frame", "roadworks_frame")
+                and tick > 0
+            )
             or moving_pair
             or moving_road
             or moving_lanes
@@ -224,6 +228,44 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        works = _mapping(row.get("roadworks"))
+        if works.get("case") in ("open", "works", "verification"):
+            parts.append(f"works_case={works['case']}")
+            for key in (
+                "seed",
+                "slot",
+                "closed",
+                "capacity",
+                "total",
+                "matched",
+                "workers",
+            ):
+                if _number(works.get(key)):
+                    parts.append(f"works_{key}={works[key]:g}")
+            for side in ("open", "current"):
+                measures = _mapping(works.get(side))
+                for key in (
+                    "requested",
+                    "completed",
+                    "unfinished",
+                    "unserved",
+                    "rerouted",
+                    "handed_off",
+                    "blocked",
+                    "blocked_ticks",
+                    "entry",
+                    "waiting",
+                    "free_in",
+                    "free_out",
+                    "held_green",
+                    "mean",
+                    "gate",
+                    "at_90",
+                    "probe_ticks",
+                ):
+                    if _number(measures.get(key)):
+                        parts.append(f"{side}_{key}={measures[key]:g}")
+            return " ".join(parts)
         demand = _mapping(row.get("trip_demand"))
         if demand.get("case") in ("base", "jobs", "freight"):
             parts.append(f"demand_case={demand['case']}")

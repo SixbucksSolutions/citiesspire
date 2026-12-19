@@ -258,9 +258,12 @@ further regional routes remain later goals from the original brief.
 
 <a id="iteration-1--generate-commutes-shopping-and-freight-trips"></a>
 
-## Active demo — Generate commutes, shopping and freight trips
+<a id="active-demo--generate-commutes-shopping-and-freight-trips"></a>
 
-**Ready for review.** All 72 requests repeat across the three layouts.
+## Accepted demo — Generate commutes, shopping and freight trips
+
+**Accepted (#0017).** Terry saw the freight verification: all 230 committed
+records matched between interactive and headless runs. All 72 requests repeat across the three layouts.
 Moving jobs north changed which bridge nine shopping trips used even
 though their destinations and departure times were unchanged. At tick
 90 all layouts had served 26 trips. Compare final arrivals as well.
@@ -299,7 +302,15 @@ remain later goals.
 
 <a id="iteration-2--reroute-around-roadworks-under-load"></a>
 
-## Iteration 1 — Reroute around roadworks under load
+<a id="iteration-1--reroute-around-roadworks-under-load"></a>
+
+## Active demo — Reroute around roadworks under load
+
+**Ready for review.** In the seed-42 experiment, two drivers already
+approaching the affected lane switched bridges when it closed. Twelve
+trips used different crossings between the two plans. All 72 requests
+eventually finished in each plan. The one-worker and two-process runs
+matched on all 505 records, including both initial states.
 
 Draw from `maintenance`, `routing`, `performance` and `metrics` on #0018.
 Carry the original weather, maintenance, utilities and municipal budgets brief
@@ -307,7 +318,8 @@ forward as a planned lane-closure experiment on the #0013/#0017 bridge network.
 
 **Demo**
 
-1. Run the accepted bridge network with fixed seeded trips, signal timings,
+1. [Reroute around roadworks under load](../prototypes/milestones/README.md#reroute-around-roadworks-under-load).
+   Run the accepted bridge network with fixed seeded trips, signal timings,
    driving rules and measurement windows. Keep the uneven load between approaches.
 2. Close one lane for planned roadworks at fixed ticks, then reopen it. Compare
    detours, spillback, lost access, travel times,
@@ -327,7 +339,9 @@ service fleets remain deferred goals of the original brief.
 
 <a id="iteration-3--control-a-movement-across-multiple-junctions"></a>
 
-## Iteration 2 — Control a movement across multiple junctions
+<a id="iteration-2--control-a-movement-across-multiple-junctions"></a>
+
+## Iteration 1 — Control a movement across multiple junctions
 
 Draw from `traffic`, `routing`, `intersections`, `editor` and `metrics` on
 #0041. Use the seeded trips, finite links and detours from #0018 to test
@@ -354,7 +368,9 @@ history. The comparison exposes delay and lost access on finite links.
 and flag broken paths. Broader path selection, time windows and vehicle
 classes remain future goals of #0041.
 
-## Iteration 3 — Replace a traffic rule and observe events from another language
+<a id="iteration-3--replace-a-traffic-rule-and-observe-events-from-another-language"></a>
+
+## Iteration 2 — Replace a traffic rule and observe events from another language
 
 Draw from `engine`, `extensibility`, `modding`, `traffic`, `replay` and `api`
 on #0049. Test whether a third party can add a language without changing the
@@ -384,6 +400,39 @@ REST, message queues (including Webdis), bindings and other transports remain
 optional choices. This demo selects no product API, engine language or runtime.
 Whole-model replacement, versioned model state and broader extension tooling
 remain goals of #0049 beyond this bounded traffic example.
+
+## Iteration 3 — Compare lane restrictions and street widening
+
+Draw from `traffic`, `road-tools`, `construction`, `land-use`, `geometry`,
+`modding`, `lanes`, `routing` and `catalog` on #0050. Promote the original
+road-segment catalog card for this first bounded demo and retain its wider goals.
+Compare a truck restriction with widening a built-in two-lane street.
+
+**Demo**
+
+1. Use the same seeded traffic and measurement windows as #0041 on a built-in
+   two-lane street. Record the unrestricted baseline.
+2. Restrict trucks to local access only. Preview legal access and through
+   routes, then compare detours, travel times, completed and unfinished trips
+   and unserved demand for cars and trucks.
+3. Restore the baseline and preview widening to four lanes with a median,
+   sidewalks and bike lanes. Show the footprint and buildings lost before
+   applying it. Compare routes and travel impacts with the same traffic.
+4. Use #0049's portable data concepts to define a simple alternative street.
+   Compare its footprint and traffic results through the same engine rules.
+   Record each alternative's inputs and verify deterministic replay within it.
+
+**Pass when** the preview exposes footprint and building loss, applied lane
+restrictions govern legal access and routing, and matched comparisons show
+who gains or loses travel time without hiding unfinished or unserved trips.
+The data-defined alternative uses the same rules as the built-in street.
+Sidewalks and bike lanes reserve space. Pedestrian and bicycle simulation
+remains outside this demo.
+
+**Depends on** acceptance of #0041 and #0049. Their dependency relationship
+does not authorize starting this card early. The original broader U.S. road
+catalog, reusable designs and sharing, and pavement styling remain future
+goals of #0050.
 
 ## Move the window after each demo
 
@@ -427,7 +476,7 @@ remain goals of #0049 beyond this bounded traffic example.
 
 ## Tagged backlog
 
-19 unscheduled features remain. Tags overlap so a feature can fit more than one
+18 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
@@ -436,7 +485,6 @@ deciding whether to adopt it. The time–space diagram has its own card.
 
 | Feature | Possible groupings |
 | --- | --- |
-| [Support every U.S. road segment type through the catalog or extensions](simulation.md#road-segments-and-lanes), including lane restrictions and widening previews (#0050) | `traffic` `road-tools` `construction` `land-use` `geometry` `modding` `lanes` `routing` `catalog` |
 | Explore a time–space diagram for coordinated signals (#0042) | `discussion` `traffic` `signals` `visualization` `education` |
 | Choose traffic measures and vocabulary for planning students (#0043) | `discussion` `traffic` `metrics` `education` |
 | Investigate bottlenecks with speed heat maps and vehicle replays (#0044) | `discussion` `traffic` `visualization` `debugging` `education` |
