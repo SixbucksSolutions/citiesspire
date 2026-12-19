@@ -213,16 +213,19 @@ signal control remains open.
 
 <a id="iteration-1--compare-bridge-capacity-and-route-choice"></a>
 
-## Active demo — Compare bridge capacity and route choice
+<a id="active-demo--compare-bridge-capacity-and-route-choice"></a>
+
+## Accepted demo — Compare bridge capacity and route choice
 
 Draw from `construction`, `regional`, `routing` and `metrics` on #0013.
 Compare widening the Bay Bridge from two lanes per direction with adding
 the Golden Gate as an alternative regional route.
 
-**Ready for review.** On seed 42, 22 of the 64 drivers chose the new
+**Accepted (#0013).** On seed 42, 22 of the 64 drivers chose the new
 bridge. The entry queue peaked at 23 instead of 32, while the number
 stopped after crossing peaked at 28 instead of 10 through tick 90.
-All three layouts eventually served all 64 trips.
+All three layouts eventually served all 64 trips. Make the tick-90 shortcut
+easier to find in future comparisons. Keep finite queue storage in #0018.
 
 **Demo**
 
@@ -370,7 +373,7 @@ classes remain future goals of #0041.
 
 ## Tagged backlog
 
-17 unscheduled features remain. Tags overlap so a feature can fit more than one
+18 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
@@ -388,6 +391,7 @@ deciding whether to adopt it. The time–space diagram has its own card.
 | Ship all known road junction types and make new designs easy to add (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` `editor` `catalog` `freeways` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | Replay service budget cuts, 911 call surges and staffing choices (#0035) | `services` `dispatch` `economy` `metrics` `education` `replay` |
+| Run a classroom budget challenge and automatically score submitted saves (#0048) | `education` `scenarios` `replay` `budgets` `metrics` |
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
 | Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
 | Explore optional procedural terrain in V3 or later | `maps` `world building` |
@@ -414,6 +418,18 @@ fire and EMS.
 
 Keep detailed controls available by default. A later citywide complexity
 slider could simplify the controls while preserving the underlying model.
+
+**One-hour classroom challenge (#0048).** Everyone starts from the same
+save. Before play, the instructor publishes the scoring rules, including
+which measures to maximize or minimize. Students adjust budgets as events
+unfold and watch the effects on city funds, response times and residents.
+At the end of class, students upload their saves for automatic scoring.
+
+Consider replaying each student's decisions to a common final turn.
+Show points by objective, raw outcomes and a baseline with unchanged
+budgets. Count unanswered calls so dropping difficult cases cannot improve
+the response-time score. For the debrief, compare two cities with similar
+balances and replay the moment their service outcomes began to diverge.
 
 **Built-in junction catalog (#0040).** Ship every currently known road
 intersection, junction and interchange type as a first-class object.
