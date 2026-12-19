@@ -401,6 +401,14 @@ deciding whether to adopt it. The time–space diagram has its own card.
 | Rail and boat connections for passengers and goods | `mobility` `regional` |
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
 
+**Citywide budget tradeoffs.** Give players a limited budget across services
+and infrastructure. Test whether the constraint is staffing, facility
+location, road condition, lane capacity or the lack of another route.
+Track who benefits, who pays and what upkeep the city commits to. Higher
+taxes can fund improvements, but some households may leave if the cost
+outweighs the benefit. Changes in population feed back into tax revenue
+and demand for services. Emergency response is one example.
+
 **Classroom experiment for a future city save (#0035).** Which residents
 wait longer when the city saves the same amount on emergency communications
 or fire staffing? Give 911 and dispatch a budget separate from police,

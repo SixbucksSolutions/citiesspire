@@ -71,6 +71,10 @@ municipal budget to decide whether the change was worth it.
 - **A city that reacts.** Drivers can change lanes, reconsider routes and act on
   different information. A decision that helps one commuter can delay hundreds
   of other people.
+- **One budget for a whole city.** Would you fund another firehouse, repair
+  a bridge or give a neighborhood a second way out? Each choice competes
+  for money now and upkeep later. Households weigh taxes against the services
+  and access they get. If some move away, the city's tax base changes too.
 - **A large, detailed simulation.** Aim for one million residents and useful
   work across 16 or more physical CPU cores. Measure how much city a single
   modern PC can sustain before committing to distributed compute.
