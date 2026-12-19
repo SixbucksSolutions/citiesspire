@@ -3,6 +3,53 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Run cars and freight both ways
+
+```shell
+python -B prototypes/milestones/first_road.py --two-way --seed 42
+```
+
+The map opens paused on a player-built junction at (616, 424). **Always
+open** removes the bridge exit obstruction. The four movements are open
+and 24 trips are scheduled. **Clear** lets you draw your own connection
+with the [road editor](#draw-the-first-road).
+
+1. In **Follow a trip**, select **Car** or **Truck** in either direction.
+   A yellow ring follows the selected vehicle. Select the same button
+   again to cycle through all six trips in that group. The same vehicle
+   stays selected across edits, including when it loses its route.
+2. Press **Play** or **Space**. The first pause shows a car coming from
+   the bridge. Resume to inspect a truck whose front has left the junction
+   while its rear still occupies it. **Next stop** skips to each pause.
+3. Select **Finish**. In the **I-280** row, click **Open** under **To bridge**
+   to close only that movement. Leave **From bridge** open. Select
+   **Finish** again. **Before** compares the prior layout at the same tick.
+4. Try **Undo** and close the other direction. **Test full exit** limits
+   only the lane leading to the bridge, with one space at tick 18 and the
+   full exit at tick 23. The map and close-up mark the obstruction.
+
+| Seed 42 at tick 90 | Finished | Unfinished | No route | Peak queue | Stopped vehicle-ticks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All four movements open | 24 | 0 | 0 | 8 | 139.25 |
+| I-280 to bridge closed | 18 | 0 | 6 | 6 | 17.83 |
+| Bridge to I-280 closed | 18 | 0 | 6 | 6 | 55.92 |
+
+Each closure removes three car trips and three freight trips. All 12
+trips in the opposite direction still finish. Each gateway pair has one
+physical path in this layout. There is no legal detour and the shared
+outside market, Away, cannot connect missing roads.
+
+The comparison shows cars and trucks separately in each direction. **Left**
+counts unfinished routed trips including future arrivals. **No route**
+counts excluded trips. **Peak** is the largest simultaneous queue in that
+group. Peaks can occur at different times. **Wait** sums stopped time for
+arrived trips in vehicle-ticks. The [flow model](first_flow.py) conservatively
+grants one vehicle at a time access to the junction until its rear clears.
+
+Append `--batch` for headless JSON results including the four groups.
+The interactive [trace](#live-playtest-traces) records the selected trip,
+allowed movements, matched group counters, departure IDs and bumper positions.
+
 ## Draw the first road
 
 ```shell
@@ -49,7 +96,8 @@ This prototype uses [stylized fixed terrain](first_terrain.py), one
 [movable junction](first_network.py) and [northbound demand](first_flow.py)
 from the two southern roads to the bridge. The Bay Bridge has two lanes
 each way. Both legal movements feed outbound lane 1. Lane 2 is available
-for testing late advice. The reverse direction has no scheduled trips yet.
+for testing late advice. Use [two-way mode](#run-cars-and-freight-both-ways)
+to add reverse trips.
 
 Use `--batch` for a headless JSON comparison of the first three layouts.
 Each interactive edit starts a fresh [trace](#live-playtest-traces) in

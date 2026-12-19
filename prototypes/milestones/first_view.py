@@ -7,6 +7,7 @@ from first_network import (
     HALF_BOX,
     HUB,
     NAMES,
+    REVERSE,
     SOUTH,
     TIPS,
     ZONE,
@@ -27,6 +28,8 @@ SEA = "#007b76"
 class Roads:
     def __init__(self, canvas, scale, origin=(0, 64), zoom=1):
         self.canvas = canvas
+        self.scale = scale
+        self.zoom = zoom
         self.s = scale * zoom
         self.origin = tuple(c * scale for c in origin)
         self.tag = "street"
@@ -64,8 +67,14 @@ class Roads:
                     dash=(max(2, round(6 * self.s)), max(3, round(7 * self.s))),
                 )
             self.stroke(path, 1.4, "#ebcf84")
-            if key in plan.routes or (key == BRIDGE and plan.routes):
+            if key in plan.routes or (
+                key == BRIDGE and any(k in plan.routes for k in SOUTH)
+            ):
                 self.stroke(offset(path, 4), 6, "#246864")
+            if "to_" + key in plan.routes or (
+                key == BRIDGE and any(k in plan.routes for k in REVERSE)
+            ):
+                self.stroke(offset(path, -4), 6, "#355386")
         if not plan.hub:
             return
         x, y = plan.hub
@@ -96,18 +105,80 @@ class Roads:
                     else ((x - r - 1, y), (x - r - 1, y + 16))
                 )
                 self.stroke(line, 2.5, RED if key in plan.closed else PAPER)
+        if plan.two_way:
+            for key in REVERSE:
+                if key in plan.routes:
+                    self.stroke(
+                        connection(key, plan.hub),
+                        2,
+                        "#9ecbff",
+                        arrow="last",
+                        arrowshape=tuple(max(3, round(n * self.s)) for n in (7, 8, 3)),
+                    )
+            if BRIDGE in plan.arms:
+                self.stroke(
+                    ((x - 16, y - r - 1), (x, y - r - 1)),
+                    2.5,
+                    PAPER if any(k in plan.routes for k in REVERSE) else RED,
+                )
 
-    def traffic(self, plan, frame):
+    def obstruction(self, exit_path, full):
+        """Mark the affected lane in both views and point to it from off the pavement."""
+        x, y = exit_path.at(12 if full else 22)
+        color = "#bf351d" if full else "#925300"
+        self.stroke(((x - 4, y), (x + 4, y)), 6, NAVY)
+        self.stroke(((x - 4, y), (x + 4, y)), 4, RED if full else GOLD)
+        self.stroke(((x - 4, y), (x + 4, y)), 3, PAPER, dash=(3, 3))
+        cx, cy = self.coords(x, y)
+        size = self.scale
+        self.canvas.create_oval(
+            cx - 10 * self.s,
+            cy - 10 * self.s,
+            cx + 10 * self.s,
+            cy + 10 * self.s,
+            outline=RED if full else GOLD,
+            width=max(2, round(3 * size)),
+            tags=self.tag,
+        )
+        tx = cx + round((76 if self.zoom == 1 else 70) * size)
+        ty = cy + round((18 if self.zoom > 1 else -15) * size)
+        self.canvas.create_line(
+            tx,
+            ty,
+            cx + 9 * self.s,
+            cy,
+            fill=color,
+            width=max(2, round(size * 4)),
+            tags=self.tag,
+        )
+        self.canvas.create_rectangle(
+            tx - 44 * size,
+            ty - 13 * size,
+            tx + 44 * size,
+            ty + 13 * size,
+            fill=color,
+            outline=PAPER,
+            tags=self.tag,
+        )
+        self.canvas.create_text(
+            tx,
+            ty,
+            text="EXIT FULL" if full else "1 SPACE",
+            fill=PAPER,
+            font=("Segoe UI", -round(13 * size), "bold"),
+            tags=self.tag,
+        )
+
+    def traffic(self, plan, frame, tracked=None):
         self.tag = "traffic"
         self.canvas.delete(self.tag)
-        if plan.hub and plan.routes and (frame["blocked"] or frame["one_space"]):
-            path = next(iter(plan.routes.values()))[-1]
-            d = 12 if frame["blocked"] else 22
-            x, y = path.at(d)
-            self.stroke(((x - 4, y), (x + 4, y)), 4, RED)
-            self.stroke(((x - 4, y), (x + 4, y)), 1.6, PAPER, dash=(2, 2))
+        if frame["blocked"] or frame["one_space"]:
+            for key in SOUTH:
+                if key in plan.routes:
+                    self.obstruction(plan.routes[key][-1], frame["blocked"])
+                    break
         for car in frame["vehicles"]:
-            key = car["origin"]
+            key = car.get("route", car["origin"])
             rear = plan.point(key, car["rear"])
             front = plan.point(key, car["front"])
             dx, dy = front[0] - rear[0], front[1] - rear[1]
@@ -124,6 +195,15 @@ class Roads:
                     color,
                 )
 
+            if tracked == car["slot"]:
+                x, y = (rear[0] + front[0]) / 2, (rear[1] + front[1]) / 2
+                for width, color in ((5, NAVY), (3, "#ffeb59")):
+                    self.canvas.create_oval(
+                        *self.coords(x - 12, y - 12, x + 12, y + 12),
+                        outline=color,
+                        width=max(1, round(width * self.scale)),
+                        tags=self.tag,
+                    )
             if car["reserved"]:
                 bar(-1, distance + 1, 8, MINT)
             bar(0, distance, 6.5, NAVY)

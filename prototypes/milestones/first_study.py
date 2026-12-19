@@ -1,7 +1,7 @@
 """Paired first-road experiments. Edits start a new matched run at tick zero."""
 
 import first_flow as flow
-from first_network import Plan
+from first_network import SOUTH, Plan, example
 from run_trace import RunTrace
 
 COUNTERS = (
@@ -18,11 +18,14 @@ COUNTERS = (
 
 
 def report(frame):
-    return {key: frame[key] for key in COUNTERS}
+    result = {key: frame[key] for key in COUNTERS}
+    if "groups" in frame:
+        result.update(peak=frame["peak"], groups=frame["groups"])
+    return result
 
 
 def guide_steps(frames, blocked):
-    """Stop before the obstruction clears, then with a truck straddling the exit."""
+    """Stop for exit conditions, a reverse turn and a truck clearing the box."""
     if not frames[0]["unfinished"]:
         return ()
     holds = (
@@ -30,7 +33,17 @@ def guide_steps(frames, blocked):
         if blocked
         else []
     )
-    for step, frame in enumerate(frames[1:], 1):
+    if "groups" in frames[0] and not blocked:
+        # A southbound car is actually in the box at the stop.
+        for step, frame in enumerate(frames):
+            if any(
+                v["reserved"] and v["direction"] == "south" and v["kind"] == "car"
+                for v in frame["vehicles"]
+            ):
+                holds.append(step)
+                break
+    for step in range(holds[-1] + 1 if holds else 1, len(frames)):
+        frame = frames[step]
         if frame["locked"] > frames[step - 1]["locked"] and any(
             car["reserved"] and car["kind"] == "truck" for car in frame["vehicles"]
         ):
@@ -40,19 +53,21 @@ def guide_steps(frames, blocked):
 
 
 def study(seed, plan, blocked):
-    return flow.simulate(seed, plan.lengths(), blocked=blocked)
+    return flow.simulate(seed, plan.lengths(), blocked=blocked, two_way=plan.two_way)
 
 
 class Experiment:
     """Run controls, per-step evidence and undo for a single map window."""
 
-    def __init__(self, seed, directory=None):
+    def __init__(self, seed, directory=None, *, two_way=False):
         self.seed = seed
         self.directory = directory
         self.history = []
         self.session = None
-        self.plan = Plan()
-        self.blocked = True
+        self.plan = example(True) if two_way else Plan()
+        self.trips = flow.demand(seed, two_way=two_way)
+        self.tracked = None
+        self.blocked = not two_way
         self.frames = study(seed, self.plan, self.blocked)
         self.baseline = None
         self.previous = None
@@ -61,19 +76,24 @@ class Experiment:
     def start(self, action):
         self.step = 0
         self.running = False
-        self.holds = guide_steps(self.frames, self.blocked)
+        self.holds = guide_steps(
+            self.frames, self.blocked and any(k in self.plan.routes for k in SOUTH)
+        )
+        self.finished_at = {
+            v["slot"]: i for i, f in enumerate(self.frames) for v in f["departures"]
+        }
         self.trace = RunTrace(self.seed, True, self.directory, session_id=self.session)
         self.session = self.trace.session_id
         self.trace.emit(
             "run_start",
             0,
-            scenario="first_road",
+            scenario="regional" if self.plan.two_way else "first_road",
             action=action,
             plan=self.plan.snapshot(),
             previous_plan=self.previous,
             block_until=flow.RELEASE_TICK if self.blocked else None,
             open_tick=flow.OPEN_TICK if self.blocked else None,
-            demand=flow.demand(self.seed),
+            demand=self.trips,
             lengths=self.plan.lengths(),
             steps=flow.STEPS,
             duration=flow.TICKS,
@@ -96,6 +116,38 @@ class Experiment:
     def complete(self):
         return self.step == len(self.frames) - 1
 
+    @property
+    def tracked_body(self):
+        return next(
+            (v for v in self.frame["vehicles"] if v["slot"] == self.tracked), None
+        )
+
+    def follow(self, direction, kind):
+        """Cycle within a cohort. Prefer a vehicle visible now on first selection."""
+        group = [
+            trip["slot"]
+            for trip in self.trips
+            if trip.get("direction") == direction and trip["kind"] == kind
+        ]
+        if not group:
+            raise ValueError("No such vehicle group")
+        if self.tracked in group:
+            self.tracked = group[(group.index(self.tracked) + 1) % len(group)]
+        else:
+            active = {v["slot"] for v in self.frame["vehicles"]}
+            self.tracked = next(
+                (slot for slot in group if slot in active),
+                next(
+                    (
+                        slot
+                        for slot in group
+                        if self.trips[slot]["route"] in self.plan.routes
+                    ),
+                    group[0],
+                ),
+            )
+        self.trace.emit("action", self.tick, control="follow", **self.payload())
+
     def payload(self):
         frame = self.frame
         summary = {
@@ -107,6 +159,12 @@ class Experiment:
             "initial_blockage": int(self.blocked),
             "arms": len(self.plan.arms),
         }
+        if self.plan.two_way:
+            summary["tracked"] = self.tracked
+            summary["allowed"] = sorted(self.plan.routes)
+            if self.before:
+                summary["before_groups"] = self.before["groups"]
+                summary["before_peak"] = self.before["peak"]
         if frame["owner"] is not None:
             summary["owner"] = frame["owner"]
         if self.before:
@@ -115,11 +173,12 @@ class Experiment:
         vehicles = []
         for body in frame["vehicles"]:
             point = self.plan.point
+            key = body.get("route", body["origin"])
             vehicles.append(
                 {
                     **body,
-                    "front_xy": point(body["origin"], body["front"]),
-                    "rear_xy": point(body["origin"], body["rear"]),
+                    "front_xy": point(key, body["front"]),
+                    "rear_xy": point(key, body["rear"]),
                 }
             )
         return {"first_road": summary, "sample": {**frame, "vehicles": vehicles}}
@@ -135,6 +194,8 @@ class Experiment:
     def edit(self, plan, action, *, blocked=None):
         if self.running:
             raise ValueError("Pause to edit the junction")
+        if self.plan.two_way != plan.two_way:
+            raise ValueError("Cannot change the demand set during a comparison")
         setting = self.blocked if blocked is None else blocked
         if (self.plan, self.blocked) == (plan, setting):
             return

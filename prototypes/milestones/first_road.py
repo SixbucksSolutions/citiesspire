@@ -6,11 +6,12 @@ import tkinter as tk
 from math import dist
 
 from first_flow import OPEN_TICK, RELEASE_TICK, STEPS, TICKS
-from first_network import HUB, NAMES, Plan, example
+from first_network import HUB, NAMES, SOUTH, Plan, example
 from first_study import Experiment, report, study
 from first_terrain import draw_terrain
 from first_view import GOLD, Roads
 from playtest_watch import start_for_window
+from regional_panel import access_panel, comparison_panel, follow_panel
 from replay_demo import INK, LINE, MINT, MUTED, NAVY, PAPER, RUST, TEAL
 
 WIDTH, HEIGHT = 1320, 832
@@ -20,9 +21,13 @@ ZOOM = 1.95
 
 
 class RoadWindow:
-    def __init__(self, root, seed=42):
+    def __init__(self, root, seed=42, *, two_way=False):
         self.root = root
-        root.title("CitiesSpire  ·  First road")
+        root.title(
+            "CitiesSpire  ·  Two-way traffic"
+            if two_way
+            else "CitiesSpire  ·  First road"
+        )
         root.resizable(False, False)
         fit = min(
             (root.winfo_screenwidth() - 36) / WIDTH,
@@ -47,7 +52,7 @@ class RoadWindow:
             height=self.px(238),
         )
         self.zoom = None
-        self.run = Experiment(seed)
+        self.run = Experiment(seed, two_way=two_way)
         self.reader = start_for_window(self.run.trace)
         self.selected = None
         self.error = None
@@ -113,7 +118,11 @@ class RoadWindow:
             if a <= x < a + w and b <= y < b + h:
                 command()
                 return
-        if x >= SIDE or y < HEADER:
+        if (
+            x >= SIDE
+            or y < HEADER
+            or (self.run.plan.two_way and 20 <= x <= 288 and 88 <= y <= 294)
+        ):
             return
         if self.run.running:
             self.error = "Pause to edit the road network."
@@ -178,6 +187,10 @@ class RoadWindow:
             self.reset_selection()
             self.run.undo()
             self.redraw()
+
+    def follow(self, direction, kind):
+        self.run.follow(direction, kind)
+        self.paint()
 
     def restart(self):
         self.run.restart()
@@ -262,14 +275,14 @@ class RoadWindow:
             )
         if not p.plan.hub:
             return (
-                "Connect US-101 to the Bay Bridge.",
-                "Click a + marker, then the other end.",
+                "Build a route to enable Play.",
+                "Click two + markers or choose Example.",
             )
         if not p.plan.routes:
             if p.plan.closed:
                 return (
-                    "Both routes are unavailable.",
-                    "Open a connected movement below.",
+                    "No route. Play is unavailable.",
+                    "Reopen a direction or choose Example.",
                 )
             return (
                 "These stubs have no route to the bay.",
@@ -278,7 +291,7 @@ class RoadWindow:
         if p.complete:
             return (
                 "Run complete. Try a different rule.",
-                "Edits restart the same 20 trips.",
+                f"Edits restart the same {p.frame['requested']} trips.",
             )
         if p.step == 0 and len(p.plan.arms) < 3:
             return (
@@ -287,17 +300,26 @@ class RoadWindow:
             )
         if p.step == 0:
             return (
-                "Press Play to follow both approaches.",
+                "Press Play, then choose a trip."
+                if p.plan.two_way
+                else "Press Play to follow the traffic.",
                 "Click the junction to move it.",
             )
-        if p.frame["blocked"]:
+        bridge_bound = any(key in p.plan.routes for key in SOUTH)
+        if p.frame["blocked"] and bridge_bound:
             return (
-                f"Exit full until tick {RELEASE_TICK}.",
-                "Watch traffic wait outside the box.",
+                f"Bridge exit full until tick {RELEASE_TICK}.",
+                "Bridge-bound vehicles must wait.",
             )
-        if p.frame["one_space"]:
+        if p.frame["one_space"] and bridge_bound:
             return f"One space until tick {OPEN_TICK}.", "Only one driver can claim it."
         if p.step in p.holds:
+            owner = next((v for v in p.frame["vehicles"] if v["reserved"]), None)
+            if owner and owner["kind"] == "car" and p.plan.two_way:
+                return (
+                    f"Car #{owner['slot']} is coming off the bridge.",
+                    "Its rear must clear before the next trip.",
+                )
             return (
                 "The truck still occupies the box.",
                 "Lane 2 is free. Late guidance was denied.",
@@ -313,9 +335,9 @@ class RoadWindow:
         frame = p.frame
         self.buttons = []
         self.view.delete("hud")
-        self.map.traffic(plan, frame)
+        self.map.traffic(plan, frame, p.tracked)
         if self.zoom:
-            self.zoom.traffic(plan, frame)
+            self.zoom.traffic(plan, frame, p.tracked)
             self.rect(20, 480, 288, 328, NAVY)
             self.text(35, 503, "Junction", 17, PAPER, True)
             status = (
@@ -325,9 +347,11 @@ class RoadWindow:
                 if frame["one_space"]
                 else "Open"
             )
-            self.text(
-                290, 503, status if plan.routes else "No route", 15, GOLD, True, "e"
-            )
+            if not any(k in plan.routes for k in SOUTH):
+                status = "Return only" if plan.routes else "No route"
+            elif plan.two_way and status != "Open":
+                status = "Bridge · " + status
+            self.text(290, 503, status, 15, GOLD, True, "e")
             slot = frame["owner"]
             message = "Box clear" if slot is None else f"#{slot} holds lane 1"
             self.text(35, 785, message, 14, MINT, True)
@@ -346,13 +370,20 @@ class RoadWindow:
             True,
         )
         self.text(506, 32, f"Tick {p.step / STEPS:.1f} / {TICKS}", 16, PAPER)
+        ready = bool(plan.routes)
         self.button(
             666,
             14,
             102,
-            "Pause" if p.running else "Replay" if p.complete else "Play",
-            self.play,
-            True,
+            "Pause"
+            if p.running
+            else "Replay"
+            if p.complete
+            else "Play"
+            if ready
+            else "No route",
+            self.play if ready else None,
+            ready,
         )
         for i, n in enumerate((1, 2, 4)):
             self.button(
@@ -363,10 +394,20 @@ class RoadWindow:
                 lambda n=n: self.change_speed(n),
                 n == self.speed,
             )
-        self.button(960, 14, 112, "Next stop", lambda: self.skip(TICKS * STEPS))
-        self.button(1082, 14, 98, "Finish", self.skip)
+        self.button(
+            960,
+            14,
+            112,
+            "Next stop",
+            (lambda: self.skip(TICKS * STEPS)) if ready and not p.complete else None,
+        )
+        self.button(
+            1082, 14, 98, "Finish", self.skip if ready and not p.complete else None
+        )
         self.button(1190, 14, 106, "Restart", self.restart)
         self.rect(0, 61, WIDTH * p.step / (TICKS * STEPS), 3, MINT)
+        if plan.two_way:
+            follow_panel(self)
         self.sidebar()
 
     def sidebar(self):
@@ -375,7 +416,9 @@ class RoadWindow:
         frame = p.frame
         can_edit = not p.running
         self.rect(SIDE, HEADER, WIDTH - SIDE, HEIGHT - HEADER, PAPER)
-        self.text(984, 101, "First road", 28, INK, True)
+        self.text(
+            984, 101, "Two-way traffic" if plan.two_way else "First road", 26, INK, True
+        )
         self.text(1295, 105, f"Seed {p.seed}", 14, MUTED, anchor="e")
         title, hint = self.guidance()
         self.text(984, 139, title, 15, RUST if self.error else TEAL, True)
@@ -385,7 +428,8 @@ class RoadWindow:
             188,
             121,
             "Example",
-            (lambda: self.edit(example(), "example")) if can_edit else None,
+            (lambda: self.edit(example(plan.two_way), "example")) if can_edit else None,
+            can_edit and not plan.routes,
         )
         self.button(
             1113, 188, 83, "Undo", self.undo if can_edit and p.history else None
@@ -395,8 +439,14 @@ class RoadWindow:
             188,
             92,
             "Clear",
-            (lambda: self.edit(Plan(), "clear")) if can_edit and plan.arms else None,
+            (lambda: self.edit(Plan(two_way=plan.two_way), "clear"))
+            if can_edit and plan.arms
+            else None,
         )
+        if plan.two_way:
+            access_panel(self)
+            comparison_panel(self)
+            return
         self.text(984, 260, "Junction rules", 19, INK, True)
         self.text(1295, 261, f"{len(plan.routes)} / 2 routes", 14, MUTED, anchor="e")
         for i, (key, label) in enumerate(
@@ -492,24 +542,32 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
+        "--two-way",
+        action="store_true",
+        help="Run regional cars and freight in both directions",
+    )
+    parser.add_argument(
         "--batch",
         action="store_true",
         help="Compare a bare map, the example and a banned turn in JSON",
     )
     args = parser.parse_args()
     if args.batch:
-        built = example()
+        built = example(args.two_way)
         result = {"seed": args.seed, "ticks": TICKS}
-        for name, plan in (
-            ("bare", Plan()),
+        layouts = [
+            ("bare", Plan(two_way=args.two_way)),
             ("built", built),
             ("no_i280", built.toggle("i280")),
-        ):
-            result[name] = report(study(args.seed, plan, True)[-1])
+        ]
+        if args.two_way:
+            layouts.append(("no_return_i280", built.toggle("to_i280")))
+        for name, plan in layouts:
+            result[name] = report(study(args.seed, plan, not args.two_way)[-1])
         print(json.dumps(result))
         return
     root = tk.Tk()
-    RoadWindow(root, args.seed)
+    RoadWindow(root, args.seed, two_way=args.two_way)
     root.mainloop()
 
 

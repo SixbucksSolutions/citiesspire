@@ -30,15 +30,16 @@ Draw from `regional`, `driving` and `metrics`. Carry the two-way regional trips
 and freight delivery brief forward from the backlog. Test whether cars and
 trucks can use the player's first connection in both directions.
 
-**First check.** Replay the one-way layout with all three arms, both
-movements allowed, seed 42 and junction (616, 424). Fix the exit stall
-before adding reverse trips. In both exit settings all 20 vehicles must
-leave exactly once by tick 90. Check the entire placement grid for stalled
-departures, premature removal and lost trips. Keep whole-body clearance.
+**Exit regression.** The one-way layout with seed 42 and junction (616, 424)
+used to strand 19 vehicles. Motion and departure now share the same limit
+and check rear clearance. The [placement test](../prototypes/milestones/test_first_exits.py)
+checks all 252 positions with each exit setting. With all movements allowed,
+each of the 20 original trips must leave exactly once by tick 90.
 
 **Demo**
 
-1. Use the accepted player-built connection on the bare terrain. Follow a car
+1. [Run the two-way demo](../prototypes/milestones/README.md#run-cars-and-freight-both-ways)
+   on the accepted player-built connection. Follow a car
    and a freight truck in each direction between regional gateways and the
    shared outside market, Away. Inspect their legal lanes and turns.
 2. Restrict travel in one direction. Repeat with matched demand and measurement
@@ -235,9 +236,9 @@ regional routes remain open.
 finished. With the junction at (616, 424), both exit settings left 19
 vehicles stopped at tick 90. In the always-open run the first stalled
 vehicle had reached its travel limit, but its rear position was a fraction
-of a map unit short of the departure threshold. Carry this regression into
-the two-way demo. Keep the placement preview. Make the empty map's Play
-state and the exit obstruction easier to see.
+of a map unit short of the departure threshold. The two-way iteration
+addresses this case, preserves the placement preview and makes both the
+disconnected state and the exit obstruction visible.
 
 <a id="iteration-3--make-the-turn-or-miss-the-exit"></a>
 <a id="iteration-2--make-the-turn-or-miss-the-exit"></a>

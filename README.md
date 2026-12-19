@@ -6,6 +6,9 @@ or a new municipal service.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Two-way traffic](prototypes/milestones/README.md#run-cars-and-freight-both-ways),
+follow a car or freight truck over the Bay Bridge. Close just one direction
+and see which trips still finish and which lose their route.
 Start with [First road](prototypes/milestones/README.md#draw-the-first-road).
 Draw the first connection to the Bay Bridge, give two approaches a single
 exit space and see what happens when you ban a turn.

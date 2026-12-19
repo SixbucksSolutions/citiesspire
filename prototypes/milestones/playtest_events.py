@@ -225,9 +225,28 @@ class PlaytestReader:
                 "before_unfinished",
                 "before_unserved",
                 "before_waiting",
+                "peak",
+                "before_peak",
+                "tracked",
             ):
                 if _number(road.get(key)):
                     parts.append(f"road_{key}={road[key]:g}")
+            if "groups" in road:
+                allowed = road.get("allowed")
+                if (
+                    isinstance(allowed, list)
+                    and len(allowed) <= 4
+                    and all(
+                        key in ("us101", "i280", "to_us101", "to_i280")
+                        for key in allowed
+                    )
+                ):
+                    parts.append("road_allowed=" + (",".join(allowed) or "none"))
+                for name in ("north_car", "north_truck", "south_car", "south_truck"):
+                    group = _mapping(_mapping(road["groups"]).get(name))
+                    for field in ("completed", "unserved", "peak", "waiting"):
+                        if _number(group.get(field)):
+                            parts.append(f"{name}_{field}={group[field]:g}")
             return " ".join(parts)
         if junction:
             fields = ["substep", "initial_blockage", "blocked"]
