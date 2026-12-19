@@ -12,8 +12,46 @@ and configuration. The [engine and game](simulation.md#planning-engine-and-game)
 should identify the active rules so a class can tell which assumptions
 produced each result.
 
-This is a design commitment. The examples illustrate proposed boundaries.
-The production plugin language, packaging, loading mechanism and API are open.
+## Language-independent extensions
+
+**Can a third party add support for a new language without changing the
+engine?** That is the design test for [backlog #0049](iterations.md#tagged-backlog).
+It applies to an individual rule, a whole model and event callbacks.
+The Python examples below are prototypes. The engine language, transport,
+packaging and runtime remain open.
+
+The public contract should describe the data and behavior in terms a
+developer can implement in any language. Publish versioned field definitions,
+units, IDs, ordering, errors and small examples with expected results.
+Language-specific libraries can make common tasks easy in each ecosystem.
+Keep enough detail in the public specification for someone to write a
+binding from scratch.
+
+| What an author wants to do | What the engine promises |
+| --- | --- |
+| Observe a route decision | Publish a read-only event with the turn, vehicle ID, choice and reason. Attaching an observer cannot change committed turns. |
+| Replace a detour rule | Supply the same observations as the built-in rule, validate the response and apply it at a defined point in the turn. |
+| Replace a stateful model | Describe its inputs, outputs, update cadence and versioned state so a saved experiment can resume reproducibly. |
+
+**First proposed test.** Give an author the [detour example](#replace-the-detour-rule)
+and test cases. Have them observe and then reproduce the rule in a second
+language. Compare decisions and [committed turns](turn-contract.md) with
+the reference on identical inputs. Then change the rule intentionally and
+check that the changed run repeats exactly on its own. Record setup effort,
+failure diagnostics and the cost of processing batches at realistic loads.
+
+**Transport options.** Consider a REST API or a message queue with a
+gateway such as Webdis. A research team starting a study and a routing
+model making thousands of decisions per turn may need different ways to
+use the same contract. Neither approach is selected.
+
+For a queue experiment, send a batch of observations with a run reference,
+turn, decision IDs and model version. Match replies to the pending requests
+and commit in simulation order. Test reversed delivery, duplicate replies,
+stale results after a restart and missing responses. A slow consumer may
+hold up a required decision. Wall-clock delays must never silently select a
+different route. The same test cases should work without a particular
+broker, SDK or language runtime.
 
 ## Replace the detour rule
 

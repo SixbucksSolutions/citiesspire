@@ -35,6 +35,11 @@ from a third party. The current prototypes have no stable public client API.
   analyses identifiable and record how to reproduce them. Camera position,
   playback speed and report formatting stay outside simulation state.
 
+Replacing the interface and replacing a model are separate choices. A
+researcher should be able to keep the existing client and
+[supply a traffic rule in another language](modding.md#language-independent-extensions).
+The engine still controls turn order and commits the validated decisions.
+
 Consider a proposed road repair. Three ways to simplify play have
 different implications for a study.
 

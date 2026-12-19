@@ -384,7 +384,7 @@ classes remain future goals of #0041.
 
 ## Tagged backlog
 
-18 unscheduled features remain. Tags overlap so a feature can fit more than one
+19 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
@@ -393,6 +393,7 @@ deciding whether to adopt it. The time–space diagram has its own card.
 
 | Feature | Possible groupings |
 | --- | --- |
+| [Replace a traffic rule and observe events from another language](modding.md#language-independent-extensions) (#0049) | `engine` `extensibility` `modding` `traffic` `replay` `api` |
 | Explore a time–space diagram for coordinated signals (#0042) | `discussion` `traffic` `signals` `visualization` `education` |
 | Choose traffic measures and vocabulary for planning students (#0043) | `discussion` `traffic` `metrics` `education` |
 | Investigate bottlenecks with speed heat maps and vehicle replays (#0044) | `discussion` `traffic` `visualization` `debugging` `education` |

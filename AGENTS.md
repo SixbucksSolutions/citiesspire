@@ -14,6 +14,12 @@ deterministic replay within each configuration. Keep gameplay tuning out of
 planning defaults. State what each experiment can support and where
 real-world validation is missing.
 
+Treat [language-independent extensibility](docs/modding.md#language-independent-extensions)
+as a first-class engine goal. Describe extension points using portable data,
+units and behavior. Separate read-only callbacks from decisions that affect
+simulation state. Keep the choice of engine language, bindings and transport
+open. Python examples describe prototypes.
+
 Until Terry explicitly changes direction, focus implementation and queue
 selection on the traffic simulator. Prioritize driver behavior, road networks,
 routing, measurable realism, extensibility and deterministic performance.

@@ -93,11 +93,11 @@ municipal budget to decide whether the change was worth it.
   measures students encounter in transportation studies. Try the
   [sample bridge exercise](docs/traffic-measures.md) to see why
   moving a queue and saving travel time are different outcomes.
-- **An engine people can change.** Give modders, universities and planners the
-  same extension points the built-in models use. A researcher should be able
-  to [test a new driver model](docs/modding.md#an-experiment-outside-the-game)
-  without running the game or maintaining a fork. A game-focused fork
-  could use the same tools with more forgiving economic rules.
+- **An engine people can extend in their own language.** A researcher should
+  be able to subscribe to traffic events or replace a routing model without
+  learning the engine's implementation language. Give built-in and external
+  models the [same documented extension points](docs/modding.md#language-independent-extensions).
+  A game-focused fork could use these tools with more forgiving economic rules.
 
 ## How we'll learn
 
