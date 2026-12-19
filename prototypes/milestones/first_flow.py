@@ -108,6 +108,7 @@ def iter_frames(
     signal=None,
     ticks=TICKS,
     tick_snapshots=False,
+    measure=False,
 ):
     """Return initial state and every substep; missing routes are unserved.
 
@@ -228,35 +229,42 @@ def iter_frames(
         approach, box, _ = routes[route(body.trip)]
         return approach + box
 
-    def capture(step, events):
+    def spill_queues():
+        """Yield the stopped members of each queue reaching the detector."""
+        seen = set()
+        for body in bodies:
+            arm = approach_lane(body.trip)
+            line = routes[route(body.trip)][0]
+            # Maneuvers sharing a lane may have different approach lengths.
+            if (arm, line) in seen:
+                continue
+            seen.add((arm, line))
+            queue = sorted(
+                (
+                    b
+                    for b in bodies
+                    if approach_lane(b.trip) == arm and b.speed == 0 and b.front <= line
+                ),
+                key=lambda b: -b.front,
+            )
+            if not queue or line - queue[0].front > 1e-7:
+                continue
+            contiguous = [queue[0]]
+            for follower in queue[1:]:
+                tail = contiguous[-1]
+                if tail.front - tail.length - follower.front > GAP + 1e-7:
+                    break
+                contiguous.append(follower)
+            tail = contiguous[-1]
+            if tail.front - tail.length <= line - 45:
+                yield contiguous
+
+    def capture(step, events, queues):
         nonlocal peak, spill_steps, previously_stopped
-        spilling = False
-        spilling_origins = set()
-        if _lane and not tick_snapshots:
-            for leader in bodies:
-                line = routes[route(leader.trip)][0]
-                queue = sorted(
-                    (
-                        b
-                        for b in bodies
-                        if approach_lane(b.trip) == approach_lane(leader.trip)
-                        and b.speed == 0
-                        and b.front <= line
-                    ),
-                    key=lambda b: -b.front,
-                )
-                if not queue or line - queue[0].front > 1e-7:
-                    continue
-                tail = queue[0]
-                for follower in queue[1:]:
-                    if tail.front - tail.length - follower.front > GAP + 1e-7:
-                        break
-                    tail = follower
-                if tail.front - tail.length <= line - 45:
-                    spilling = True
-                    spilling_origins.add(leader.trip["origin"])
-            if step and spilling:
-                spill_steps += 1
+        spilling_origins = {q[0].trip["origin"] for q in queues}
+        spilling = bool(spilling_origins)
+        if step and spilling:
+            spill_steps += 1
         queued_trips = [trip for trip in pending if trip["arrival"] * STEPS <= step]
         queued_trips += [body.trip for body in bodies if body.speed == 0]
         approaches = {}
@@ -366,9 +374,22 @@ def iter_frames(
         }
 
     def snapshot(step, events):
+        observations = {}
+        queues = (
+            list(spill_queues()) if _lane and (measure or not tick_snapshots) else []
+        )
+        if measure:
+            stopped_ids = {b.trip["id"] for b in bodies if b.speed == 0}
+            stopped_ids.update(t["id"] for t in pending if t["arrival"] * STEPS <= step)
+            exposed = {b.trip["id"] for q in queues for b in q}
+            observations = {
+                "stopped_ids": sorted(stopped_ids),
+                "spill_ids": sorted(exposed),
+            }
         if tick_snapshots and step % STEPS:
-            return {"departures": departures, "events": events}
-        sample = capture(step, events)
+            return {"departures": departures, "events": events, **observations}
+        sample = capture(step, events, queues)
+        sample.update(observations)
         if tick_snapshots:
             # These counters need the intermediate movement samples.
             for key in (

@@ -116,6 +116,36 @@ wall-clock pacing. Use Space for pause and resume, with keys 1, 2 and 3
 for 1×, 2× and 4×. Show both the requested and achieved rates, run every
 tick in sequence and speed back up as work subsides.
 
+## Road segments and lanes
+
+**Candidate design.** Let an editor work with a road segment as a unit
+for alignment, construction, maintenance and shared defaults. Give it
+ordered sections with explicit lanes in each direction. A turn pocket
+can start halfway along a segment. Preserve the identities of continuing
+lanes even if their displayed lane numbers change.
+
+An upgrade changes the segment's complete cross-section. For example,
+replacing a two-lane street with four lanes, a median, bike lanes and
+sidewalks can consume land on both sides. Preview the old and new edges
+and highlight affected parcels, buildings and driveways before committing.
+Existing space may absorb part of the widening. Demolish only buildings
+that the actual footprint displaces. Recheck access and lane connections
+after the edit. This is [future road editing work](iterations.md#tagged-backlog).
+
+Derive a graph of legal lane connections for movement. A driver can
+follow a lane, change to a reachable neighbor over a permitted stretch,
+or take a specific connection at a junction. Two adjacent lanes separated
+by a solid barrier are neighbors in space but cannot exchange traffic.
+Use a coarser road graph for long trips only where the lane paths and
+multi-junction restrictions can still be satisfied. Keep these views
+consistent by deriving them from the same authored network.
+
+The current prototypes use different representations. The
+[bridge experiment](../prototypes/milestones/crossing_flow.py) assigns a
+`road_segment` ID to each lane in each direction. The [junction rules](../prototypes/milestones/lane_controls.py)
+specify which outgoing lane each incoming lane can reach. A general
+network format remains open. See [research references](../CREDITS.md#road-and-lane-representations).
+
 ## Junction types
 
 The [planned catalog](iterations.md#tagged-backlog) covers all known

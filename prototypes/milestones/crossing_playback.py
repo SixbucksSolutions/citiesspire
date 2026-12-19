@@ -135,27 +135,34 @@ class CrossingPlayback:
         """Only interpolate a deck traversal between measured entry and exit steps."""
         if self.complete or not self.running or fraction <= 0:
             return self.frame
-        next_frame = self.arm.result.frames[self.tick + 1]
-        now = (self.tick + min(1, fraction)) * STEPS
-        displayed = {v["id"]: v for v in self.frame["vehicles"]}
-        for event in next_frame["events"]:
-            if event["step"] > now:
-                continue
-            if event["event"] == "deck entered":
-                identity = event["id"]
-                displayed[identity] = {
-                    **self.arm.by_id[identity],
-                    **event,
-                    "stage": "bridge",
-                    "progress": 0,
-                }
-            if event["event"] == "deck cleared":
-                displayed.pop(event["id"], None)
-        vehicles = []
-        for v in displayed.values():
-            if v["stage"] == "bridge":
-                duration = self.arm.result.layout["deck_time"][v["route"]] * STEPS
-                start = v.get("step", self.tick * STEPS)
-                v = {**v, "progress": min(1, v["progress"] + (now - start) / duration)}
-            vehicles.append(v)
-        return {**self.frame, "vehicles": vehicles}
+        return deck_frame(self.arm, self.tick, fraction)
+
+
+def deck_frame(measurement, tick, fraction):
+    """Animate only the known constant-speed deck leg of a recorded trip."""
+    result = measurement.result
+    frame = result.frames[tick]
+    next_frame = result.frames[tick + 1]
+    now = (tick + min(1, fraction)) * STEPS
+    displayed = {v["id"]: v for v in frame["vehicles"]}
+    for event in next_frame["events"]:
+        if event["step"] > now:
+            continue
+        if event["event"] == "deck entered":
+            identity = event["id"]
+            displayed[identity] = {
+                **measurement.by_id[identity],
+                **event,
+                "stage": "bridge",
+                "progress": 0,
+            }
+        if event["event"] == "deck cleared":
+            displayed.pop(event["id"], None)
+    vehicles = []
+    for v in displayed.values():
+        if v["stage"] == "bridge":
+            duration = result.layout["deck_time"][v["route"]] * STEPS
+            start = v.get("step", tick * STEPS)
+            v = {**v, "progress": min(1, v["progress"] + (now - start) / duration)}
+        vehicles.append(v)
+    return {**frame, "vehicles": vehicles}

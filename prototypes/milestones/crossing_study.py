@@ -68,7 +68,11 @@ class Measurement:
                 raise ValueError("Missing or unordered crossing tick")
             for event in frame["events"]:
                 if event["event"] == "route chosen":
-                    self.forecasts[event["id"]] = event["estimated_ticks_to_far_shore"]
+                    self.forecasts[event["id"]] = (
+                        event["estimated_ticks_to_downstream"]
+                        if "estimated_ticks_to_downstream" in event
+                        else event["estimated_ticks_to_far_shore"]
+                    )
             for d in frame["departures"]:
                 identity = d["id"]
                 if (

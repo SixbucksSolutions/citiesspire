@@ -42,6 +42,7 @@ FIELDS = {
     "scaling_tick": ("reference",),
     "signal_frame": ("sample",),
     "crossing_frame": ("sample",),
+    "demand_frame": ("sample",),
 }
 SETUP = (
     "loads",

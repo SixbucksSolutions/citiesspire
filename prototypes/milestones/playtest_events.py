@@ -175,7 +175,7 @@ class PlaytestReader:
             for key in ("early_unfinished", "late_unfinished")
         )
         state.traffic |= (
-            (event in ("signal_frame", "crossing_frame") and tick > 0)
+            (event in ("signal_frame", "crossing_frame", "demand_frame") and tick > 0)
             or moving_pair
             or moving_road
             or moving_lanes
@@ -224,6 +224,32 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        demand = _mapping(row.get("trip_demand"))
+        if demand.get("case") in ("base", "jobs", "freight"):
+            parts.append(f"demand_case={demand['case']}")
+            if demand.get("purpose") in ("commute", "shop", "freight"):
+                parts.append(f"demand_focus={demand['purpose']}")
+            for key in ("slot", "seed", "checkpoint"):
+                if _number(demand.get(key)):
+                    parts.append(f"demand_{key}={demand[key]:g}")
+            for label in ("base", "current"):
+                for purpose in ("all", "commute", "shop", "freight"):
+                    data = _mapping(_mapping(demand.get(label)).get(purpose))
+                    for key in (
+                        "requested",
+                        "bay",
+                        "gate",
+                        "completed",
+                        "unfinished",
+                        "unserved",
+                        "waiting",
+                        "spillback",
+                        "missed",
+                        "mean",
+                    ):
+                        if _number(data.get(key)):
+                            parts.append(f"{label}_{purpose}_{key}={data[key]:g}")
+            return " ".join(parts)
         crossings = _mapping(row.get("crossings"))
         if crossings.get("case") in ("base", "wide", "gate"):
             parts.append(f"crossing_case={crossings['case']}")

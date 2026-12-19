@@ -256,7 +256,14 @@ further regional routes remain later goals from the original brief.
 
 <a id="iteration-2--generate-commutes-shopping-and-freight-trips"></a>
 
-## Iteration 1 — Generate commutes, shopping and freight trips
+<a id="iteration-1--generate-commutes-shopping-and-freight-trips"></a>
+
+## Active demo — Generate commutes, shopping and freight trips
+
+**Ready for review.** All 72 requests repeat across the three layouts.
+Moving jobs north changed which bridge nine shopping trips used even
+though their destinations and departure times were unchanged. At tick
+90 all layouts had served 26 trips. Compare final arrivals as well.
 
 Draw from `economy`, `regional`, `routing` and `metrics` on #0017.
 Use fixed homes, jobs, shops and freight sites to learn how the location
@@ -264,7 +271,8 @@ of demand changes traffic on the accepted bridge network.
 
 **Demo**
 
-1. Generate seeded commutes, shopping and freight requests from fixed sites
+1. [Compare trip demand by purpose](../prototypes/milestones/README.md#compare-trip-demand-by-purpose).
+   Generate seeded commutes, shopping and freight requests from fixed sites
    within fixed departure windows. Record stable request IDs, purpose and timing.
 2. Relocate a job or freight cluster while retaining request IDs, purpose and
    timing. Keep roads, signal timings, driving rules and measurement windows fixed.
@@ -289,7 +297,9 @@ remain later goals.
 
 <a id="iteration-3--reroute-around-roadworks-under-load"></a>
 
-## Iteration 2 — Reroute around roadworks under load
+<a id="iteration-2--reroute-around-roadworks-under-load"></a>
+
+## Iteration 1 — Reroute around roadworks under load
 
 Draw from `maintenance`, `routing`, `performance` and `metrics` on #0018.
 Carry the original weather, maintenance, utilities and municipal budgets brief
@@ -315,7 +325,9 @@ upstream traffic, and worker changes preserve deterministic traffic outcomes.
 Accidents remain outside the MVP. Weather, utilities, municipal budgets and
 service fleets remain deferred goals of the original brief.
 
-## Iteration 3 — Control a movement across multiple junctions
+<a id="iteration-3--control-a-movement-across-multiple-junctions"></a>
+
+## Iteration 2 — Control a movement across multiple junctions
 
 Draw from `traffic`, `routing`, `intersections`, `editor` and `metrics` on
 #0041. Use the seeded trips, finite links and detours from #0018 to test
@@ -341,6 +353,37 @@ history. The comparison exposes delay and lost access on finite links.
 **Depends on** acceptance of #0018. Keep unaffected rules through road edits
 and flag broken paths. Broader path selection, time windows and vehicle
 classes remain future goals of #0041.
+
+## Iteration 3 — Replace a traffic rule and observe events from another language
+
+Draw from `engine`, `extensibility`, `modding`, `traffic`, `replay` and `api`
+on #0049. Test whether a third party can add a language without changing the
+engine, using the [portable extension goals](modding.md#language-independent-extensions).
+
+**Demo**
+
+1. Start with the accepted #0027 detour example. Publish versioned portable
+   example inputs and expected results, including fields, units, stable IDs,
+   ordering and errors. Implement an equivalent replacement rule and a read-only
+   event observer in a second language.
+2. Compare committed turns with the reference on identical inputs. Attach and
+   detach the observer and require unchanged turns. Then intentionally change
+   the policy and show that its different outcomes repeat exactly.
+3. Measure setup effort, failure diagnostics and batch processing costs at
+   representative loads. Reorder, delay and duplicate replies. Require results
+   independent of wall-clock timing, with deterministic simulation ordering.
+
+**Pass when** equivalent implementations produce byte-identical committed
+turns, observers cannot alter them, and the changed policy repeats on its own.
+The examples let another author implement the contract without engine changes.
+Report batch costs separately from correctness and expose reply failures.
+
+**Depends on** the already accepted #0027 detour example. This work is
+independent of #0041.
+REST, message queues (including Webdis), bindings and other transports remain
+optional choices. This demo selects no product API, engine language or runtime.
+Whole-model replacement, versioned model state and broader extension tooling
+remain goals of #0049 beyond this bounded traffic example.
 
 ## Move the window after each demo
 
@@ -393,7 +436,7 @@ deciding whether to adopt it. The time–space diagram has its own card.
 
 | Feature | Possible groupings |
 | --- | --- |
-| [Replace a traffic rule and observe events from another language](modding.md#language-independent-extensions) (#0049) | `engine` `extensibility` `modding` `traffic` `replay` `api` |
+| [Upgrade a street and preview buildings lost to widening](simulation.md#road-segments-and-lanes) (#0050) | `traffic` `road-tools` `construction` `land-use` `geometry` |
 | Explore a time–space diagram for coordinated signals (#0042) | `discussion` `traffic` `signals` `visualization` `education` |
 | Choose traffic measures and vocabulary for planning students (#0043) | `discussion` `traffic` `metrics` `education` |
 | Investigate bottlenecks with speed heat maps and vehicle replays (#0044) | `discussion` `traffic` `visualization` `debugging` `education` |

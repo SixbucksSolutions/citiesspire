@@ -3,6 +3,97 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Compare trip demand by purpose
+
+```shell
+python -B prototypes/milestones/demand_demo.py --seed 42
+python -B prototypes/milestones/demand_replay.py --seed 42 --check
+```
+
+**What happens to shoppers when the jobs move?**
+
+1. Select **Tick 90** in the header. Switch from **Original sites** to
+   **Move jobs**. Only the job cluster moves north. The two bridges and
+   signal schedules stay fixed.
+2. Click **Shopping** in the table, then **Find changed route**. Compare
+   the two routes and the full trip times for that request. **Find on
+   bridge** locates the selected vehicle. Use the arrows beside its
+   number to follow another request.
+3. Select **Final** and compare the route counts. Try **Move freight**
+   for a separate relocation from the original layout. At the end of a
+   run, switching layouts compares each one's last arrival. Earlier in
+   the run the map keeps the same tick where possible.
+4. **Verify replay** finishes the active run and repeats it without the
+   map. It compares each canonical turn, including the purpose totals.
+   **Start** returns to tick 0. Play pauses at tick 90. Space toggles
+   playback, arrows step one tick and keys 1, 2 and 3 select the speed.
+
+### How the requests work
+
+This experiment reuses the [two-bridge network](#compare-bridge-capacity-and-route-choice).
+One end of each trip is the shared regional gateway, Away. Half the
+commuters leave local homes for jobs outside the city and half come in
+to work. Shoppers come in and freight trucks leave the depot. Each
+departure is drawn on the 12-step simulation clock.
+
+| Purpose | Requests | Departure ticks, upper bound excluded | Target duration |
+|---|---:|---:|---:|
+| Commute | 32 | 0 to 18 | 100 ticks |
+| Shopping | 20 | 20 to 42 | 105 ticks |
+| Freight | 20 | 9 to 33 | 110 ticks |
+
+These are synthetic windows and targets. Sites, requests and vehicles
+have separate stable IDs. The local site is three ticks from its nearer
+bridge and 17 from the other. The Away connector takes two ticks.
+Moving a site swaps its two local connector times. Drivers consider both
+connectors, deck travel and the estimated entry queue. Trips can change
+routes because other drivers changed theirs.
+
+### Reading the table
+
+- **Bay / Gate** counts assigned routes. A request still approaching its
+  decision point has no assigned crossing. **Done**, **Left** and
+  **No route** account for every request. Left includes future departures.
+  **Late** counts completed trips that missed their target. **Mean** is
+  request-to-arrival time for finished trips only. Use Final to compare
+  the whole cohort.
+- **Wait** counts stopped vehicle-ticks including pending admissions.
+  **Spill** counts the subset spent in a continuous stopped queue from
+  a stop line back at least 45 map units. This measures exposure to a
+  queue at a signal. Connector storage remains unlimited until #0018.
+- The diagram highlights the selected trip's path. Vehicle positions on
+  the decks use recorded entry, speed and exit timing. The controller
+  can change focus, speed or display time without changing a turn.
+
+| Seed 42, final arrivals | Bay / Gate | Late | Wait | Spill | Mean trip |
+|---|---:|---:|---:|---:|---:|
+| Original | 41 / 31 | 32 | 3,668.3 | 2,419.9 | 103.48 |
+| Jobs north | 37 / 35 | 29 | 3,553.7 | 2,349.2 | 103.58 |
+| Freight north | 36 / 36 | 32 | 3,585.8 | 2,576.2 | 101.97 |
+
+All three layouts finished 26 trips by tick 90 and eventually served
+all 72. Nine shopping trips changed routes when the jobs moved. Seven
+switched to Bay and two switched to Golden Gate. The timing differences
+apply to these inputs only. Household growth, prices and zoning are deferred.
+
+### Verifying a recording
+
+The headless check runs the playback controller and independently simulates
+each layout again. Use the turn file from a completed desktop run to check
+an actual playtest.
+
+```shell
+python -B prototypes/milestones/demand_replay.py --verify PATH_TO_TURN_FILE
+```
+
+Choose the file under [traces/turns](#live-playtest-traces). The seed
+and layout select the stock scenario. The verifier regenerates the full
+input record, then checks every turn through the last exit, including
+missing or extra records. A mismatch returns a nonzero status and saves
+the first differing pair under `%LOCALAPPDATA%\CitiesSpire\demand-differences`.
+Compare clients for the same layout. Different layouts can legitimately
+produce different turns.
+
 ## Compare bridge capacity and route choice
 
 ```shell

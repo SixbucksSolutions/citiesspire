@@ -81,6 +81,22 @@ informs our [navigation forecast design](docs/traffic.md#navigation-forecast-des
 The proposed local sampling experiment is our own. We use no Google routing
 code, traffic data or trained models.
 
+## Road and lane representations
+
+These references inform the [proposed segment and lane design](docs/simulation.md#road-segments-and-lanes).
+The prototypes use original code and synthetic networks.
+
+- The [Eclipse SUMO team](https://sumo.dlr.de/docs/Networks/SUMO_Road_Networks.html)
+  and [OpenTrafficSim team](https://opentrafficsim.org/docs/latest/manual/03-network/lane-level/)
+  describe lanes within road links. [CityFlow](https://cityflow.readthedocs.io/en/latest/roadnet.html)
+  describes connections through intersections at both levels.
+- [ASAM OpenDRIVE 1.8.0](https://publications.pages.asam.net/standards/ASAM_OpenDRIVE/ASAM_OpenDRIVE_Specification/1.8.0/specification/11_lanes/11_03_lane_sections.html)
+  describes sections along a road where the lane count is fixed.
+- Fabian Poggenhans and coauthors describe [Lanelet2](https://www.mrt.kit.edu/z/publ/download/2018/Poggenhans2018Lanelet2.pdf)
+  and its [lane-level primitives](https://github.com/fzi-forschungszentrum-informatik/Lanelet2/blob/master/lanelet2_core/doc/LaneletPrimitives.md).
+- Jun Zhang and coauthors describe the [MOSS map builder](https://arxiv.org/pdf/2405.12520#page=4)
+  that translates editable road descriptions into detailed lane connectivity.
+
 ## Traffic simulators
 
 The [Driving lab](docs/driving-comparison.md) draws on release-specific

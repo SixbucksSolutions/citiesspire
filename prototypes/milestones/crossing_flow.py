@@ -48,12 +48,23 @@ def demand(seed):
     ]
 
 
-def run(seed, case, *, requests=None, outage=False):
+def run(seed, case, *, requests=None, outage=False, measure=False):
     """Collect initial/checkpoint/drained frames; outage disconnects all paths.
 
     Departures are per-tick events, exit_step is absolute. Route choices are
     made once, from free travel time plus observed pre-crossing queues. Deck
     residence is explicitly timed; downstream has no fictitious output bonus.
+
+    Optional access_ticks maps eligible crossing names to positive integer travel
+    ticks, replacing legacy access-zone costs for both choice and physical access.
+    Optional egress_ticks adds nonnegative route travel ticks to both forecast
+    and a moving egress stage after deck clearance, before downstream admission.
+    Missing egress route costs default to zero. Neither travel stage counts wait.
+    Measurement counts post-update stopped substeps at bridge entry and either
+    junction (including arrived pending demand), once per trip per substep.
+    Spill exposure counts stationary participants in a contiguous stop-line queue
+    whose tail reaches the 45-unit detector, not actual bridge backpressure.
+    Completed trips retain their cumulative integer counters; unserved stay zero.
     """
     if case not in ("base", "wide", "gate"):
         raise ValueError("Unknown crossing case")
@@ -75,6 +86,30 @@ def run(seed, case, *, requests=None, outage=False):
     lanes = {"bay": 3 if case == "wide" else 2}
     if case == "gate":
         lanes["gate"] = 2
+    for t in trips:
+        if "egress_ticks" in t and (
+            not isinstance(t["egress_ticks"], dict)
+            or any(
+                r not in DECK_TIME or type(v) is not int or v < 0
+                for r, v in t["egress_ticks"].items()
+            )
+        ):
+            raise ValueError("Invalid crossing egress ticks")
+        if "access_ticks" in t and (
+            not isinstance(t["access_ticks"], dict)
+            or any(
+                r not in DECK_TIME or type(v) is not int or v <= 0
+                for r, v in t["access_ticks"].items()
+            )
+        ):
+            raise ValueError("Invalid crossing access ticks")
+    unserved = {
+        t["id"]
+        for t in trips
+        if outage or ("access_ticks" in t and not set(t["access_ticks"]) & lanes.keys())
+    }
+    wait_steps = dict.fromkeys((t["id"] for t in trips), 0)
+    spill_steps = dict.fromkeys(wait_steps, 0)
     layout = {
         "case": case,
         "lanes_per_direction": lanes,
@@ -119,6 +154,7 @@ def run(seed, case, *, requests=None, outage=False):
     }
     next_entry = dict.fromkeys(queues, 0)
     deck = {}
+    egress = {}
     done = set()
     incoming = {d: [] for d in ("out", "in")}
     streams = {
@@ -132,6 +168,7 @@ def run(seed, case, *, requests=None, outage=False):
             signal=lambda step, origin: timing.permits(1, step, origin),
             ticks=MAX_TICKS,
             tick_snapshots=True,
+            measure=measure,
         )
         for d in incoming
     }
@@ -142,7 +179,11 @@ def run(seed, case, *, requests=None, outage=False):
     for direction in incoming:
         source = []
         for t in trips:
-            if not outage and t["direction"] == direction and t["slot"] % 3 == 0:
+            if (
+                t["id"] not in unserved
+                and t["direction"] == direction
+                and t["slot"] % 3 == 0
+            ):
                 arm = "us101" if t["slot"] % 2 == 0 else "i280"
                 source.append(
                     dict(
@@ -162,6 +203,7 @@ def run(seed, case, *, requests=None, outage=False):
             signal=lambda step, origin: timing.permits(0, step, origin),
             ticks=MAX_TICKS,
             tick_snapshots=True,
+            measure=measure,
         )
         feeders[direction] = next(upstream[direction])
     layout["upstream_share"] = "slots divisible by 3; others are local entrance demand"
@@ -217,30 +259,49 @@ def run(seed, case, *, requests=None, outage=False):
             "vehicles": [
                 dict(s)
                 for s in states.values()
-                if s["arrival"] <= tick and s["id"] not in done and not outage
+                if s["arrival"] <= tick
+                and s["id"] not in done
+                and s["id"] not in unserved
             ],
             "departures": list(departures),
             "events": list(events),
             "completed": len(done),
             "requested": len(trips),
+            **(
+                {"wait_steps": dict(wait_steps), "spill_steps": dict(spill_steps)}
+                if measure
+                else {}
+            ),
         }
 
     frames.append(capture(0))
     for step in range(1, MAX_TICKS * STEPS + 1):
         now = step / STEPS
         for s in states.values():
-            if s["arrival"] > now or s["id"] in done:
+            if s["arrival"] > now or s["id"] in done or s["id"] in unserved:
                 continue
             if s["route"] is None and not outage and s["id"] in upstream_ready:
                 zone = s.get("access_zone", 1)
                 costs = {}
+                access_costs = {}
                 for route, count in lanes.items():
-                    access = 3 + zone * 2 if route == "bay" else 11 - zone * 2
+                    if "access_ticks" in s:
+                        if route not in s["access_ticks"]:
+                            continue
+                        access = s["access_ticks"][route]
+                    else:
+                        access = 3 + zone * 2 if route == "bay" else 11 - zone * 2
+                    access_costs[route] = access
                     backlog = sum(
                         len(queues[(s["direction"], route, n)])
                         for n in range(1, count + 1)
                     )
-                    costs[route] = access + DECK_TIME[route] + backlog * 7.8 / count
+                    costs[route] = (
+                        access
+                        + DECK_TIME[route]
+                        + s.get("egress_ticks", {}).get(route, 0)
+                        + backlog * 7.8 / count
+                    )
                 route = min(costs, key=lambda r: (costs[r], r))
                 key = min(
                     (k for k in queues if k[:2] == (s["direction"], route)),
@@ -250,14 +311,18 @@ def run(seed, case, *, requests=None, outage=False):
                     route=route,
                     stopped=False,
                     lane=key[2],
-                    ready_step=step
-                    + round(
-                        (3 + zone * 2 if route == "bay" else 11 - zone * 2) * STEPS
-                    ),
+                    ready_step=step + round(access_costs[route] * STEPS),
                 )
                 queues[key].append(s["id"])
                 event(step, "route chosen", s)
-                events[-1]["estimated_ticks_to_far_shore"] = costs
+                # Keep the established bridge-only field for legacy runs.
+                # With destination connectors the forecast extends past the deck.
+                key_name = (
+                    "estimated_ticks_to_downstream"
+                    if "egress_ticks" in s
+                    else "estimated_ticks_to_far_shore"
+                )
+                events[-1][key_name] = costs
             if s["stage"] == "approach" and s.get("ready_step", float("inf")) <= step:
                 s.update(stage="waiting", stopped=True)
             if outage:
@@ -283,6 +348,15 @@ def run(seed, case, *, requests=None, outage=False):
             s["progress"] = min(1.0, (step - entry) / (exit_step - entry))
             if step >= exit_step:
                 del deck[identity]
+                s.update(stage="egress", stopped=False)
+                egress[identity] = (
+                    step + s.get("egress_ticks", {}).get(s["route"], 0) * STEPS
+                )
+                event(step, "deck cleared", s)
+        for identity, ready_step in list(egress.items()):
+            if step >= ready_step:
+                del egress[identity]
+                s = states[identity]
                 s.update(stage="downstream", stopped=True)
                 destination = "us101" if s["slot"] % 4 < 2 else "i280"
                 incoming[s["direction"]].append(
@@ -299,7 +373,6 @@ def run(seed, case, *, requests=None, outage=False):
                         arrival=now,
                     )
                 )
-                event(step, "deck cleared", s)
         for direction, source_stream in upstream.items():
             source_sample = next(source_stream)
             feeders[direction] = source_sample
@@ -355,12 +428,28 @@ def run(seed, case, *, requests=None, outage=False):
                         "detail": detail,
                     }
                 )
+        if measure:
+            stopped = {
+                s["id"]
+                for s in states.values()
+                if s["stage"] == "waiting" and s["arrival"] <= now
+            }
+            exposed = set()
+            for scene in (*feeders.values(), *samples.values()):
+                stopped.update(scene["stopped_ids"])
+                exposed.update(scene["spill_ids"])
+            for identity in stopped - unserved:
+                wait_steps[identity] += 1
+            for identity in exposed - unserved:
+                spill_steps[identity] += 1
         if step % STEPS == 0:
             frames.append(capture(step // STEPS))
             events.clear()
             departures.clear()
-            if step >= TICKS * STEPS and (len(done) == len(trips) or outage):
+            if step >= TICKS * STEPS and len(done) + len(unserved) == len(trips):
                 break
-    if not outage and len(done) != len(trips):
+    if len(done) + len(unserved) != len(trips):
         raise RuntimeError("Drain horizon exhausted; unfinished trips are not unserved")
-    return Result(trips, frames, layout, [t["id"] for t in trips] if outage else [])
+    return Result(
+        trips, frames, layout, [t["id"] for t in trips if t["id"] in unserved]
+    )
