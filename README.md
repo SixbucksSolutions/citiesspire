@@ -13,6 +13,9 @@ require field data, calibration and independent validation.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Street lab](prototypes/milestones/README.md#preview-street-access-and-widening),
+restrict through trucks or widen a block. Preview the buildings that
+would be lost and compare which drivers gain or lose time.
 In [Rule lab](prototypes/milestones/README.md#compare-rules-across-languages),
 let JavaScript observe and replace a detour rule. Compare every committed
 turn, try bad replies and measure batch costs. This optional example needs

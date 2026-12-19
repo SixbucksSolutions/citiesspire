@@ -189,6 +189,7 @@ class PlaytestReader:
                     "demand_frame",
                     "roadworks_frame",
                     "path_frame",
+                    "street_frame",
                 )
                 and tick > 0
             )
@@ -264,6 +265,39 @@ class PlaytestReader:
             for key in ("observer", "stock", "changed"):
                 if binding.get(key) in ("surface", "freeway"):
                     parts.append(f"binding_{key}={binding[key]}")
+            return " ".join(parts)
+        street = _mapping(row.get("street"))
+        if street.get("key") in ("base", "local", "wide", "custom"):
+            parts.append(f"street_key={street['key']}")
+            for key in (
+                "bypass",
+                "slot",
+                "removed",
+                "affected",
+                "verified",
+                "matched",
+                "total",
+            ):
+                if _number(street.get(key)):
+                    parts.append(f"street_{key}={street[key]:g}")
+            for name in ("base", "current"):
+                measures = _mapping(street.get(name))
+                for key in (
+                    "requested",
+                    "completed",
+                    "unfinished",
+                    "unserved",
+                    "waiting",
+                    "queued",
+                    "spillback",
+                    "detours",
+                    "replans",
+                    "offmap",
+                    "mean",
+                    "probe_ticks",
+                ):
+                    if _number(measures.get(key)):
+                        parts.append(f"{name}_{key}={measures[key]:g}")
             return " ".join(parts)
         path = _mapping(row.get("path"))
         if path.get("side") in ("south", "north"):

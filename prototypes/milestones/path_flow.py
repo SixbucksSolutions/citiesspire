@@ -6,6 +6,7 @@ traffic predictions. Trucks currently share car motion and occupied space.
 """
 
 from collections import Counter
+from collections.abc import Callable
 from copy import deepcopy
 from random import Random
 from typing import Any
@@ -52,7 +53,14 @@ class Trial:
     vehicle at most once per tick, including off-map queue time. Travel includes
     arrival through completion. Spillback counts blocked head-vehicle ticks,
     whereas queued is the current stopped population plus off-map waiters.
+
+    An optional routing_hook(request, entry, exit, history) owns both initial
+    routing and replanning. It returns a legal remaining route including entry,
+    or None. Without a hook the original bans and marked-probe policy apply.
     """
+
+    median_links = ("ba", "ab")
+    detour_links = ("west_loop", "east_loop")
 
     def __init__(
         self,
@@ -61,6 +69,8 @@ class Trial:
         *,
         network: Network | None = None,
         requests: list[dict[str, Any]] | None = None,
+        routing_hook: Callable[[dict[str, Any], str, str, Path], Path | None]
+        | None = None,
     ):
         self.network = deepcopy(network) if network is not None else Network()
         self.requests = deepcopy(demand(seed) if requests is None else requests)
@@ -69,15 +79,16 @@ class Trial:
         self._cars: dict[int, dict[str, Any]] = {}
         self._crossings: dict[str, dict[str, Any]] = {}
         self._bans = bans
+        self._routing_hook = routing_hook
         for request in self.requests:
             slot = request["slot"]
             if slot in self.outcomes:
                 raise ValueError("Request slots must be unique")
-            route = self.network.route(request["entry"], request["exit"], bans)
+            route = self._route(request, request["entry"], ())
             # The marked probes receive the restriction after entering the median.
             initial = (
                 self.network.route(request["entry"], request["exit"])
-                if slot in (0, 1)
+                if slot in (0, 1) and routing_hook is None
                 else route
             )
             self.outcomes[slot] = {
@@ -107,6 +118,11 @@ class Trial:
             if all(o["status"] != "unfinished" for o in self.outcomes.values()):
                 break
         self.end = self.frames[-1]["tick"]
+
+    def _route(self, request: dict[str, Any], entry: str, history: Path) -> Path | None:
+        if self._routing_hook is not None:
+            return self._routing_hook(request, entry, request["exit"], history)
+        return self.network.route(entry, request["exit"], self._bans, history=history)
 
     def at(self, tick: int) -> dict[str, Any]:
         """Return a clamped frame; callers should treat frames as read-only."""
@@ -159,14 +175,12 @@ class Trial:
             self.outcomes[slot]["path"].append(key)
             del self._crossings[junction]
             arrived.add(slot)
-            if key in ("west_loop", "east_loop"):
+            if key in self.detour_links:
                 self.outcomes[slot]["detour"] = True
-            if key in ("ba", "ab") and not car["replanned"]:
+            if key in self.median_links and not car["replanned"]:
                 car["replanned"] = True
                 history = tuple(self.outcomes[slot]["path"][:-1])
-                remaining = self.network.route(
-                    key, car["request"]["exit"], self._bans, history=history
-                )
+                remaining = self._route(car["request"], key, history)
                 self.outcomes[slot]["replan_tick"] = tick
                 events.append(
                     {

@@ -1,6 +1,7 @@
 # Reading traffic results in CitiesSpire
 
-These are discussion notes for the [backlog](iterations.md#tagged-backlog).
+These are discussion notes for the [backlog](iterations.md#tagged-backlog)
+and the [queued multi-seed discussion](iterations.md#iteration-3--discuss-whether-a-traffic-improvement-holds-across-seeds).
 The goal is to make the game useful to planning students. Each idea is
 open for discussion when its turn comes.
 

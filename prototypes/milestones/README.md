@@ -17,7 +17,80 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Roadworks, Two lefts or Rule lab to start in the taskbar.
+Add `--minimized` to Roadworks, Two lefts, Street lab or Rule lab to start in the taskbar.
+
+## Preview street access and widening
+
+```shell
+python -B prototypes/milestones/street_demo.py --seed 42
+python -B prototypes/milestones/street_study.py --seed 42 --check
+python -B prototypes/milestones/street_study.py --seed 42 --plan local --no-bypass --check
+```
+
+Street lab shows the middle 100 m block of [Two lefts](#restrict-a-u-turn-across-two-junctions).
+All proposals use the same 56 requests, two fixed signals and 400-tick
+limit. The original 10 m street fits within a 14 m right-of-way. Each
+experiment starts from the original property layout. Switching designs
+is a fresh comparison, so demolished buildings can return.
+
+1. Click **Local trucks** above the map. Check the proposed route for
+   through truck #0 and use **Follow delivery** on the right to inspect
+   a truck that keeps access. Click **Apply plan** in the right panel,
+   then **Play** in the top bar. The simulation pauses at the first
+   vehicle on the block or bypass and at peak queue. **Final** shows
+   the result. Seven trucks detour at seed 42.
+2. Click **Close bypass** above the map. The proposal now shows seven
+   trips without routes. Check the Lost column before comparing travel
+   times. Click **Cancel** on the right to keep the previous run intact.
+3. Click **Four lanes**. Select a parcel to see its use and whether the
+   work takes land or removes a building. Inspect the sidewalks, cycle
+   lanes and median below the map. **Cancel** or Escape returns to the
+   same paused tick. **Apply plan** restarts the chosen design at tick 0.
+4. Try **Custom JSON** and apply the alternative. Select **Check replay**
+   in the lower right to compare every selected-plan record, including
+   final trip outcomes. The first mismatch is saved under
+   `%LOCALAPPDATA%\CitiesSpire\street-differences`.
+
+The comparison table reports full runs even during preview. Left counts
+unfinished trips and Lost counts unserved demand. Mean time includes
+off-map waiting for completed trips. Faster, slower and net saved compare
+only IDs that finished in both plans. Net saved sums original minus
+proposed travel times. Compare lost access separately. The map only shows
+traffic on this block and its schematic bypass, while counts cover the
+entire network. The playback clock stops at the later finish. Each trace
+contains only its own committed ticks.
+
+**Fixture assumptions.** Trucks entering from the east and leaving south
+are the designated local deliveries. Truck slots 6 and 10 qualify for
+seed 42. A driver chooses a permitted lane by stable slot modulo the number
+of eligible lane keys in sorted order. Each lane holds three vehicles and
+takes four free-flow ticks. The optional bypass holds eight per direction
+and takes 14 ticks. These are illustrative capacities. The experiment
+models access before entry and lane continuity through the junction.
+It omits lane changing, walking and cycling.
+
+### Try a data-defined street
+
+Copy [street_example.json](street_example.json) and pass `--custom PATH`
+to either street command. Use the Custom JSON button or `--plan custom`
+for the headless run. The applied definition is captured in its trace,
+so changing the source file later does not change the in-memory replay.
+
+Use version 1, key `custom`, a name and an ordered `parts` array from
+north to south. Every part has a unique key, kind, positive width in metres,
+direction and access. Use at most 32 parts, 20 m per part and 32 m overall.
+
+| Kind | Direction | Access |
+| --- | --- | --- |
+| `travel` | Westbound `ba` and optional `ba2` use `west`. Eastbound `ab` and optional `ab2` use `east`. West comes first. | `all` or `local`. Cars can use both. Only local trucks may use a local lane. |
+| `median`, `sidewalk`, `bike`, `shoulder` | `null` | `null` |
+
+The [catalog](street_catalog.py) compares the centered footprint against
+14 synthetic parcel and building rectangles. Contact at an edge alone
+does not count. New land measures the full 100 m strip beyond the existing
+right-of-way. A parcel can lose frontage while keeping its building.
+The lanes keep their IDs across designs for this block. A custom street
+requires no executable plugin.
 
 ## Compare rules across languages
 

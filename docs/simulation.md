@@ -170,6 +170,15 @@ Use a coarser road graph for long trips only where the lane paths and
 multi-junction restrictions can still be satisfied. Keep these views
 consistent by deriving them from the same authored network.
 
+**Street lab (#0050).** The [catalog](../prototypes/milestones/street_catalog.py)
+defines physical elements and stable lane keys. A versioned JSON file
+uses the same parser as the built-in streets. The [experiment](../prototypes/milestones/README.md#preview-street-access-and-widening)
+applies the selected cross-section to a centered block with fixed parcels,
+previews removals and tests access against the Two lefts demand fixture.
+Its small lane graph supports one or two travel lanes per direction.
+General road editing, speed-dependent lane changes and time-based rules
+remain open.
+
 The current prototypes use different representations. The
 [bridge experiment](../prototypes/milestones/crossing_flow.py) assigns a
 `road_segment` ID to each lane in each direction. The [junction rules](../prototypes/milestones/lane_controls.py)

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "key": "custom",
+  "name": "Asymmetric delivery street",
+  "parts": [
+    {"key": "north_walk", "kind": "sidewalk", "width": 2, "direction": null, "access": null},
+    {"key": "ba", "kind": "travel", "width": 3.5, "direction": "west", "access": "local"},
+    {"key": "median", "kind": "median", "width": 1.5, "direction": null, "access": null},
+    {"key": "ab2", "kind": "travel", "width": 3.5, "direction": "east", "access": "local"},
+    {"key": "ab", "kind": "travel", "width": 3.5, "direction": "east", "access": "all"},
+    {"key": "south_bike", "kind": "bike", "width": 2, "direction": null, "access": null},
+    {"key": "south_walk", "kind": "sidewalk", "width": 2, "direction": null, "access": null}
+  ]
+}

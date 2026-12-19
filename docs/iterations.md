@@ -449,23 +449,22 @@ identify recordings and stay outside authoritative turns.
 Historical playback, checkpoint restore and the JavaScript peer passed
 their respective compatibility checks.
 
-## Ready For Work
-
-| Priority | Demo | Why here |
-| --- | --- | --- |
-| P1 | #0050 · Lane restrictions and widening | Both prerequisites are accepted. The lane definitions support both following demos. |
-| P2 | #0051 · Bay Bridge workday | Test whether the receiving network can absorb another lane of traffic at weekday demand. |
-| P3 | #0040 · Diamond interchange | Use the lane definitions to expose lost movements and unsafe assumptions about connectivity. |
-
 <a id="iteration-3--compare-lane-restrictions-and-street-widening"></a>
 
 <a id="iteration-2--compare-lane-restrictions-and-street-widening"></a>
 
-## Iteration 1 — Compare lane restrictions and street widening
+<a id="iteration-1--compare-lane-restrictions-and-street-widening"></a>
+
+## Active demo — Compare lane restrictions and street widening
+
+**[Run Street lab](../prototypes/milestones/README.md#preview-street-access-and-widening).**
+For seed 42, restricting through trucks diverts seven without touching
+property. The wider alternative saves 98 ticks across 56 trips, with
+29 faster and 13 slower, and removes eight buildings. These are synthetic
+tradeoffs on a single block.
 
 Draw from `traffic`, `road-tools`, `construction`, `land-use`, `geometry`,
-`modding`, `lanes`, `routing` and `catalog` on #0050. Promote the original
-road-segment catalog card for this first bounded demo and retain its wider goals.
+`modding`, `lanes`, `routing` and `catalog` on #0050.
 Compare a truck restriction with widening a built-in two-lane street.
 
 **Demo**
@@ -493,9 +492,19 @@ remains outside this demo.
 catalog, reusable designs and sharing, and pavement styling remain future
 goals of #0050.
 
+## Ready For Work
+
+| Priority | Demo | Why here |
+| --- | --- | --- |
+| P1 | #0051 · Bay Bridge workday | Test full-day demand and bottlenecks on the receiving roads. |
+| P2 | #0040 · Diamond interchange | Apply lane access and route previews to a missing ramp. |
+| P3 | #0045 · Evidence across seeds | Discuss the evidence needed to generalize before adopting a method. |
+
 <a id="iteration-3--find-diminishing-returns-from-adding-bay-bridge-lanes"></a>
 
-## Iteration 2 — Find diminishing returns from adding Bay Bridge lanes
+<a id="iteration-2--find-diminishing-returns-from-adding-bay-bridge-lanes"></a>
+
+## Iteration 1 — Find diminishing returns from adding Bay Bridge lanes
 
 Draw from `traffic`, `bridges`, `lanes`, `demand`, `calibration` and `metrics`
 on #0051. How much does the next lane save on the whole journey? Can the
@@ -526,7 +535,9 @@ lane definitions in #0050. This controlled comparison does not establish a
 real-world optimum. Discuss the separate research proposals #0045 and #0046
 with Terry before adopting them.
 
-## Iteration 3 — Test a diamond interchange with a missing ramp
+<a id="iteration-3--test-a-diamond-interchange-with-a-missing-ramp"></a>
+
+## Iteration 2 — Test a diamond interchange with a missing ramp
 
 Draw from `traffic`, `interchanges`, `routing`, `editor` and `catalog` on
 #0040. Can an interchange look connected yet strand an entire movement?
@@ -548,6 +559,29 @@ legal lane must take a legal alternative or report lost access.
 **Depends on** the accepted path restrictions in #0041 and the road
 definitions in #0050. The wider built-in catalog, local editor and
 optional community publishing goals remain on #0040.
+
+## Iteration 3 — Discuss whether a traffic improvement holds across seeds
+
+**Discussion only.** Before adopting or implementing #0045, ask Terry
+which evidence he wants before calling an intervention an improvement.
+See the [planning questions](traffic-measures.md).
+
+**Demo for that discussion**
+
+1. Revisit the [guidance experiment](../prototypes/milestones/README.md#compare-guidance-adoption)
+   with seeds 42 and 43. Use identical requests for the alternatives
+   within each seed. At full adoption the net travel-time effect changes sign.
+2. Contrast a repeat of the same seed with changing the seed. The first
+   checks implementation repeatability. The second can expose sensitivity
+   to the traffic mix. Two examples cannot estimate how often a plan wins.
+3. Review completed, unfinished and unserved trips before interpreting
+   any time saving. Compare the common cutoff with the final arrival
+   where available.
+
+**Finish when** Terry has decided whether to pursue a broader study or
+defer it. Keep repetitions, time windows and uncertainty measures open.
+The prior adoption demo is available. This slot authorizes no new analysis
+method or code.
 
 ## Move the window after each demo
 
@@ -594,12 +628,12 @@ optional community publishing goals remain on #0040.
 
 ## Tagged backlog
 
-18 unscheduled features remain. Tags overlap so a feature can fit more than one
+17 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
 open questions. Discuss each when it reaches the top of triage before
-deciding whether to adopt it. The time–space diagram has its own card.
+deciding whether to adopt it. #0045 now has a discussion slot above.
 
 | Feature | Possible groupings |
 | --- | --- |
@@ -607,7 +641,6 @@ deciding whether to adopt it. The time–space diagram has its own card.
 | Explore a time–space diagram for coordinated signals (#0042) | `discussion` `traffic` `signals` `visualization` `education` |
 | Choose traffic measures and vocabulary for planning students (#0043) | `discussion` `traffic` `metrics` `education` |
 | Investigate bottlenecks with speed heat maps and vehicle replays (#0044) | `discussion` `traffic` `visualization` `debugging` `education` |
-| Test whether a traffic improvement holds across scenarios and seeds (#0045) | `discussion` `traffic` `metrics` `research` `statistics` |
 | Consider calibrating and validating a corridor against field observations (#0046) | `discussion` `traffic` `research` `calibration` `education` |
 | Explore an I-66-style express lane policy experiment (#0047) | `discussion` `traffic` `routing` `pricing` `research` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
