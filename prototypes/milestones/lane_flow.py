@@ -34,7 +34,15 @@ def demand(seed):
 
 
 def iter_frames(
-    seed, rules, hub, *, blocked=False, late=False, trips=None, incoming=None
+    seed,
+    rules,
+    hub,
+    *,
+    blocked=False,
+    late=False,
+    trips=None,
+    incoming=None,
+    signal=None,
 ):
     """Run identical requested demand against explicit lane connections."""
     errors = rules.errors()
@@ -106,6 +114,7 @@ def iter_frames(
         two_way=True,
         _lane={"trips": trips, "rules": rules},
         incoming=incoming,
+        signal=signal,
     )
 
 

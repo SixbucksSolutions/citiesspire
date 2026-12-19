@@ -19,7 +19,9 @@ VARIANTS = ("open", "full_exit", "late", "late_connected")
 class Corridor:
     """Persistent pair; advance commits exactly twelve physical substeps."""
 
-    def __init__(self, seed, index):
+    def __init__(self, seed, index, *, signal=None, background_count=16):
+        if signal is not None and not 0 <= background_count <= 16:
+            raise ValueError("background_count must be between 0 and 16")
         self.index = index
         self.tick = 0
         self.transfers = 0
@@ -37,6 +39,15 @@ class Corridor:
         pair_seed = seed + index * 1009
         source = lane_flow.demand(pair_seed)
         background = lane_flow.demand(pair_seed + 100000)[:2]
+        if signal is not None:
+            background = [
+                t
+                for t in lane_flow.demand(pair_seed + 100000)
+                if t["origin"] != "bridge"
+            ][:background_count]
+        self.requests = [
+            [dict(trip) for trip in group] for group in (source, background)
+        ]
         for trip in source + background:
             trip["created_tick"] = trip["arrival"]
             trip["created_substep"] = 0
@@ -50,6 +61,9 @@ class Corridor:
                 trips=source,
                 late=self.variant.startswith("late"),
                 blocked=self.variant == "full_exit",
+                signal=None
+                if signal is None
+                else lambda step, origin: signal(0, step, origin),
             ),
             lane_flow.iter_frames(
                 pair_seed + 100000,
@@ -57,6 +71,9 @@ class Corridor:
                 HUB,
                 trips=background,
                 incoming=self.incoming,
+                signal=None
+                if signal is None
+                else lambda step, origin: signal(1, step, origin),
             ),
         ]
         self.frames = [next(stream) for stream in self.streams]
@@ -85,7 +102,7 @@ class Corridor:
         self.link.append(trip)
         self.transfers += 1
 
-    def advance(self):
+    def advance(self, observe=None):
         if self.tick >= TICKS:
             raise StopIteration("Corridor run finished")
         self.incoming.extend(self.link)
@@ -160,6 +177,13 @@ class Corridor:
                         )
                     else:
                         self.completed += 1
+            if observe is not None:
+                observe(
+                    (self.tick - 1) * STEPS + substep + 1,
+                    self.frames[0],
+                    self.frames[1],
+                    self.link,
+                )
             movement.append(sample)
         junctions = [
             dict(frame, active=len(frame["vehicles"]), **node)

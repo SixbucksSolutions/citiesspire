@@ -40,6 +40,7 @@ FIELDS = {
     "lane_frame": ("sample",),
     "driving_frame": ("left", "right"),
     "scaling_tick": ("reference",),
+    "signal_frame": ("sample",),
 }
 SETUP = (
     "loads",

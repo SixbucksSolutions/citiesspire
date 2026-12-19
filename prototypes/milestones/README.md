@@ -3,6 +3,63 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Coordinate two traffic lights
+
+```shell
+python -B prototypes/milestones/signal_demo.py --seed 42
+```
+
+1. Press **Play**. Follow the cyan ring around car #0. Playback pauses
+   when the car leaves A and again when it reaches B. Press Space to
+   continue or click **At light B** to jump to the second pause.
+2. Drag across the two colored rows to inspect one 24-tick cycle.
+   Each band names the approach with green. Blank intervals keep all
+   approaches red. Preview hides traffic. Escape restores the applied view.
+3. Select **Catch first car**, then **Apply & replay**. This moves B's
+   green window to cover the first car's observed arrival. A keeps its
+   schedule. **Next vehicle** switches among the four initial A-to-B trips.
+4. Click **See results** to advance to tick 90. The table compares
+   automatic timing with the applied plan at that horizon by default.
+   **Show live** compares both runs at the same playback step instead.
+5. Try lengthening **Link stays green**. At 11 ticks, B loses its
+   clearance interval. At 12, Link and South overlap. Both edits block
+   Apply until corrected. **Discard** cancels the preview. **Automatic**
+   stages the original timing for replay.
+
+With seed 42 and 44 identical requests, the ten-tick offset eliminated
+the lead car's 5.83 stopped ticks at B. The other link arrivals paid for it.
+
+| At tick 90 | Automatic | B delayed 10 ticks |
+|---|---:|---:|
+| Link wait at B, vehicle-ticks | 66.75 | 97.50 |
+| South wait at B, vehicle-ticks | 112.00 | 57.83 |
+| East wait at B, vehicle-ticks | 185.75 | 129.50 |
+| Total wait at both lights, vehicle-ticks | 926.08 | 846.42 |
+| Stops | 99 | 91 |
+| Finished trips | 39 | 37 |
+| Unfinished trips | 5 | 7 |
+
+The two fixed-time signals admit one approach at a time. Both incoming
+lanes follow the same signal and retain their own turn connections.
+A green still requires a free junction and exit space. A vehicle already
+in the junction keeps its reservation until the rear clears. **Yield**
+on green means a previous approach still owns the junction.
+
+The table counts exits per approach. The corridor total counts each trip
+once at its final exit. A stop begins with the first stationary step of a
+waiting episode, including pending admissions. Spillback counts time a
+standing queue extends 45 map units upstream of a stop line. As in
+[local scaling](../../docs/local-scaling.md), a trip leaving A for B
+retains its ID and becomes eligible next tick. The handoff queue has
+unlimited space. This transit interval is separate from stopped time.
+B cannot block traffic at A through this link. The schematic compresses
+road lengths and shows committed movement at 12 steps per tick.
+
+Use the traffic slider to seek, the arrow keys to step and 1, 2 or 3
+for 1×, 2× or 4× playback. A completed [trace](#live-playtest-traces)
+includes the initial state and 1,080 movement samples. Scrubbing and
+changing focus leave the turn file unchanged.
+
 ## Measure local traffic scaling
 
 ```shell

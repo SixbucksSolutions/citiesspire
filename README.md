@@ -6,6 +6,8 @@ or a new municipal service.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Signal coordination](prototypes/milestones/README.md#coordinate-two-traffic-lights),
+give the lead car a green light and see how many trips finish across the whole corridor.
 Try [Local scaling](prototypes/milestones/README.md#measure-local-traffic-scaling)
 to see when traffic falls behind at 4× and whether adding workers changes
 any vehicle movements. See the [laptop measurements](docs/local-scaling.md).

@@ -131,9 +131,11 @@ comparisons remain future goals of #0026.
 
 <a id="iteration-1--measure-traffic-scaling-before-offloading"></a>
 
-## Active demo — Measure traffic scaling before offloading
+<a id="active-demo--measure-traffic-scaling-before-offloading"></a>
 
-**Ready for review.** The [laptop study](local-scaling.md) compared
+## Accepted demo — Measure traffic scaling before offloading
+
+**Accepted.** The [laptop study](local-scaling.md) compared
 1,080 turns with the single-worker reference. All matched. With 96 pairs,
 one worker missed the 4× budget on 43 ticks. Sixteen workers missed none.
 Keep the next traffic experiment local.
@@ -168,32 +170,41 @@ outside the game.
 
 <a id="iteration-2--coordinate-two-traffic-lights"></a>
 
-## Iteration 1 — Coordinate two traffic lights
+<a id="iteration-1--coordinate-two-traffic-lights"></a>
 
-Draw from `signals`, `intersections`, `road-tools` and `metrics`. Promote
-backlog #0039 onto the connected network from #0025. Test whether coordinating
-neighboring lights reduces delay or shifts it between approaches.
+## Active demo — Coordinate two traffic lights
+
+Draw from `signals`, `intersections`, `road-tools` and `metrics`. On the
+connected pair from #0025, test whether coordinating neighboring lights
+reduces delay or shifts it between approaches.
+
+**Ready for review.** With seed 42, delaying B by ten ticks let the lead
+car cross without stopping there. Total wait fell from 926.08 to 846.42
+vehicle-ticks. At tick 90 only 37 of 44 trips had finished, down from 39.
 
 **Demo**
 
-1. Run automatic phases at two neighboring junctions. Scrub through a full
+1. [Coordinate two traffic lights](../prototypes/milestones/README.md#coordinate-two-traffic-lights).
+   Run automatic phases at two neighboring junctions. Scrub through a full
    cycle and inspect permitted movements. Flag conflicting movements before
    applying a timing edit.
 2. Offset the neighboring signals while keeping demand, road layout and the
    measurement window fixed. Follow vehicles between both junctions.
-3. Compare queues, stops, waiting and completed and unfinished trips for both
-   approaches. Show spillback so improvement at one light cannot hide a queue
+3. Compare queues, stops, waiting and completed and unfinished legs for all
+   six approaches. Show spillback so improvement at one light cannot hide a queue
    at the other.
 
 **Pass when** automatic phases and the scrub view agree with traffic, conflicts
-are visible, and the matched comparison shows the effect on both approaches.
+are visible, and the matched comparison shows the effect on both junctions.
 
 **Depends on** acceptance of #0025 and its connected junction network. Broader
 signal control remains open.
 
 <a id="iteration-3--compare-bridge-capacity-and-route-choice"></a>
 
-## Iteration 2 — Compare bridge capacity and route choice
+<a id="iteration-2--compare-bridge-capacity-and-route-choice"></a>
+
+## Iteration 1 — Compare bridge capacity and route choice
 
 Draw from `construction`, `regional`, `routing` and `metrics` on #0013.
 Compare widening the Bay Bridge from two lanes per direction with adding
@@ -216,7 +227,9 @@ travel times and throughput.
 **Depends on** acceptance of #0025 and #0039. Funding progression and unlocking
 further regional routes remain later goals from the original brief.
 
-## Iteration 3 — Generate commutes, shopping and freight trips
+<a id="iteration-3--generate-commutes-shopping-and-freight-trips"></a>
+
+## Iteration 2 — Generate commutes, shopping and freight trips
 
 Draw from `economy`, `regional`, `routing` and `metrics` on #0017.
 Use fixed homes, jobs, shops and freight sites to learn how the location
@@ -241,6 +254,32 @@ separately for commutes, shopping and freight.
 The original zoning, households, jobs, shopping, industry and trade with Away
 brief remains on #0017. Broader zoning, household growth and economic pricing
 remain later goals.
+
+## Iteration 3 — Reroute around roadworks under load
+
+Draw from `maintenance`, `routing`, `performance` and `metrics` on #0018.
+Carry the original weather, maintenance, utilities and municipal budgets brief
+forward as a planned lane-closure experiment on the #0013/#0017 bridge network.
+
+**Demo**
+
+1. Run the accepted bridge network with fixed seeded trips, signal timings,
+   driving rules and measurement windows. Keep the uneven load between approaches.
+2. Close one lane for planned roadworks at fixed ticks, then reopen it. Compare
+   detours, spillback, lost access, travel times,
+   completed and unfinished trips and throughput against the open-lane baseline.
+   Report unserved demand separately.
+3. Probe finite queue backpressure and traffic crossing worker boundaries.
+   Compare every committed turn with one local worker and preserve the first mismatch.
+   Measure runtime separately before considering any LAN experiment.
+
+**Pass when** the matched comparison exposes detour costs and queue migration
+without hiding lost access or unfinished trips. Full downstream queues constrain
+upstream traffic, and worker changes preserve deterministic traffic outcomes.
+
+**Depends on** acceptance of #0013 and #0017. This is planned roadworks only.
+Accidents remain outside the MVP. Weather, utilities, municipal budgets and
+service fleets remain deferred goals of the original brief.
 
 ## Move the window after each demo
 
@@ -284,7 +323,7 @@ remain later goals.
 
 ## Tagged backlog
 
-11 unscheduled features remain. Tags overlap so a feature can fit more than one
+10 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
@@ -294,7 +333,6 @@ future demo.
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
 | Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
 | Explore optional procedural terrain in V3 or later | `maps` `world building` |
-| Weather, maintenance, utilities and municipal budgets | `services` `economy` |
 | Noise exposure by land use, parks, accessibility, land value and building levels | `neighborhoods` `economy` |
 | Air, soil and water pollution, exposure and citizen health | `neighborhoods` `environment` |
 | Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |

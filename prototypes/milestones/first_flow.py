@@ -98,7 +98,7 @@ class Body:
 
 
 def iter_frames(
-    seed, routes, *, blocked=True, two_way=False, _lane=None, incoming=None
+    seed, routes, *, blocked=True, two_way=False, _lane=None, incoming=None, signal=None
 ):
     """Return initial state and every substep; missing routes are unserved.
 
@@ -169,6 +169,10 @@ def iter_frames(
     peaks = dict.fromkeys(waits, 0)
     peak = 0
     finished = set()
+    approach_waits = dict.fromkeys(("us101", "bridge", "i280"), 0)
+    approach_stops = dict.fromkeys(approach_waits, 0)
+    approach_spills = dict.fromkeys(approach_waits, 0)
+    previously_stopped = set()
 
     # Initial staged traffic gives both approaches visible contenders at tick 0.
     for origin in sorted({approach_lane(trip) for trip in pending}):
@@ -212,8 +216,9 @@ def iter_frames(
         return approach + box
 
     def capture(step, events):
-        nonlocal peak, spill_steps
+        nonlocal peak, spill_steps, previously_stopped
         spilling = False
+        spilling_origins = set()
         if _lane:
             for leader in bodies:
                 line = routes[route(leader.trip)][0]
@@ -236,10 +241,39 @@ def iter_frames(
                     tail = follower
                 if tail.front - tail.length <= line - 45:
                     spilling = True
+                    spilling_origins.add(leader.trip["origin"])
             if step and spilling:
                 spill_steps += 1
         queued_trips = [trip for trip in pending if trip["arrival"] * STEPS <= step]
         queued_trips += [body.trip for body in bodies if body.speed == 0]
+        approaches = {}
+        if signal is not None:
+            stopped_now = {trip["slot"] for trip in queued_trips}
+            for origin in approach_waits:
+                members = [trip for trip in trips if trip["origin"] == origin]
+                stopped_members = {
+                    trip["slot"] for trip in queued_trips if trip["origin"] == origin
+                }
+                if step:
+                    approach_waits[origin] += len(stopped_members)
+                    approach_stops[origin] += len(stopped_members - previously_stopped)
+                    approach_spills[origin] += origin in spilling_origins
+                approaches[origin] = {
+                    "waiting": approach_waits[origin] / STEPS,
+                    "stops": approach_stops[origin],
+                    "spillback": approach_spills[origin] / STEPS,
+                    "queued": len(stopped_members),
+                    "completed": sum(t["slot"] in finished for t in members),
+                    "requested": len(members),
+                    "unfinished": sum(
+                        route(t) in routes and t["slot"] not in finished
+                        for t in members
+                    ),
+                    "unserved": sum(route(t) not in routes for t in members),
+                    "spilling": origin in spilling_origins,
+                }
+            if step:
+                previously_stopped = stopped_now
         peak = max(peak, len(queued_trips))
         groups = {}
         if two_way:
@@ -261,6 +295,7 @@ def iter_frames(
                 }
         barrier = blocked and step < RELEASE_TICK * STEPS
         return {
+            **({"approaches": approaches} if signal is not None else {}),
             "tick": step // STEPS,
             "substep": step % STEPS,
             "blocked": barrier,
@@ -463,6 +498,8 @@ def iter_frames(
                 for other in bodies:
                     if other is body or other.entered:
                         continue
+                    if signal is not None and not signal(step, other.trip["origin"]):
+                        continue
                     if _lane["rules"].control(other.trip["origin"]) != "priority":
                         continue
                     if other.front < routes[route(other.trip)][0] - 1:
@@ -509,6 +546,7 @@ def iter_frames(
                     and free_exit >= body.length + GAP
                     and stop_ready
                     and not priority_wait
+                    and (signal is None or signal(step, body.trip["origin"]))
                 ):
                     owner = slot
                     body.entered = True
