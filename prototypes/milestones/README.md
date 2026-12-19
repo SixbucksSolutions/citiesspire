@@ -24,6 +24,10 @@ Add `--minimized` to Roadworks, Two lefts or Rule lab to start in the taskbar.
 Rule lab uses the same [driver and fork](#compare-detour-policies) as
 #0027. Use installed Python 3.15 and Node.js on PATH. There are no
 packages to install or services to start. Use only trusted peers.
+This prototype runs the peer directly. It has no general plugin loader
+or consent dialog. The [release policy](../../docs/adr/0004-plugin-determinism.md)
+requires fresh approval on every load for plugins with unknown or
+nondeterministic behavior. Passing this demo alone earns no badge.
 
 ```shell
 python -B prototypes/milestones/binding_demo.py --seed 42

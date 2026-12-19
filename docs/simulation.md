@@ -50,7 +50,10 @@ different implications for a study.
 | Makes pavement last longer to ease the financial pressure | Select an explicit, versioned rule or parameter set. Label the changed assumption in saves, comparisons and exports. |
 
 For a planning study, record data sources, units, model versions,
-parameters, seed and interventions. Explain what observations were used
+parameters, seed and interventions. Carry [replay status](adr/0004-plugin-determinism.md)
+and affected plugin versions into results. If either arm is at risk, flag
+the comparison and identify the affected arm before presenting a ranking.
+Explain what observations were used
 to calibrate each model, what independent data tested it and where the
 results remain uncertain. Evidence for one corridor, rule set or use
 does not automatically apply to another. The current prototypes use
@@ -212,9 +215,14 @@ Keep local editing, testing and placement available offline.
 
 ## Deterministic turns
 
-With the same map, seed, model versions, configuration and ordered inputs at
-the same ticks, every committed state and event must match. This holds across
-worker counts, batch boundaries, completion orders, pauses and speed changes.
+For a supported stock build with the same starting state, map, seed, model
+versions, configuration and ordered inputs at the same ticks, every committed
+state and event must match. This holds across worker counts, batch boundaries,
+completion orders, pauses and speed changes. The engine enforces
+[plugin selection and consent](adr/0004-plugin-determinism.md) before
+activation on every load. A worker change inside one running simulation
+does not grant approval for different plugin code. The contract applies
+equally to local and distributed work.
 
 - Address random draws by seed, purpose and stable entity or event ID.
 - Game logic declares dependencies and independent work. Compute may use
@@ -248,15 +256,35 @@ the simulation chooses slots before dispatch. Tick 30 requests slot 60.
 Tick 31 requests slots 62 and 63. Unused slots stay unused. Changing
 partitions or reversing the result order leaves the requests unchanged.
 
-For future dynamic creation, have each logical source emit stable event
-keys. For example, order a turn's requests by phase, source entity ID,
-source event and child ordinal. A worker may handle different sources
-on the next replay. Keep the worker ID out of that ordering. Derive
-identity directly from the immutable event key whenever possible.
-If dense slots are required, assign disjoint ranges from the ordered
-source counts after all proposals arrive. Reject conflicting requests
-for the same logical birth before publishing. A repeatable ID alone
-cannot prevent applying a creation twice.
+### Creation proposals from parallel generators
+
+Treat Away as a logical source. It can distribute household creation over
+many workers without making a worker the owner of an ID sequence. Moving
+a trip from US-101 to I-280 keeps its identity when the gateway is only a
+route choice. Give independent sources stable namespaces.
+
+1. A stock or plugin generator proposes an entity type, immutable source
+   and event keys, creation tick and substep, child ordinal and initial
+   data. The same source can produce several children in one event.
+   Use event-local random draws keyed by seed and purpose.
+2. The engine gathers the required proposals at the phase boundary.
+   Validate source ownership, keys and data. Coalesce identical retries.
+   Reject conflicting proposals for one key with the source and turn
+   identified. Never let arrival order decide which proposal wins.
+3. Derive the ID from the immutable key. If dense slots are needed, sort
+   by phase, source ID, event key and child ordinal, then assign disjoint
+   ranges from the ordered source counts. If A precedes B, A gets slot 60
+   and B gets 61 even when B's worker finishes first. Keep the slot out
+   of identity when membership can change independently.
+4. Commit once in canonical order. Preserve pending proposals, source
+   counters and any versioned generator state needed at restore. A worker
+   retry, reassignment or change in machine count must leave committed
+   output identical.
+
+This is the design for dynamic creation. Existing traffic fixtures use
+preassigned demand slots.
+
+### Creation time and recording time
 
 Use `created_tick` and `created_substep` to capture the actual simulated
 creation event. Tick zero covers map setup. For the worker replay, substep

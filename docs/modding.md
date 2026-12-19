@@ -12,6 +12,71 @@ and configuration. The [engine and game](simulation.md#planning-engine-and-game)
 should identify the active rules so a class can tell which assumptions
 produced each result.
 
+## Plugin replay policy
+
+This is the [approved design](adr/0004-plugin-determinism.md) for the
+future loader and SDK. Today's examples run trusted code directly.
+
+### What players see
+
+Under **Advanced Settings → Danger Zone**, show this switch.
+
+> **Allow potentially nondeterministic plugins** · Off by default
+>
+> These plugins can make the same city play out differently after a reload.
+> You must approve each affected plugin version every time you load.
+> Your saves and planning results will identify the risk.
+
+Show verified, unknown and known nondeterministic plugins separately.
+On **every load with an unknown or nondeterministic plugin**, present a
+prominent blocking dialog before the plugin can run. Use a clear
+heading and text that work without color. Never bury it in a log or toast.
+For example, a returning player with the same plugin sees this warning.
+
+> **Warning · You may be unable to reproduce this run**
+>
+> **Live Weather 2.1 · Known nondeterministic**
+>
+> This plugin reads live conditions. Replaying the same day could change
+> road speeds and travel times. If you need repeatable results, cancel now.
+>
+> **Allow Live Weather 2.1 for this load only?**
+>
+> **Cancel** (default) · **Allow Live Weather 2.1 once**
+
+For an unknown plugin, say that its replay behavior has not been verified.
+Keep the distinction between missing evidence and a known failure visible.
+List each affected plugin separately. Closing the dialog cancels the load.
+Never offer **Remember my choice** or **Allow all**. Ask again next time,
+even for the same version. An update cannot inherit the previous badge.
+
+For an affected run, keep **Replay at risk** visible during play. Selecting it lists affected
+plugins and explains how to return to a clean save. Show the warning on
+the save picker and in shared comparisons so the next person sees it too.
+If a save depends on a missing plugin, explain what is missing and leave
+the original untouched. The same policy applies to scripts and batch jobs.
+
+### How authors earn a badge
+
+Publish a **Determinism Verified** badge only for a specific plugin build
+that declares deterministic behavior and passes the published
+[conformance suite](turn-contract.md#plugin-conformance-and-consent).
+Link the badge to a report showing the plugin ID and version, build
+fingerprint, tested configurations, engine and suite versions, dependencies,
+seeds, scenarios and worker layouts. Self-declaration alone leaves the
+plugin unverified. An untested update starts as unknown.
+
+Strongly prefer simulation time and seeded, event-specific random draws.
+Capture changing external observations as versioned, tick-stamped inputs
+and replay those inputs. For example, a recorded weather series lets
+students rerun the same storm. A fresh query to a live station does not.
+
+Use the same [creation contract](simulation.md#entity-identity-and-recording-time)
+for citizens, vehicles, buildings and other entities. Submit creation
+proposals with stable event keys. Let the engine assign identity and
+publish the results. Never depend on thread scheduling to decide which
+household receives a vehicle.
+
 ## Language-independent extensions
 
 **Can a third party add support for a new language without changing the
@@ -247,6 +312,7 @@ the tools as needed.
 | Breakpoints and stepping | Pause at a safe simulation boundary when a condition matches, inspect state and advance one step. |
 | Structured logging | Filter records by mod, severity, simulation step and entity. |
 | Tracing | Follow a single cause across models and workers, including time spent waiting and computing. |
+| Replay conformance | Repeat a save with varied worker layouts and report the first differing turn, entity, inputs and outputs. |
 
 A useful test would be to follow one late delivery from a weather event through
 road conditions, rerouting, arrival and the receiving business's inventory.
@@ -263,3 +329,7 @@ For a suspected extension defect, share a minimal plugin that demonstrates
 where the engine violates its documented contract. Both belong with the core
 project. Include the game version, model versions, seed and relevant trace
 when available.
+
+The [per-load consent policy](adr/0004-plugin-determinism.md) is a firm
+requirement for official releases. Anyone who wants a less restrictive
+policy can change it in a fork.

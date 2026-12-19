@@ -128,6 +128,7 @@ change direction whenever playtesting gives us a better idea.
 | What does the city gain by sharing live traffic data? | [Traffic, navigation and municipal investment](docs/traffic.md) |
 | When would another machine actually help? | [Simulation and compute](docs/simulation.md) |
 | How could I replace a model and debug my version? | [Modding and diagnostics](docs/modding.md) |
+| Can I replay a city that uses plugins? | [Plugin replay policy](docs/modding.md#plugin-replay-policy) |
 
 ## License and mod support
 
@@ -140,6 +141,15 @@ map inputs and the projects we study.
 investigating defects in the stock game and its documented extension points.
 Mod authors and users are responsible for changes they make, conflicts between
 mods and damage to saves caused by those changes.
+
+**Deterministic replay is the stock release commitment.** The approved
+[plugin policy](docs/adr/0004-plugin-determinism.md) requires advance warning
+and fresh approval for each unknown or nondeterministic plugin version
+**on every load**, even when nothing changed.
+Risk stays visible in play, saves and planning results. The current
+prototypes exercise replay checks. The loader, consent controls and
+conformance badges are planned. Official releases will have no bypass.
+Forks may set their own policy.
 
 ## Inspiration and acknowledgment
 

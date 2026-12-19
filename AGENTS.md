@@ -41,6 +41,16 @@ in that decision are met.
 
 ## Simulation identity and time
 
+Follow [ADR-0004](docs/adr/0004-plugin-determinism.md) for plugin replay
+policy. Keep stock replay deterministic. Unknown or nondeterministic plugins
+require Danger Zone enabled and fresh approval for each plugin and exact
+version **on every load**, including in headless clients. Use a prominent
+blocking warning with Cancel as default. No remembered consent or bypass
+in official builds. Forks may differ. Preserve risk in saves and exports.
+Never describe a passing conformance suite as proof for all inputs.
+For new generators, accept stable proposals and resolve identity, conflicts
+and commit order in the engine. Vary worker assignments in replay tests.
+
 - Every simulated entity must retain its ID across replay, save/restore and
   worker changes. This includes citizens, buildings, road segments and vehicles.
   Use [stable creation keys](prototypes/milestones/sim_identity.py), never wall
@@ -78,7 +88,13 @@ resuming work.
   Leave completed cards closed.
 
 Keep [three upcoming demos](docs/iterations.md) in Ready For Work in addition
-to the active demo. Refill on pickup. An In Progress or Ready For Review
+to the active demo. Within this lane, set the board priority to **P1** for
+the first pickup, **P2** for the second and **P3** for the third. Update the
+priorities and iteration labels together after every re-triage. Verify the
+live ranked order. Preserve ticket numbers, dependencies and approval gates.
+New Backlog cards still default to P3.
+
+Refill on pickup. An In Progress or Ready For Review
 card does not count toward those three. On approval, record the accepted demo,
 its feedback and any carryover. At every refill, rank the previous Ready For
 Work cards and the full backlog together. Select all three demos again based

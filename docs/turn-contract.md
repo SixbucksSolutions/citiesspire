@@ -97,6 +97,57 @@ and an invalid invocation or file error exits 2.
    [playtest turn exports](../prototypes/milestones/README.md#live-playtest-traces)
    are a different projection with per-demo records. Compare like formats.
 
+## Plugin conformance and consent
+
+These are release acceptance tests for [ADR-0004](adr/0004-plugin-determinism.md).
+The current v2 vectors cover stock traffic. The plugin suite is planned.
+
+### Replay evidence for authors
+
+1. Pin the starting snapshot, engine, plugin builds, effective settings,
+   dependencies, seed and ordered inputs. Run the same model twice.
+   A replacement may deliberately make different decisions from stock.
+   Compare it with its own reference. An observer must leave the original
+   committed bytes unchanged.
+2. Vary worker count, assignment, batch size and completion order. Restore
+   immediately before and after an affected decision. Repeat the cases
+   across supported transports. Test identical retries, conflicting
+   creations, stale replies and a required reply that never arrives.
+3. Compare every committed turn. Keep the first differing pair and report
+   the tick, substep, responsible model, stable entity or event key, field
+   and both values where available. Record enough inputs to rerun the case.
+   Include a deliberately divergent fixture that the harness must catch.
+4. Publish exactly which cases passed and which were skipped or failed.
+   Do not issue a badge for an incomplete required suite. A known
+   divergence invalidates the affected evidence even if a later run matches.
+
+### What to persist
+
+In a save and its experiment manifest, identify the engine build, active
+plugins and dependencies by ID, version and build fingerprint. Include the
+effective simulation configuration, model state versions, seed, ordered
+inputs and any external data needed to replay. Record each classification,
+the applicable evidence, current replay status and any earlier risk with
+its first affected tick and cause. Carry this information into shared
+results, including which side of a comparison was affected.
+
+Keep authoritative model state and choices in the simulation contract.
+Keep warnings, test reports and local permission decisions outside the
+canonical turn bytes. **Never serialize permission to load a plugin.**
+Loading a save rechecks the actual installed set against the manifest.
+
+### Loader acceptance cases
+
+| Exercise | Required result in official builds |
+| --- | --- |
+| Load stock or a verified build within its tested scope | No replay-risk prompt. Preserve the actual classification and scope. |
+| Load an unknown or known nondeterministic build with Danger Zone off | Block before any plugin code runs. Identify every affected version, including dependencies. |
+| Enable Danger Zone and approve one of two affected plugins | The second still requires approval. Cancel or dismiss leaves the city and original save untouched. |
+| Reload an identical save in the same process | Show the blocking warning again for each affected plugin. Prior approvals confer no permission. |
+| Change a version, replace a binary under the same version, or change settings outside the tested scope | Reclassify before activation. Require fresh consent for any unknown or known risk. |
+| Attempt an unattended restore without fresh approval | Return the affected IDs and reasons. No flag, imported setting or transport may bypass the check. |
+| Continue after opting in, save, export and later remove the plugin | Show persistent risk during play. Retain the affected history in the save and results. Never label those runs verified, even after a matching replay. |
+
 ## Scale test
 
 The [synthetic population fixture](../prototypes/milestones/population_fixture.py)

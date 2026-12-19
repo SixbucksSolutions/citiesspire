@@ -437,14 +437,25 @@ production API, engine language or runtime.
 Whole-model replacement, versioned model state and broader extension tooling
 remain goals of #0049 beyond this bounded traffic example.
 
-## Active demo — Readable IDs across replays
+<a id="active-demo--readable-ids-across-replays"></a>
 
-For #0052, inspect [the v2 examples](../prototypes/milestones/port_contract_v2.json)
-and compare the UUIDs against the [original vectors](../prototypes/milestones/port_contract_v1.json).
-The same logical vehicle must have the same ID when workers handle the
-same turn in different orders. Session and run IDs identify recordings
-and stay outside authoritative turns. Preserve old recordings and verify
-that checkpoint restore and the JavaScript peer agree with the new format.
+## Accepted demo — Readable IDs across replays
+
+For #0052, [the v2 examples](../prototypes/milestones/port_contract_v2.json)
+preserve the UUIDs from the [original vectors](../prototypes/milestones/port_contract_v1.json).
+Four processes agreed on IDs for overlapping requests. Two orders of
+one million citizen records matched byte for byte. Session and run IDs
+identify recordings and stay outside authoritative turns.
+Historical playback, checkpoint restore and the JavaScript peer passed
+their respective compatibility checks.
+
+## Ready For Work
+
+| Priority | Demo | Why here |
+| --- | --- | --- |
+| P1 | #0050 · Lane restrictions and widening | Both prerequisites are accepted. The lane definitions support both following demos. |
+| P2 | #0051 · Bay Bridge workday | Test whether the receiving network can absorb another lane of traffic at weekday demand. |
+| P3 | #0040 · Diamond interchange | Use the lane definitions to expose lost movements and unsafe assumptions about connectivity. |
 
 <a id="iteration-3--compare-lane-restrictions-and-street-widening"></a>
 
@@ -478,8 +489,7 @@ The data-defined alternative uses the same rules as the built-in street.
 Sidewalks and bike lanes reserve space. Pedestrian and bicycle simulation
 remains outside this demo.
 
-**Depends on** acceptance of #0041 and #0049. Their dependency relationship
-does not authorize starting this card early. The original broader U.S. road
+**Prerequisites met.** Both #0041 and #0049 were accepted. The broader U.S. road
 catalog, reusable designs and sharing, and pavement styling remain future
 goals of #0050.
 
@@ -545,6 +555,9 @@ optional community publishing goals remain on #0040.
   active demo at the head until the player accepts its demo. Keep three other
   demos in Ready For Work and refill on pickup. In Progress and Ready For Review
   demos do not count toward those three.
+- Use P1, P2 and P3 for first, second and third in Ready For Work.
+  Keep iteration labels and priorities aligned. Recheck the ranked lane
+  after changes and preserve the original ticket numbers.
 - At each refill, rank previously queued demos alongside the full backlog.
   Choose the three demos with the greatest traffic impact and the most
   important risks to test. Prior queue position reserves no slot. Keep scope,
@@ -581,7 +594,7 @@ optional community publishing goals remain on #0040.
 
 ## Tagged backlog
 
-17 unscheduled features remain. Tags overlap so a feature can fit more than one
+18 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
@@ -590,6 +603,7 @@ deciding whether to adopt it. The time–space diagram has its own card.
 
 | Feature | Possible groupings |
 | --- | --- |
+| [Require fresh consent for plugins that risk replay on every load](adr/0004-plugin-determinism.md) (#0053) | `engine` `modding` `determinism` `replay` `sdk` `planning` `saves` |
 | Explore a time–space diagram for coordinated signals (#0042) | `discussion` `traffic` `signals` `visualization` `education` |
 | Choose traffic measures and vocabulary for planning students (#0043) | `discussion` `traffic` `metrics` `education` |
 | Investigate bottlenecks with speed heat maps and vehicle replays (#0044) | `discussion` `traffic` `visualization` `debugging` `education` |
