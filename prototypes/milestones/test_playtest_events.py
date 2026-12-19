@@ -67,9 +67,12 @@ class PlaytestEventsTests(unittest.TestCase):
         result = self.reader.poll()
         self.assertEqual(len(result), 1)
         self.assertIn(" started tick=1", result[0])
-        self.assertIn("queued=4", result[0])
+        # A random recording UUID can itself contain the counter's digits.
+        queue_fields = [
+            part for part in result[0].split() if part.startswith("queued=")
+        ]
+        self.assertEqual(queue_fields, ["queued=4"])
         self.assertIn("bridge_stopped/onmap=3/8", result[0])
-        self.assertNotIn("999", result[0])
         self.append(self.row(2, 2))
         self.assertEqual(self.reader.poll(), [])
 
