@@ -317,11 +317,40 @@ Test whether land value alone can drive upgrades and downgrades. A home
 could respond strongly to noise while a shop or factory barely reacts.
 Separate exposure from its effect on value so health can use the same fields.
 
-Keep the route graph in memory for pathfinding. A spatial index could find
-nearby noise sources. Evaluate relational storage for durable city records
-and a time-series store for historical comparisons when those needs arise.
-Background writes should consume committed observations independently of
-simulation timing.
+## Storage candidates for later
+
+**Open investigation.** Could one PostgreSQL database cover the planning
+tools? Keep the prototype in memory. No database, extension or service is
+required to play or replay a scenario.
+
+Let clients ask domain questions through a data layer. Route a driver's
+next turn through the in-memory lane graph and use a local spatial index
+for repeated proximity checks. Batch committed observations for background
+analysis. A slow query, cache miss or worker completion order must never
+change the next turn.
+
+| Workload | First comparison |
+| --- | --- |
+| City records and scenarios | PostgreSQL tables for road revisions, scenario inputs, save metadata and references to replay files. |
+| Spatial analysis | [PostGIS distance queries](https://postgis.net/docs/ST_DWithin.html) for nearby structures and geometry intersections for widening footprints. |
+| Traffic history | Compare [native range partitions](https://www.postgresql.org/docs/current/ddl-partitioning.html) with [TimescaleDB](https://www.tigerdata.com/docs/learn/continuous-aggregates) for segment speeds, queues and travel times. Test [spatial and time-series queries together](https://www.tigerdata.com/docs/learn/tutorials/analyze-transport-data). |
+| Background jobs | Try a durable job table with [SKIP LOCKED](https://www.postgresql.org/docs/current/sql-select.html), leases and retry-safe writes. Treat [NOTIFY](https://www.postgresql.org/docs/current/sql-notify.html) as a wake-up hint. |
+| Optional Redis | Measure whether a rebuildable cache or [Streams consumer groups](https://redis.io/docs/latest/develop/data-types/streams/) help concurrent observers enough to justify another service. |
+
+Keep independent runs and save branches separate in the analysis store.
+Within each, use simulation tick, substep and stable entity ID. Show the
+last fully imported tick. Never let the fastest run's clock expire a
+paused branch's history. Keep ingestion IDs and wall time out of
+[committed turn JSON](turn-contract.md).
+
+A useful test for [the Bay Bridge workday](iterations.md#iteration-3--find-diminishing-returns-from-adding-bay-bridge-lanes)
+would ask which segments within 500 metres of either landing gained queue
+time in the morning peak after widening. Replay identical demand while
+importing results and serving that query. Compare p95 turn and query times,
+ingestion lag, disk growth and recovery after an interrupted import. Require
+byte-identical turns with analysis disconnected. Check Windows deployment,
+extension compatibility, [edition-specific features](https://www.tigerdata.com/docs/get-started/choose-your-path/timescaledb-editions)
+and redistribution terms before adopting or shipping anything.
 
 ## What to measure
 
