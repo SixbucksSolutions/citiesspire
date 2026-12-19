@@ -1,5 +1,10 @@
 # CitiesSpire · Rolling iteration plan
 
+**Planning comes first.** Start each demo with a decision someone could
+face. Compare alternatives against a baseline, show who gained and who
+lost, and identify assumptions that could change the conclusion. A result
+where an expensive intervention achieves little is worth showing.
+
 Build a little, play a little, then choose what the city needs next. This plan
 keeps three upcoming demos in Ready For Work in addition to the active or
 Ready For Review demo. Refill when a demo is pulled. Each ends with a short
@@ -400,6 +405,20 @@ deciding whether to adopt it. The time–space diagram has its own card.
 | Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |
 | Rail and boat connections for passengers and goods | `mobility` `regional` |
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
+
+**Difficulty goal for the full game.** Make it easy to get started. Expect
+even experienced city builders to struggle with the tradeoffs of sustaining
+growth and reliable services in their first few cities. Let sound plans
+succeed on the first attempt. Keep the model's assumptions visible when
+an outcome seems too easy or too hard.
+
+One playtest question is whether the city can still pay for the roads and
+crews it already has when growth slows. A new district might raise revenue
+while funneling every trip through one junction. Show the growing queue,
+the neighborhoods losing access and the upkeep coming due early enough to
+act. After a setback, can players explain the cause, try a different plan
+from the same save and see why it worked? Leave formal victory conditions
+open for playtesting.
 
 **Citywide budget tradeoffs.** Give players a limited budget across services
 and infrastructure. Test whether the constraint is staffing, facility

@@ -5,6 +5,12 @@ might tune how drivers accept detours. A university might bring an entire
 economy or weather model. Both should be able to use the same engine as the
 stock game and compare results in the same city.
 
+The stock rules prioritize planning. A game-focused fork could make
+maintenance cheaper or give a struggling city more time to recover.
+Keep those choices in replaceable rules so authors can reuse the editor,
+traffic engine and replay tools. Record which rules and versions produced
+each result so a class can tell which model it is evaluating.
+
 This is a design commitment. The examples illustrate proposed boundaries.
 The production plugin language, packaging, loading mechanism and API are open.
 

@@ -1,8 +1,13 @@
 # CitiesSpire
 
-CitiesSpire is an open-source city planning game for Windows. Build a city, follow
-the people who live there, and see who benefits from a change to the street network
-or a new municipal service.
+CitiesSpire is an open-source urban planning simulator in development for
+Windows. The goal is a planning tool first and a game second. Use familiar
+city-building controls to test a proposal, follow the people it affects
+and compare the results with an unchanged city.
+
+The current traffic prototypes use synthetic scenarios. They can show how
+the model responds to a change. Predicting outcomes on real streets will
+require field data, calibration and independent validation.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
@@ -66,8 +71,12 @@ municipal budget to decide whether the change was worth it.
 
 ## What we're building toward
 
+- **A planning experiment you can repeat.** Start from a shared city,
+  change a decision and trace the effects. Make the assumptions visible
+  enough for someone else to reproduce and challenge the result.
 - **A familiar city builder.** Make it easy to lay out streets, inspect a
-  bottleneck and try another design as the city grows.
+  bottleneck and try another design. Let the challenge of sustaining a
+  growing city come from the demands it places on roads and services.
 - **A city that reacts.** Drivers can change lanes, reconsider routes and act on
   different information. A decision that helps one commuter can delay hundreds
   of other people.
@@ -78,19 +87,20 @@ municipal budget to decide whether the change was worth it.
 - **A large, detailed simulation.** Aim for one million residents and useful
   work across 16 or more physical CPU cores. Measure how much city a single
   modern PC can sustain before committing to distributed compute.
-- **A game planning students can learn from.** Explore vocabulary and
+- **A teaching tool for planning students.** Explore vocabulary and
   measures students encounter in transportation studies. Try the
   [sample bridge exercise](docs/traffic-measures.md) to see why
   moving a queue and saving travel time are different outcomes.
 - **An engine people can change.** Give modders, universities and planners the
   same extension points the built-in models use. A researcher should be able
   to [test a new driver model](docs/modding.md#an-experiment-outside-the-game)
-  without running the game or maintaining a fork.
+  without running the game or maintaining a fork. A game-focused fork
+  could use the same tools with more forgiving economic rules.
 
 ## How we'll learn
 
 Get the smallest playable version of an idea in front of the player quickly.
-Watch what they try, what they enjoy and what they can't explain. Keep the
+Watch what they try, what they learn and what they can't explain. Keep the
 findings, example cities and useful measurements. Throw away a prototype or
 change direction whenever playtesting gives us a better idea.
 
