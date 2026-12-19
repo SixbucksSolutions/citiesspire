@@ -387,7 +387,7 @@ deciding whether to adopt it. The time–space diagram has its own card.
 | Explore an I-66-style express lane policy experiment (#0047) | `discussion` `traffic` `routing` `pricing` `research` |
 | Ship all known road junction types and make new designs easy to add (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` `editor` `catalog` `freeways` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
-| 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
+| Replay service budget cuts, 911 call surges and staffing choices (#0035) | `services` `dispatch` `economy` `metrics` `education` `replay` |
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
 | Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
 | Explore optional procedural terrain in V3 or later | `maps` `world building` |
@@ -396,6 +396,24 @@ deciding whether to adopt it. The time–space diagram has its own card.
 | Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |
 | Rail and boat connections for passengers and goods | `mobility` `regional` |
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
+
+**Classroom experiment for a future city save (#0035).** Which residents
+wait longer when the city saves the same amount on emergency communications
+or fire staffing? Give 911 and dispatch a budget separate from police,
+fire and EMS.
+
+1. Everyone loads the same save and runs N turns. Restore and repeat the
+   unchanged baseline to verify identical committed results.
+2. Reload the original save for each alternative. Cut one budget on the
+   same turn. Leave savings unallocated and run the same N turns. Replay
+   the same external events while allowing consequences to unfold.
+3. Trace a call from arrival through answering, dispatch, unit availability
+   and travel. Follow the next call that needs the same crew. Compare
+   dollars saved, unanswered calls and delays by district. Each branch
+   should reproduce its own results.
+
+Keep detailed controls available by default. A later citywide complexity
+slider could simplify the controls while preserving the underlying model.
 
 **Built-in junction catalog (#0040).** Ship every currently known road
 intersection, junction and interchange type as a first-class object.
