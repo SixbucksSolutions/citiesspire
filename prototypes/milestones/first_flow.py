@@ -98,9 +98,22 @@ class Body:
 
 
 def iter_frames(
-    seed, routes, *, blocked=True, two_way=False, _lane=None, incoming=None, signal=None
+    seed,
+    routes,
+    *,
+    blocked=True,
+    two_way=False,
+    _lane=None,
+    incoming=None,
+    signal=None,
+    ticks=TICKS,
+    tick_snapshots=False,
 ):
     """Return initial state and every substep; missing routes are unserved.
+
+    ``tick_snapshots`` captures full state only on tick boundaries and omits
+    capture-derived historical approach/stop/spillback/peak counters. Intermediate
+    samples contain only events and departures. Physical motion is unchanged.
 
     ``routes`` maps legal movements to (approach, conflict, exit) lengths.
     With ``two_way``, ``to_us101`` and ``to_i280`` depart the shared bridge
@@ -219,7 +232,7 @@ def iter_frames(
         nonlocal peak, spill_steps, previously_stopped
         spilling = False
         spilling_origins = set()
-        if _lane:
+        if _lane and not tick_snapshots:
             for leader in bodies:
                 line = routes[route(leader.trip)][0]
                 queue = sorted(
@@ -247,7 +260,7 @@ def iter_frames(
         queued_trips = [trip for trip in pending if trip["arrival"] * STEPS <= step]
         queued_trips += [body.trip for body in bodies if body.speed == 0]
         approaches = {}
-        if signal is not None:
+        if signal is not None and not tick_snapshots:
             stopped_now = {trip["slot"] for trip in queued_trips}
             for origin in approach_waits:
                 members = [trip for trip in trips if trip["origin"] == origin]
@@ -276,7 +289,7 @@ def iter_frames(
                 previously_stopped = stopped_now
         peak = max(peak, len(queued_trips))
         groups = {}
-        if two_way:
+        if two_way and not tick_snapshots:
             for key, waiting_steps in waits.items():
                 members = [trip for trip in trips if group(trip) == key]
                 queued = sum(group(trip) == key for trip in queued_trips)
@@ -352,8 +365,25 @@ def iter_frames(
             ),
         }
 
-    yield capture(0, [])
-    for step in range(1, TICKS * STEPS + 1):
+    def snapshot(step, events):
+        if tick_snapshots and step % STEPS:
+            return {"departures": departures, "events": events}
+        sample = capture(step, events)
+        if tick_snapshots:
+            # These counters need the intermediate movement samples.
+            for key in (
+                "approaches",
+                "groups",
+                "peak",
+                "spillback",
+                "spilling",
+                "stops",
+            ):
+                sample.pop(key, None)
+        return sample
+
+    yield snapshot(0, [])
+    for step in range(1, ticks * STEPS + 1):
         if incoming:
             trips.extend(incoming)
             pending.extend(incoming)
@@ -602,7 +632,7 @@ def iter_frames(
             for trip in pending:
                 if trip["arrival"] * STEPS <= step:
                     waits[group(trip)] += 1
-        yield capture(step, events)
+        yield snapshot(step, events)
 
 
 def simulate(seed, routes, *, blocked=True, two_way=False, _lane=None):

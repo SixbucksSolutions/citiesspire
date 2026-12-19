@@ -6,6 +6,9 @@ or a new municipal service.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+Try [Bridge choices](prototypes/milestones/README.md#compare-bridge-capacity-and-route-choice)
+to compare widening the Bay Bridge with opening the Golden Gate. Follow
+the same drivers and see where the queue moves.
 In [Signal coordination](prototypes/milestones/README.md#coordinate-two-traffic-lights),
 give the lead car a green light and see how many trips finish across the whole corridor.
 Try [Local scaling](prototypes/milestones/README.md#measure-local-traffic-scaling)

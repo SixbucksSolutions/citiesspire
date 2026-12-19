@@ -172,15 +172,22 @@ outside the game.
 
 <a id="iteration-1--coordinate-two-traffic-lights"></a>
 
-## Active demo — Coordinate two traffic lights
+<a id="active-demo--coordinate-two-traffic-lights"></a>
+
+## Accepted demo — Coordinate two traffic lights
 
 Draw from `signals`, `intersections`, `road-tools` and `metrics`. On the
 connected pair from #0025, test whether coordinating neighboring lights
 reduces delay or shifts it between approaches.
 
-**Ready for review.** With seed 42, delaying B by ten ticks let the lead
+**Accepted (#0039).** With seed 42, delaying B by ten ticks let the lead
 car cross without stopping there. Total wait fell from 926.08 to 846.42
 vehicle-ticks. At tick 90 only 37 of 44 trips had finished, down from 39.
+
+**Playtest feedback and carryover.** Make the applied **Catch first car**
+setting clearer so the player can distinguish the active timing from a preview.
+Measure trips through the last completion as well as at the matched horizon and
+retain unfinished-trip counts at that horizon so the two views stay comparable.
 
 **Demo**
 
@@ -204,21 +211,30 @@ signal control remains open.
 
 <a id="iteration-2--compare-bridge-capacity-and-route-choice"></a>
 
-## Iteration 1 — Compare bridge capacity and route choice
+<a id="iteration-1--compare-bridge-capacity-and-route-choice"></a>
+
+## Active demo — Compare bridge capacity and route choice
 
 Draw from `construction`, `regional`, `routing` and `metrics` on #0013.
 Compare widening the Bay Bridge from two lanes per direction with adding
 the Golden Gate as an alternative regional route.
 
+**Ready for review.** On seed 42, 22 of the 64 drivers chose the new
+bridge. The entry queue peaked at 23 instead of 32, while the number
+stopped after crossing peaked at 28 instead of 10 through tick 90.
+All three layouts eventually served all 64 trips.
+
 **Demo**
 
-1. Use the connected network from #0025 with the approach timings accepted in
+1. [Compare bridge capacity and route choice](../prototypes/milestones/README.md#compare-bridge-capacity-and-route-choice).
+   Use the connected network from #0025 with the approach timings accepted in
    #0039 held fixed. Record the two-lane-per-direction Bay Bridge baseline.
 2. Widen the Bay Bridge in one run and add the Golden Gate alternative in
    another. Keep demand, seed, driving rules and measurement windows matched.
 3. Compare route shares, queue migration, travel times, completed and unfinished
    trips and unserved demand. Show which approaches benefit and where delay
-   remains or moves.
+   remains or moves. Report the matched horizon and follow trips through the
+   last completion, retaining unfinished and unserved counts separately.
 
 **Pass when** both alternatives produce a reproducible comparison against the
 same baseline. Lost connectivity and unserved demand remain visible alongside
@@ -229,7 +245,9 @@ further regional routes remain later goals from the original brief.
 
 <a id="iteration-3--generate-commutes-shopping-and-freight-trips"></a>
 
-## Iteration 2 — Generate commutes, shopping and freight trips
+<a id="iteration-2--generate-commutes-shopping-and-freight-trips"></a>
+
+## Iteration 1 — Generate commutes, shopping and freight trips
 
 Draw from `economy`, `regional`, `routing` and `metrics` on #0017.
 Use fixed homes, jobs, shops and freight sites to learn how the location
@@ -255,7 +273,9 @@ The original zoning, households, jobs, shopping, industry and trade with Away
 brief remains on #0017. Broader zoning, household growth and economic pricing
 remain later goals.
 
-## Iteration 3 — Reroute around roadworks under load
+<a id="iteration-3--reroute-around-roadworks-under-load"></a>
+
+## Iteration 2 — Reroute around roadworks under load
 
 Draw from `maintenance`, `routing`, `performance` and `metrics` on #0018.
 Carry the original weather, maintenance, utilities and municipal budgets brief
@@ -281,16 +301,43 @@ upstream traffic, and worker changes preserve deterministic traffic outcomes.
 Accidents remain outside the MVP. Weather, utilities, municipal budgets and
 service fleets remain deferred goals of the original brief.
 
+## Iteration 3 — Control a movement across multiple junctions
+
+Draw from `traffic`, `routing`, `intersections`, `editor` and `metrics` on
+#0041. Use the seeded trips, finite links and detours from #0018 to test
+whether a restriction on a path can preserve other legal junction movements.
+Inspired by Australia Wazeopedia's
+[Junction Boxes](https://www.waze.com/discuss/t/junction-boxes/375456).
+
+**Demo**
+
+1. On a divided road, select an entry and exit and preview paths across two
+   junctions. Keep each individual left turn legal for other traffic.
+2. Prohibit one U-turn formed by two legal left turns. Show the affected path
+   and unaffected paths before applying the restriction, then follow seeded
+   turning and through trips with the same demand and measurement windows.
+3. Reroute a driver mid-trip after entry. Verify that the remaining path obeys
+   the restriction and the entry already taken. Compare detours, delay and
+   completed, unfinished and unserved trips for turning and through traffic.
+
+**Pass when** the prohibited sequence is avoided while unaffected paths remain
+legal, the preview agrees with routing, and mid-trip rerouting retains entry
+history. The comparison exposes delay and lost access on finite links.
+
+**Depends on** acceptance of #0018. Keep unaffected rules through road edits
+and flag broken paths. Broader path selection, time windows and vehicle
+classes remain future goals of #0041.
+
 ## Move the window after each demo
 
 - Record what worked, what confused the player and what remains. Keep the
   active demo at the head until the player accepts its demo. Keep three other
   demos in Ready For Work and refill on pickup. In Progress and Ready For Review
   demos do not count toward those three.
-- At each refill, compare queued demos with the backlog. Prioritize the
-  biggest gains in traffic behavior and the most consequential assumptions
-  we can test. Reorder upcoming demos when the evidence warrants it.
-  Preserve unfinished scope and dependencies when revising their contents.
+- At each refill, rank previously queued demos alongside the full backlog.
+  Choose the three demos with the greatest traffic impact and the most
+  important risks to test. Prior queue position reserves no slot. Keep scope,
+  prerequisites and approval gates when reordering or reshaping the selection.
 - Group related features that answer one player question into one demo.
   Promote an existing backlog card and retain every source and outstanding
   goal on it. Remove superseded entries from the unscheduled list.
@@ -323,12 +370,11 @@ service fleets remain deferred goals of the original brief.
 
 ## Tagged backlog
 
-12 unscheduled features remain. Tags overlap so a feature can fit more than one
+11 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
-| Control a movement across multiple junctions (#0041) | `traffic` `routing` `intersections` `editor` `metrics` |
 | Ship all known road junction types and make new designs easy to add (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` `editor` `catalog` `freeways` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
@@ -378,15 +424,6 @@ Examples include [displaced left turns and diverging diamond interchanges](https
 and [Michigan lefts](https://www.michigan.gov/mdot/Travel/safety/Road-Users/michigan-lefts).
 For a Michigan left, model both the side street's right turn followed by
 a median U-turn and the main road's through movement, U-turn and right turn.
-
-**Multi-junction movements (#0041).** Consider a divided road where two
-left turns form a prohibited U-turn from one approach. Keep each turn
-available to other traffic. Let the player select an entry and exit,
-preview the possible paths and restrict just the intended sequence.
-Preserve unaffected rules through road edits and flag broken paths.
-Check that rerouting respects the entry already taken. Measure delay
-separately for turning and through traffic. Inspired by Australia
-Wazeopedia's [Junction Boxes](https://www.waze.com/discuss/t/junction-boxes/375456).
 
 <a id="iteration-3--run-cars-and-freight-both-ways"></a>
 

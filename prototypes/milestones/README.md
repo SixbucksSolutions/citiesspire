@@ -3,6 +3,77 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Compare bridge capacity and route choice
+
+```shell
+python -B prototypes/milestones/crossing_demo.py --seed 42
+python -B prototypes/milestones/crossing_study.py --seed 42 --check
+```
+
+1. Start **Bay baseline**. Press **Play** to pause at the largest entry
+   queue through tick 90. Select **Widen Bay** or **Add Golden Gate** to
+   compare at the same tick. The highlighted plan is active immediately.
+2. Click **Tick 90**. Compare finished trips, queues at bridge entrances
+   and vehicles stopped beyond the decks. **Peak after** jumps to the
+   largest downstream queue in that window. Click the chart to seek.
+3. Select **Add Golden Gate** and **Find on bridge**. The cyan vehicle
+   retains its identity across plans. The arrows cycle through requests,
+   starting with drivers who used the new crossing. Compare the cost
+   estimates at the route decision with the three full trip times below.
+4. **Last arrival** takes each plan to its own end. The table always
+   compares service by tick 90 and travel times for the same trips through
+   their final exits. The route shares also cover the full run.
+
+Space toggles playback. Left and Right step one tick. Keys 1, 2 and 3
+set 1×, 2× and 4× playback. The command-line check compares every
+committed record with a second run, including route decisions and
+substep events. If a tick differs it saves both records for inspection.
+
+### What changed for seed 42
+
+The 64 requests include 32 in each direction. Peak queues below count
+stopped vehicles in both directions sampled at tick boundaries through
+tick 90. Peaks can occur at different times.
+
+| Plan | Bay / Golden Gate trips | Peak entry | Peak after | Finished / unfinished at 90 | Mean trip (ticks) | p95 (ticks) |
+|---|---:|---:|---:|---:|---:|---:|
+| Bay, two lanes each way | 64 / 0 | 32 | 10 | 26 / 38 | 102.05 | 166.75 |
+| Bay, three lanes each way | 64 / 0 | 28 | 24 | 26 / 38 | 99.71 | 163.08 |
+| Both, two lanes each way per bridge | 42 / 22 | 23 | 28 | 27 / 37 | 100.21 | 163.25 |
+
+All 64 trips eventually finished in every plan. A request with no route
+counts separately as unserved. Widening saved 150 vehicle-ticks in total.
+Opening the second crossing saved 117.5. Individual results varied.
+With both bridges, 32 drivers arrived sooner, 24 later and eight tied.
+
+Across seeds 42–57 both alternatives reduced the peak entrance queue
+and increased the peak after crossing in all 16 runs. Widening lowered
+mean trip time in 15, adding the second bridge in 12. Repeat the headless
+command with each seed to check the comparison. These are synthetic
+workloads and cannot predict travel times on real bridges.
+
+### Assumptions and limits
+
+- Each direction uses the [connected junction](#measure-local-traffic-scaling)
+  traffic engine with [automatic signals](#coordinate-two-traffic-lights).
+  Every third request starts at the upstream junction. The rest join
+  locally. All drivers in a direction use the same downstream junction
+  whichever bridge they choose. Signals stay fixed for all three plans.
+- Each driver chooses once. The estimate adds access time, deck time and
+  a queue estimate of 7.8 ticks per driver already committed to that
+  approach divided by the number of lanes. Drivers still on their way to
+  the entrance count toward the estimate. Only stopped drivers count in
+  the displayed queue. The estimate ends at the far shore.
+- The bridge decks use timed lanes with no overtaking. Bay travel takes
+  12 ticks and Golden Gate travel takes 16. The next entry in a lane
+  follows a car by at least 7.2 ticks or a truck by 9.6, rounded to the
+  nearest movement step. Each tick has 12 steps. These are test settings.
+  Deck motion between snapshots uses the recorded entry and exit steps.
+- The connecting queues still have unlimited space. A jam after the
+  bridge cannot block deck traffic yet. Finite storage and worker
+  boundaries are part of the [roadworks experiment](../../docs/iterations.md#iteration-2--reroute-around-roadworks-under-load).
+  Construction costs and funding remain separate future work.
+
 ## Coordinate two traffic lights
 
 ```shell

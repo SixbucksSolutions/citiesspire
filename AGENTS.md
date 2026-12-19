@@ -54,10 +54,11 @@ resuming work.
 Keep [three upcoming demos](docs/iterations.md) in Ready For Work in addition
 to the active demo. Refill on pickup. An In Progress or Ready For Review
 card does not count toward those three. On approval, record the accepted demo,
-its feedback and any carryover. At every refill, rank the
-whole backlog and the queued demos by impact on traffic simulation and
-which unresolved risks they can test. Reorder or reshape the upcoming demos
-when that increases their value. Keep prerequisites and approval gates intact.
+its feedback and any carryover. At every refill, rank the previous Ready For
+Work cards and the full backlog together. Select all three demos again based
+on traffic impact and the most important unresolved risks they can test.
+Prior queue position reserves no slot. Preserve unfinished scope,
+prerequisites and approval gates when reordering or reshaping the selection.
 
 Promote an existing Backlog card for each new queue entry. Combine related
 backlog cards into one Ready For Work ticket when they support a single demo.
