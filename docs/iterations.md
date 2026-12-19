@@ -20,61 +20,21 @@ Keep accidents out of the MVP. Drivers must avoid collisions. A blocked lane
 or exit is an input to a traffic experiment. Crash generation, reporting
 and response remain separate ideas for later.
 
-<a id="iteration-3--draw-the-first-road-on-bare-terrain"></a>
-
-<a id="iteration-2--draw-the-first-road-on-bare-terrain"></a>
-
-## Iteration 1 — Draw the first road on bare terrain
-
-Draw from `construction`, `junctions` and `maps`. Combine drawing roads,
-snapping endpoints and editing junctions with the bare San Francisco terrain
-start. Learn whether a player can build a legal route between regional gateways.
-
-**Demo**
-
-1. [Draw the first road](../prototypes/milestones/README.md#draw-the-first-road)
-   on fixed, bare San Francisco terrain with only US-101, I-280 and
-   small Bay Bridge stubs. The Bay Bridge has two lanes each way. The Golden
-   Gate remains unbuilt. Inspect the disconnected gateways and regional trips
-   before construction.
-2. Draw roads between the stubs and snap their endpoints into connections.
-   Inspect the resulting junctions and lane connections before starting traffic.
-3. Run cars and freight trucks between the connected gateways and the shared
-   outside market. Record completed and unfinished regional trips.
-4. Pause and edit a junction. Inspect permitted turns and lane legality, then
-   compare regional trips before and after the edit with matched demand and
-   measurement windows. Show any loss of connectivity or illegal movement.
-5. Fill the exit lane. Drivers going straight or turning must wait outside
-   the intersection until they can clear it. Open one space and check that
-   two drivers cannot both claim it.
-6. Give a car and a truck late guidance while an adjacent lane is free.
-   Test both a straight crossing and a turn. Check that each vehicle follows
-   its chosen lane connection even while its rear is still in the junction.
-
-**Pass when** the player can draw roads, snap endpoints and edit a junction
-on the bare terrain. Traffic uses connected, legal lanes and turns. Disconnected
-or forbidden routes cannot silently carry trips. The player can inspect the
-network and compare regional trips before and after construction and the edit.
-Before entering, a driver must have a clear path through the conflict area
-and reserve enough room beyond it for the whole vehicle and its following gap.
-Right of way alone never grants entry to a full exit.
-Drivers must finish changing lanes before entering the intersection. They
-must follow the selected connection to the reserved exit lane until the
-rear of the vehicle clears the junction. A late instruction can mean a
-missed turn.
-
-**Depends on** acceptance of the turn-and-exit junction demo. This combines
-both original construction briefs. Preserve the bare-terrain start and all three
-editing controls. Bridge widening, building the Golden Gate and additional
-regional routes remain open.
-
 <a id="iteration-3--run-cars-and-freight-both-ways"></a>
 
-## Iteration 2 — Run cars and freight both ways
+<a id="iteration-2--run-cars-and-freight-both-ways"></a>
+
+## Iteration 1 — Run cars and freight both ways
 
 Draw from `regional`, `driving` and `metrics`. Carry the two-way regional trips
 and freight delivery brief forward from the backlog. Test whether cars and
 trucks can use the player's first connection in both directions.
+
+**First check.** Replay the one-way layout with all three arms, both
+movements allowed, seed 42 and junction (616, 424). Fix the exit stall
+before adding reverse trips. In both exit settings all 20 vehicles must
+leave exactly once by tick 90. Check the entire placement grid for stalled
+departures, premature removal and lost trips. Keep whole-body clearance.
 
 **Demo**
 
@@ -98,7 +58,9 @@ and unserved demand for each direction and vehicle type.
 from the original regional brief remains an unscheduled wider goal. This demo
 covers regional cars and freight only.
 
-## Iteration 3 — Set lane connections and intersection priority
+<a id="iteration-3--set-lane-connections-and-intersection-priority"></a>
+
+## Iteration 2 — Set lane connections and intersection priority
 
 Draw from `driving`, `intersections` and `road-tools`. Carry the per-lane turn
 arrows, explicit exit-lane connections and junction priority overrides forward
@@ -132,6 +94,31 @@ spillback and missed turns without concealing lost connectivity.
 **Depends on** acceptance of the first-road and two-way regional demos.
 Keep the experiment to player-edited intersections on that network. Broader
 traffic-control systems remain open.
+
+## Iteration 3 — Compare lane changes and junction behavior
+
+Draw from `driving`, `junctions`, `research` and `performance`. Use the
+player-built roads to decide which driving rules are worth improving.
+
+**Demo**
+
+1. Replay a zipper merge from rest, braking during a lane change and a
+   turn into a full exit. Include the earlier fixed sideways steps and
+   the distance-based maneuver. Show each vehicle's path and occupied lanes.
+2. Compare the treatment of gaps, yielding, turn restrictions and exit
+   clearance with documented behavior in SUMO, OpenTrafficSim and SMARTS.
+   Distinguish simulated motion from display interpolation.
+3. Show minimum gaps, distance per step, queues, missed turns, repeatability
+   and runtime for matched cases. Identify differences in demand or fidelity
+   that prevent direct comparisons.
+
+**Pass when** every finding links to a primary source and version or a
+reproducible run. Label untested cases and avoid ranking incomparable
+measurements. Identify one improvement to test or explain why to keep the
+current model. Credit the authors and check licenses before any reuse.
+
+**Depends on** the edited lane and priority scenarios for the comparison.
+Crash generation stays outside the MVP.
 
 ## Move the window after each demo
 
@@ -173,12 +160,11 @@ traffic-control systems remain open.
 
 ## Tagged backlog
 
-16 unscheduled features remain. Tags overlap so a feature can fit more than one
+15 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
-| Compare lane changes and junction behavior in open-source engines. Include merges from rest, braking mid-change and the distance each vehicle can travel per step. | `driving` `junctions` `research` `performance` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
 | Widen the Bay Bridge, fund the Golden Gate and unlock new regional routes | `construction` `regional` |
@@ -194,6 +180,64 @@ future demo.
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
 | Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
 | Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
+
+<a id="iteration-3--draw-the-first-road-on-bare-terrain"></a>
+
+<a id="iteration-2--draw-the-first-road-on-bare-terrain"></a>
+
+<a id="iteration-1--draw-the-first-road-on-bare-terrain"></a>
+
+## Accepted demo — Draw the first road on bare terrain
+
+**Accepted.** Draw from `construction`, `junctions` and `maps`. Combine drawing roads,
+snapping endpoints and editing junctions with the bare San Francisco terrain
+start. Learn whether a player can build a legal route between regional gateways.
+
+**Demo**
+
+1. [Draw the first road](../prototypes/milestones/README.md#draw-the-first-road)
+   on fixed, bare San Francisco terrain with only US-101, I-280 and
+   small Bay Bridge stubs. The Bay Bridge has two lanes each way. The Golden
+   Gate remains unbuilt. Inspect the disconnected gateways and regional trips
+   before construction.
+2. Draw roads between the stubs and snap their endpoints into connections.
+   Inspect the resulting junctions and lane connections before starting traffic.
+3. Run cars and freight trucks between the connected gateways and the shared
+   outside market. Record completed and unfinished regional trips.
+4. Pause and edit a junction. Inspect permitted turns and lane legality, then
+   compare regional trips before and after the edit with matched demand and
+   measurement windows. Show any loss of connectivity or illegal movement.
+5. Fill the exit lane. Drivers going straight or turning must wait outside
+   the intersection until they can clear it. Open one space and check that
+   two drivers cannot both claim it.
+6. Give a car and a truck late guidance while an adjacent lane is free.
+   Test both a straight crossing and a turn. Check that each vehicle follows
+   its chosen lane connection even while its rear is still in the junction.
+
+**Pass when** the player can draw roads, snap endpoints and edit a junction
+on the bare terrain. Traffic uses connected, legal lanes and turns. Disconnected
+or forbidden routes cannot silently carry trips. The player can inspect the
+network and compare regional trips before and after construction and the edit.
+Before entering, a driver must have a clear path through the conflict area
+and reserve enough room beyond it for the whole vehicle and its following gap.
+Right of way alone never grants entry to a full exit.
+Drivers must finish changing lanes before entering the intersection. They
+must follow the selected connection to the reserved exit lane until the
+rear of the vehicle clears the junction. A late instruction can mean a
+missed turn.
+
+**Depends on** acceptance of the turn-and-exit junction demo. This combines
+both original construction briefs. Preserve the bare-terrain start and all three
+editing controls. Bridge widening, building the Golden Gate and additional
+regional routes remain open.
+
+**Playtest finding.** With seed 42 and the example junction, all 20 trips
+finished. With the junction at (616, 424), both exit settings left 19
+vehicles stopped at tick 90. In the always-open run the first stalled
+vehicle had reached its travel limit, but its rear position was a fraction
+of a map unit short of the departure threshold. Carry this regression into
+the two-way demo. Keep the placement preview. Make the empty map's Play
+state and the exit obstruction easier to see.
 
 <a id="iteration-3--make-the-turn-or-miss-the-exit"></a>
 <a id="iteration-2--make-the-turn-or-miss-the-exit"></a>
