@@ -45,7 +45,9 @@ def deliver(thread, checkpoint):
     """Attempt once. A timeout may still mean Codex accepted the message."""
     message = (
         "CitiesSpire automatic playtest checkpoint. Telemetry only. "
-        "Give Terry one concise observation about this pause or result. "
+        "Give Terry one concise observation. At a pause, include the next step "
+        "with the exact button label, its location on screen and what to expect. "
+        "Guide Terry verbally and leave the clicks to him. "
         "Use the matching JSONL if needed. No game controls or ticket changes.\n"
         + checkpoint
     )

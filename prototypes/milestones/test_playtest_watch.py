@@ -76,6 +76,10 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(len(calls), 4)
         self.assertEqual(reports.count("queued"), 4)
         messages = [call.args[0][-1] for call in calls]
+        for pause in (messages[0], messages[2]):
+            self.assertIn("exact button label", pause)
+            self.assertIn("location on screen", pause)
+            self.assertIn("No game controls or ticket changes", pause)
         self.assertIn("paused tick=40", messages[0])
         self.assertIn("bridge_stopped/onmap=20/21", messages[0])
         self.assertIn("complete tick=60", messages[1])
