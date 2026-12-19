@@ -271,11 +271,16 @@ of demand changes traffic on the accepted bridge network.
 3. Compare route shares, waits, spillback and missed and unserved trips by
    purpose. Show completed and unfinished trips so a quieter road cannot hide
    demand that failed to travel.
+4. Repeat each layout [without the game interface](simulation.md#how-to-check-that-a-client-can-be-replaced).
+   Use the same inputs as its interactive run. Compare clients within each
+   layout, since relocating jobs can change the traffic itself.
 
 **Pass when** the demand repeats with the same seed and each request remains
 traceable across the relocation. The matched comparison shows how changing
 site locations affects traffic and accounts for missed and unserved trips
-separately for commutes, shopping and freight.
+separately for commutes, shopping and freight. For each layout, the
+interactive and headless runs produce byte-identical committed turns
+and the same trip measures over the same time window.
 
 **Depends on** acceptance of #0013 and its bridge capacity and route comparison.
 The original zoning, households, jobs, shopping, industry and trade with Away

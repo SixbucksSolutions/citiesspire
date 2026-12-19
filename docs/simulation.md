@@ -2,11 +2,38 @@
 
 ## Planning engine and game
 
-The goal is for a planning team to run a study without installing the
-game. The engine owns simulation state, model execution and measurements.
-It should accept a documented scenario, run alternatives without a display
-and export results another team can reproduce. The Windows game is one
-client of this same engine.
+**Could another team replace every screen without changing or forking the
+simulation engine?** That is the design test. The engine sets the limit
+on what can be modeled. A client chooses what to show and how people
+interact with it. A more detailed display cannot recover a physical
+effect the engine never simulated.
+
+We want one engine to support three kinds of client. A planning team
+should be able to build its own interface without installing the game.
+
+| Client | What it could do |
+| --- | --- |
+| Windows city-building game | Let a player build roads, follow drivers and try a more forgiving set of rules. |
+| Independent planning application | Import GIS layers, edit alternatives and compare effects on corridors and neighborhoods in maps and reports. |
+| Headless research tools | Run batches of scenarios and seeds, swap models and analyze exported observations without a display. |
+
+These are possible uses of the engine. The planner interface could come
+from a third party. The current prototypes have no stable public client API.
+
+### What crosses the boundary
+
+- **Inputs.** A client supplies a versioned scenario, initial state, seed,
+  models and parameters. Translate user actions and automation into ordered
+  commands with a simulation turn. A mouse click and a batch instruction
+  can issue the same command.
+- **Simulation.** The engine validates commands, advances time, resolves
+  interactions and publishes committed state, events and measurements.
+  It owns the meaning of each result. It must run without a UI toolkit,
+  game assets or a render loop.
+- **Outputs.** Clients read the same documented observations, units and
+  stable entity IDs. A client may plot or aggregate them. Keep derived
+  analyses identifiable and record how to reproduce them. Camera position,
+  playback speed and report formatting stay outside simulation state.
 
 Consider a proposed road repair. Three ways to simplify play have
 different implications for a study.
@@ -33,10 +60,20 @@ key assumption, such as future travel demand, and identify when the
 preferred design changes. Report where the model failed as well as where
 it worked.
 
-An early check for this boundary is to replay the game's recorded decisions
-without its interface. With the same scenario and rules, every
-[committed turn](turn-contract.md) should match. A deliberately different
-rule set is a separate experiment with its own repeatability check.
+### How to check that a client can be replaced
+
+Run a scenario through the interactive client and independently replay
+its inputs without the interface. With the same starting state, model
+versions, parameters, seed and ordered commands, compare every
+[committed turn](turn-contract.md) byte for byte and check the reported
+measures over the same window. Preserve the first difference. A deliberate
+rule change is a separate experiment with its own repeatability check.
+
+For example, the [bridge study](../prototypes/milestones/crossing_study.py)
+and [desktop demo](../prototypes/milestones/crossing_demo.py) already use
+the same experiment. A planner could chart the recorded queues differently.
+To answer whether a downstream queue can block the bridge, the engine first
+needs [finite storage](iterations.md#iteration-2--reroute-around-roadworks-under-load).
 
 ## Traffic engine priority
 

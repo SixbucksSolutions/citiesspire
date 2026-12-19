@@ -3,7 +3,11 @@
 ## Development focus
 
 Prioritize real-world planning utility in the [simulation engine](docs/simulation.md#planning-engine-and-game).
-Keep it usable without the game. The Windows game may simplify controls,
+Keep it usable without the game. A third party should be able to replace
+the entire interface without changing the engine. Keep authoritative rules
+and measurements in the engine. Check that identical inputs produce the same
+committed turns through interactive and headless clients.
+The Windows game may simplify controls,
 automate decisions or select alternative rules. Record automated orders
 as inputs and make model changes explicit in saves and results. Preserve
 deterministic replay within each configuration. Keep gameplay tuning out of
