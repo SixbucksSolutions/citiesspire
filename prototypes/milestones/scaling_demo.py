@@ -7,7 +7,6 @@ import threading
 import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from uuid import uuid7
 
 from demo_window import Anchor, fit_demo
 from playtest_watch import start_for_window
@@ -16,6 +15,7 @@ from run_trace import RunTrace
 from scaling_corridor import TICKS
 from scaling_study import FORMAT, SECOND, TARGETS, sweep
 from scaling_workers import COUNTERS
+from trace_ids import new_session_id
 
 W, H = 1260, 800
 SLATE = "#244451"
@@ -125,7 +125,7 @@ class ScalingLab:
         )
         self.view.pack(expand=True)
         self.seed = seed if not report else report["seed"]
-        self.session = str(uuid7())
+        self.session = new_session_id()
         self.stop = None
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.progress = queue.SimpleQueue()

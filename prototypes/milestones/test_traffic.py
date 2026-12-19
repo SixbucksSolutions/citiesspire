@@ -7,8 +7,9 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
-from uuid import RFC_4122, UUID
+from uuid import RFC_4122
 
+from sim_identity import parse_id
 from traffic import City, Clock
 from turn import (
     TurnGraph,
@@ -34,7 +35,7 @@ class TurnTests(unittest.TestCase):
     def test_known_seeded_vehicle_identity(self):
         self.assertEqual(
             candidate(42, 5),
-            Vehicle(5, "i280", "truck", "6b009084-d5cd-4b46-b9bf-b32b50c4c088"),
+            Vehicle(5, "i280", "truck", "vehicle_6b009084-d5cd-4b46-b9bf-b32b50c4c088"),
         )
 
     def test_seeded_uuid_identity_preserves_seed42_demand_and_traffic(self):
@@ -48,8 +49,8 @@ class TurnTests(unittest.TestCase):
         slots = {trip.id: trip.slot for trip in trips}
         self.assertEqual(len(slots), len(trips))
         for trip in trips:
-            parsed = UUID(trip.id)
-            self.assertEqual(str(parsed), trip.id)
+            parsed = parse_id(trip.id, "vehicle")
+            self.assertEqual(f"vehicle_{parsed}", trip.id)
             self.assertEqual(parsed.version, 4)
             self.assertEqual(parsed.variant, RFC_4122)
             self.assertEqual(trip.id, vehicle_id(42, trip.slot))

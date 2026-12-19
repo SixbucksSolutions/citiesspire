@@ -1,5 +1,6 @@
 """Run real traffic across process, worker and checkpoint boundaries."""
 
+import hashlib
 import json
 import os
 import subprocess
@@ -9,13 +10,12 @@ from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-from uuid import UUID
 
 import incident
 from replay import Replay
 from replay_inputs import suite
 from restore_check import compare_lines, verify
-from sim_identity import creation, entity_id, json_bytes
+from sim_identity import creation, entity_id, json_bytes, parse_id
 from traffic import RUN_LENGTH
 from traffic_checkpoint import checkpoint, commit, restore
 from turn import TurnGraph, vehicle_id
@@ -23,6 +23,28 @@ from turn import TurnGraph, vehicle_id
 
 def reverse(work, items):
     return list(reversed(work(items)))
+
+
+def legacy_checkpoint(data):
+    """Independent test conversion, checked against frozen pre-migration hashes."""
+
+    def bare(value):
+        if (
+            isinstance(value, str)
+            and len(value) == 44
+            and value.startswith(("vehicle_", "segment_"))
+        ):
+            return value.split("_", 1)[1]
+        if isinstance(value, list):
+            return [bare(item) for item in value]
+        if isinstance(value, dict):
+            return {bare(key): bare(item) for key, item in value.items()}
+        return value
+
+    state = bare(json.loads(data))
+    assert isinstance(state, dict)
+    state["schema"] = "citiesspire.traffic-checkpoint.v1"
+    return json_bytes(state)
 
 
 class SimulationIdentityTests(unittest.TestCase):
@@ -44,14 +66,17 @@ class SimulationIdentityTests(unittest.TestCase):
         for kind, row in one.items():
             self.assertEqual(row["created_tick"], 10)
             self.assertEqual(row["created_substep"], 2)
-            self.assertEqual(UUID(row["id"]).version, 4)
+            self.assertTrue(row["id"].startswith(kind + "_"))
+            self.assertEqual(parse_id(row["id"], kind).version, 4)
             self.assertNotIn(entity_id(43, kind, ("district-5", 10, 3)), ids)
             self.assertNotIn(
                 entity_id(42, kind, ("district-5", 10, 3), world="other"), ids
             )
             self.assertNotIn(entity_id(42, kind, ("district-5", 10, 4)), ids)
         self.assertEqual(entity_id(42, "vehicle", 5), vehicle_id(42, 5))
-        self.assertEqual(vehicle_id(42, 5), "6b009084-d5cd-4b46-b9bf-b32b50c4c088")
+        self.assertEqual(
+            vehicle_id(42, 5), "vehicle_6b009084-d5cd-4b46-b9bf-b32b50c4c088"
+        )
         for key in (None, True, object(), {}, [], (2, 1.1)):
             with self.assertRaises(ValueError):
                 entity_id(42, "citizen", key)
@@ -105,6 +130,93 @@ class CheckpointTests(unittest.TestCase):
                     self.assertEqual(checkpoint(resumed), saved)
                     self.assertEqual(commit(original), commit(resumed))
                     self.assertEqual(checkpoint(original), checkpoint(resumed))
+
+    def test_legacy_migration_matches_v2_at_every_boundary(self):
+        for case in suite():
+            original = Replay(case, incident.inline)
+            for tick in range(RUN_LENGTH + 1):
+                with self.subTest(case=case.name, tick=tick):
+                    current = checkpoint(original)
+                    old = legacy_checkpoint(current)
+                    with patch.object(
+                        Replay, "advance", side_effect=AssertionError("prefix replayed")
+                    ):
+                        resumed = restore(old, reverse)
+                    self.assertEqual(checkpoint(resumed), current)
+                    if tick < RUN_LENGTH:
+                        self.assertEqual(commit(original), commit(resumed))
+
+    def test_legacy_bytes_match_pre_migration_checkpoints(self):
+        # Captured from the committed v1 writer and identity implementation.
+        expected = {
+            (1, 14): "5ff630a824b2fac2a2748a3493aa4f274dd0a92398559a191d80a7d6f9d0fc66",
+            (2, 29): "5c01a31d65963d4bd859734b2bdb951ea059197e76b90acc9761ce8300f4acab",
+            (2, 30): "7778fb83430dc46fd18bdc70c28df32aa2c5ea9d8ad32124f825a111c4a2c83d",
+            (2, 40): "a0621d63948ced8fa8895e78437ff30dfa18726ea7b15d1650bc2d34edf94aac",
+            (3, 30): "3a0461d336b65e78bc2a7f39b4fddb8f3738f10f0bae8669ba0ad65674c5c599",
+        }
+        for index, case in enumerate(suite()):
+            engine = Replay(case, incident.inline)
+            for tick in range(1, 41):
+                commit(engine)
+                if (index, tick) in expected:
+                    current = checkpoint(engine)
+                    legacy = legacy_checkpoint(current)
+                    self.assertEqual(
+                        hashlib.sha256(legacy).hexdigest(), expected[index, tick]
+                    )
+                    resumed = restore(legacy, reverse)
+                    self.assertEqual(checkpoint(resumed), current)
+
+    def test_identity_reference_fields_are_strict_in_both_versions(self):
+        engine = Replay(suite()[2], incident.inline)
+        for _ in range(30):
+            commit(engine)
+        current = checkpoint(engine)
+        for data in (current, legacy_checkpoint(current)):
+            for field in (
+                ("segments", 0, "id"),
+                ("waiting", 0, "id"),
+                ("freeway", "bodies", 0, "id"),
+                ("freeway", "held", 0),
+                ("freeway", "grant"),
+                ("fork", "surface", 0, "id"),
+                ("fork", "observation", "vehicle_id"),
+                ("metrics", "demand", 1, 1, 0),
+                ("metrics", "finished", 0),
+            ):
+                for invalid in (
+                    "wrong",
+                    "vehicle_11111111-1111-4111-8111-111111111111",
+                    "building_6b009084-d5cd-4b46-b9bf-b32b50c4c088",
+                    "6B009084-D5CD-4B46-B9BF-B32B50C4C088",
+                    "6b009084d5cd4b46b9bfb32b50c4c088",
+                    "6b009084-d5cd-5b46-b9bf-b32b50c4c088",
+                    7,
+                    None,
+                ):
+                    if invalid is None and field == ("freeway", "grant"):
+                        continue
+                    with self.subTest(schema=json.loads(data)["schema"], field=field):
+                        state = json.loads(data)
+                        target = state
+                        for key in field[:-1]:
+                            target = target[key]
+                        target[field[-1]] = invalid
+                        with self.assertRaises(ValueError):
+                            restore(json_bytes(state), incident.inline)
+            state = json.loads(data)
+            roads = next(iter(state["metrics"]["visits"].values()))
+            state["metrics"]["visits"] = {"wrong": roads}
+            with self.assertRaises(ValueError):
+                restore(json_bytes(state), incident.inline)
+            state = json.loads(data)
+            state["unknown"] = "unsupported"
+            with self.assertRaises(ValueError):
+                restore(json_bytes(state), incident.inline)
+            for invalid in (b" " + data, data[:-1] + b',"tick":30}'):
+                with self.assertRaises(ValueError):
+                    restore(invalid, incident.inline)
 
     def test_export_and_fresh_process_resume(self):
         with TemporaryDirectory() as tmp:

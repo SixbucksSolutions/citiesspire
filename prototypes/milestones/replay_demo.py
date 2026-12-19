@@ -4,13 +4,13 @@ import tkinter as tk
 from abc import ABC, abstractmethod
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any
-from uuid import uuid7
 
 from demo_window import Anchor, fit_demo
 from motion import STEPS
 from playtest_watch import start_for_window
 from replay import arguments, paired
 from run_trace import RunTrace
+from trace_ids import new_session_id
 from traffic import RUN_LENGTH
 
 NAVY = "#102732"
@@ -78,7 +78,7 @@ class ExperimentWindow(ABC):
     def __init__(self, root, seed, title, height):
         self.root = root
         self.seed = seed
-        self.session = str(uuid7())
+        self.session = new_session_id()
         self.stop = None
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.future = None

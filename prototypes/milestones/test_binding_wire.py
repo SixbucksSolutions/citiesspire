@@ -6,12 +6,11 @@ import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
-from uuid import UUID
 
 import binding_wire as wire
 from binding_stdio import StdioTransport
 from detour import Observation, stock
-from sim_identity import vehicle_id
+from sim_identity import entity_id, parse_id, vehicle_id
 
 
 def sample(slot=60):
@@ -44,7 +43,7 @@ class WireTests(unittest.TestCase):
         observations[3] = replace(observations[3], report_tick=31)
         session = wire.Session(response)
         self.assertEqual(session.decide(observations), list(map(stock, observations)))
-        self.assertEqual(UUID(session.run).version, 7)
+        self.assertEqual(parse_id(session.run, "run").version, 7)
         self.assertEqual(session.decide([]), [])
 
     def test_request_id_ignores_generation_and_nonidentity_fields(self):
@@ -56,6 +55,53 @@ class WireTests(unittest.TestCase):
         self.assertNotEqual(
             wire.request_id(original), wire.request_id(replace(original, tick=31))
         )
+
+    def test_v2_identity_types_and_preserved_fork_uuid(self):
+        observation = sample()
+        self.assertEqual(
+            observation.vehicle_id, "vehicle_19ac3f1d-591a-4755-9bed-2ad6489c3a9e"
+        )
+        self.assertEqual(
+            wire.request_id(observation),
+            "decision_097217b3-99fc-482a-9cee-5ab92b12f5bf",
+        )
+        self.assertEqual(wire.SCHEMA, "citiesspire.detour.v2")
+        raw_vehicle = observation.vehicle_id.removeprefix("vehicle_")
+        for value in (
+            raw_vehicle,
+            "decision_" + raw_vehicle,
+            "vehicle_" + raw_vehicle.upper(),
+            "vehicle_019b0000-0000-7000-8000-000000000001",
+        ):
+            with self.subTest(value=value):
+                self.assert_code(
+                    "invalid",
+                    lambda value=value: wire.Session(response).decide(
+                        [replace(observation, vehicle_id=value)]
+                    ),
+                )
+
+    def test_replies_reject_legacy_and_wrong_identity_types(self):
+        for field, value in (
+            ("schema", "citiesspire.detour.v1"),
+            ("run", "019b0000-0000-7000-8000-000000000001"),
+            ("run", "vehicle_019b0000-0000-7000-8000-000000000001"),
+            ("run", "run_19ac3f1d-591a-4755-9bed-2ad6489c3a9e"),
+            ("id", "097217b3-99fc-482a-9cee-5ab92b12f5bf"),
+            ("id", "vehicle_097217b3-99fc-482a-9cee-5ab92b12f5bf"),
+            ("id", "decision_019b0000-0000-7000-8000-000000000001"),
+        ):
+            with self.subTest(field=field, value=value):
+
+                def exchange(request, field=field, value=value):
+                    reply = response(request)
+                    target = reply["items"][0] if field == "id" else reply
+                    target[field] = value
+                    return reply
+
+                self.assert_code(
+                    "invalid", lambda: wire.Session(exchange).decide([sample()])
+                )
 
     def test_identical_duplicates_are_idempotent(self):
         def exchange(request):
@@ -89,7 +135,7 @@ class WireTests(unittest.TestCase):
             reply["items"].clear()
 
         def unknown(reply):
-            reply["items"][0]["id"] = vehicle_id(1, 8)
+            reply["items"][0]["id"] = entity_id(1, "fork", 8)
 
         def conflict(reply):
             duplicate = copy.deepcopy(reply["items"][0])

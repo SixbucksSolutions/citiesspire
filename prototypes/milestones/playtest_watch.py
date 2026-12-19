@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 
 from playtest_events import PlaytestReader
 from run_trace import default_directory
+from trace_ids import trace_identity
 
 
 def settings():
@@ -149,6 +150,12 @@ def attach_window(session, pid, thread):
         api.CloseHandle(handle)
 
 
+def _session(value):
+    if not trace_identity(value, "session"):
+        raise argparse.ArgumentTypeError("Expected a recording session ID")
+    return value
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -156,7 +163,7 @@ def main():
     commands.add_parser("disable")
     commands.add_parser("status")
     attach = commands.add_parser("attach")
-    attach.add_argument("session", type=UUID)
+    attach.add_argument("session", type=_session)
     attach.add_argument("pid", type=int)
     args = parser.parse_args()
     if sys.platform != "win32":

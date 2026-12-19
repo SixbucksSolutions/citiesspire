@@ -12,9 +12,9 @@ from pathlib import Path
 from typing import cast
 
 from sim_identity import creation, entity_id, json_bytes
-from trace_ids import trace_identity
+from trace_ids import LEGACY_SCHEMA, recording_identity
 
-SCHEMA = "citiesspire.turn.v1"
+SCHEMA = "citiesspire.turn.v2"
 FIELDS = {
     "tick_snapshot": (
         "built",
@@ -141,6 +141,20 @@ class TurnStream:
         self.manifest = {}
         self.segments = {}
         self.started = False
+        self.schema = None
+
+    def _generated_id(self, kind, identity):
+        # Historical input already contains bare IDs. Only adapt values we add.
+        return (
+            identity.removeprefix(kind + "_")
+            if self.schema == LEGACY_SCHEMA
+            else identity
+        )
+
+    def _creation(self, seed, kind, key, *, created_tick):
+        row = creation(seed, kind, key, created_tick=created_tick)
+        row["id"] = self._generated_id(kind, row["id"])
+        return row
 
     def _start(self, row):
         if self.setup:
@@ -159,12 +173,12 @@ class TurnStream:
         ):
             arms = ["bridge", "us101", "i280"]
         if arms:
-            self.setup["junction"] = creation(
+            self.setup["junction"] = self._creation(
                 row["seed"], "junction", "regional", created_tick=0
             )
             self.setup["segments"] = [
                 {
-                    **creation(
+                    **self._creation(
                         row["seed"], "segment", ("regional", arm), created_tick=0
                     ),
                     "arm": arm,
@@ -199,7 +213,7 @@ class TurnStream:
         return state
 
     def consume(self, row):
-        if not isinstance(row, dict) or row.get("schema") != "citiesspire.map-run.v1":
+        if not isinstance(row, dict) or not recording_identity(row):
             raise ValueError("unsupported trace schema")
         event, tick, seed = row.get("event"), row.get("tick"), row.get("seed")
         if (
@@ -211,12 +225,13 @@ class TurnStream:
             raise ValueError("invalid simulation event, seed or turn")
         current = (seed, row.get("run_id"), row.get("session_id"), row.get("demo"))
         if self.identity is None:
-            if event != "run_start" or not all(trace_identity(v) for v in current[1:3]):
+            if event != "run_start":
                 raise ValueError("trace must begin with run_start and canonical IDs")
             self.identity = current
+            self.schema = row["schema"]
             self._start(row)
             return None
-        if current != self.identity:
+        if current != self.identity or row["schema"] != self.schema:
             raise ValueError("mixed trace identities")
         if event == "run_start":
             raise ValueError("multiple run starts")
@@ -240,7 +255,7 @@ class TurnStream:
         self.counts[key] += 1
         # The initial layout is immutable within each trace. Store it once.
         result = {
-            "schema": SCHEMA,
+            "schema": "citiesspire.turn.v1" if self.schema == LEGACY_SCHEMA else SCHEMA,
             "seed": seed,
             "scenario": self.setup["scenario"],
             "event": event,
@@ -255,13 +270,14 @@ class TurnStream:
         roads = set(self.setup.get("lengths", {}))
         roads.update(state.get("built", []))
         result["road_ids"] = {
-            name: entity_id(seed, "road", name) for name in sorted(roads)
+            name: self._generated_id("road", entity_id(seed, "road", name))
+            for name in sorted(roads)
         }
         if event == "tick_snapshot":
             for link in state.get("roads", []):
                 key = tuple(link)
                 if key not in self.segments:
-                    self.segments[key] = creation(
+                    self.segments[key] = self._creation(
                         seed, "segment", key, created_tick=max(0, tick - 1)
                     )
             result["segments"] = [

@@ -8,7 +8,7 @@ from unittest.mock import patch
 from uuid import uuid4, uuid7
 
 from playtest_events import MAX_LINE, POLL_BYTES, PlaytestReader
-from run_trace import SCHEMA
+from trace_ids import LEGACY_SCHEMA as SCHEMA
 
 
 class PlaytestEventsTests(unittest.TestCase):

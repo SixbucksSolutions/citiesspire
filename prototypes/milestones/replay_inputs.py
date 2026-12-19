@@ -4,8 +4,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from run_trace import SCHEMA
-from trace_ids import trace_identity
+from trace_ids import recording_identity
 from traffic import RUN_LENGTH
 
 MAX_TRACE_BYTES = 32 * 1024 * 1024
@@ -89,9 +88,8 @@ def _extract(rows):
     scenario, seed = start["scenario"], start["seed"]
     if scenario not in ("blocked_lane", "last_exit") or type(seed) is not int:
         raise ValueError("Unsupported scenario or seed")
-    for field in ("session_id", "run_id"):
-        if not trace_identity(start[field]):
-            raise ValueError("Invalid trace identity")
+    if not recording_identity(start):
+        raise ValueError("Invalid trace identity")
     if (
         start["event"] != "run_start"
         or start["tick"] != 0
@@ -111,7 +109,8 @@ def _extract(rows):
     report = None
     for sequence, row in enumerate(rows):
         if (
-            row["schema"] != SCHEMA
+            row["schema"] != start["schema"]
+            or not recording_identity(row)
             or type(row["sequence"]) is not int
             or row["sequence"] != sequence
             or any(

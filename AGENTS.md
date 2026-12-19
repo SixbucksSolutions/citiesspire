@@ -48,9 +48,11 @@ in that decision are met.
 - Record creation using `created_tick` and `created_substep`. Compare
   [committed turn JSON](docs/simulation.md#entity-identity-and-recording-time)
   byte for byte wherever feasible. Preserve the first mismatch.
-- Use UUIDv7 for recording sessions and runs. Continue reading canonical v4
-  recordings. Keep host timestamps, run/session IDs, performance data and
-  playback controls out of the simulation and its equality checks.
+- Prefix every CitiesSpire UUID with its readable kind and an underscore.
+  Use `session_` and `run_` with UUIDv7 for recording. Keep canonical v1
+  recordings readable. Leave identifiers owned by other systems intact.
+  Keep host timestamps, run/session IDs, performance data and playback
+  controls out of the simulation and its equality checks.
 
 ## Iteration workflow
 

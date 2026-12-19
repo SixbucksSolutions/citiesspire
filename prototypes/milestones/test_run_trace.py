@@ -172,7 +172,7 @@ class RunTraceTests(unittest.TestCase):
             ]
             self.assertTrue(trips)
             for trip in trips:
-                self.assertEqual(UUID(trip["id"]).version, 4)
+                self.assertEqual(UUID(trip["id"].split("_", 1)[-1]).version, 4)
                 self.assertEqual(trip["id"], vehicle_id(seed, trip["slot"]))
             arrivals.append(trips)
         self.assertEqual(arrivals[0], arrivals[1])
@@ -191,16 +191,19 @@ class RunTraceTests(unittest.TestCase):
             trace(second).session_id,
             trace(second).run_id,
         ):
-            self.assertEqual(UUID(identity).version, 7)
-        self.assertLess(session, old_id)
+            self.assertEqual(UUID(identity.split("_", 1)[-1]).version, 7)
+        self.assertLess(session.split("_", 1)[1], old_id.split("_", 1)[1])
         second_bytes = trace_path(second).read_bytes()
         first.act("restart")
         old_bytes = old_path.read_bytes()
         self.assertEqual(json.loads(old_bytes.splitlines()[-1])["reason"], "restart")
         self.assertEqual(trace(first).session_id, session)
         self.assertNotEqual(trace(second).session_id, session)
-        self.assertEqual(UUID(trace(first).run_id).version, 7)
-        self.assertGreater(UUID(trace(first).run_id).int, UUID(old_id).int)
+        self.assertEqual(UUID(trace(first).run_id.split("_", 1)[-1]).version, 7)
+        self.assertGreater(
+            UUID(trace(first).run_id.split("_", 1)[-1]).int,
+            UUID(old_id.split("_", 1)[-1]).int,
+        )
         self.assertEqual(len(list(self.directory.glob("*.jsonl"))), 3)
         self.start(first)
         advance(first)
@@ -212,8 +215,11 @@ class RunTraceTests(unittest.TestCase):
         original = trace_path(first).read_bytes()
         with (
             patch(
-                "run_trace.uuid7",
-                side_effect=[UUID(trace(first).session_id), UUID(trace(first).run_id)],
+                "trace_ids.uuid7",
+                side_effect=[
+                    UUID(trace(first).session_id.split("_", 1)[-1]),
+                    UUID(trace(first).run_id.split("_", 1)[-1]),
+                ],
             ),
             patch("sys.stderr", new_callable=io.StringIO),
         ):

@@ -16,7 +16,7 @@ from uuid import uuid7
 from run_trace import default_directory
 from scaling_corridor import STEPS, TICKS, VARIANTS
 from scaling_workers import LocalTeam
-from sim_identity import json_bytes
+from sim_identity import json_bytes, typed_id
 
 TARGETS = (1, 2, 4)
 SECOND = 1_000_000_000
@@ -182,7 +182,7 @@ def save_mismatch(a, b, tick, *, root=None):
         if root is not None
         else default_directory().parent / "scaling-differences"
     )
-    folder = parent / str(uuid7())
+    folder = parent / typed_id("difference", uuid7())
     folder.mkdir(parents=True, exist_ok=False)
     (folder / "reference.jsonl").write_bytes(a)
     (folder / "candidate.jsonl").write_bytes(b)

@@ -84,7 +84,7 @@ def faults(seed: int, *, stop=None) -> list[dict]:
                 items.pop()
             elif case == "unknown":
                 duplicate = deepcopy(items[0])
-                duplicate["id"] = entity_id(seed, "unknown", 0, world="binding-lab")
+                duplicate["id"] = entity_id(seed, "fork", 0, world="binding-lab")
                 items.append(duplicate)
             elif case == "bad_envelope":
                 reply["schema"] = "citiesspire.detour.unsupported"

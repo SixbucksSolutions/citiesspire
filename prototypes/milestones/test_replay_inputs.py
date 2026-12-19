@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4, uuid7
 
 from replay_inputs import ReplayCase, from_trace, suite
-from run_trace import SCHEMA
+from trace_ids import LEGACY_SCHEMA as SCHEMA
 
 type JsonValue = (
     str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]

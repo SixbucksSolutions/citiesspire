@@ -3,7 +3,6 @@
 import argparse
 import json
 import tkinter as tk
-from uuid import uuid7
 
 import junction as j
 from demo_window import Anchor, fit_demo
@@ -11,6 +10,7 @@ from junction_study import Playback, comparison
 from junction_view import BLUE, GOLD, JunctionView
 from playtest_watch import start_for_window
 from replay_demo import INK, LINE, MINT, MUTED, NAVY, PAPER, RUST, TEAL
+from trace_ids import new_session_id
 
 WIDTH, HEIGHT = 1260, 744
 PANEL = 590
@@ -20,7 +20,7 @@ class JunctionWindow:
     def __init__(self, root, seed=42, blocked=True):
         self.root = root
         self.seed = seed
-        self.session = str(uuid7())
+        self.session = new_session_id()
         self.scale = fit_demo(root, WIDTH, HEIGHT, margin=(36, 110))
         self.speed = 2
         root.title("CitiesSpire  ·  Junction guidance")

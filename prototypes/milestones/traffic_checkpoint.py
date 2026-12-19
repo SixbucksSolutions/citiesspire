@@ -14,11 +14,12 @@ from detour import Decision, Observation, stock
 from motion import PROFILES, STEPS, Body
 from replay import Replay
 from replay_inputs import ReplayCase
-from sim_identity import creation, json_bytes
+from sim_identity import creation, json_bytes, parse_id, typed_id
 from traffic import RUN_LENGTH
 from turn import BRIDGE_CAPACITY, TurnGraph, Vehicle, vehicle_id
 
-SCHEMA = "citiesspire.traffic-checkpoint.v1"
+SCHEMA = "citiesspire.traffic-checkpoint.v2"
+LEGACY_SCHEMA = "citiesspire.traffic-checkpoint.v1"
 MAX_BYTES = 2 * 1024 * 1024
 WARNING_FIELDS = (
     "report_tick",
@@ -62,7 +63,7 @@ def commit(engine):
     for i, step in enumerate(record["steps"], 1):
         step["substep"] = i
     record.update(
-        schema="citiesspire.traffic-turn.v1",
+        schema="citiesspire.traffic-turn.v2",
         scenario=engine.case.scenario,
         seed=engine.case.seed,
         commands=engine.inputs.get(tick - 1, []),
@@ -147,10 +148,57 @@ def _integer(value, maximum):
     return value
 
 
+def _identities(state, *, legacy):
+    """Validate every entity reference; migrate only named v1 identity fields.
+
+    Arbitrary strings (commands, model names, rule IDs) are never rewritten.
+    Canonical input plus the final serialization check preserves the old strict
+    rejection of unknown fields, duplicate keys and reordered collections.
+    """
+
+    def identity(value, kind="vehicle"):
+        parsed = parse_id(value, kind, legacy=legacy)
+        if legacy and value != str(parsed):
+            raise ValueError("Expected a canonical legacy identity")
+        return typed_id(kind, parsed)
+
+    for row in state["segments"]:
+        row["id"] = identity(row["id"], "segment")
+    for row in state["waiting"]:
+        row["id"] = identity(row["id"])
+    freeway = state["freeway"]
+    for row in freeway["bodies"]:
+        row["id"] = identity(row["id"])
+    freeway["held"] = [identity(value) for value in freeway["held"]]
+    if freeway["grant"] is not None:
+        freeway["grant"] = identity(freeway["grant"])
+    fork = state["fork"]
+    if fork is not None:
+        for row in fork["surface"]:
+            row["id"] = identity(row["id"])
+        if fork["observation"] is not None:
+            observation = fork["observation"]
+            observation["vehicle_id"] = identity(observation["vehicle_id"])
+    metrics = state["metrics"]
+    for entry in metrics["demand"]:
+        entry[1] = [identity(value) for value in entry[1]]
+    metrics["visits"] = {
+        identity(value): roads for value, roads in metrics["visits"].items()
+    }
+    metrics["finished"] = [identity(value) for value in metrics["finished"]]
+
+
 def _load(data, dispatch):
     state = json.loads(data)
+    if json_bytes(state) != data:
+        raise ValueError("Noncanonical checkpoint encoding")
+    legacy = state["schema"] == LEGACY_SCHEMA
+    if legacy:
+        state["schema"] = SCHEMA
     if state["schema"] != SCHEMA:
         raise ValueError("Unsupported checkpoint format")
+    _identities(state, legacy=legacy)
+    canonical = json_bytes(state)
     tick = _integer(state["tick"], RUN_LENGTH)
     spec = state["inputs"]
     if type(spec["seed"]) is not int or type(spec["name"]) is not str:
@@ -249,13 +297,13 @@ def _load(data, dispatch):
         raise ValueError("Vehicle occupancy does not match road history")
     # Also checks the initialized model/road definitions, unexpected or
     # duplicate keys, and normalization of ordered collections.
-    if checkpoint(engine) != data:
+    if checkpoint(engine) != canonical:
         raise ValueError("Noncanonical or incompatible checkpoint")
     return engine
 
 
 def restore(data, dispatch):
-    """Accept a bounded canonical snapshot produced by checkpoint()."""
+    """Restore canonical v2, or migrate a strictly validated canonical v1 save."""
     if not isinstance(data, bytes) or len(data) > MAX_BYTES:
         raise ValueError("Invalid checkpoint size or encoding")
     try:

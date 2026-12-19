@@ -6,7 +6,6 @@ import sys
 from collections import Counter
 from itertools import zip_longest
 from time import perf_counter_ns
-from uuid import uuid7
 
 from crossing_flow import DECK_TIME, HEADWAY, STEPS, TICKS
 from demand_study import generate, sites
@@ -17,6 +16,7 @@ from run_trace import SCHEMA, default_directory
 from scaling_study import save_mismatch
 from signal_study import Timing
 from sim_identity import creation, json_bytes
+from trace_ids import new_run_id, new_session_id
 from turn_export import TurnStream
 
 CAPACITY = 5
@@ -271,8 +271,8 @@ class Trial:
         identity = {
             "schema": SCHEMA,
             "seed": self.seed,
-            "session_id": str(uuid7()),
-            "run_id": str(uuid7()),
+            "session_id": new_session_id(),
+            "run_id": new_run_id(),
             "demo": False,
         }
         stream.consume({**identity, "event": "run_start", "tick": 0, **self.setup})

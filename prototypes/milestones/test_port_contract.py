@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import re
 import unittest
 from pathlib import Path
 
@@ -17,8 +18,10 @@ from traffic_checkpoint import commit
 
 class PortContractTests(unittest.TestCase):
     def test_frozen_entity_and_turn_vectors(self):
-        spec = json.loads(Path(__file__).with_name("port_contract_v1.json").read_text())
-        for row in spec["entities"]:
+        spec = json.loads(Path(__file__).with_name("port_contract_v2.json").read_text())
+        old = json.loads(Path(__file__).with_name("port_contract_v1.json").read_text())
+        for row, legacy in zip(spec["entities"], old["entities"], strict=True):
+            self.assertEqual(row["id"], row["type"] + "_" + legacy["id"])
             key = row["key"]
             if isinstance(key, list):
                 key = tuple(key)
@@ -26,14 +29,18 @@ class PortContractTests(unittest.TestCase):
                 entity_id(spec["seed"], row["type"], key, world=spec["world"]),
                 row["id"],
             )
-        for expected, case in zip(spec["cases"], suite(spec["seed"]), strict=True):
+        for expected, previous, case in zip(
+            spec["cases"], old["cases"], suite(spec["seed"]), strict=True
+        ):
             self.assertEqual(expected["scenario"], case.scenario)
             self.assertEqual(
                 expected["commands"], [list(pair) for pair in case.commands]
             )
             engine = Replay(case, inline)
             digest = hashlib.sha256()
+            previous_digest = hashlib.sha256()
             length = 0
+            previous_length = 0
             for tick in range(1, spec["turns"] + 1):
                 line = commit(engine)
                 row = json.loads(line)
@@ -42,8 +49,15 @@ class PortContractTests(unittest.TestCase):
                 self.assertEqual(len(row["steps"]), spec["steps_per_turn"])
                 digest.update(line)
                 length += len(line)
+                # Compare the old frozen bytes too. Only IDs and the schema changed.
+                bare = re.sub(rb'"(?:vehicle|segment)_(?=[0-9a-f-]{36}")', b'"', line)
+                bare = bare.replace(spec["schema"].encode(), old["schema"].encode())
+                previous_digest.update(bare)
+                previous_length += len(bare)
             self.assertEqual(length, expected["bytes"])
             self.assertEqual(digest.hexdigest(), expected["sha256"])
+            self.assertEqual(previous_length, previous["bytes"])
+            self.assertEqual(previous_digest.hexdigest(), previous["sha256"])
 
     def test_population_batches_and_wide_row(self):
         reference = b"".join(generate(2397))

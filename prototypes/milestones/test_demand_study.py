@@ -5,7 +5,6 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-from uuid import UUID
 
 from crossing_playback import deck_frame
 from demand_playback import DemandPlayback
@@ -23,7 +22,7 @@ from demand_study import (
     sites,
 )
 from playtest_events import PlaytestReader
-from sim_identity import json_bytes
+from sim_identity import json_bytes, parse_id
 from turn_export import records
 
 
@@ -50,7 +49,7 @@ class DemandStudyTests(unittest.TestCase):
                 self.assertEqual(
                     trip["due_step"], round(trip["arrival"] * STEPS) + limit * STEPS
                 )
-                self.assertEqual(UUID(trip["request_id"]).version, 4)
+                self.assertEqual(parse_id(trip["request_id"], "request").version, 4)
                 self.assertEqual(trip["kind"] == "truck", key == "freight")
         self.assertEqual(
             {r["from_id"] for r in requests} | {r["to_id"] for r in requests},

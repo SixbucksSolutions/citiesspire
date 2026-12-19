@@ -2,7 +2,46 @@
 
 import hashlib
 import json
+import re
 from uuid import UUID
+
+_CLOCK_IDS = {"session", "run", "difference"}
+
+
+def _prefix(kind: str) -> str:
+    """Keep the original kind in the seed input. Only its display label changes."""
+    if not isinstance(kind, str) or not kind:
+        raise ValueError("Expected an ID kind")
+    label = re.sub(r"[^a-z0-9]+", "_", kind.lower()).strip("_")
+    if not label:
+        raise ValueError("Expected an ID kind")
+    return ("decision" if kind == "fork" else label) + "_"
+
+
+def typed_id(kind: str, value: UUID) -> str:
+    """Attach a readable kind to a canonical UUID, with no new random draw."""
+    prefix = _prefix(kind)
+    if value.version != (7 if kind in _CLOCK_IDS else 4):
+        raise ValueError(f"Unexpected UUID version for {kind}")
+    return prefix + str(value)
+
+
+def parse_id(value: object, kind: str, *, legacy: bool = False) -> UUID:
+    """Require an exact type and UUID spelling. Only old readers opt into bare IDs."""
+    prefix = _prefix(kind)
+    if not isinstance(value, str) or len(value) not in (36, 36 + len(prefix)):
+        raise ValueError(f"Expected a {kind} ID")
+    bare = not value.startswith(prefix)
+    if bare and not legacy:
+        raise ValueError(f"Expected a {kind} ID")
+    suffix = value if bare else value[len(prefix) :]
+    parsed = UUID(suffix)
+    versions = (7,) if kind in _CLOCK_IDS else (4,)
+    if bare and kind in ("session", "run"):
+        versions = (4, 7)
+    if str(parsed) != suffix or parsed.version not in versions:
+        raise ValueError(f"Invalid {kind} ID")
+    return parsed
 
 
 def json_bytes(value):
@@ -31,12 +70,12 @@ def entity_id(seed, kind, key, *, world="peninsula"):
     ):
         raise ValueError("Expected a seed, world, entity type and stable creation key")
     if kind == "vehicle" and world == "peninsula" and type(key) is int:
-        # Existing traffic fixtures and mods compare these exact bytes.
+        # Preserve the original UUID bytes across ID format versions.
         payload = f"vehicle-id-v1/{seed}/{key}".encode("ascii")
     else:
         payload = json_bytes(["entity-v1", world, seed, kind, key])
     draw = hashlib.blake2s(payload, digest_size=16).digest()
-    return str(UUID(bytes=draw, version=4))
+    return typed_id(kind, UUID(bytes=draw, version=4))
 
 
 def vehicle_id(seed, slot):

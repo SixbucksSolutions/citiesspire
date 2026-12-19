@@ -5,12 +5,12 @@ import json
 import sys
 import tempfile
 from pathlib import Path
-from uuid import uuid7
 
 from demand_study import CASES, DemandRun, Study
 from run_trace import SCHEMA, default_directory
 from scaling_study import save_mismatch
 from sim_identity import json_bytes
+from trace_ids import new_run_id, new_session_id
 from turn_export import TurnStream
 
 
@@ -20,8 +20,8 @@ def headless_turns(run):
     identity = {
         "schema": SCHEMA,
         "seed": run.seed,
-        "session_id": str(uuid7()),
-        "run_id": str(uuid7()),
+        "session_id": new_session_id(),
+        "run_id": new_run_id(),
         "demo": False,
     }
     stream.consume({**identity, "event": "run_start", "tick": 0, **run.setup})

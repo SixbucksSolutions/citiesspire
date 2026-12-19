@@ -9,12 +9,12 @@ import json
 from collections.abc import Callable
 from concurrent.futures import CancelledError
 from dataclasses import asdict
-from uuid import UUID, uuid7
 
 from detour import Decision, Observation
-from sim_identity import entity_id
+from sim_identity import entity_id, parse_id
+from trace_ids import new_run_id
 
-SCHEMA = "citiesspire.detour.v1"
+SCHEMA = "citiesspire.detour.v2"
 MAX_ITEMS = 4096
 MAX_BYTES = 4 * 1024 * 1024
 TIMEOUT = 5.0
@@ -54,21 +54,16 @@ def _number(value, minimum=0):
         _invalid("Expected bounded integer")
 
 
-def _uuid(value, version: int):
-    if type(value) is not str:
-        _invalid("Expected canonical UUID")
+def _identity(value, kind: str):
     try:
-        parsed = UUID(value)
-    except ValueError, AttributeError, TypeError:
-        _invalid("Expected canonical UUID")
-        return
-    if str(parsed) != value or parsed.version != version:
-        _invalid("Expected canonical UUID")
+        parse_id(value, kind)
+    except ValueError:
+        _invalid("Expected canonical typed identity")
 
 
 def _observation(value):
     _fields(value, _OBSERVATION)
-    _uuid(value["vehicle_id"], 4)
+    _identity(value["vehicle_id"], "vehicle")
     for field in ("slot", "surface_count", "freeway_count"):
         _number(value[field])
     _number(value["tick"], 1)
@@ -100,7 +95,10 @@ def request_id(observation: Observation) -> str:
     # Validate before asdict: unsupported feeds can themselves be cyclic objects.
     _observation({name: getattr(observation, name) for name in _OBSERVATION})
     return entity_id(
-        0, "fork", (observation.vehicle_id, observation.tick), world="detour-v1"
+        0,
+        "fork",
+        (str(parse_id(observation.vehicle_id, "vehicle")), observation.tick),
+        world="detour-v1",
     )
 
 
@@ -108,7 +106,7 @@ def _envelope(value):
     _fields(value, _ENVELOPE)
     if value["schema"] != SCHEMA:
         _invalid("Unsupported wire schema")
-    _uuid(value["run"], 7)
+    _identity(value["run"], "run")
     _number(value["batch"], 1)
     operation = value["operation"]
     model = value["model"]
@@ -129,7 +127,7 @@ def _request(value):
     for item in value["items"]:
         deciding = value["operation"] == "decide"
         _fields(item, {"id", "observation"} if deciding else {"id", "event"})
-        _uuid(item["id"], 4)
+        _identity(item["id"], "decision")
         if item["id"] in ids:
             _invalid("Duplicate request identity")
         ids.add(item["id"])
@@ -140,12 +138,15 @@ def _request(value):
         else:
             event = item["event"]
             _fields(event, {"vehicle_id", "tick", "route", "reason"})
-            _uuid(event["vehicle_id"], 4)
+            _identity(event["vehicle_id"], "vehicle")
             _number(event["tick"], 1)
             _route(event["route"])
             _reason(event["reason"])
             expected = entity_id(
-                0, "fork", (event["vehicle_id"], event["tick"]), world="detour-v1"
+                0,
+                "fork",
+                (str(parse_id(event["vehicle_id"], "vehicle")), event["tick"]),
+                world="detour-v1",
             )
         if item["id"] != expected:
             _invalid("Request identity does not match fork")
@@ -201,7 +202,7 @@ class Session:
         self.restart()
 
     def restart(self):
-        self.run = str(uuid7())
+        self.run = new_run_id()
         self._batch = 0
 
     def _call(self, items: list[dict], operation: str, model: str) -> list[dict]:
@@ -238,7 +239,7 @@ class Session:
         for item in reply["items"]:
             deciding = operation == "decide"
             _fields(item, {"id", "route", "reason"} if deciding else {"id", "seen"})
-            _uuid(item["id"], 4)
+            _identity(item["id"], "decision")
             if item["id"] not in expected:
                 raise WireError("unknown", "Reply contains an unknown identity")
             if deciding:

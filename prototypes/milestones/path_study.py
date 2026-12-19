@@ -4,13 +4,13 @@ import argparse
 import json
 from dataclasses import asdict
 from itertools import zip_longest
-from uuid import uuid7
 
 from path_flow import Trial, demand
 from path_rules import NORTH, SOUTH, Network
 from run_trace import SCHEMA, default_directory
 from scaling_study import save_mismatch
 from sim_identity import creation, json_bytes
+from trace_ids import new_run_id, new_session_id
 from turn_export import TurnStream
 
 
@@ -161,8 +161,8 @@ class Study:
         identity = {
             "schema": SCHEMA,
             "seed": self.seed,
-            "session_id": str(uuid7()),
-            "run_id": str(uuid7()),
+            "session_id": new_session_id(),
+            "run_id": new_run_id(),
             "demo": True,
         }
         setup = self.setup(applied)

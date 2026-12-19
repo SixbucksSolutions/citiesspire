@@ -395,7 +395,9 @@ classes remain future goals of #0041.
 
 <a id="iteration-1--replace-a-traffic-rule-and-observe-events-from-another-language"></a>
 
-## Active demo — Replace a traffic rule and observe events from another language
+<a id="active-demo--replace-a-traffic-rule-and-observe-events-from-another-language"></a>
+
+## Accepted demo — Replace a traffic rule and observe events from another language
 
 **[Run Rule lab](../prototypes/milestones/README.md#compare-rules-across-languages).**
 At seed 42 the observer, equivalent rule, changed-rule comparison,
@@ -434,6 +436,15 @@ This demo exercises pipes on Windows. It selects no required broker,
 production API, engine language or runtime.
 Whole-model replacement, versioned model state and broader extension tooling
 remain goals of #0049 beyond this bounded traffic example.
+
+## Active demo — Readable IDs across replays
+
+For #0052, inspect [the v2 examples](../prototypes/milestones/port_contract_v2.json)
+and compare the UUIDs against the [original vectors](../prototypes/milestones/port_contract_v1.json).
+The same logical vehicle must have the same ID when workers handle the
+same turn in different orders. Session and run IDs identify recordings
+and stay outside authoritative turns. Preserve old recordings and verify
+that checkpoint restore and the JavaScript peer agree with the new format.
 
 <a id="iteration-3--compare-lane-restrictions-and-street-widening"></a>
 

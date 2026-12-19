@@ -35,7 +35,7 @@ binding from scratch.
 
 **Working example.** [Rule lab](../prototypes/milestones/README.md#compare-rules-across-languages)
 compares the Python detour rule with an independent JavaScript implementation.
-The [v1 messages and fixtures](detour-wire.md) cover an observer and a
+The [v2 messages and fixtures](detour-wire.md) cover an observer and a
 stateless replacement at one fork. The observer receives a copy after
 the choice commits. A required decision has to validate before the turn
 can commit. Timing data and transport identifiers stay out of turn bytes.

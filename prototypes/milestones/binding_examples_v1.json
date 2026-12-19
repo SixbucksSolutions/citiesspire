@@ -1,0 +1,114 @@
+[
+  {
+    "name": "stock.v1",
+    "request": {
+      "schema": "citiesspire.detour.v1",
+      "run": "019b0000-0000-7000-8000-000000000001",
+      "batch": 1,
+      "operation": "decide",
+      "model": "stock.v1",
+      "items": [
+        {
+          "id": "097217b3-99fc-482a-9cee-5ab92b12f5bf",
+          "observation": {
+            "vehicle_id": "19ac3f1d-591a-4755-9bed-2ad6489c3a9e",
+            "slot": 60,
+            "tick": 30,
+            "report_tick": 20,
+            "known_blocked": true,
+            "surface_count": 1,
+            "freeway_count": 3,
+            "city_feed": null
+          }
+        }
+      ]
+    },
+    "reply": {
+      "schema": "citiesspire.detour.v1",
+      "run": "019b0000-0000-7000-8000-000000000001",
+      "batch": 1,
+      "operation": "decide",
+      "model": "stock.v1",
+      "items": [
+        {
+          "id": "097217b3-99fc-482a-9cee-5ab92b12f5bf",
+          "route": "surface",
+          "reason": "timely blockage report"
+        }
+      ]
+    }
+  },
+  {
+    "name": "limit0.v1",
+    "request": {
+      "schema": "citiesspire.detour.v1",
+      "run": "019b0000-0000-7000-8000-000000000001",
+      "batch": 1,
+      "operation": "decide",
+      "model": "limit0.v1",
+      "items": [
+        {
+          "id": "097217b3-99fc-482a-9cee-5ab92b12f5bf",
+          "observation": {
+            "vehicle_id": "19ac3f1d-591a-4755-9bed-2ad6489c3a9e",
+            "slot": 60,
+            "tick": 30,
+            "report_tick": 20,
+            "known_blocked": true,
+            "surface_count": 1,
+            "freeway_count": 3,
+            "city_feed": null
+          }
+        }
+      ]
+    },
+    "reply": {
+      "schema": "citiesspire.detour.v1",
+      "run": "019b0000-0000-7000-8000-000000000001",
+      "batch": 1,
+      "operation": "decide",
+      "model": "limit0.v1",
+      "items": [
+        {
+          "id": "097217b3-99fc-482a-9cee-5ab92b12f5bf",
+          "route": "freeway",
+          "reason": "Surface count 1 exceeds limit 0"
+        }
+      ]
+    }
+  },
+  {
+    "name": "observer.v1",
+    "request": {
+      "schema": "citiesspire.detour.v1",
+      "run": "019b0000-0000-7000-8000-000000000001",
+      "batch": 1,
+      "operation": "observe",
+      "model": "observer.v1",
+      "items": [
+        {
+          "id": "097217b3-99fc-482a-9cee-5ab92b12f5bf",
+          "event": {
+            "vehicle_id": "19ac3f1d-591a-4755-9bed-2ad6489c3a9e",
+            "tick": 30,
+            "route": "surface",
+            "reason": "timely blockage report"
+          }
+        }
+      ]
+    },
+    "reply": {
+      "schema": "citiesspire.detour.v1",
+      "run": "019b0000-0000-7000-8000-000000000001",
+      "batch": 1,
+      "operation": "observe",
+      "model": "observer.v1",
+      "items": [
+        {
+          "id": "097217b3-99fc-482a-9cee-5ab92b12f5bf",
+          "seen": "surface"
+        }
+      ]
+    }
+  }
+]

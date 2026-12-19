@@ -5,14 +5,11 @@ import os
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from uuid import uuid7
 
 from corridor import on_road
 from sim_identity import json_bytes
-from trace_ids import trace_identity
+from trace_ids import SCHEMA, new_run_id, new_session_id, trace_identity
 from turn_export import FIELDS, TurnStream
-
-SCHEMA = "citiesspire.map-run.v1"
 
 
 def vehicle_rows(sample, trips, previous=None, following=None, fraction: float = 0):
@@ -92,7 +89,9 @@ class RunTrace:
     """Exclusive diagnostic and turn files. IO failure disables tracing, never simulation."""
 
     def __init__(self, seed, demo, directory=None, session_id=None):
-        if session_id is not None and not trace_identity(session_id):
+        if session_id is not None and not trace_identity(
+            session_id, "session", legacy=False
+        ):
             raise ValueError("Expected a canonical recording session ID")
         self.turns = TurnStream()
         self.turn_path = None
@@ -100,8 +99,8 @@ class RunTrace:
         self.turn_error = None
         self.seed = seed
         self.demo = demo
-        self.session_id = session_id or str(uuid7())
-        self.run_id = str(uuid7())
+        self.session_id = session_id or new_session_id()
+        self.run_id = new_run_id()
         self.path = None
         self.error = None
         self.closed = False

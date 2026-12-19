@@ -34,6 +34,64 @@ class ExportTests(unittest.TestCase):
             "".join(json.dumps(base | row) + "\n" for row in rows), encoding="utf-8"
         )
 
+    def test_versioned_identity_schema_and_legacy_projection(self):
+        from trace_ids import new_run_id, new_session_id
+        from turn_export import TurnStream
+
+        for schema in ("citiesspire.map-run.v1", "citiesspire.map-run.v2"):
+            session, run = new_session_id(), new_run_id()
+            if schema.endswith("v1"):
+                session, run = session.split("_", 1)[1], run.split("_", 1)[1]
+            start = {
+                "schema": schema,
+                "session_id": session,
+                "run_id": run,
+                "event": "run_start",
+                "tick": 0,
+                "seed": 42,
+                "lengths": {"bridge": 10},
+                "plan": {"arms": ["bridge"]},
+            }
+            stream = TurnStream()
+            stream.consume(start)
+            sample = {"label": "garage_00000000-0000-4000-8000-000000000001"}
+            row = stream.consume(dict(start, event="road_frame", tick=1, sample=sample))
+            assert row is not None
+            self.assertEqual(row["state"]["sample"], sample)
+            self.assertEqual(row["schema"], schema.replace("map-run", "turn"))
+            road = row["road_ids"]["bridge"]
+            junction = row["setup"]["junction"]["id"]
+            self.assertEqual("_" in road, schema.endswith("v2"))
+            self.assertEqual("_" in junction, schema.endswith("v2"))
+            with self.assertRaises(ValueError):
+                stream.consume(
+                    dict(
+                        start,
+                        schema=(
+                            "citiesspire.map-run.v2"
+                            if schema.endswith("v1")
+                            else "citiesspire.map-run.v1"
+                        ),
+                    )
+                )
+        for session, run in (
+            (new_run_id(), new_run_id()),
+            (new_session_id(), new_session_id()),
+            (new_session_id().upper(), new_run_id()),
+            (new_session_id().split("_", 1)[1], new_run_id()),
+        ):
+            with self.assertRaises(ValueError):
+                TurnStream().consume(
+                    {
+                        "schema": "citiesspire.map-run.v2",
+                        "session_id": session,
+                        "run_id": run,
+                        "event": "run_start",
+                        "tick": 0,
+                        "seed": 42,
+                    }
+                )
+
     def test_deterministic_cli_and_exclusions(self):
         self.write(
             [
@@ -124,8 +182,8 @@ class ExportTests(unittest.TestCase):
             assert trace is not None
             assert trace.path is not None and trace.turn_path is not None
             self.assertIsNone(trace.turn_error)
-            self.assertEqual(UUID(trace.session_id).version, 7)
-            self.assertEqual(UUID(trace.run_id).version, 7)
+            self.assertEqual(UUID(trace.session_id.split("_", 1)[-1]).version, 7)
+            self.assertEqual(UUID(trace.run_id.split("_", 1)[-1]).version, 7)
             turns = trace.turn_path.read_bytes()
             self.assertEqual(
                 turns, b"".join(json_bytes(r) + b"\n" for r in records(trace.path))

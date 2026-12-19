@@ -236,11 +236,27 @@ Keep the ID when a building is upgraded. Give a replacement a new generation.
 Reloading or moving work between machines must preserve the original IDs.
 
 The [identity helper](../prototypes/milestones/sim_identity.py) derives a
-UUID-shaped ID from the world, seed, entity type and immutable key. It
-preserves the original seed-and-slot formula and version-4 bits for vehicles.
-That legacy ID may repeat in unrelated fixtures. Match trips within the same
+UUID from the world, seed, entity type and immutable key. Each CitiesSpire
+UUID gets a readable prefix such as `citizen_`, `building_` or `vehicle_`.
+Vehicles preserve the original seed-and-slot formula and version-4 bits.
+That ID may repeat in unrelated fixtures. Match trips within the same
 scenario and demand family. Include that context when combining datasets.
 New entity types should use a stable world namespace shared by replays.
+
+**Who gets the next slot?** In the [incident generator](../prototypes/milestones/incident.py)
+the simulation chooses slots before dispatch. Tick 30 requests slot 60.
+Tick 31 requests slots 62 and 63. Unused slots stay unused. Changing
+partitions or reversing the result order leaves the requests unchanged.
+
+For future dynamic creation, have each logical source emit stable event
+keys. For example, order a turn's requests by phase, source entity ID,
+source event and child ordinal. A worker may handle different sources
+on the next replay. Keep the worker ID out of that ordering. Derive
+identity directly from the immutable event key whenever possible.
+If dense slots are required, assign disjoint ranges from the ordered
+source counts after all proposals arrive. Reject conflicting requests
+for the same logical birth before publishing. A repeatable ID alone
+cannot prevent applying a creation twice.
 
 Use `created_tick` and `created_substep` to capture the actual simulated
 creation event. Tick zero covers map setup. For the worker replay, substep
@@ -249,7 +265,7 @@ fields when restoring. Measure the age of a simulated entity on that clock.
 Citizens and buildings are examples of the contract for future models.
 
 The recording layer uses [UUIDv7](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.7)
-for sessions and runs. Its millisecond timestamp is useful when inspecting
+for `session_` and `run_` IDs. Its millisecond timestamp is useful when inspecting
 files. Simulation logic cannot read it. The [recording format](../prototypes/milestones/README.md#live-playtest-traces)
 retains the diagnostic sequence and timing alongside a separate turn stream.
 

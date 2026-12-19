@@ -1,10 +1,10 @@
 """Regressions for the physical map model, independent of Tk and the display rate."""
 
 import unittest
-from uuid import UUID
 
 from corridor import LENGTHS
 from motion import GAP, PROFILES, STEPS, Body, TrafficFlow, choose_route
+from sim_identity import parse_id
 from traffic import City
 from turn import Vehicle, oldest_first, vehicle_id
 
@@ -136,7 +136,7 @@ class MovementTests(unittest.TestCase):
                 self.check_spacing(frame.bodies)
                 for ident, (road, body) in frame.bodies.items():
                     self.assertEqual(ident, body.trip.id)
-                    self.assertEqual(UUID(ident).version, 4)
+                    self.assertEqual(parse_id(ident, "vehicle").version, 4)
                     self.assertEqual(ident, vehicle_id(city.seed, body.trip.slot))
                     if tick < 41 and not body.speed and body.front > 80:
                         blocked.add(road)

@@ -12,8 +12,9 @@ const fields = (value, names) => {
 const integer = (value, minimum = 0) => {
   if (!Number.isInteger(value) || value < minimum || value > 2147483647) fail();
 };
-const id = (value, version) => {
-  if (typeof value !== 'string' || !uuid(version).test(value)) fail();
+const id = (value, kind, version) => {
+  if (typeof value !== 'string' || !value.startsWith(kind + '_')
+      || !uuid(version).test(value.slice(kind.length + 1))) fail();
 };
 const reason = (value) => {
   if (typeof value !== 'string' || !/^[\x20-\x7e]{1,160}$/.test(value) || !value.trim()) fail();
@@ -75,8 +76,8 @@ function parseStrict(text) {
 
 function respond(request) {
   fields(request, 'schema run batch operation model items');
-  if (request.schema !== 'citiesspire.detour.v1') fail();
-  id(request.run, 7);
+  if (request.schema !== 'citiesspire.detour.v2') fail();
+  id(request.run, 'run', 7);
   integer(request.batch, 1);
   const observing = request.operation === 'observe';
   if (observing ? request.model !== 'observer.v1'
@@ -85,13 +86,13 @@ function respond(request) {
   const ids = new Set();
   const items = request.items.map((item) => {
     fields(item, observing ? 'id event' : 'id observation');
-    id(item.id, 4);
+    id(item.id, 'decision', 4);
     if (ids.has(item.id)) fail();
     ids.add(item.id);
     if (observing) {
       const event = item.event;
       fields(event, 'vehicle_id tick route reason');
-      id(event.vehicle_id, 4);
+      id(event.vehicle_id, 'vehicle', 4);
       integer(event.tick, 1);
       route(event.route);
       reason(event.reason);
@@ -99,7 +100,7 @@ function respond(request) {
     }
     const o = item.observation;
     fields(o, 'vehicle_id slot tick report_tick known_blocked surface_count freeway_count city_feed');
-    id(o.vehicle_id, 4);
+    id(o.vehicle_id, 'vehicle', 4);
     integer(o.slot);
     integer(o.tick, 1);
     if (o.report_tick !== null) integer(o.report_tick);

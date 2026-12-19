@@ -4,7 +4,6 @@ import argparse
 import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
-from uuid import uuid7
 
 from binding_study import MODES, PROOFS, experiment
 from binding_wire import WireError
@@ -12,6 +11,7 @@ from demo_window import Anchor, fit_demo
 from playtest_watch import start_for_window
 from replay_demo import INK, LINE, MINT, MUTED, NAVY, PAPER, RUST, TEAL
 from run_trace import RunTrace
+from trace_ids import new_session_id
 from traffic import RUN_LENGTH
 from warning import EARLY_TICK, FORK_TICK, WarningFlow
 
@@ -51,7 +51,7 @@ class RuleWindow:
         self.error = None
         self.busy = None
         self.timer = None
-        self.session = str(uuid7())
+        self.session = new_session_id()
         self.stop = Event()
         self.pool = ThreadPoolExecutor(max_workers=1)
         # Give the reader a session before the first experiment, even when idle.

@@ -10,8 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeGuard
 
-from run_trace import SCHEMA
-from trace_ids import trace_identity
+from trace_ids import recording_identity, trace_identity
 
 MAX_LINE = 1024 * 1024
 POLL_BYTES = 8 * MAX_LINE
@@ -41,7 +40,7 @@ class _Run:
 
 
 class PlaytestReader:
-    """Follow only canonical UUIDv4 or UUIDv7 filenames and records for ``session_id``.
+    """Follow one typed session or a historical bare UUIDv4 or UUIDv7 recording.
 
     Fresh readers replay from the beginning. ``skip_history`` may be called
     once at attachment to consume existing complete records without emitting
@@ -49,8 +48,10 @@ class PlaytestReader:
     """
 
     def __init__(self, directory: Path, session_id: str):
-        if not trace_identity(session_id):
-            raise ValueError("session_id must be a canonical UUIDv4 or UUIDv7")
+        if not trace_identity(session_id, "session"):
+            raise ValueError(
+                "Expected a session_ ID or a canonical legacy session UUID"
+            )
         self.directory = Path(directory)
         self.session_id = session_id
         self._runs = {}
@@ -73,7 +74,11 @@ class PlaytestReader:
         try:
             for path in self.directory.glob(f"{self.session_id}-*.jsonl"):
                 run_id = path.name[len(self.session_id) + 1 : -6]
-                if trace_identity(run_id) and path.is_file() and not path.is_symlink():
+                if (
+                    trace_identity(run_id, "run", legacy="_" not in self.session_id)
+                    and path.is_file()
+                    and not path.is_symlink()
+                ):
                     stat = path.stat()
                     # Windows exposes creation time as birthtime; ctime is now
                     # metadata-change time on newer Python versions.
@@ -134,7 +139,7 @@ class PlaytestReader:
             return None
         seq, tick = row.get("sequence"), row.get("tick")
         if (
-            row.get("schema") != SCHEMA
+            not recording_identity(row)
             or row.get("session_id") != self.session_id
             or row.get("run_id") != run_id
             or type(seq) is not int

@@ -1127,8 +1127,10 @@ Two streams flush as the run advances.
   A failed turn write leaves diagnostics enabled and records `turn_error`
   at run end.
 
-New sessions and runs use [UUIDv7](https://docs.python.org/3.15/library/uuid.html#uuid.uuid7).
-Existing UUIDv4 recordings remain readable without rewriting them. To
+New sessions and runs use `session_<uuid>` and `run_<uuid>` with
+[UUIDv7](https://docs.python.org/3.15/library/uuid.html#uuid.uuid7).
+Diagnostic and projected turn records now use v2. Existing v1 recordings
+with bare UUIDv4 or UUIDv7 IDs remain readable without rewriting them. To
 extract turns from an earlier diagnostic recording, use the following.
 
 ```shell
@@ -1144,10 +1146,11 @@ separate state snapshot to continue a simulation.
   `run_id`. The bridge map also records `previous_run_id`. The file
   name is `<session_id>-<run_id>.jsonl`.
 - The default seed is 42. Set `--seed N` to try another city. The same seed
-  and departure slot produce the same vehicle UUIDv4 across runs, road
+  and departure slot produce the same prefixed vehicle ID across runs, road
   choices and worker counts. Traffic decisions still use the numeric slot
   for ordering. For example, the I-280 truck in slot 5 with seed 42 always
-  has ID `6b009084-d5cd-4b46-b9bf-b32b50c4c088`.
+  has ID `vehicle_6b009084-d5cd-4b46-b9bf-b32b50c4c088`.
+  Keep the whole ID when joining records. See the [ID rules](../../docs/turn-contract.md#identity).
 - Each `tick_snapshot` captures the end of a simulated tick. Follow a vehicle
   by `id` from `arrivals`, through `vehicles`, to `exits`. The `counters`
   describe that committed state. A vehicle still traveling is in `waiting`
