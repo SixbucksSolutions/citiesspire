@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeGuard
 
+from choice_telemetry import safe_fields
 from click_trace import ClickReader
 from trace_ids import recording_identity, trace_identity
 
@@ -212,6 +213,10 @@ class PlaytestReader:
             "day",
         )
         status = None
+        choice = safe_fields(_mapping(row.get("choice")))
+        if choice and event == "action" and row.get("control") in ("pause", "complete"):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         diamond = _mapping(row.get("diamond"))
         if (
             diamond
@@ -266,6 +271,9 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        if choice:
+            parts.extend(f"choice_{key}={value}" for key, value in choice.items())
+            return " ".join(parts)
         if diamond:
             for key in (
                 "applied",

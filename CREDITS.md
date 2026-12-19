@@ -136,6 +136,14 @@ The prototypes use original code and synthetic networks.
 
 ## Traffic simulators
 
+[Lane lab](prototypes/milestones/README.md#compare-lane-changes)
+uses an independent CitiesSpire [approach model](prototypes/milestones/choice_flow.py).
+It extends the [Driving lab distance check](docs/driving-comparison.md)
+to a moving stream, retains two lanes until the rear clears and adds
+seeded patience, gain thresholds and cooldowns. The driver rules, synthetic
+requests and drawing are original. The referenced simulators below supply
+research context. No third-party code, data or assets were imported.
+
 The [Driving lab](docs/driving-comparison.md) draws on release-specific
 documentation and implementation research. Thanks to the Eclipse SUMO
 contributors and DLR, the Delft OpenTrafficSim team, and the University

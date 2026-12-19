@@ -17,8 +17,71 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Compare lane changes
+
+```shell
+python -B prototypes/milestones/choice_demo.py --seed 42
+python -B prototypes/milestones/choice_study.py --seed 42 --check
+```
+
+Start in **Driver 0 only**. The car in cyan wants to pass a slower truck.
+All four policies permit required feeder merges. Each run uses the same
+28 vehicles, requests, destinations, lanes and driver preferences.
+
+1. Click **Play** at the top. With seed 42 the car starts moving left
+   at step 166. Click **Play** again to pause during the maneuver.
+2. At step 190, look for dashed brackets on both lanes. Switch to
+   **Required only** and back to **Driver 0 only** above the road.
+   The clock stays fixed. Only driver #0's permission to switch changes.
+3. Click **Clear** to see when the rear has cleared its original lane.
+   **Decision**, **Mid-change** and **Clear** use the same driver's timeline
+   from the solo run across all policies. Arrow keys step through the run.
+4. **Final** jumps to the last step across all four runs. Compare **Mixed**
+   and **All eligible**. These change a group of drivers, so do not attribute
+   the resulting network effects to one car. Click **Check replay** at
+   bottom right to regenerate all four and compare committed records.
+
+### How to read the result
+
+The strip under the road shows the current step. The lower panels show
+complete runs. One tick contains 12 motion steps. The headless JSON uses
+steps for times. Positive savings mean less travel time across trips
+completed in both runs. Unfinished requests stay visible. Wait includes
+off-map time. A braking episode begins when speed falls by more than
+0.025 map units per step relative to the preceding step. Consecutive
+braking steps count as one episode.
+
+| Seed 42 policy | Optional moves | Braking episodes | Faster / slower | Total vehicle-ticks saved |
+| --- | ---: | ---: | ---: | ---: |
+| Required only | 0 | 28 | 0 / 0 | 0 |
+| Driver 0 only | 1 | 31 | 9 / 1 | 13.08 |
+| Mixed | 2 | 34 | 9 / 1 | 20.42 |
+| All eligible | 5 | 47 | 13 / 7 | 54.67 |
+
+Driver #0's trip takes 344 steps instead of 464 in the solo experiment.
+Of the other drivers, eight save time, one loses nine steps and 18 see no
+change. The others save 37 steps in total. All 28 trips finish under each
+policy. The fleet benefit and the individual delay can coexist.
+
+### Scope of the approach model
+
+The [simulation](choice_flow.py) covers a synthetic one-way approach with
+two through lanes, a feeder merging on the right and a downstream right
+exit. The front bumper reaching the assigned gate ends the trip. The exit
+stub marks that boundary. The model does not simulate the receiving road.
+
+Drivers on through trips compare a simplified estimate of time to the
+exit using the nearest leaders' top speeds. There must be a larger gap in
+the target lane. Patience, minimum gain and time since the last change
+affect willingness. The target lane must have safe stopping space ahead
+and behind. Reservations cover both lanes through rear clearance. Motion
+uses the [distance-based check](../../docs/driving-comparison.md) with
+a 72-unit transition. A stationary vehicle cannot slide sideways.
+The model does not establish human behavior, real travel times or
+throughput across the full bridge.
 
 ## Test a missing freeway ramp
 

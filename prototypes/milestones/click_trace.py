@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 
+from choice_telemetry import NUMBERS, valid_field
 from click_labels import ACTIONS, DEMOS, SURFACES
 from trace_ids import trace_identity
 
@@ -13,6 +14,8 @@ POLL_BYTES = 64 * 1024
 MAX_CLICKS = 64
 STATE_KEYS = frozenset(
     [
+        "mode",
+        *NUMBERS,
         "tick",
         "west",
         "east",
@@ -93,6 +96,13 @@ def _valid(row, session_id):
     state = row["state"]
     if not isinstance(state, dict) or not set(state) <= STATE_KEYS:
         return False
+    if row["demo"] == "choice":
+        return all(
+            valid_field(key, value)
+            if key in NUMBERS or key == "mode"
+            else _integer(value)
+            for key, value in state.items()
+        )
     return all(
         (isinstance(value, str) and value in ("base", "local", "wide", "custom"))
         if key == "plan"

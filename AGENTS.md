@@ -40,6 +40,10 @@ vehicle behavior, corridor coverage, deterministic replay or performance
 each candidate would test. Favor demos that reduce the biggest risks to
 simulating 231,000 trips over one day. Keep the three-demo planning horizon.
 
+The Bay Bridge capability cards are epics. Scope a playable first story
+for each. Split out further stories when needed and keep unfinished work
+and its dependencies visible. A single demo proves only what it tests.
+
 ## Temporary Python prototypes
 
 Python 3.15 is the minimum. Test the prototypes on Python 3.15 only.

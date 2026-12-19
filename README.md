@@ -18,6 +18,10 @@ drivers behind them?
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Lane lab](prototypes/milestones/README.md#compare-lane-changes),
+watch a driver move out from behind a truck. Hold the other drivers'
+policies fixed and see who arrives sooner and who loses time. The
+[driving experiments](docs/driving-comparison.md) explain the movement rule.
 In [Ramp lab](prototypes/milestones/README.md#test-a-missing-freeway-ramp),
 remove one exit from a diamond interchange. See who detours, who loses
 access and why even drivers going straight can face a longer trip.

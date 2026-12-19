@@ -599,7 +599,15 @@ with Terry before adopting them.
 
 <a id="iteration-1--test-a-diamond-interchange-with-a-missing-ramp"></a>
 
-## Active demo — Test a diamond interchange with a missing ramp
+<a id="active-demo--test-a-diamond-interchange-with-a-missing-ramp"></a>
+
+## Accepted demo — Test a diamond interchange with a missing ramp
+
+**Accepted.** All 173 committed records matched. Six drivers detoured,
+four lost access and no reachable trip remained unfinished. Driver #0
+took 49 ticks instead of 58. Through driver #2 took 38 instead of 31.
+The ramp test locks approach lanes before admission. Carry those
+connections into #0057 and test decisions in moving traffic in #0055.
 
 [Run Ramp lab](../prototypes/milestones/README.md#test-a-missing-freeway-ramp)
 to inspect every movement in the stock diamond and preview a local edit.
@@ -627,40 +635,92 @@ legal lane must take a legal alternative or report lost access.
 definitions in #0050 are accepted. The wider built-in catalog, local editor and
 optional community publishing goals remain on #0040.
 
+<a id="iteration-1--test-discretionary-lane-changes"></a>
+
+## Active demo — Test discretionary lane changes
+
+**First story of #0055.** On one synthetic Bay Bridge approach,
+[follow driver #0](../prototypes/milestones/README.md#compare-lane-changes)
+behind a slow truck. Would the driver arrive sooner by switching? Who
+else would gain or lose time?
+
+1. Watch the driver pick a gap, hold both lanes during the maneuver and
+   release the original lane when the rear clears.
+2. At the same step switch between **Driver 0 only** and **Required only**.
+   The two runs differ only in one driver's permission to seek a faster lane.
+3. Compare the mixed and all-eligible policies. Show braking, waiting,
+   queues, matched gains and losses and unfinished trips. Check replay.
+
+**Pass when** requests, routes, IDs and seeded preferences stay fixed
+across policies. Require forward motion for lateral movement, check gaps
+ahead and behind, and verify the same committed records on replay.
+
+**Prerequisites met.** #0038 established the distance-based movement
+checks. #0051 supplied the workday context. The small approach has its
+own demand and ends at a gate. The full corridor and performance at scale
+remain open on #0057 and #0058.
+
 ## Ready For Work
 
-The three prerequisites inherit P1 from #0056. The ranks below and the
-iteration numbers in card titles give their pickup order.
+Each card is an epic. The first story below is the next experiment for
+that epic. Keep untested work open when a story finishes. The cards
+inherit P1 from #0056. Their titles show the pickup order.
 
-| Queue rank | Demo | Why here |
+| Queue rank | First story | Why here |
 | --- | --- | --- |
-| P1 | #0055 · Test discretionary lane changes | Find out who saves time and who brakes when a driver switches queues. |
-| P2 | #0057 · Connect both Bay Bridge approaches | Carry a real lane choice through ramps, weaving and a blocked exit. |
-| P3 | #0059 · Check the first native traffic component | Find out whether a measured bottleneck can move to compiled code without changing a decision. |
+| P1 | #0057 · Trace one cross-bay trip | Find broken lane connections between two ramps before adding a second direction. |
+| P2 | #0059 · Verify one native traffic calculation | Expose portability and determinism risks in a small measured part of the model. |
+| P3 | #0058 · Check one worker handoff on the approach | Test deterministic transfers before increasing to a day of traffic. |
 
-## Iteration 1 — Test discretionary lane changes
+<a id="iteration-2--connect-both-bay-bridge-approaches"></a>
 
-**Demo #0055.** Follow one driver through the same merge and exit with required lane changes only, then allow discretionary changes and a mix of driver profiles. Isolate the effect of changing just that driver.
+## Iteration 1 — Trace one cross-bay trip
 
-**Checks.** Use the same demand, routes and seeded preferences in every replay. Require safe gaps and forward progress over a finite crossing time. Compare braking, waiting, completed and unfinished trips. Separate individual effects from changes to the whole fleet.
+**Demo #0057.** Follow a car and a truck from one approach through a contested
+merge, across the deck and onto the receiving road. Repeat with a full exit.
 
-The driving checks and workday reference are accepted. Await pickup authorization.
+**Checks.** Show uninterrupted vehicle motion and upstream spillback. Verify
+the same lane and vehicle IDs in the 2D view and headless trace.
 
-## Iteration 2 — Connect both Bay Bridge approaches
+**Remaining scope.** Keep the opposite direction, complete lane inventory,
+weaving, missed-exit recovery and further corridor checks open until
+demonstrated.
 
-**Demo #0057.** On a smaller demand sample, follow a car and a truck from an approach ramp across the deck to the receiving road. Inspect a contested merge, a weaving section and a missed exit.
+Terry approved the ramp study #0040. Await pickup authorization.
 
-**Checks.** Resolve braking and following at game resolution even off camera. Show a legal continuation for a missed exit, preserve queues at full exits and match 2D and headless traces. Document boundaries and missing connections.
 
-Requires the ramp connections in #0040 and pickup authorization.
+<a id="iteration-3--check-the-first-native-traffic-component"></a>
 
-## Iteration 3 — Check the first native traffic component
+## Iteration 2 — Verify one native traffic calculation
 
-**Demo #0059.** Run a queue, a contested merge, a discretionary maneuver and a diversion through the same engine. Profile the reference, choose a bottleneck and compare one compiled component with it.
+**Demo #0059.** Profile the lane-choice replay. Pick one measured calculation
+and run a compiled implementation beside the Python reference with identical
+inputs.
 
-**Checks.** Keep inputs, units, timing and stable IDs portable. Compare committed states and events at each turn, preserve the first difference and report costs at the same fidelity. Keep the interface independent of the language choice.
+**Checks.** Compare per-step outputs and resulting committed states. Keep the
+first mismatch and compare time at the same fidelity.
 
-Requires the discretionary driving case in #0055 and pickup authorization. No native language selected.
+**Remaining scope.** Preserve the larger integration work across queues,
+merges, discretionary changes and diversions. Keep the engine independent of
+its clients. No language has been selected.
+
+Requires approval of #0055 and pickup authorization.
+
+
+## Iteration 3 — Check one worker handoff on the approach
+
+**Demo #0058.** Replay a small congested corridor with one and two workers.
+Place a partition boundary where the queue crosses it and trace one transfer.
+
+**Checks.** Compare committed turns, vehicle IDs and trip counts, retain the
+first mismatch and measure time and memory on the same hardware.
+
+**Remaining scope.** Retain uneven-load tests, multicore scaling and the full
+231,000-trip day with both commutes, the last exit and peak simultaneous
+demand.
+
+Requires #0057 and #0059. Keep their prerequisite links and await pickup
+authorization.
 
 ## Move the window after each demo
 
@@ -708,7 +768,7 @@ Requires the discretionary driving case in #0055 and pickup authorization. No na
 
 ## Tagged backlog
 
-21 unscheduled features remain. Tags overlap so a feature can fit more than one
+20 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
@@ -717,7 +777,6 @@ deciding whether to adopt it. #0045 remains a discussion in the backlog.
 
 | Feature | Possible groupings |
 | --- | --- |
-| Prove microscopic workday replay and measure performance at 231,000 trips (#0058) | `traffic` `bridges` `performance` `determinism` `replay` |
 | [Model driveway and factory access from live traffic](#model-driveway-and-factory-access-from-live-traffic) (#0054) | `traffic` `driveways` `freight` `lanes` `routing` |
 | [Discuss whether improvements hold across seeds](#discuss-whether-a-traffic-improvement-holds-across-seeds) (#0045) | `discussion` `traffic` `metrics` `research` `statistics` |
 | [After #0056, optimize signal timing automatically and allow planner overrides](#automatic-signal-timing) (#0060) | `traffic` `signals` `optimization` `coordination` |
@@ -852,7 +911,7 @@ a median U-turn and the main road's through movement, U-turn and right turn.
 
 ## Unscheduled demo briefs
 
-These former queue entries preserve the original questions for future triage.
+Keep these questions for future triage.
 
 ### Automatic signal timing
 

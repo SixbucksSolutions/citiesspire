@@ -50,6 +50,7 @@ FIELDS = {
     "street_frame": ("sample",),
     "day_frame": ("sample", "summary"),
     "diamond_frame": ("sample",),
+    "choice_frame": ("sample",),
 }
 SETUP = (
     "loads",

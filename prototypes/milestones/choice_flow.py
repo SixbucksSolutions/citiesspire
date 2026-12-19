@@ -1,0 +1,307 @@
+"""Illustrative, deterministic freeway lane decisions; map units per substep.
+
+This is a synthetic behavior comparison, not a calibrated traffic model.
+Lateral motion spends the same distance budget as forward motion (junction #0038).
+"""
+
+from dataclasses import dataclass
+from math import hypot, sqrt
+from random import Random
+
+from sim_identity import creation
+
+STEPS = 12
+LENGTH, MERGE_END, EXIT, GAP = 820, 350, 650, 7.0
+LANES = {1: 0, 2: 24, 3: 48}
+MODES = ("required", "solo", "mixed", "all")
+CHANGE = 72.0
+BRAKE = 0.32
+ACCEL = 0.12
+
+
+def demand(seed):
+    """Arrival times and personalities are independent of permission policy."""
+    rng = Random(seed)
+    selection = Random(seed + 5519)
+    result = []
+    for slot in range(28):
+        arrival = 12 if slot == 0 else 0 if slot == 1 else 18 + (slot - 2) * 7
+        lane = 2 if slot < 2 else (3 if slot % 4 == 0 else 1 if slot % 3 == 0 else 2)
+        kind = "truck" if slot == 1 or slot % 7 == 0 and slot else "car"
+        record = creation(
+            seed,
+            "vehicle",
+            slot,
+            created_tick=arrival // STEPS,
+            created_substep=arrival % STEPS,
+            world="lane_lab",
+        )
+        result.append(
+            {
+                "slot": slot,
+                "id": record["id"],
+                "kind": kind,
+                "arrival": arrival,
+                "lane": lane,
+                "route": "exit" if lane != 1 and slot % 5 == 4 else "through",
+                "created_tick": record["created_tick"],
+                "created_substep": record["created_substep"],
+                "profile": {
+                    "patience": rng.randrange(4, 13),
+                    "threshold": rng.randrange(8, 18),
+                    "cooldown": rng.randrange(35, 65),
+                    "mixed": slot == 0 or selection.random() < 0.6,
+                },
+            }
+        )
+    return result
+
+
+@dataclass
+class Body:
+    trip: dict
+    lane: int
+    x: float = 0.0
+    speed: float = 0.0
+    target: int | None = None
+    start: float = 0.0
+    reason: str = "required"
+    last: int = -1000
+    delayed: int = 0
+    braking: bool = False
+
+    @property
+    def length(self):
+        return 24.0 if self.trip["kind"] == "truck" else 14.0
+
+    @property
+    def top(self):
+        return 1.8 if self.trip["kind"] == "truck" else 3.5
+
+    @property
+    def lanes(self):
+        return [self.lane] if self.target is None else [self.lane, self.target]
+
+    def row(self):
+        fraction = min(1.0, max(0.0, (self.x - self.start) / CHANGE))
+        y = float(LANES[self.lane])
+        if self.target is not None:
+            y += (LANES[self.target] - y) * fraction**2 * (3 - 2 * fraction)
+        return {
+            "slot": self.trip["slot"],
+            "id": self.trip["id"],
+            "kind": self.trip["kind"],
+            "x": round(self.x, 7),
+            "y": round(y, 7),
+            "speed": round(self.speed, 7),
+            "length": self.length,
+            "lane": self.lane,
+            "target": self.target,
+            "lanes": self.lanes,
+            "stopped": self.speed == 0,
+        }
+
+
+def ahead(body, cars, lane):
+    candidates = [
+        other
+        for other in cars
+        if other is not body and lane in other.lanes and other.x >= body.x
+    ]
+    return min(
+        candidates, key=lambda other: (other.x, other.trip["slot"]), default=None
+    )
+
+
+def room(body, cars, lane):
+    leader = ahead(body, cars, lane)
+    return 10000.0 if leader is None else leader.x - leader.length - body.x - GAP
+
+
+def safe_change(body, cars, target):
+    """Conservative stationary-obstacle stopping room at both new neighbors."""
+    for other in cars:
+        if other is body or target not in other.lanes:
+            continue
+        if other.x >= body.x:
+            clearance = other.x - other.length - body.x - GAP
+            if clearance < body.speed**2 / (2 * BRAKE) + body.speed:
+                return False
+        else:
+            clearance = body.x - body.length - other.x - GAP
+            if clearance < other.speed**2 / (2 * BRAKE) + other.speed:
+                return False
+    return True
+
+
+class Trial:
+    """One completely drained matched policy run, with fixed-step snapshots."""
+
+    def __init__(self, seed=42, mode="required"):
+        if mode not in MODES:
+            raise ValueError("Unknown lane policy")
+        self.mode = mode
+        self.requests = demand(seed)
+        self.frames = []
+        self.outcomes = {
+            r["slot"]: {
+                "slot": r["slot"],
+                "id": r["id"],
+                "status": "unfinished",
+                "travel": None,
+                "braking": 0,
+                "waiting": 0,
+                "required": 0,
+                "optional": 0,
+            }
+            for r in self.requests
+        }
+        self._simulate()
+        self.end = len(self.frames) - 1
+
+    def at(self, step):
+        return self.frames[min(self.end, max(0, int(step)))]
+
+    def _simulate(self):
+        cars = []
+        pending = []
+        peak = 0
+        for step in range(1201):
+            events = []
+            pending.extend(r for r in self.requests if r["arrival"] == step)
+            for trip in pending[:]:
+                lane = trip["lane"]
+                if all(lane not in c.lanes or c.x - c.length >= GAP for c in cars):
+                    cars.append(Body(trip, lane))
+                    pending.remove(trip)
+            # Stable front-first decision order makes simultaneous reservations explicit.
+            for car in sorted(cars, key=lambda c: (-c.x, c.trip["slot"])):
+                slot = car.trip["slot"]
+                if car.target is not None:
+                    continue
+                required = car.lane == 3
+                allowed = (
+                    self.mode == "all"
+                    or self.mode == "solo"
+                    and slot == 0
+                    or (self.mode == "mixed" and car.trip["profile"]["mixed"])
+                )
+                if required:
+                    target = 2
+                    reason = "required"
+                    want = car.x >= 55
+                else:
+                    target = 3 - car.lane
+                    reason = "optional"
+                    leader = ahead(car, cars, car.lane)
+                    target_leader = ahead(car, cars, target)
+                    target_top = (
+                        car.top
+                        if target_leader is None
+                        else min(car.top, target_leader.top)
+                    )
+                    profile = car.trip["profile"]
+                    car.delayed = (
+                        car.delayed + 1 if leader and leader.top < car.top else 0
+                    )
+                    predicted = (
+                        0
+                        if leader is None
+                        else max(0, (EXIT - car.x) * (1 / leader.top - 1 / target_top))
+                    )
+                    want = (
+                        allowed
+                        and car.trip["route"] == "through"
+                        and car.x + CHANGE + car.length < EXIT
+                        and car.delayed >= profile["patience"]
+                        and predicted >= profile["threshold"]
+                        and step - car.last >= profile["cooldown"]
+                        and room(car, cars, target) > room(car, cars, car.lane) + 20
+                    )
+                if want and safe_change(car, cars, target):
+                    car.target, car.start, car.reason = target, car.x, reason
+                    self.outcomes[slot][reason] += 1
+                    events.append(
+                        {
+                            "event": "start",
+                            "slot": slot,
+                            "reason": reason,
+                            "source": car.lane,
+                            "target": target,
+                        }
+                    )
+            for car in sorted(cars, key=lambda c: (-c.x, c.trip["slot"])):
+                out = self.outcomes[car.trip["slot"]]
+                available = min(room(car, cars, lane) for lane in car.lanes)
+                if car.lane == 3 and car.target is None:
+                    available = min(
+                        available, MERGE_END - CHANGE - car.length - car.x - GAP
+                    )
+                speed = min(
+                    car.top,
+                    car.speed + ACCEL,
+                    max(0, sqrt(BRAKE**2 + 2 * BRAKE * max(0, available)) - BRAKE),
+                )
+                if speed < 1e-9:
+                    speed = 0.0
+                braking = speed < car.speed - 0.025
+                if braking and not car.braking:
+                    out["braking"] += 1
+                car.braking = braking
+                car.speed = speed
+                if speed == 0:
+                    out["waiting"] += 1
+                distance = speed
+                if car.target is not None:
+                    f = (car.x - car.start) / CHANGE
+                    peak_f = max(f, min(0.5, f + speed / CHANGE))
+                    slope = 24 * 6 * peak_f * (1 - peak_f) / CHANGE if f < 1 else 0
+                    distance /= hypot(1, slope)
+                car.x += distance
+                if car.target is not None and car.x - car.length >= car.start + CHANGE:
+                    events.append(
+                        {
+                            "event": "finish",
+                            "slot": car.trip["slot"],
+                            "reason": car.reason,
+                            "source": car.lane,
+                            "target": car.target,
+                        }
+                    )
+                    car.lane, car.target, car.last = car.target, None, step
+                gate = EXIT if car.trip["route"] == "exit" else LENGTH
+                if car.x >= gate and (gate != EXIT or car.lane == 2):
+                    out["status"], out["travel"] = (
+                        "completed",
+                        step - car.trip["arrival"] + 1,
+                    )
+                    events.append({"event": "complete", "slot": car.trip["slot"]})
+                    cars.remove(car)
+            for trip in pending:
+                self.outcomes[trip["slot"]]["waiting"] += 1
+            queued = len(pending) + sum(c.speed == 0 for c in cars)
+            peak = max(peak, queued)
+            completed = sum(o["status"] == "completed" for o in self.outcomes.values())
+            self.frames.append(
+                {
+                    "step": step,
+                    "vehicles": [
+                        c.row() for c in sorted(cars, key=lambda c: c.trip["slot"])
+                    ],
+                    "events": events,
+                    "counts": {
+                        "requested": sum(r["arrival"] <= step for r in self.requests),
+                        "completed": completed,
+                        "unfinished": len(self.requests) - completed,
+                        "queued": queued,
+                        "offmap": len(pending),
+                        "peak": peak,
+                        **{
+                            k: sum(o[k] for o in self.outcomes.values())
+                            for k in ("braking", "required", "optional", "waiting")
+                        },
+                    },
+                }
+            )
+            if completed == len(self.requests):
+                break
