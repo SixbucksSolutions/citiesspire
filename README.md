@@ -13,6 +13,10 @@ require field data, calibration and independent validation.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Two lefts](prototypes/milestones/README.md#restrict-a-u-turn-across-two-junctions),
+ban a U-turn across a divided avenue while keeping both left turns legal.
+Watch the driver replan between signals and compare who loses access
+if the bypass closes.
 In [Roadworks](prototypes/milestones/README.md#reroute-around-roadworks-under-load),
 watch a closed bridge lane divert drivers, follow queues back to a green
 light and replay the same traffic across two worker processes.

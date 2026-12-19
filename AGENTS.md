@@ -35,6 +35,10 @@ Keep the rules focused on useful diagnostics. Prefer a targeted, explained
 exception for a deliberate test violation over disabling a rule globally.
 Keep these requirements scoped to the temporary prototypes.
 
+[ADR-0001](docs/adr/0001-free-threaded-python.md) settles the free-threaded
+Python question. Keep the standard build unless the profiling criteria
+in that decision are met.
+
 ## Simulation identity and time
 
 - Every simulated entity must retain its ID across replay, save/restore and

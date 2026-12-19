@@ -349,7 +349,15 @@ service fleets remain deferred goals of the original brief.
 
 <a id="iteration-2--control-a-movement-across-multiple-junctions"></a>
 
-## Iteration 1 — Control a movement across multiple junctions
+<a id="iteration-1--control-a-movement-across-multiple-junctions"></a>
+
+## Active demo — Control a movement across multiple junctions
+
+**[Run Two lefts](../prototypes/milestones/README.md#restrict-a-u-turn-across-two-junctions).**
+At seed 42 the south restriction sends four of 56 trips around the west
+bypass. Mean travel for the four rises from 40.75 to 115.25 ticks.
+All 56 finish. Closing the bypass leaves those four without a route.
+Check legal access alongside completed-trip averages.
 
 Draw from `traffic`, `routing`, `intersections`, `editor` and `metrics` on
 #0041. Use the seeded trips, finite links and detours from #0018 to test
@@ -378,7 +386,9 @@ classes remain future goals of #0041.
 
 <a id="iteration-3--replace-a-traffic-rule-and-observe-events-from-another-language"></a>
 
-## Iteration 2 — Replace a traffic rule and observe events from another language
+<a id="iteration-2--replace-a-traffic-rule-and-observe-events-from-another-language"></a>
+
+## Iteration 1 — Replace a traffic rule and observe events from another language
 
 Draw from `engine`, `extensibility`, `modding`, `traffic`, `replay` and `api`
 on #0049. Test whether a third party can add a language without changing the
@@ -409,7 +419,9 @@ optional choices. This demo selects no product API, engine language or runtime.
 Whole-model replacement, versioned model state and broader extension tooling
 remain goals of #0049 beyond this bounded traffic example.
 
-## Iteration 3 — Compare lane restrictions and street widening
+<a id="iteration-3--compare-lane-restrictions-and-street-widening"></a>
+
+## Iteration 2 — Compare lane restrictions and street widening
 
 Draw from `traffic`, `road-tools`, `construction`, `land-use`, `geometry`,
 `modding`, `lanes`, `routing` and `catalog` on #0050. Promote the original
@@ -441,6 +453,37 @@ remains outside this demo.
 does not authorize starting this card early. The original broader U.S. road
 catalog, reusable designs and sharing, and pavement styling remain future
 goals of #0050.
+
+## Iteration 3 — Find diminishing returns from adding Bay Bridge lanes
+
+Draw from `traffic`, `bridges`, `lanes`, `demand`, `calibration` and `metrics`
+on #0051. How much does the next lane save on the whole journey? Can the
+roads at the far end absorb the additional vehicles?
+
+**Demo**
+
+1. Start with one lane in each direction. Use a published I-80 count from
+   the [Caltrans Traffic Census](https://dot.ca.gov/programs/traffic-operations/census)
+   and seek directional weekday profiles in [PeMS](https://dot.ca.gov/programs/traffic-operations/mpr/pems-source).
+   Document the station, year, truck share, missing observations, reuse terms
+   and assumptions. Distinguish observed crossings from attempted demand
+   and annual averages from a weekday.
+2. Replay the same 24 hours of requests through both commute peaks. Add
+   one lane per direction at a time. Hold feeders, exits and signals fixed.
+   Follow queues on both shores and measure end-to-end time by direction.
+3. Plot each added lane's marginal benefit. Include waiting outside the map,
+   trips unfinished at midnight, unserved trips and time to clear. Where the
+   peaks differ, compare asymmetric splits at equal total width.
+
+**Pass when** the comparison shows where returns diminish, reverse or remain
+inconclusive, without assuming a particular answer. Identify whether the deck,
+approaches or receiving roads constrain each peak. Keep reversible operation
+with clearance time and longer-term induced demand as separate extensions.
+
+**Depends on** the accepted crossing experiments #0013 and #0018 and the
+lane definitions in #0050. This controlled comparison does not establish a
+real-world optimum. Discuss the separate research proposals #0045 and #0046
+with Terry before adopting them.
 
 ## Move the window after each demo
 
@@ -484,7 +527,7 @@ goals of #0050.
 
 ## Tagged backlog
 
-19 unscheduled features remain. Tags overlap so a feature can fit more than one
+18 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
@@ -499,7 +542,6 @@ deciding whether to adopt it. The time–space diagram has its own card.
 | Test whether a traffic improvement holds across scenarios and seeds (#0045) | `discussion` `traffic` `metrics` `research` `statistics` |
 | Consider calibrating and validating a corridor against field observations (#0046) | `discussion` `traffic` `research` `calibration` `education` |
 | Explore an I-66-style express lane policy experiment (#0047) | `discussion` `traffic` `routing` `pricing` `research` |
-| Find diminishing returns from adding Bay Bridge lanes (#0051) | `traffic` `bridges` `lanes` `demand` `calibration` `metrics` |
 | Ship all known road junction types and make new designs easy to add (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` `editor` `catalog` `freeways` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | Replay service budget cuts, 911 call surges and staffing choices (#0035) | `services` `dispatch` `economy` `metrics` `education` `replay` |

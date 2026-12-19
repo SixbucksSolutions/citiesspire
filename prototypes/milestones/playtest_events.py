@@ -178,7 +178,13 @@ class PlaytestReader:
         state.traffic |= (
             (
                 event
-                in ("signal_frame", "crossing_frame", "demand_frame", "roadworks_frame")
+                in (
+                    "signal_frame",
+                    "crossing_frame",
+                    "demand_frame",
+                    "roadworks_frame",
+                    "path_frame",
+                )
                 and tick > 0
             )
             or moving_pair
@@ -229,6 +235,53 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        path = _mapping(row.get("path"))
+        if path.get("side") in ("south", "north"):
+            parts.append(f"path_side={path['side']}")
+            for key in ("applied", "bypass", "probe", "verified", "matched", "total"):
+                if _number(path.get(key)):
+                    parts.append(f"path_{key}={path[key]:g}")
+            for name in ("base", "current"):
+                measures = _mapping(path.get(name))
+                for key in (
+                    "requested",
+                    "completed",
+                    "unfinished",
+                    "unserved",
+                    "waiting",
+                    "queued",
+                    "spillback",
+                    "detours",
+                    "replans",
+                    "offmap",
+                    "mean",
+                    "probe_ticks",
+                    "probe_replan_tick",
+                ):
+                    if _number(measures.get(key)):
+                        parts.append(f"{name}_{key}={measures[key]:g}")
+                route = measures.get("probe_path")
+                allowed = (
+                    "s_in",
+                    "n_in",
+                    "e_in",
+                    "w_in",
+                    "s_out",
+                    "n_out",
+                    "e_out",
+                    "w_out",
+                    "ab",
+                    "ba",
+                    "west_loop",
+                    "east_loop",
+                )
+                if (
+                    isinstance(route, list)
+                    and len(route) <= 16
+                    and all(isinstance(k, str) and k in allowed for k in route)
+                ):
+                    parts.append(f"{name}_probe_path=" + (",".join(route) or "none"))
+            return " ".join(parts)
         works = _mapping(row.get("roadworks"))
         if works.get("case") in ("open", "works", "verification"):
             parts.append(f"works_case={works['case']}")

@@ -17,7 +17,72 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to the Roadworks command to start it in the taskbar.
+Add `--minimized` to Roadworks or Two lefts to start in the taskbar.
+
+## Restrict a U-turn across two junctions
+
+```shell
+python -B prototypes/milestones/path_demo.py --seed 42
+python -B prototypes/milestones/path_study.py --seed 42 --side south --check
+python -B prototypes/milestones/path_study.py --seed 42 --side north --no-bypass --check
+```
+
+**Two lefts** opens with the south return selected. At the bottom of
+the avenue, a driver enters from the south and turns left at B. Turning
+left again at A would bring the driver back south. The restriction only
+applies to that sequence. The map shows the current run. The table and
+queue chart preview both full runs before you commit.
+
+1. Click **Apply U-turn ban**, then **Play**. The cyan trip pauses in
+   the median at tick 7. With entry history, the new route goes via the
+   west bypass. A driver entering the same median from the east can
+   still turn left at A. Either left on its own remains legal.
+2. Resume to **Peak queue** or use the chart to inspect a particular
+   tick. The peak marker refers to the restricted run. Compare the
+   same requested movement in the Open and Ban columns. Click a movement
+   row to trace that route and follow one of its drivers in either run.
+   The highlighted route can change without changing the rule. **Final**
+   advances to the later finish. Each trial stops recording when it ends.
+3. Select **Close bypass** with the ban applied. Both simulations restart
+   on that network. Watch how many trips lose their route entirely.
+   **Open bypass** restores access via the detour.
+4. Choose the top **ENTER**, then the top **EXIT**, or select **North
+   U-turn** to preview the opposite restriction. Only one ban is active
+   at a time. Escape cancels a pending selection. **Check replay** repeats
+   both plans and compares every committed turn with its own reference.
+
+The same 56 requests run through both plans. A seeded fixture includes
+both returns, each separate left and through trips. One driver per end
+starts with the direct plan if a legal route exists. On reaching the
+median, drivers replan from the segment they occupy with their actual
+entry history. Requests with no route stay unserved outside the network.
+The [router](path_rules.py) remembers the most recent segments relevant
+to bans. After a road edit, `Network.inspect_rules` reports missing links
+and broken turns. Repair those rules explicitly. The preview lists simple
+paths on this example network. A general road editor is future work.
+
+Mean travel covers completed trips from requested departure to final exit,
+including time queued off map. Missing trips have no travel time. The
+change column is blanked with a dash if either run fails to serve the
+whole group. The table shows five movements and the overall total across
+all ten. The JSON includes every movement and actual path. Waiting counts
+a stopped vehicle at most once per tick. Spillback measures ticks in
+which a leading vehicle finds no available downstream space, even at a
+red signal. It can overlap waiting and should never be added to it.
+
+This is a synthetic, single-process test of finite storage. Each link
+has one lane. Cars and trucks use the same space and speed. Both signals
+alternate eight ticks per phase. One vehicle can occupy each junction
+for a two-tick crossing after reserving space beyond it. Link processing
+uses stable key order. This fixture does not model real signal clearance
+intervals, driver acceleration or calibrated travel times.
+
+Each [trace](#live-playtest-traces) has one `path_frame` per committed
+tick, including the initial state, replan events, queues and final trip
+outcomes. The replay check compares a fresh simulation against each
+in-memory run. The first differing pair goes to
+`%LOCALAPPDATA%\CitiesSpire\path-differences`. See the
+[Junction Boxes acknowledgment](../../CREDITS.md).
 
 ## Reroute around roadworks under load
 

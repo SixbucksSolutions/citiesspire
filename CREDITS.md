@@ -44,9 +44,11 @@ our [freeway junction plans](docs/simulation.md#junction-types).
 No guide text, diagrams or map data are bundled with the game.
 
 The Australia Wazeopedia contributors' [Junction Boxes](https://www.waze.com/discuss/t/junction-boxes/375456)
-inspired the [backlog proposal](docs/iterations.md#tagged-backlog) for
-path restrictions and travel times across multiple junctions. Our proposed
-editor lets players select the movement directly on the road network.
+inspired the [multi-junction experiment](docs/iterations.md#active-demo--control-a-movement-across-multiple-junctions).
+Our independent [routing implementation](prototypes/milestones/path_rules.py)
+checks the sequence of directed road segments, including the approach already
+taken when replanning. Players select a movement directly on a synthetic map.
+No map data, diagrams or implementation from Waze are included.
 
 Thanks to the Wikipedia contributors to [Interchange (road)](https://en.wikipedia.org/wiki/Interchange_%28road%29)
 for a starting list of layouts and terms for the [junction catalog](docs/iterations.md#tagged-backlog).
