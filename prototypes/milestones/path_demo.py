@@ -458,8 +458,8 @@ class PathWindow:
             )
         ):
             x = 879 + i * 107
-            self.text(x, 398, str(c[key]), 24, TEAL, True)
-            self.text(x, 420, label, 13, MUTED)
+            self.text(x, 395, str(c[key]), 23, TEAL, True)
+            self.text(x, 423, label, 13, MUTED)
         self.text(879, 452, "Stopped vehicles", 14, INK, True)
         self.text(1292, 452, "Click chart to seek", 13, MUTED, False, "e")
         left, top, right, bottom = CHART
