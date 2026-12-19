@@ -20,48 +20,11 @@ Keep accidents out of the MVP. Drivers must avoid collisions. A blocked lane
 or exit is an input to a traffic experiment. Crash generation, reporting
 and response remain separate ideas for later.
 
-<a id="iteration-3--run-cars-and-freight-both-ways"></a>
-
-<a id="iteration-2--run-cars-and-freight-both-ways"></a>
-
-## Iteration 1 — Run cars and freight both ways
-
-Draw from `regional`, `driving` and `metrics`. Carry the two-way regional trips
-and freight delivery brief forward from the backlog. Test whether cars and
-trucks can use the player's first connection in both directions.
-
-**Exit regression.** The one-way layout with seed 42 and junction (616, 424)
-used to strand 19 vehicles. Motion and departure now share the same limit
-and check rear clearance. The [placement test](../prototypes/milestones/test_first_exits.py)
-checks all 252 positions with each exit setting. With all movements allowed,
-each of the 20 original trips must leave exactly once by tick 90.
-
-**Demo**
-
-1. [Run the two-way demo](../prototypes/milestones/README.md#run-cars-and-freight-both-ways)
-   on the accepted player-built connection. Follow a car
-   and a freight truck in each direction between regional gateways and the
-   shared outside market, Away. Inspect their legal lanes and turns.
-2. Restrict travel in one direction. Repeat with matched demand and measurement
-   windows. Show a legal fallback when one exists. Otherwise record the trip
-   as unserved. Away must not provide a shortcut between disconnected gateways
-   or bypass the direction restriction.
-3. Compare waiting time, peak queues, completed and unfinished trips by direction
-   and vehicle type. Report unserved demand separately so fewer vehicles on the
-   road cannot conceal lost connectivity.
-
-**Pass when** cars and freight trucks visibly use the player's connection in
-both directions, obey restrictions and cannot shortcut through shared Away.
-The matched comparison exposes waiting, queues, completions, unfinished trips
-and unserved demand for each direction and vehicle type.
-
-**Depends on** acceptance of the first-road construction demo. Service dispatch
-from the original regional brief remains an unscheduled wider goal. This demo
-covers regional cars and freight only.
-
 <a id="iteration-3--set-lane-connections-and-intersection-priority"></a>
 
-## Iteration 2 — Set lane connections and intersection priority
+<a id="iteration-2--set-lane-connections-and-intersection-priority"></a>
+
+## Iteration 1 — Set lane connections and intersection priority
 
 Draw from `driving`, `intersections` and `road-tools`. Carry the per-lane turn
 arrows, explicit exit-lane connections and junction priority overrides forward
@@ -96,7 +59,9 @@ spillback and missed turns without concealing lost connectivity.
 Keep the experiment to player-edited intersections on that network. Broader
 traffic-control systems remain open.
 
-## Iteration 3 — Compare lane changes and junction behavior
+<a id="iteration-3--compare-lane-changes-and-junction-behavior"></a>
+
+## Iteration 2 — Compare lane changes and junction behavior
 
 Draw from `driving`, `junctions`, `research` and `performance`. Use the
 player-built roads to decide which driving rules are worth improving.
@@ -120,6 +85,35 @@ current model. Credit the authors and check licenses before any reuse.
 
 **Depends on** the edited lane and priority scenarios for the comparison.
 Crash generation stays outside the MVP.
+
+## Iteration 3 — Measure traffic scaling before offloading
+
+Draw from `performance` and `compute`. Find the first traffic load at
+which the local simulation falls behind. Use the driving cases from the
+previous comparison so we can tell whether faster runs do the same work.
+
+**Demo**
+
+1. Increase traffic around connected junctions, including a busy approach
+   beside a quiet one. Replay each load with the same seed, demand, driving
+   rules and measurement window on one and several local workers.
+2. Show active vehicles, median and 95th-percentile tick times, throughput
+   and achieved speed at 1×, 2× and 4×. Include coordination time. Check
+   every committed tick and event against the single-worker run.
+3. Inspect the slowest work at the first missed speed target. If all tested
+   loads sustain the target, report the largest tested load. Identify what
+   evidence would justify a [LAN experiment](simulation.md#when-to-use-another-machine).
+
+**Pass when** the demo shows a reproducible local capacity measurement,
+names the hardware and distinguishes a simulation slowdown from a change
+in results. Flag the first divergent tick if any. Do not extrapolate a
+full city's capacity from a prototype run.
+
+**Depends on** the matched driving cases from the engine comparison.
+Keep the original offload evaluation open. If local results justify it,
+compare LAN and self-hosted workers including transfer time, deterministic
+recovery after disconnect and late results. Keep provider credentials
+outside the game.
 
 ## Move the window after each demo
 
@@ -161,7 +155,7 @@ Crash generation stays outside the MVP.
 
 ## Tagged backlog
 
-15 unscheduled features remain. Tags overlap so a feature can fit more than one
+14 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
@@ -179,8 +173,52 @@ future demo.
 | Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |
 | Rail and boat connections for passengers and goods | `mobility` `regional` |
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
-| Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
 | Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
+
+<a id="iteration-3--run-cars-and-freight-both-ways"></a>
+
+<a id="iteration-2--run-cars-and-freight-both-ways"></a>
+
+<a id="iteration-1--run-cars-and-freight-both-ways"></a>
+
+## Accepted demo — Run cars and freight both ways
+
+**Accepted.** Cars and freight trucks use the player’s first connection in
+both directions. The junction admits one vehicle at a time.
+
+**Exit regression.** The one-way layout with seed 42 and junction (616, 424)
+used to strand 19 vehicles. Motion and departure now share the same limit
+and check rear clearance. The [placement test](../prototypes/milestones/test_first_exits.py)
+checks all 252 positions with each exit setting. With all movements allowed,
+each of the 20 original trips must leave exactly once by tick 90.
+
+**Demo**
+
+1. [Run the two-way demo](../prototypes/milestones/README.md#run-cars-and-freight-both-ways)
+   on the accepted player-built connection. Follow a car
+   and a freight truck in each direction between regional gateways and the
+   shared outside market, Away. Inspect their legal lanes and turns.
+2. Restrict travel in one direction. Repeat with matched demand and measurement
+   windows. Show a legal fallback when one exists. Otherwise record the trip
+   as unserved. Away must not provide a shortcut between disconnected gateways
+   or bypass the direction restriction.
+3. Compare waiting time, peak queues, completed and unfinished trips by direction
+   and vehicle type. Report unserved demand separately so fewer vehicles on the
+   road cannot conceal lost connectivity.
+
+**Pass when** cars and freight trucks visibly use the player's connection in
+both directions, obey restrictions and cannot shortcut through shared Away.
+The matched comparison exposes waiting, queues, completions, unfinished trips
+and unserved demand for each direction and vehicle type.
+
+**Depends on** acceptance of the first-road construction demo. Service dispatch
+from the original regional brief remains an unscheduled wider goal. This demo
+covers regional cars and freight only.
+
+**Playtest finding.** Closing both movements in one direction left 12 of
+24 trips without a route. Reversing the restriction switched which 12 could
+travel. Keep unserved trips visible alongside queue and wait measures so
+closing a route cannot masquerade as a traffic improvement.
 
 <a id="iteration-3--draw-the-first-road-on-bare-terrain"></a>
 
