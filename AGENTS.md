@@ -40,7 +40,10 @@ resuming work.
 
 Keep a [rolling three-iteration plan](docs/iterations.md). After Terry approves
 the head, preserve feedback and carryover, advance the remaining two demos and
-draw a new third demo from the tagged backlog.
+draw a new third demo from the tagged backlog. At every refill, rank the
+whole backlog and the queued demos by impact on traffic simulation and
+which unresolved risks they can test. Reorder or reshape the upcoming demos
+when that increases their value. Keep prerequisites and approval gates intact.
 
 Promote an existing Backlog card for each new queue entry. Combine related
 backlog cards into one Ready For Work ticket when they support a single demo.

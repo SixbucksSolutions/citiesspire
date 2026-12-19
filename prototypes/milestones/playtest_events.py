@@ -153,21 +153,29 @@ class PlaytestReader:
         traffic = [shown.get(key) for key in ("queued", "onmap", "offmap")]
         traffic += [counts.get(key) for key in ("car", "truck")]
         event = row.get("event")
+        road = _mapping(row.get("first_road"))
+        moving_road = (
+            event == "road_frame"
+            and _number(road.get("unfinished"))
+            and road["unfinished"] > 0
+        )
         junction = _mapping(row.get("junction"))
         moving_pair = event == "junction_frame" and all(
             _number(junction.get(key)) and junction[key] > 0
             for key in ("early_unfinished", "late_unfinished")
         )
-        state.traffic |= moving_pair or any(
-            _number(value) and value > 0 for value in traffic
+        state.traffic |= (
+            moving_pair
+            or moving_road
+            or any(_number(value) and value > 0 for value in traffic)
         )
         status = None
         if not state.started and (
-            moving_pair or (event == "tick_snapshot" and tick > 0)
+            moving_pair or moving_road or (event == "tick_snapshot" and tick > 0)
         ):
             state.started = True
             status = "started"
-        elif (tick > 0 or (junction and state.started)) and (
+        elif (tick > 0 or ((junction or road) and state.started)) and (
             (event == "action" and row.get("control") == "pause")
             or (
                 event == "auto_pause"
@@ -179,6 +187,7 @@ class PlaytestReader:
                     "warning_choice",
                     "warning_route",
                     "junction_guide",
+                    "first_road_guide",
                 )
                 and row.get("demo") is True
             )
@@ -194,6 +203,32 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        if road:
+            for key in (
+                "substep",
+                "initial_blockage",
+                "blocked",
+                "one_space",
+                "arms",
+                "routes",
+                "requested",
+                "completed",
+                "cars",
+                "trucks",
+                "unfinished",
+                "unserved",
+                "queued",
+                "waiting",
+                "locked",
+                "owner",
+                "before_completed",
+                "before_unfinished",
+                "before_unserved",
+                "before_waiting",
+            ):
+                if _number(road.get(key)):
+                    parts.append(f"road_{key}={road[key]:g}")
+            return " ".join(parts)
         if junction:
             fields = ["substep", "initial_blockage", "blocked"]
             for side in ("early", "late"):

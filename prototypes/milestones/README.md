@@ -3,6 +3,61 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Draw the first road
+
+```shell
+python -B prototypes/milestones/first_road.py --seed 42
+```
+
+1. Start with three disconnected stubs. All 20 requested trips have **No
+   route**. Click the **+** at US-101, then the **+** at the Bay Bridge.
+   The road snaps into place. Ten trips now have a route.
+2. Click the I-280 **+**, then the junction. **Example** builds this same
+   layout in one click. For a custom layout, select a stub and click inside
+   the grid to place the junction. Connect the other stubs to it. Dragging
+   between endpoints also works. Click the junction to move it within the
+   grid. **Esc** cancels the current drawing.
+3. Press **Space** to play. At tick 17, neither approach can fit a vehicle
+   and its gap beyond the box. Resume to tick 22. One space opened at tick
+   18 and exactly one driver took it. Everyone else waits outside.
+4. The exit fully opens at tick 23. At the next pause the highlighted
+   truck's nose has cleared the box. Its rear still occupies the intersection,
+   so a request to change to the empty second lane is denied.
+5. **Finish** the run. Select **Ban** on the I-280 turn and **Finish**
+   again. Compare the same trips at the same tick. Try **Undo** or
+   **Always open** to change one condition at a time.
+
+| Layout at tick 90 | Finished | Unfinished | No route | Stopped vehicle-ticks |
+| --- | ---: | ---: | ---: | ---: |
+| Bare peninsula | 0 | 0 | 20 | 0 |
+| Both approaches, exit test | 20 | 0 | 0 | 411.50 |
+| I-280 turn banned, exit test | 10 | 0 | 10 | 102.75 |
+| Both approaches, always open | 20 | 0 | 0 | 68.83 |
+
+**Before** replays the immediately preceding design at the current tick,
+even if the previous run stopped early. **Unfinished** includes routed
+trips scheduled for later. Queues and stopped time include only vehicles
+that have arrived. Trips without a route never enter the road. The ban
+cuts measured waiting by dropping ten trips, including five freight trucks.
+
+Edits require a pause and restart the comparison at tick 0. **Restart**
+keeps the current layout. **Clear** removes all constructed roads.
+**Next stop** jumps to the next pause or the end. The right arrow steps up
+to one tick. Keys **1**, **2** and **3** select 1×, 2× and 4×.
+
+This prototype uses [stylized fixed terrain](first_terrain.py), one
+[movable junction](first_network.py) and [northbound demand](first_flow.py)
+from the two southern roads to the bridge. The Bay Bridge has two lanes
+each way. Both legal movements feed outbound lane 1. Lane 2 is available
+for testing late advice. The reverse direction has no scheduled trips yet.
+
+Use `--batch` for a headless JSON comparison of the first three layouts.
+Each interactive edit starts a fresh [trace](#live-playtest-traces) in
+the same window session. Every `road_frame` records vehicle IDs, bumper
+positions, reservation owner, lane decisions and matched counters, even
+when skipping ahead. [Playtest feedback](#automatic-playtest-feedback)
+uses the same numeric counters.
+
 ## Compare junction guidance
 
 ```shell

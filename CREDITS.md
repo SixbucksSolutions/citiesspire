@@ -6,6 +6,10 @@ does not imply sponsorship or endorsement.
 
 ## The San Francisco map
 
+The [First road terrain](prototypes/milestones/first_terrain.py) is an
+original illustration using a fixed coastline and simulated hills. The
+geography is approximate. It uses no external imagery or survey data.
+
 The [map distributed with the prototype](prototypes/milestones/peninsula.png)
 is our rendering of two geographic sources. The simulated roads and traffic
 are schematic. We use the underlying street grid for orientation.

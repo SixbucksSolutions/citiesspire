@@ -20,42 +20,11 @@ Keep accidents out of the MVP. Drivers must avoid collisions. A blocked lane
 or exit is an input to a traffic experiment. Crash generation, reporting
 and response remain separate ideas for later.
 
-<a id="iteration-3--make-the-turn-or-miss-the-exit"></a>
-<a id="iteration-2--make-the-turn-or-miss-the-exit"></a>
-
-## Iteration 1 — Make the turn or miss the exit
-
-Draw from `junctions`, `driving` and `metrics`.
-Test whether earlier guidance gives drivers time to reach a legal turn lane
-without forcing their way through conflicting traffic.
-
-**Demo**
-
-1. [Run the junction guidance comparison](../prototypes/milestones/README.md#compare-junction-guidance).
-   Compare earlier and later guidance at one junction with a turn lane and
-   conflicting traffic. Keep demand, road layout, restrictions and the
-   measurement window fixed. Change only guidance timing.
-2. Follow a driver preparing for the exit. Show legal lane selection and
-   yielding. When no safe gap opens, the driver should continue legally
-   past the turn.
-3. Block the north exit and show left-turning vehicles waiting outside the
-   junction box. Release the blockage and observe recovery.
-4. Compare completed trips, unfinished trips and waiting time over the same
-   window. Record missed turns separately so lower waiting time cannot conceal
-   a failed turn.
-
-**Pass when** vehicles obey turn restrictions, yield to conflicting traffic
-and use safe gaps to reach the turn lane. Left-turning drivers keep the box
-clear until the north exit has room. Both drives show a matched
-wait comparison. A legal missed turn is a valid outcome.
-
-**Depends on** acceptance of the Connected Roads comparison. Keep this demo
-to one junction. Broader junction networks, general turn restrictions and
-lane selection across multiple exits remain open.
-
 <a id="iteration-3--draw-the-first-road-on-bare-terrain"></a>
 
-## Iteration 2 — Draw the first road on bare terrain
+<a id="iteration-2--draw-the-first-road-on-bare-terrain"></a>
+
+## Iteration 1 — Draw the first road on bare terrain
 
 Draw from `construction`, `junctions` and `maps`. Combine drawing roads,
 snapping endpoints and editing junctions with the bare San Francisco terrain
@@ -63,7 +32,8 @@ start. Learn whether a player can build a legal route between regional gateways.
 
 **Demo**
 
-1. Start on fixed, bare San Francisco terrain with only US-101, I-280 and
+1. [Draw the first road](../prototypes/milestones/README.md#draw-the-first-road)
+   on fixed, bare San Francisco terrain with only US-101, I-280 and
    small Bay Bridge stubs. The Bay Bridge has two lanes each way. The Golden
    Gate remains unbuilt. Inspect the disconnected gateways and regional trips
    before construction.
@@ -98,7 +68,9 @@ both original construction briefs. Preserve the bare-terrain start and all three
 editing controls. Bridge widening, building the Golden Gate and additional
 regional routes remain open.
 
-## Iteration 3 — Run cars and freight both ways
+<a id="iteration-3--run-cars-and-freight-both-ways"></a>
+
+## Iteration 2 — Run cars and freight both ways
 
 Draw from `regional`, `driving` and `metrics`. Carry the two-way regional trips
 and freight delivery brief forward from the backlog. Test whether cars and
@@ -126,12 +98,49 @@ and unserved demand for each direction and vehicle type.
 from the original regional brief remains an unscheduled wider goal. This demo
 covers regional cars and freight only.
 
+## Iteration 3 — Set lane connections and intersection priority
+
+Draw from `driving`, `intersections` and `road-tools`. Carry the per-lane turn
+arrows, explicit exit-lane connections and junction priority overrides forward
+from backlog #0036. Inspired by flexible traffic controls, use an original
+design to test whether players can shape legal movements and see their effects.
+
+**Demo**
+
+1. Start with automatic lane connections and intersection priority defaults
+   on the accepted two-way regional road network. Inspect permitted movements
+   and run cars and freight with fixed demand.
+2. Edit permitted turns for each incoming lane and connect each movement to a
+   specific outgoing lane. Preview invalid or disconnected movements before
+   applying the edit.
+3. Set priority, yield or stop for each approach. Inspect the resulting routes
+   and follow drivers obeying the lane connections and approach controls.
+4. Give a driver late guidance near the intersection. Check that lane changes
+   finish before entry and the driver follows the chosen connection until its
+   rear clears the intersection. Record a missed turn when needed.
+5. Compare queue spillback, waiting, completed and unfinished trips and missed
+   turns before and after the edits at matched demand and measurement windows.
+   Show lost connectivity and unserved demand separately.
+
+**Pass when** automatic defaults provide a usable starting point and player
+edits control permitted turns, specific exit lanes and approach priority.
+Invalid or disconnected movements are visible in the preview. Routing and
+drivers obey the applied controls. Drivers keep the junction clear when exits
+are full and never change lanes inside it. The matched comparison exposes
+spillback and missed turns without concealing lost connectivity.
+
+**Depends on** acceptance of the first-road and two-way regional demos.
+Keep the experiment to player-edited intersections on that network. Broader
+traffic-control systems remain open.
+
 ## Move the window after each demo
 
 - Record what worked, what confused the player and what remains. Keep the
   current iteration at the head until the player accepts its demo.
-- When the head is accepted, move the remaining iterations forward. Preserve
-  unfinished scope and dependencies visibly when revising their contents.
+- At each refill, compare queued demos with the backlog. Prioritize the
+  biggest gains in traffic behavior and the most consequential assumptions
+  we can test. Reorder upcoming demos when the evidence warrants it.
+  Preserve unfinished scope and dependencies when revising their contents.
 - Group related features that answer one player question into one demo.
   Promote an existing backlog card and retain every source and outstanding
   goal on it. Remove superseded entries from the unscheduled list.
@@ -164,12 +173,11 @@ covers regional cars and freight only.
 
 ## Tagged backlog
 
-17 unscheduled features remain. Tags overlap so a feature can fit more than one
+16 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
-| Give players per-lane turn arrows, explicit connections to exit lanes and junction priority overrides. Show how edits affect drivers and routes. | `driving` `intersections` `road-tools` |
 | Compare lane changes and junction behavior in open-source engines. Include merges from rest, braking mid-change and the distance each vehicle can travel per step. | `driving` `junctions` `research` `performance` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
@@ -186,6 +194,52 @@ future demo.
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
 | Optional LAN and self-hosted workers if [local benchmarks](simulation.md) justify offload | `performance` `compute` |
 | Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
+
+<a id="iteration-3--make-the-turn-or-miss-the-exit"></a>
+<a id="iteration-2--make-the-turn-or-miss-the-exit"></a>
+
+<a id="iteration-1--make-the-turn-or-miss-the-exit"></a>
+
+## Accepted demo — Make the turn or miss the exit
+
+**Accepted.** Draw from `junctions`, `driving` and `metrics`.
+Test whether earlier guidance gives drivers time to reach a legal turn lane
+without forcing their way through conflicting traffic.
+
+**Demo**
+
+1. [Run the junction guidance comparison](../prototypes/milestones/README.md#compare-junction-guidance).
+   Compare earlier and later guidance at one junction with a turn lane and
+   conflicting traffic. Keep demand, road layout, restrictions and the
+   measurement window fixed. Change only guidance timing.
+2. Follow a driver preparing for the exit. Show legal lane selection and
+   yielding. When no safe gap opens, the driver should continue legally
+   past the turn.
+3. Block the north exit and show left-turning vehicles waiting outside the
+   junction box. Release the blockage and observe recovery.
+4. Compare completed trips, unfinished trips and waiting time over the same
+   window. Record missed turns separately so lower waiting time cannot conceal
+   a failed turn.
+
+**Pass when** vehicles obey turn restrictions, yield to conflicting traffic
+and use safe gaps to reach the turn lane. Left-turning drivers keep the box
+clear until the north exit has room. Both drives show a matched
+wait comparison. A legal missed turn is a valid outcome.
+
+**Depends on** acceptance of the Connected Roads comparison. Keep this demo
+to one junction. Broader junction networks, general turn restrictions and
+lane selection across multiple exits remain open.
+
+**Accepted comparison** · Seed 42, matched demand and measurement windows,
+in the blocked-exit run at tick 65. Early guidance recorded 52.6667
+vehicle-ticks of waiting, five finished trips and two unfinished trips. Late
+guidance recorded 35.0 vehicle-ticks, six finished trips and one unfinished trip.
+Early guidance had no missed turns. Late guidance had one. Lower waiting here
+does not establish a better result.
+
+Drivers no longer slide between lanes inside the junction. Turning vehicles
+wait outside until the exit has space. This acceptance covers the bounded
+junction demo. Earlier merge limitations remain open.
 
 <a id="iteration-3--price-the-connected-roads-program"></a>
 

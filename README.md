@@ -6,6 +6,9 @@ or a new municipal service.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+Start with [First road](prototypes/milestones/README.md#draw-the-first-road).
+Draw the first connection to the Bay Bridge, give two approaches a single
+exit space and see what happens when you ban a turn.
 Try the [Bay Bridge map](prototypes/milestones/README.md#play-the-bay-bridge-map)
 to connect US-101 and I-280, inspect traffic and [compare two road designs](prototypes/milestones/README.md#compare-two-mornings).
 In the [blocked-lane demo](prototypes/milestones/README.md#watch-a-zipper-merge),
@@ -25,7 +28,8 @@ watch the same driver get directions five ticks apart and see who makes the turn
 The [rolling iteration plan](docs/iterations.md) describes the next three
 playable demos and the tagged backlog.
 
-**Map credits.** The San Francisco map uses elevation from the U.S. Geological
+**Map credits.** First road uses an original, stylized peninsula. The
+earlier San Francisco map uses elevation from the U.S. Geological
 Survey and streets and water from the U.S. Census Bureau's 2025 TIGER/Line®
 Shapefiles. TIGER/Line® is a registered trademark of the U.S. Census Bureau.
 The CitiesSpire team rendered the map independently. Meet the
