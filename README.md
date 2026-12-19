@@ -13,6 +13,11 @@ require field data, calibration and independent validation.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Bay Bridge workday](prototypes/milestones/README.md#compare-a-bay-bridge-workday),
+follow 231,000 trips through eight lane plans. The California Department
+of Transportation's [2024 Traffic Census](CREDITS.md#caltrans-bay-bridge-counts)
+provides the scale and two peak hours. Explore [why the fifth lane helps
+one commute more than the other](docs/bay-workday.md) in our synthetic day.
 In [Street lab](prototypes/milestones/README.md#preview-street-access-and-widening),
 restrict through trucks or widen a block. Preview the buildings that
 would be lost and compare which drivers gain or lose time.

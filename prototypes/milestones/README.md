@@ -17,7 +17,36 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Roadworks, Two lefts, Street lab or Rule lab to start in the taskbar.
+Add `--minimized` to Bay Bridge workday, Roadworks, Two lefts, Street lab
+or Rule lab to start in the taskbar.
+
+## Compare a Bay Bridge workday
+
+```shell
+python -B prototypes/milestones/day_demo.py --seed 42
+python -B prototypes/milestones/day_study.py --seed 42 --check
+python -B prototypes/milestones/day_study.py --seed 42 --direction west --lanes 4 --trips west4.jsonl
+```
+
+The dashboard computes all eight plans at startup. It opens at one lane
+each way. There is no Play step. The [source and results](../../docs/bay-workday.md)
+explain the 2024 Caltrans counts, estimated hourly demand and assumed capacities.
+
+1. Click **Midnight** above the graph. Read the remaining vehicles on the right.
+2. Select **4 + 4** and then **5 + 5** above the table. Compare the blue
+   and red queues. Each graph scales to its own peak. Read the mean trip
+   and minutes waiting for the far shore.
+3. Select **Eastbound** and **PM peak** at the top. Look at the time saved
+   from four to five lanes. The table uses the selected departure cohort.
+   The graph covers all departures in the selected direction. The lower
+   right always combines both directions over the full day.
+4. Compare **3 + 3**, **4 W / 2 E** and **2 W / 4 E** at equal width.
+   Click **Clear** above the graph to visit the first sample after the
+   last exit in the selected direction.
+5. Click **Check replay** at bottom right to rerun the whole experiment.
+   Navigation stays outside the committed records. The headless check
+   prints JSON. The optional ledger command creates a new file for one
+   plan and refuses to overwrite an existing file.
 
 ## Preview street access and widening
 

@@ -504,6 +504,12 @@ goals of #0050.
 
 ## Active demo — Find diminishing returns from adding Bay Bridge lanes
 
+[Run the dashboard](../prototypes/milestones/README.md#compare-a-bay-bridge-workday)
+or inspect the [counts, assumptions and measured results](bay-workday.md).
+At seed 42 the fifth lane saves under one second per westbound morning
+trip and about 9.8 minutes per eastbound afternoon trip. The experiment
+uses a synthetic hourly profile and assumed downstream capacities.
+
 Draw from `traffic`, `bridges`, `lanes`, `demand`, `calibration` and `metrics`
 on #0051. How much does the next lane save on the whole journey? Can the
 roads at the far end absorb the additional vehicles?

@@ -7,6 +7,7 @@ from click_trace import ClickLog
 
 _OWNERS = {
     "street": "p",
+    "day": "p",
     "path": "p",
     "roadworks": "p",
     "demand": "p",
@@ -123,6 +124,11 @@ def _snapshot(app, demo, initial_run):
         take(attr, getattr(owner, attr, None))
     if demo in ("incident", "bridge", "warning"):
         take("tick", app.city.tick)
+    if demo == "day":
+        take("west", owner.west)
+        take("east", owner.east)
+        take("direction", int(owner.direction == "east"))
+        take("period", ("am", "pm", "day").index(owner.period))
     if demo == "path":
         state.update(
             side=app.study.side,

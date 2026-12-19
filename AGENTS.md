@@ -76,7 +76,11 @@ resuming work.
   here. Check authorization and prerequisites before starting an iteration.
 - **In Progress** is the first step of execution. Move the card here **before**
   design, coding, documentation, testing, verification or delegation. Keep it
-  here through independent review.
+  here through independent review. **Work the card in the same turn it
+  enters In Progress.** A pickup authorizes execution. Refill and verify
+  the queue first, then continue through implementation, checks, independent
+  review and demo handoff. Never stop at the board move or wait for a second
+  start instruction. Honor explicit pauses and genuine blockers.
 - **Blocked** means an external condition leaves both Terry and Bot unable to
   advance the work, such as waiting for hardware delivery.
 - **Needs Terry** means only Terry can unblock unfinished work. State the

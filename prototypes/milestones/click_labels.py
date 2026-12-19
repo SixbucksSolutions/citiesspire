@@ -2,6 +2,7 @@
 
 DEMO_NAMES = {
     "StreetWindow": "street",
+    "DayWindow": "day",
     "PathWindow": "path",
     "RuleWindow": "binding",
     "RoadworksWindow": "roadworks",
@@ -24,6 +25,23 @@ DEMO_NAMES = {
 DEMOS = frozenset(DEMO_NAMES.values())
 SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
+    "Westbound": "west",
+    "Eastbound": "east",
+    "AM peak": "am",
+    "PM peak": "pm",
+    "All day": "day",
+    "Morning": "morning",
+    "Evening": "evening",
+    "Midnight": "midnight",
+    "Clear": "clear",
+    "4 W / 2 E": "west_wide",
+    "2 W / 4 E": "east_wide",
+    "1 + 1": "width_1",
+    "2 + 2": "width_2",
+    "3 + 3": "width_3",
+    "4 + 4": "width_4",
+    "5 + 5": "width_5",
+    "6 + 6": "width_6",
     "Play": "play",
     "Pause": "pause",
     "Resume": "resume",

@@ -14,6 +14,10 @@ MAX_CLICKS = 64
 STATE_KEYS = frozenset(
     [
         "tick",
+        "west",
+        "east",
+        "direction",
+        "period",
         "slot",
         "speed",
         "preview",

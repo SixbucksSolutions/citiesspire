@@ -48,6 +48,7 @@ FIELDS = {
     "roadworks_frame": ("sample",),
     "path_frame": ("sample",),
     "street_frame": ("sample",),
+    "day_frame": ("sample", "summary"),
 }
 SETUP = (
     "loads",

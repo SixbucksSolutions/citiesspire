@@ -205,8 +205,19 @@ class PlaytestReader:
             or moving_comparison
             or any(_number(value) and value > 0 for value in traffic)
         )
+        day = _mapping(row.get("day"))
+        day_report = day.get("direction") in ("west", "east") and day.get("period") in (
+            "am",
+            "pm",
+            "day",
+        )
         status = None
-        if not state.started and (
+        if day_report and event == "action" and row.get("control") == "pause":
+            status = "paused"
+            state.started = state.traffic = True
+        if status is not None:
+            pass
+        elif not state.started and (
             moving_pair
             or moving_road
             or moving_lanes
@@ -247,6 +258,41 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        if day_report:
+            parts.extend(
+                (f"day_direction={day['direction']}", f"day_period={day['period']}")
+            )
+            for key in (
+                "west",
+                "east",
+                "second",
+                "completed",
+                "outside",
+                "upstream",
+                "downstream",
+                "on_road",
+                "count",
+                "mean_minutes",
+                "travel_seconds",
+                "upstream_seconds",
+                "downstream_seconds",
+                "baseline_minutes",
+            ):
+                value = day.get(key)
+                # Aggregate vehicle-seconds exceed ordinary UI counter bounds.
+                # Keep the wider range exclusive to integer duration totals.
+                if key in ("travel_seconds", "upstream_seconds", "downstream_seconds"):
+                    if type(value) is int and 0 <= value <= 1_000_000_000_000:
+                        parts.append(f"day_{key}={value}")
+                elif _number(value):
+                    parts.append(f"day_{key}={value:g}")
+            check = _mapping(row.get("check"))
+            for key in ("matched", "total"):
+                if _number(check.get(key)):
+                    parts.append(f"day_{key}={check[key]:g}")
+            if type(check.get("passed")) is bool:
+                parts.append(f"day_passed={int(check['passed'])}")
+            return " ".join(parts)
         binding = _mapping(row.get("binding"))
         if binding.get("mode") in ("compare", "faults", "batch"):
             parts.append(f"binding_mode={binding['mode']}")

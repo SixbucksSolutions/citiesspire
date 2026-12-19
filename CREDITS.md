@@ -24,6 +24,29 @@ The PNG identifies [Matplotlib](https://matplotlib.org/stable/project/citing.htm
 contributors. The map uses UTM zone 10N at 20 meters per pixel. The original
 elevation tile IDs and acquisition dates were not recorded in the repository.
 
+## Caltrans Bay Bridge counts
+
+Thanks to the **California Department of Transportation, Division of
+Traffic Operations**, for the [Traffic Census Program](https://dot.ca.gov/programs/traffic-operations/census).
+The [Bay Bridge workday](docs/bay-workday.md#what-caltrans-measured)
+uses selected numerical facts from the 2024 traffic volumes, truck AADT
+and peak hour reports. That source record links the original workbooks,
+station, rows and definitions. The [generator](prototypes/milestones/day_demand.py)
+combines the counts with original hourly estimates, truck assignments
+and arrival times. Caltrans did not supply or validate the simulation.
+
+Reviewed the workbook prefaces and [Caltrans conditions of use](https://dot.ca.gov/conditions-of-use)
+on 2026-12-19. The agency generally treats its own information as public
+domain except where indicated. We found no special restriction on these
+agency counts. No workbook, illustration, third-party content or code is
+redistributed. The project's MIT license covers our original code.
+
+| Caltrans 2024 workbook | SHA-256 of reviewed edition |
+| --- | --- |
+| Traffic volumes | `d118fd9cbbca0d7200b569a53bd6987f23584ddb4fab9c6b988a1eb3fc072363` |
+| Truck AADT | `c3c0a4f0169585f9d9f0019972c365c078e5adc68c71007c405db1492a5d4e0b` |
+| Peak hours | `f655af6d4451fe9b65cfa890b4e7aefa51fc72ef593c63fe3d50327acfbec657` |
+
 ## Tools and inspiration
 
 The prototype runs on the player's installation of [Python](https://www.python.org/)
