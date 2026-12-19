@@ -411,10 +411,23 @@ fire and EMS.
 2. Reload the original save for each alternative. Cut one budget on the
    same turn. Leave savings unallocated and run the same N turns. Replay
    the same external events while allowing consequences to unfold.
-3. Trace a call from arrival through answering, dispatch, unit availability
-   and travel. Follow the next call that needs the same crew. Compare
-   dollars saved, unanswered calls and delays by district. Each branch
-   should reproduce its own results.
+3. Compare equal cuts to road repairs, dispatch or response crews. Let
+   deferred repairs affect road conditions over time. Trace both trips,
+   from the responder to the scene and from the scene to the closest
+   reachable facility able to provide the required care. Which crew is
+   available for the next call? Each branch should reproduce its own results.
+
+| Proposed measure | What students would compare |
+|---|---|
+| Call answer time | Time from receipt to answer for each answered call |
+| Unanswered calls | Count calls that ended unanswered. Report calls still ringing at the cutoff separately. |
+| Dispatch time | First report of an incident to first unit dispatch |
+| First responder arrival | First report to arrival of the first qualified responder on scene |
+| Time to higher care | Incident onset to arrival at an appropriate facility for each injured resident needing transport. Show transport time separately. |
+
+Several calls may describe one incident involving multiple residents.
+Keep the three counts distinct. The intervals overlap, so adding them
+would overstate elapsed time.
 
 Keep detailed controls available by default. A later citywide complexity
 slider could simplify the controls while preserving the underlying model.
@@ -427,9 +440,10 @@ At the end of class, students upload their saves for automatic scoring.
 
 Consider replaying each student's decisions to a common final turn.
 Show points by objective, raw outcomes and a baseline with unchanged
-budgets. Count unanswered calls so dropping difficult cases cannot improve
-the response-time score. For the debrief, compare two cities with similar
-balances and replay the moment their service outcomes began to diverge.
+budgets. Consider service targets alongside savings. Show missed targets,
+unresolved incidents, residents still awaiting care and deferred repairs
+at the deadline. Compare two cities with similar balances. Which districts
+waited longer, and which earlier decisions explain the difference?
 
 **Built-in junction catalog (#0040).** Ship every currently known road
 intersection, junction and interchange type as a first-class object.
