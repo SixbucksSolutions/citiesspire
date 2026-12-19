@@ -3,7 +3,7 @@
 import argparse
 import json
 import tkinter as tk
-from uuid import uuid4
+from uuid import uuid7
 
 import junction as j
 from junction_study import Playback, comparison
@@ -19,7 +19,7 @@ class JunctionWindow:
     def __init__(self, root, seed=42, blocked=True):
         self.root = root
         self.seed = seed
-        self.session = str(uuid4())
+        self.session = str(uuid7())
         self.scale = min(
             1,
             (root.winfo_screenwidth() - 36) / WIDTH,

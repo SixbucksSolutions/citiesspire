@@ -52,9 +52,46 @@ worker counts, batch boundaries, completion orders, pauses and speed changes.
   scheduling. Game rules read only simulation inputs.
 - Resolve contested resources with explicit tie-breakers. Wait for required
   results or recompute them before publishing the next tick.
-- When saves arrive, require the same outcomes after loading mid-run. Preserve
-  the tick, seed, active models, queued events and pending milestone inputs.
-  Compare the first tick after loading and every subsequent tick to a continuous run.
+- Require the same outcomes after loading mid-run. Preserve the tick, seed,
+  active models, queued events and pending milestone inputs. Compare the first
+  tick after loading and every subsequent tick to a continuous run.
+
+## Entity identity and recording time
+
+Every entity needs **a stable creation key**. An authored junction can use a
+map key. A generated building might use a parcel ID and a construction
+generation. A citizen can use a household ID, a birth event and an ordinal
+within that event. Choose any ordinal in deterministic simulation order.
+Keep the ID when a building is upgraded. Give a replacement a new generation.
+Reloading or moving work between machines must preserve the original IDs.
+
+The [identity helper](../prototypes/milestones/sim_identity.py) derives a
+UUID-shaped ID from the world, seed, entity type and immutable key. It
+preserves the original seed-and-slot formula and version-4 bits for vehicles.
+That legacy ID may repeat in unrelated fixtures. Match trips within the same
+scenario and demand family. Include that context when combining datasets.
+New entity types should use a stable world namespace shared by replays.
+
+Use `created_tick` and `created_substep` to capture the actual simulated
+creation event. Tick zero covers map setup. For the worker replay, substep
+zero marks arrivals before the turn's movement steps 1–12. Retain both
+fields when restoring. Measure the age of a simulated entity on that clock.
+Citizens and buildings are examples of the contract for future models.
+
+The recording layer uses [UUIDv7](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.7)
+for sessions and runs. Its millisecond timestamp is useful when inspecting
+files. Simulation logic cannot read it. The [recording format](../prototypes/milestones/README.md#live-playtest-traces)
+retains the diagnostic sequence and timing alongside a separate turn stream.
+
+The [checkpoint experiment](../prototypes/milestones/README.md#verify-a-saved-turn)
+checks the built-in traffic scenarios with one pinned model and input set.
+Its equality target is compact UTF-8 JSON with sorted keys and LF endings.
+Keep ordered arrays intact and sort unordered state before serialization.
+Use the [versioned turn contract](turn-contract.md) when porting runtimes
+or changing numeric formats. A clean implementation must produce the same
+bytes for the same supported inputs. Test that at every supported scale,
+including a million residents when those workloads exist. A matching
+reference may still contain a modeling error.
 
 ## First turn graph
 

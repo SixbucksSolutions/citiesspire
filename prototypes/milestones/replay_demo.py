@@ -2,7 +2,7 @@
 
 import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
-from uuid import uuid4
+from uuid import uuid7
 
 from motion import STEPS
 from playtest_watch import start_for_window
@@ -75,7 +75,7 @@ class ExperimentWindow:
     def __init__(self, root, seed, title, height):
         self.root = root
         self.seed = seed
-        self.session = str(uuid4())
+        self.session = str(uuid7())
         self.stop = None
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.future = None

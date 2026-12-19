@@ -1,0 +1,136 @@
+{
+  "schema": "citiesspire.traffic-turn.v1",
+  "seed": 42,
+  "world": "peninsula",
+  "turns": 60,
+  "steps_per_turn": 12,
+  "entities": [
+    {
+      "type": "vehicle",
+      "key": 5,
+      "id": "6b009084-d5cd-4b46-b9bf-b32b50c4c088"
+    },
+    {
+      "type": "citizen",
+      "key": [
+        "household",
+        101,
+        2
+      ],
+      "id": "a99d0494-129e-4c50-a723-34aee6af8de6"
+    },
+    {
+      "type": "building",
+      "key": [
+        "block-12",
+        4,
+        0
+      ],
+      "id": "1e7ff258-95bf-4272-b838-0dacfa1162f7"
+    },
+    {
+      "type": "segment",
+      "key": [
+        "us101",
+        "junction",
+        "freeway"
+      ],
+      "id": "f184f66b-ed7b-42b5-aa0a-ade76c343d16"
+    },
+    {
+      "type": "junction",
+      "key": "regional",
+      "id": "db469cbf-4cfa-4359-893a-6e84e9cde04d"
+    }
+  ],
+  "cases": [
+    {
+      "name": "Open lanes",
+      "scenario": "blocked_lane",
+      "commands": [
+        [
+          0,
+          "build_freeway"
+        ]
+      ],
+      "bytes": 489857,
+      "sha256": "dfd984260d77d9f27b9b187f09c8946868cd2f8b60107b98ff5eb493f10156a4"
+    },
+    {
+      "name": "Blocked lane",
+      "scenario": "blocked_lane",
+      "commands": [
+        [
+          0,
+          "build_freeway"
+        ],
+        [
+          12,
+          "block_right"
+        ],
+        [
+          36,
+          "clear_right"
+        ]
+      ],
+      "bytes": 723120,
+      "sha256": "2e81136a4f2db0ee7181396d5b336d2aa69d59b397e2261a3c80401c4c2eac8e"
+    },
+    {
+      "name": "Early warning",
+      "scenario": "last_exit",
+      "commands": [
+        [
+          0,
+          "build_surface"
+        ],
+        [
+          0,
+          "build_freeway"
+        ],
+        [
+          12,
+          "block_right"
+        ],
+        [
+          28,
+          "warn"
+        ],
+        [
+          36,
+          "clear_right"
+        ]
+      ],
+      "bytes": 647493,
+      "sha256": "5a4abfa4501319cd71346780b6474ecb862a892a4d385c30a453c4580abeca85"
+    },
+    {
+      "name": "Late warning",
+      "scenario": "last_exit",
+      "commands": [
+        [
+          0,
+          "build_surface"
+        ],
+        [
+          0,
+          "build_freeway"
+        ],
+        [
+          12,
+          "block_right"
+        ],
+        [
+          32,
+          "warn"
+        ],
+        [
+          36,
+          "clear_right"
+        ]
+      ],
+      "bytes": 658448,
+      "sha256": "79a69c8e883b51e1a5f8396488aaca809795d7d497a862ca43ca4cb364e26c7e"
+    }
+  ]
+}

@@ -442,6 +442,45 @@ For a headless JSON report, run the command below. See the
 python -B prototypes/milestones/policy_study.py --seed 42 --limit 0 --workers 4
 ```
 
+## Verify a saved turn
+
+```shell
+python -B prototypes/milestones/restore_check.py --seed 42 --tick 30 --workers 16
+```
+
+This headless check runs the four [worker replay cases](#replay-across-workers)
+twice. The first run uses one worker throughout. The second uses one worker
+until the chosen turn, writes a JSON checkpoint, then restores into a new
+engine with the requested worker count. The resume path starts at the next
+turn. Commands keyed to the saved turn apply before that next turn.
+
+Expect `identical` and every `matching_suffix` to be true. A mismatch returns
+exit code 1 and identifies the first turn, field and zero-based byte offset
+within that line. To retain the files, specify an unused directory. The
+following PowerShell commands also run the saved checkpoint in a separate
+process at a third worker count. The writer emits exact bytes to a new file.
+
+```powershell
+$out = Join-Path $env:TEMP ("citiesspire-" + [guid]::NewGuid())
+python -B prototypes/milestones/restore_check.py --tick 30 --workers 16 --output $out
+python -B prototypes/milestones/restore_check.py --resume "$out/case-2/checkpoint.json" --workers 8 --write "$out/remaining.jsonl"
+```
+
+Each case has `uninterrupted.jsonl`, `restored.jsonl` and `checkpoint.json`.
+The first two should match exactly. The last command emits turns 31–60
+of the blocked-lane case. Use `--trace PATH` instead of `--seed` to supply
+commands from a complete original blocked-lane or last-exit recording.
+
+The [checkpoint](traffic_checkpoint.py) keeps vehicles, merge reservations,
+warnings, milestone state, rolling road readings, inputs and model settings.
+It stores no worker schedule or future results. This experiment supports
+stock turn-boundary traffic replays on the same build. Other demos, arbitrary
+mods and interactive whole-city loads are outside the current restore scope.
+
+Use the [native port contract](../../docs/turn-contract.md) for the wire
+format, fixed inputs and exact file comparison. A match is one acceptance
+test. Physical behavior and CPU scaling need independent checks.
+
 ## Replay across workers
 
 ```shell
@@ -622,13 +661,34 @@ across roads would count some vehicles more than once.
 
 ## Live playtest traces
 
-Both map modes write one local JSON Lines file per run under
-`%LOCALAPPDATA%\CitiesSpire\traces` on Windows. Use `--trace-dir PATH` to
-choose another location. Records flush as play continues, even before the
-window closes.
+On Windows the default directory is `%LOCALAPPDATA%\CitiesSpire\traces`.
+Map commands that support `--trace-dir PATH` can use another location.
+Two streams flush as the run advances.
+
+- The root JSONL records operational diagnostics, including UTC time,
+  playback, run IDs and performance. Live playtest notifications use this file.
+- The same filename under `turns/` contains committed simulation records
+  keyed by tick and substep, with scenario and case information. It starts
+  with the first committed sample. Compare its **contents** across runs.
+  Timing, recording IDs, tracking selections and pause clicks are excluded.
+  A failed turn write leaves diagnostics enabled and records `turn_error`
+  at run end.
+
+New sessions and runs use [UUIDv7](https://docs.python.org/3.15/library/uuid.html#uuid.uuid7).
+Existing UUIDv4 recordings remain readable without rewriting them. To
+extract turns from an earlier diagnostic recording, use the following.
+
+```shell
+python -B prototypes/milestones/turn_export.py PATH_TO_DIAGNOSTIC_JSONL
+```
+
+This projects available samples, including partial runs. Only compare the
+same simulation inputs, event families and turn windows. A turn export is
+an observation stream. The [restore check](#verify-a-saved-turn) uses a
+separate state snapshot to continue a simulation.
 
 - A window keeps its `session_id`. Restart opens a separate file with a new
-  `run_id` and links it to the previous run via `previous_run_id`. The file
+  `run_id`. The bridge map also records `previous_run_id`. The file
   name is `<session_id>-<run_id>.jsonl`.
 - The default seed is 42. Set `--seed N` to try another city. The same seed
   and departure slot produce the same vehicle UUIDv4 across runs, road

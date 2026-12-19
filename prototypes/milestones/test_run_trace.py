@@ -172,13 +172,17 @@ class RunTraceTests(unittest.TestCase):
         old_path = first.trace.path
         old_id = first.trace.run_id
         session = first.trace.session_id
+        for identity in (session, old_id, second.trace.session_id, second.trace.run_id):
+            self.assertEqual(UUID(identity).version, 7)
+        self.assertLess(session, old_id)
         second_bytes = second.trace.path.read_bytes()
         first.act("restart")
         old_bytes = old_path.read_bytes()
         self.assertEqual(json.loads(old_bytes.splitlines()[-1])["reason"], "restart")
         self.assertEqual(first.trace.session_id, session)
         self.assertNotEqual(second.trace.session_id, session)
-        self.assertNotEqual(first.trace.run_id, old_id)
+        self.assertEqual(UUID(first.trace.run_id).version, 7)
+        self.assertGreater(UUID(first.trace.run_id).int, UUID(old_id).int)
         self.assertEqual(len(list(self.directory.glob("*.jsonl"))), 3)
         self.start(first)
         advance(first)
@@ -190,8 +194,8 @@ class RunTraceTests(unittest.TestCase):
         original = first.trace.path.read_bytes()
         with (
             patch(
-                "run_trace.uuid4",
-                side_effect=[UUID(first.trace.run_id), UUID(first.trace.session_id)],
+                "run_trace.uuid7",
+                side_effect=[UUID(first.trace.session_id), UUID(first.trace.run_id)],
             ),
             patch("sys.stderr", new_callable=io.StringIO),
         ):

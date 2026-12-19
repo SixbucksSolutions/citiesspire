@@ -137,14 +137,12 @@ class Run:
         }
 
 
-def simulate(
-    case: ReplayCase, count: int, *, policy=stock, flow_factory=warning.WarningFlow
-) -> Run:
-    """Rebuild the approved road layout and apply commands after the named ticks."""
-    timing = []
-    records = []
-    with ExitStack() as stack:
-        team = Workers(count, stack)
+class Replay:
+    """One live simulation. Inputs at boundary N apply before turn N+1."""
+
+    def __init__(
+        self, case, dispatch, *, policy=stock, flow_factory=warning.WarningFlow
+    ):
         if case.scenario not in ("last_exit", "blocked_lane"):
             raise ValueError("unknown replay scenario")
         has_fork = case.scenario == "last_exit"
@@ -155,36 +153,57 @@ def simulate(
         )
         if case.commands[: len(setup)] != setup:
             raise ValueError("unexpected initial roads")
-        city = incident.make_city(case.seed, include_surface=has_fork)
+        self.case = case
+        self.dispatch = dispatch
+        self.city = incident.make_city(case.seed, include_surface=has_fork)
         if has_fork:
-            flow = flow_factory(
-                case.seed,
-                dispatch=team.dispatch,
-                policy=policy,
-            )
-            flow.automatic_closure = False
-            freeway = flow.freeway
+            self.flow = flow_factory(case.seed, dispatch=dispatch, policy=policy)
+            self.flow.automatic_closure = False
+            self.freeway = self.flow.freeway
         else:
-            flow = freeway = incident.IncidentFlow(dispatch=team.dispatch)
-        inputs = {}
+            self.flow = self.freeway = incident.IncidentFlow(dispatch=dispatch)
+        self.inputs = {}
         for after, cmd in case.commands[len(setup) :]:
-            if not 0 <= after < RUN_LENGTH:
+            if type(after) is not int or not 0 <= after < RUN_LENGTH:
                 raise ValueError("command outside replay window")
-            inputs.setdefault(after, []).append(cmd)
-        stats = TrafficStats(case.seed)
-        for tick in range(1, RUN_LENGTH + 1):
+            if cmd not in ("block_right", "clear_right") and not (
+                has_fork and cmd == "warn"
+            ):
+                raise ValueError("unsupported replay command")
+            self.inputs.setdefault(after, []).append(cmd)
+        self.stats = TrafficStats(case.seed)
+
+    def advance(self):
+        tick = self.city.tick
+        if tick >= RUN_LENGTH:
+            raise ValueError("replay is complete")
+        for cmd in self.inputs.get(tick, ()):
+            if cmd == "warn":
+                self.flow.warn(tick)
+            else:
+                self.freeway.set_blocked(cmd == "block_right")
+        event = self.city.step(self.dispatch, flow=self.flow)
+        self.stats.record(self.city.tick, self.flow.frames, event["arrivals"])
+        return event
+
+    def snapshot(self, event):
+        return _snapshot(self.city, self.flow, event, self.stats.current)
+
+
+def simulate(
+    case: ReplayCase, count: int, *, policy=stock, flow_factory=warning.WarningFlow
+) -> Run:
+    """Rebuild the approved road layout and apply commands after the named ticks."""
+    timing = []
+    records = []
+    with ExitStack() as stack:
+        team = Workers(count, stack)
+        engine = Replay(case, team.dispatch, policy=policy, flow_factory=flow_factory)
+        for _ in range(RUN_LENGTH):
             start = perf_counter_ns()
-            for cmd in inputs.get(tick - 1, ()):
-                if cmd == "warn" and has_fork:
-                    flow.warn(tick - 1)
-                elif cmd in ("block_right", "clear_right"):
-                    freeway.set_blocked(cmd == "block_right")
-                else:
-                    raise ValueError("unsupported replay command")
-            event = city.step(team.dispatch, flow=flow)
-            stats.record(tick, flow.frames, event["arrivals"])
+            event = engine.advance()
             timing.append(perf_counter_ns() - start)
-            records.append(_snapshot(city, flow, event, stats.current))
+            records.append(engine.snapshot(event))
     return Run(records, timing, len(team.used), team.jobs)
 
 

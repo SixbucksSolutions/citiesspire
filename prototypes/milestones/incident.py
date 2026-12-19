@@ -66,14 +66,18 @@ def proposed_move(proposal, body, limit, road):
     return body.move(limit, road)
 
 
-def make_city(seed=42, *, include_surface=False):
-    original = TurnGraph.load()
-    models = dict(
+def incident_models():
+    """Return the built-in registry used to construct and restore this demo."""
+    return dict(
         MODELS, incident_demand=Model("demand", ("seed", "tick"), demand, batched=True)
     )
+
+
+def make_city(seed=42, *, include_surface=False):
+    original = TurnGraph.load()
     nodes = original.definition()
     nodes["demand"] = ["incident_demand", "seed", "tick"]
-    city = City(seed, TurnGraph(nodes, models), interactive=True)
+    city = City(seed, TurnGraph(nodes, incident_models()), interactive=True)
     if include_surface:
         city.build("surface")
     city.build("freeway")

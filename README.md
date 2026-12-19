@@ -26,6 +26,8 @@ Then [warn a driver before or after the last exit](prototypes/milestones/README.
 and see where the delay goes.
 Use [worker replay](prototypes/milestones/README.md#replay-across-workers)
 to check the same trips on one and several local worker threads.
+The [checkpoint experiment](prototypes/milestones/README.md#verify-a-saved-turn)
+resumes traffic with a different worker count and checks every turn byte for byte.
 Then [swap the detour rule](prototypes/milestones/README.md#compare-detour-policies)
 to see which drivers gain or lose time.
 Next, [vary live guidance adoption](prototypes/milestones/README.md#compare-guidance-adoption)

@@ -5,7 +5,7 @@ import unittest
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from uuid import uuid4
+from uuid import uuid4, uuid7
 
 from replay_inputs import ReplayCase, from_trace, suite
 from run_trace import SCHEMA
@@ -56,6 +56,23 @@ def fixture(case):
 
 
 class ReplayInputsTests(unittest.TestCase):
+    def test_identity_versions_and_canonical_form(self):
+        case = suite()[0]
+        for session_factory in (uuid4, uuid7):
+            for run_factory in (uuid4, uuid7):
+                rows = fixture(case)
+                session, run = str(session_factory()), str(run_factory())
+                for row in rows:
+                    row.update(session_id=session, run_id=run)
+                self.assertEqual(self.read(rows).commands, case.commands)
+                for field in ("session_id", "run_id"):
+                    for row in rows:
+                        row[field] = row[field].upper()
+                    with self.assertRaises(ValueError):
+                        self.read(rows)
+                    for row in rows:
+                        row.update(session_id=session, run_id=run)
+
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)

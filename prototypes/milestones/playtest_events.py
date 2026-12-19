@@ -8,21 +8,13 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from uuid import UUID
 
 from run_trace import SCHEMA
+from trace_ids import trace_identity
 
 MAX_LINE = 1024 * 1024
 POLL_BYTES = 8 * MAX_LINE
 ROADS = ("us101", "i280", "surface", "freeway", "bridge")
-
-
-def _uuid(value):
-    try:
-        parsed = UUID(value)
-        return str(parsed) == value and parsed.version == 4
-    except ValueError, TypeError, AttributeError:
-        return False
 
 
 def _number(value):
@@ -48,7 +40,7 @@ class _Run:
 
 
 class PlaytestReader:
-    """Follow only canonical UUIDv4 filenames and records for ``session_id``.
+    """Follow only canonical UUIDv4 or UUIDv7 filenames and records for ``session_id``.
 
     Fresh readers replay from the beginning. ``skip_history`` may be called
     once at attachment to consume existing complete records without emitting
@@ -56,8 +48,8 @@ class PlaytestReader:
     """
 
     def __init__(self, directory: Path, session_id: str):
-        if not _uuid(session_id):
-            raise ValueError("session_id must be a canonical UUIDv4")
+        if not trace_identity(session_id):
+            raise ValueError("session_id must be a canonical UUIDv4 or UUIDv7")
         self.directory = Path(directory)
         self.session_id = session_id
         self._runs = {}
@@ -80,8 +72,12 @@ class PlaytestReader:
         try:
             for path in self.directory.glob(f"{self.session_id}-*.jsonl"):
                 run_id = path.name[len(self.session_id) + 1 : -6]
-                if _uuid(run_id) and path.is_file() and not path.is_symlink():
-                    found.append((path.stat().st_ctime_ns, path.name, path, run_id))
+                if trace_identity(run_id) and path.is_file() and not path.is_symlink():
+                    stat = path.stat()
+                    # Windows exposes creation time as birthtime; ctime is now
+                    # metadata-change time on newer Python versions.
+                    created = getattr(stat, "st_birthtime_ns", stat.st_ctime_ns)
+                    found.append((created, path.name, path, run_id))
         except OSError:
             pass
         return [(path, run_id) for _, _, path, run_id in sorted(found)]

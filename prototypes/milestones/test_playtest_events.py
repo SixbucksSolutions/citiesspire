@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-from uuid import uuid4
+from uuid import uuid4, uuid7
 
 from playtest_events import MAX_LINE, POLL_BYTES, PlaytestReader
 from run_trace import SCHEMA
@@ -41,6 +41,22 @@ class PlaytestEventsTests(unittest.TestCase):
         with (path or self.path).open("ab") as stream:
             for row in rows:
                 stream.write(json.dumps(row).encode() + b"\n")
+
+    def test_v7_and_mixed_restart_versions(self):
+        for session_factory in (uuid4, uuid7):
+            with self.subTest(session_version=session_factory().version):
+                self.session = str(session_factory())
+                self.reader = PlaytestReader(self.directory, self.session)
+                for factory in (uuid4, uuid7):
+                    self.run = str(factory())
+                    self.path = self.directory / f"{self.session}-{self.run}.jsonl"
+                    self.append(self.row())
+                    messages = self.reader.poll()
+                    self.assertEqual(len(messages), 1)
+                    self.assertIn(f"run={self.run}", messages[0])
+                self.assertEqual(
+                    len(PlaytestReader(self.directory, self.session).poll()), 2
+                )
 
     def test_first_tick_only_and_displayed_not_counters(self):
         self.append(

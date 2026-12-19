@@ -5,9 +5,12 @@ import os
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from uuid import uuid4
+from uuid import uuid7
 
 from corridor import on_road
+from sim_identity import json_bytes
+from trace_ids import trace_identity
+from turn_export import FIELDS, TurnStream
 
 SCHEMA = "citiesspire.map-run.v1"
 
@@ -86,13 +89,19 @@ def default_directory():
 
 
 class RunTrace:
-    """One exclusive file per run. IO failure disables tracing, never simulation."""
+    """Exclusive diagnostic and turn files. IO failure disables tracing, never simulation."""
 
     def __init__(self, seed, demo, directory=None, session_id=None):
+        if session_id is not None and not trace_identity(session_id):
+            raise ValueError("Expected a canonical recording session ID")
+        self.turns = TurnStream()
+        self.turn_path = None
+        self.turn_stream = None
+        self.turn_error = None
         self.seed = seed
         self.demo = demo
-        self.run_id = str(uuid4())
-        self.session_id = session_id or str(uuid4())
+        self.session_id = session_id or str(uuid7())
+        self.run_id = str(uuid7())
         self.path = None
         self.error = None
         self.closed = False
@@ -111,12 +120,44 @@ class RunTrace:
 
     def _failed(self, error):
         self.error = type(error).__name__
+        self._close_turns()
         if self.stream is not None:
             try:
                 self.stream.close()
             except OSError:
                 pass
         self.stream = None
+
+    def _close_turns(self):
+        if self.turn_stream is not None:
+            try:
+                self.turn_stream.close()
+            except OSError as exc:
+                self.turn_error = type(exc).__name__
+            self.turn_stream = None
+
+    def _emit_turn(self, encoded):
+        """A turn write failure must not disable diagnostics or the live reader."""
+        try:
+            row = self.turns.consume(json.loads(encoded))
+            if row is None:
+                return
+            if self.turn_stream is None:
+                self.turn_path = self.path.parent / "turns" / self.path.name
+                self.turn_path.parent.mkdir(exist_ok=True)
+                self.turn_stream = self.turn_path.open("xb")
+            self.turn_stream.write(json_bytes(row) + b"\n")
+            self.turn_stream.flush()
+        except (
+            OSError,
+            TypeError,
+            ValueError,
+            KeyError,
+            AttributeError,
+            RecursionError,
+        ) as exc:
+            self.turn_error = type(exc).__name__
+            self._close_turns()
 
     def emit(self, event, tick, **payload):
         if self.closed or self.stream is None:
@@ -135,17 +176,21 @@ class RunTrace:
             **payload,
         }
         try:
-            self.stream.write(
-                json.dumps(record, separators=(",", ":"), sort_keys=True) + "\n"
-            )
+            encoded = json.dumps(record, separators=(",", ":"), sort_keys=True)
+            self.stream.write(encoded + "\n")
             self.stream.flush()
             self.sequence += 1
+            if not self.turn_error and (event == "run_start" or event in FIELDS):
+                self._emit_turn(encoded)
         except (OSError, ValueError) as error:
             self._failed(error)
 
     def finish(self, reason, tick, **payload):
         if self.closed:
             return
+        self._close_turns()
+        if self.turn_error:
+            payload["turn_error"] = self.turn_error
         self.emit("run_end", tick, reason=reason, **payload)
         self.closed = True
         if self.stream is not None:

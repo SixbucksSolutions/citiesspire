@@ -73,7 +73,14 @@ traffic-control systems remain open.
 
 <a id="iteration-2--compare-lane-changes-and-junction-behavior"></a>
 
-## Active demo — Compare lane changes and junction behavior
+<a id="active-demo--compare-lane-changes-and-junction-behavior"></a>
+
+## Accepted demo — Compare lane changes and junction behavior
+
+**Accepted.** The clock-driven change slid 8.25 map units after braking to
+zero. The distance-based rule stayed still. Keep distance-based movement
+for future work. The isolated merge used prescribed release order. A
+full-corridor throughput claim still needs a separate experiment.
 
 Draw from `driving`, `junctions`, `research` and `performance`. Use the
 player-built roads to decide which driving rules are worth improving.
@@ -98,6 +105,21 @@ current model. Credit the authors and check licenses before any reuse.
 
 **Depends on** the edited lane and priority scenarios for the comparison.
 Crash generation stays outside the MVP.
+
+## Active demo — Verify identity and restore by turn
+
+1. [Save and restore the four worker cases](../prototypes/milestones/README.md#verify-a-saved-turn)
+   at turn 30. Resume with a different number of workers.
+2. Compare every committed turn, its 12 movement steps, entity IDs, events
+   and counters against an uninterrupted run. Check the restored suffix
+   in a fresh process.
+3. Compare the turn files across playback speeds, pauses and new recording
+   IDs. Verify that earlier UUIDv4 playtests remain readable.
+
+**Pass when** the turn JSON matches byte for byte and an injected difference
+reports its first turn. All entity types follow the same identity convention.
+General playable city saves, historical storage and long-term scenario
+comparisons remain future goals of #0026.
 
 <a id="iteration-3--measure-traffic-scaling-before-offloading"></a>
 
@@ -218,7 +240,7 @@ further regional routes remain later goals from the original brief.
 
 ## Tagged backlog
 
-13 unscheduled features remain. Tags overlap so a feature can fit more than one
+12 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
@@ -235,7 +257,6 @@ future demo.
 | Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |
 | Rail and boat connections for passengers and goods | `mobility` `regional` |
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
-| Deterministic save and resume, historical data and scenario comparisons | `persistence` `metrics` |
 
 <a id="iteration-3--run-cars-and-freight-both-ways"></a>
 

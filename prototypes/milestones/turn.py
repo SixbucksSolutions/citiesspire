@@ -9,7 +9,8 @@ from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 from types import MappingProxyType
 from typing import NamedTuple
-from uuid import UUID
+
+from sim_identity import vehicle_id
 
 DEFAULT_GRAPH = Path(__file__).with_name("turn.toml")
 APPROACHES = ("us101", "i280")
@@ -29,13 +30,6 @@ class Vehicle(NamedTuple):
         return cls(slot, origin, kind, vehicle_id(seed, slot))
 
 
-def vehicle_id(seed, slot):
-    """Reconstruct a trip identity without consuming demand or traversal state."""
-    key = f"vehicle-id-v1/{seed}/{slot}".encode("ascii")
-    draw = hashlib.blake2s(key, digest_size=16).digest()
-    return str(UUID(bytes=draw, version=4))
-
-
 def candidate(seed, slot):
     """One stable draw per possible departure, independent of traversal order."""
     key = f"trip-v1/{seed}/{slot}".encode("ascii")
@@ -49,8 +43,8 @@ def candidate(seed, slot):
 def regional_demand(seed, tick, *, dispatch):
     def generate(ids):
         trips = []
-        for vehicle_id in ids:
-            trip = candidate(seed, vehicle_id)
+        for slot in ids:
+            trip = candidate(seed, slot)
             if trip is not None:
                 trips.append(trip)
         return trips

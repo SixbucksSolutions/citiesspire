@@ -15,6 +15,19 @@ Use `python -B -m unittest discover -s prototypes/milestones` from the repo
 root and target `py315` for Ruff checks and formatting. Keep this requirement
 scoped to the temporary prototypes.
 
+## Simulation identity and time
+
+- Every simulated entity must retain its ID across replay, save/restore and
+  worker changes. This includes citizens, buildings, road segments and vehicles.
+  Use [stable creation keys](prototypes/milestones/sim_identity.py), never wall
+  time, worker assignment, object addresses or completion order.
+- Record creation using `created_tick` and `created_substep`. Compare
+  [committed turn JSON](docs/simulation.md#entity-identity-and-recording-time)
+  byte for byte wherever feasible. Preserve the first mismatch.
+- Use UUIDv7 for recording sessions and runs. Continue reading canonical v4
+  recordings. Keep host timestamps, run/session IDs, performance data and
+  playback controls out of the simulation and its equality checks.
+
 ## Iteration workflow
 
 Track work on the CitiesSpire board using the shared localswim V2 CLI as Bot.
