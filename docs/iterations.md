@@ -323,11 +323,12 @@ service fleets remain deferred goals of the original brief.
 
 ## Tagged backlog
 
-10 unscheduled features remain. Tags overlap so a feature can fit more than one
+11 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
+| Let researchers build and compare novel intersections and interchanges (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
@@ -338,6 +339,18 @@ future demo.
 | Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |
 | Rail and boat connections for passengers and goods | `mobility` `regional` |
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
+
+**Intersection research (#0040).** Let universities and public agencies
+share new layouts through the same tools and plugins as stock designs.
+Model lane paths, legal turns, conflict areas, signals and finite queues.
+Compare designs with the same seeded trips and publish replayable results,
+including door-to-door times and trips that never finished.
+
+Examples include [displaced left turns and diverging diamond interchanges](https://highways.dot.gov/safety/intersection-safety/intersection-types/crossover-intersections),
+[single-point urban interchanges](https://connect.udot.utah.gov/2026/08/17/udot-finishes-weber-county-i-15-interchange-reconstruction-project/)
+and [Michigan lefts](https://www.michigan.gov/mdot/Travel/safety/Road-Users/michigan-lefts).
+For a Michigan left, model both the side street's right turn followed by
+a median U-turn and the main road's through movement, U-turn and right turn.
 
 <a id="iteration-3--run-cars-and-freight-both-ways"></a>
 
