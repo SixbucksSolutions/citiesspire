@@ -455,13 +455,17 @@ their respective compatibility checks.
 
 <a id="iteration-1--compare-lane-restrictions-and-street-widening"></a>
 
-## Active demo — Compare lane restrictions and street widening
+<a id="active-demo--compare-lane-restrictions-and-street-widening"></a>
+
+## Accepted demo — Compare lane restrictions and street widening
 
 **[Run Street lab](../prototypes/milestones/README.md#preview-street-access-and-widening).**
 For seed 42, restricting through trucks diverts seven without touching
 property. The wider alternative saves 98 ticks across 56 trips, with
 29 faster and 13 slower, and removes eight buildings. These are synthetic
-tradeoffs on a single block.
+tradeoffs on a single block. The asymmetric street matched all 165 records
+in the live replay. Keep the **No route** count distinct from trips still
+underway. Clicks used for playtest guidance stay outside committed turns.
 
 Draw from `traffic`, `road-tools`, `construction`, `land-use`, `geometry`,
 `modding`, `lanes`, `routing` and `catalog` on #0050.
@@ -492,19 +496,13 @@ remains outside this demo.
 catalog, reusable designs and sharing, and pavement styling remain future
 goals of #0050.
 
-## Ready For Work
-
-| Priority | Demo | Why here |
-| --- | --- | --- |
-| P1 | #0051 · Bay Bridge workday | Test full-day demand and bottlenecks on the receiving roads. |
-| P2 | #0040 · Diamond interchange | Apply lane access and route previews to a missing ramp. |
-| P3 | #0045 · Evidence across seeds | Discuss the evidence needed to generalize before adopting a method. |
-
 <a id="iteration-3--find-diminishing-returns-from-adding-bay-bridge-lanes"></a>
 
 <a id="iteration-2--find-diminishing-returns-from-adding-bay-bridge-lanes"></a>
 
-## Iteration 1 — Find diminishing returns from adding Bay Bridge lanes
+<a id="iteration-1--find-diminishing-returns-from-adding-bay-bridge-lanes"></a>
+
+## Active demo — Find diminishing returns from adding Bay Bridge lanes
 
 Draw from `traffic`, `bridges`, `lanes`, `demand`, `calibration` and `metrics`
 on #0051. How much does the next lane save on the whole journey? Can the
@@ -530,10 +528,45 @@ inconclusive, without assuming a particular answer. Identify whether the deck,
 approaches or receiving roads constrain each peak. Keep reversible operation
 with clearance time and longer-term induced demand as separate extensions.
 
-**Depends on** the accepted crossing experiments #0013 and #0018 and the
-lane definitions in #0050. This controlled comparison does not establish a
+**Prerequisites met.** The crossing experiments #0013 and #0018 and the
+lane definitions in #0050 are accepted. This controlled comparison does not establish a
 real-world optimum. Discuss the separate research proposals #0045 and #0046
 with Terry before adopting them.
+
+## Ready For Work
+
+| Priority | Demo | Why here |
+| --- | --- | --- |
+| P1 | #0054 · Driveway and factory access | Test how individual properties create conflicts and queues on the street. |
+| P2 | #0040 · Diamond interchange | Apply lane access and route previews to a missing ramp. |
+| P3 | #0045 · Evidence across seeds | Discuss the evidence needed to generalize before adopting a method. |
+
+## Iteration 1 — Model driveway and factory access from live traffic
+
+Draw from `driveways`, `freight`, `lanes`, `routing` and `land-use` on
+#0054. Can a delivery reach the factory without blocking a junction?
+Can the car next door safely enter the traffic stream?
+
+**Demo**
+
+1. Follow a truck as it slows and waits for a gap to enter a factory.
+   Fill the gate and show how following traffic brakes and queues.
+2. Follow a car leaving a driveway. Show which lanes it must yield to
+   and whether the receiving lane has room for the entire car and its gap.
+3. Replay identical requests on a two-way street, with double lines,
+   with and without a median opening, and on a one-way street. Change
+   crossing permissions independently of the paint. Preview legal
+   turns, a detour or U-turn, and **No route** where access disappears.
+
+**Pass when** the preview, routes and actual vehicle movements agree.
+Check for illegal crossings, blocked junctions and skipped movement.
+Compare gate waits, braking, through-trip delay, extra distance, spillback
+and travel time by vehicle type. Separate unfinished and unserved trips.
+Verify identical committed turns across worker counts.
+
+**Prerequisites met.** Reuse the accepted #0041 movement rules and #0050
+[street and parcel definitions](simulation.md#driveways-and-factory-gates).
+Keep driveway access distinct from the interchange work in #0040.
 
 <a id="iteration-3--test-a-diamond-interchange-with-a-missing-ramp"></a>
 
@@ -556,8 +589,8 @@ Draw from `traffic`, `interchanges`, `routing`, `editor` and `catalog` on
 Crossing at different levels creates no turn. A driver unable to reach a
 legal lane must take a legal alternative or report lost access.
 
-**Depends on** the accepted path restrictions in #0041 and the road
-definitions in #0050. The wider built-in catalog, local editor and
+**Prerequisites met.** The path restrictions in #0041 and the road
+definitions in #0050 are accepted. The wider built-in catalog, local editor and
 optional community publishing goals remain on #0040.
 
 ## Iteration 3 — Discuss whether a traffic improvement holds across seeds
@@ -628,7 +661,7 @@ method or code.
 
 ## Tagged backlog
 
-18 unscheduled features remain. Tags overlap so a feature can fit more than one
+17 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
@@ -637,7 +670,6 @@ deciding whether to adopt it. #0045 now has a discussion slot above.
 
 | Feature | Possible groupings |
 | --- | --- |
-| [Model driveway and factory access from live traffic](simulation.md#driveways-and-factory-gates) (#0054) | `traffic` `driveways` `access` `freight` `lanes` `routing` `land-use` `metrics` |
 | [Require fresh consent for plugins that risk replay on every load](adr/0004-plugin-determinism.md) (#0053) | `engine` `modding` `determinism` `replay` `sdk` `planning` `saves` |
 | Explore a time–space diagram for coordinated signals (#0042) | `discussion` `traffic` `signals` `visualization` `education` |
 | Choose traffic measures and vocabulary for planning students (#0043) | `discussion` `traffic` `metrics` `education` |

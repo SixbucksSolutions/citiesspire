@@ -187,7 +187,8 @@ network format remains open. See [research references](../CREDITS.md#road-and-la
 
 ### Driveways and factory gates
 
-**Proposed experiment (#0054).** Connect individual parcels to the legal
+**[Driveway access experiment (#0054)](iterations.md#iteration-1--model-driveway-and-factory-access-from-live-traffic).**
+Connect individual parcels to the legal
 lanes on their frontage. Follow a truck slowing to enter a factory and
 the queue behind it. A full gate must make the truck wait outside the
 conflict area. Follow a car leaving a driveway as it yields to conflicting
@@ -205,7 +206,7 @@ for the route planner and the driver.
 Measure gate waits, through-traffic delay, braking, spillback, extra
 distance and travel time, split by cars and trucks. Report access failures
 and unfinished trips separately. Recheck the same committed turns across
-worker counts. This is a candidate for the next traffic triage.
+worker counts.
 
 ## Junction types
 
