@@ -359,6 +359,11 @@ and their individual exits, forks, merges and ramp terminals. Include
 diamonds, folded diamonds, full and partial cloverleafs, trumpets, stacks,
 turbines and hybrids. Let players mix layouts by quadrant and add
 collector/distributor roads or local/express connections.
+Use [Interchange (road)](https://en.wikipedia.org/wiki/Interchange_%28road%29)
+as a catalog checklist. Include directional and semi-directional T and Y
+layouts, double trumpets, cloverstacks, windmills, braided interchanges
+and three-level roundabouts. Record system or service use separately
+from layout and [which movements the junction serves](simulation.md#junction-types).
 Use the [USA Wazeopedia interchange guide](https://www.waze.com/discuss/t/junction-style-guide-interchange/378140)
 as a reference for [routing and guidance tests](simulation.md#junction-types).
 

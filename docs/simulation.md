@@ -52,6 +52,12 @@ navigation cues separately. A crossing at different elevations creates no
 turn. Preserve the actual distance available to merge or weave between
 ramps. A sign or guidance change should never reshape a road.
 
+Show which destinations each approach can reach through legal lane paths.
+Determine complete or incomplete access from those paths, independently
+of the layout name. Test a [missing movement](https://www.txdot.gov/content/txdotoms/us/en/manuals/des/rdw/chapter-15-grade-separations-and-interchanges-.html)
+by removing one ramp. Let the editor mark intentional omissions. Compare
+detours, extra travel time and unserved trips against the original layout.
+
 One test inspired by the [USA Wazeopedia interchange guide](https://www.waze.com/discuss/t/junction-style-guide-interchange/378140)
 uses a multi-lane exit followed immediately by a fork. Check whether a
 driver can choose the correct lane before leaving the freeway. If the

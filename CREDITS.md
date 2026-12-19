@@ -43,6 +43,11 @@ Their discussion of ramp forks, hybrid layouts and driver guidance informed
 our [freeway junction plans](docs/simulation.md#junction-types).
 No guide text, diagrams or map data are bundled with the game.
 
+Thanks to the Wikipedia contributors to [Interchange (road)](https://en.wikipedia.org/wiki/Interchange_%28road%29)
+for a starting list of layouts and terms for the [junction catalog](docs/iterations.md#tagged-backlog).
+The Texas Department of Transportation's [Roadway Design Manual, chapter 15](https://www.txdot.gov/content/txdotoms/us/en/manuals/des/rdw/chapter-15-grade-separations-and-interchanges-.html)
+informed the proposed test for missing ramp movements.
+
 ## Traffic signals
 
 Audi and Traffic Technology Services described [time-to-green forecasting
