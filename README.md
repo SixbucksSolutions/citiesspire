@@ -11,6 +11,11 @@ The current traffic prototypes use synthetic scenarios. They can show how
 the model responds to a change. Predicting outcomes on real streets will
 require field data, calibration and independent validation.
 
+Our [mid-term goal](docs/iterations.md#bay-bridge-workday-at-full-resolution)
+is to simulate a full Bay Bridge workday, following each of 231,000 trips
+lane by lane. Did switching lanes help that driver? What did it cost the
+drivers behind them?
+
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
 In [Bay Bridge workday](prototypes/milestones/README.md#compare-a-bay-bridge-workday),

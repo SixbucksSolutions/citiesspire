@@ -27,6 +27,55 @@ Keep accidents out of the MVP. Drivers must avoid collisions. A blocked lane
 or exit is an input to a traffic experiment. Crash generation, reporting
 and response remain separate ideas for later.
 
+## Bay Bridge workday at full resolution
+
+Keep **#0056** in the **In Progress** lane at P1 alongside the rolling plan.
+It occupies no demo slot.
+
+**Our mid-term goal is to follow any driver through a 231,000-trip workday
+and see whether changing lanes actually gets them there sooner.** Use the
+[fixed demand from #0051](bay-workday.md) for both commutes. That is a daily
+total of 225,040 cars and 5,960 trucks. Measure peak vehicles active at once
+separately. The hourly profile is synthetic.
+
+- **Drive the whole corridor.** Model the lanes feeding and leaving the
+  bridge on both shores. At game simulation resolution, follow each vehicle
+  from its requested departure through merges, weaving, the crossing and
+  the receiving roads to its exit. Resolve following gaps, acceleration,
+  braking and lane changes in the engine, including outside the camera view.
+  The current experiment schedules the crossing and measures queues.
+- **Test who gains.** Begin on one approach (#0055). Compare required
+  maneuvers alone, discretionary changes and a mix of drivers. Hold demand
+  and route assignments fixed. Compare trip times, braking, queues, unfinished
+  trips at midnight and time to clear. To isolate one driver's effect,
+  repeat the run changing only that driver's behavior.
+- **Prove it scales.** Watch the same trip in 2D and inspect its headless
+  trace. Match stable IDs and committed turns across replays and worker
+  counts for each configuration. Report peak active vehicles, tick cost,
+  memory and simulated time per wall-clock second on named hardware.
+  Use [measurements](simulation.md#traffic-engine-priority) to guide the
+  native port and any offload.
+
+### What blocks the goal
+
+| Capability | Evidence to look for |
+| --- | --- |
+| Driver behavior (#0055) | Stable driver preferences lead to different lane choices without overriding safety or legal movements. |
+| Freeway movements (#0040, #0057) | Drivers can merge, weave and take an exit. A missed ramp leads to a legal continuation. |
+| Integrated engine and native port (#0059) | One model connects the maneuvers. A first compiled component matches the reference turn by turn. |
+| Multicore scaling (#0058) | Larger networks, uneven loads and worker handoffs preserve decisions at measured cost. |
+| Full workday (#0056) | Follow a vehicle on either shore during a peak, then account for every request through the last exit. |
+
+Two paths can advance independently. The ramp connections from #0040 feed
+the two-shore corridor in #0057. The driver behavior from #0055 supplies
+the discretionary maneuver for the integrated model in #0059. Both the
+corridor and the integrated model must be ready to complete #0058's
+full-day scaling test. Each of the five cards also blocks #0056 directly.
+
+At each triage, inspect the cards that block #0056. Which open risk would
+the next demo test? Update the evidence after each playtest and plan only
+three demos ahead. Field validation remains a separate goal.
+
 <a id="iteration-3--set-lane-connections-and-intersection-priority"></a>
 
 <a id="iteration-2--set-lane-connections-and-intersection-priority"></a>
@@ -502,7 +551,14 @@ goals of #0050.
 
 <a id="iteration-1--find-diminishing-returns-from-adding-bay-bridge-lanes"></a>
 
-## Active demo — Find diminishing returns from adding Bay Bridge lanes
+<a id="active-demo--find-diminishing-returns-from-adding-bay-bridge-lanes"></a>
+
+## Accepted demo — Find diminishing returns from adding Bay Bridge lanes
+
+**Accepted.** The live five-lane comparison showed how a lane can move a
+queue without saving time. All 272 committed records matched on replay.
+Keep the demand as a reference for #0056. The next model needs to resolve
+what each driver does between bridge entry and exit.
 
 [Run the dashboard](../prototypes/milestones/README.md#compare-a-bay-bridge-workday)
 or inspect the [counts, assumptions and measured results](bay-workday.md).
@@ -543,11 +599,40 @@ with Terry before adopting them.
 
 | Priority | Demo | Why here |
 | --- | --- | --- |
-| P1 | #0054 · Driveway and factory access | Test how individual properties create conflicts and queues on the street. |
-| P2 | #0040 · Diamond interchange | Apply lane access and route previews to a missing ramp. |
-| P3 | #0045 · Evidence across seeds | Discuss the evidence needed to generalize before adopting a method. |
+| P1 | #0040 · Diamond interchange | Test lane choice and route continuity when a ramp is missing. |
+| P2 | #0054 · Driveway and factory access | Test how drivers find a safe gap and how blocked entries propagate queues. |
+| P3 | #0045 · Evidence across seeds | Discuss how to tell whether travel-time gains hold across different demand draws. |
 
-## Iteration 1 — Model driveway and factory access from live traffic
+<a id="iteration-2--test-a-diamond-interchange-with-a-missing-ramp"></a>
+
+<a id="iteration-3--test-a-diamond-interchange-with-a-missing-ramp"></a>
+
+## Iteration 1 — Test a diamond interchange with a missing ramp
+
+Draw from `traffic`, `interchanges`, `routing`, `editor` and `catalog` on
+#0040. Can an interchange look connected yet strand an entire movement?
+
+**Demo**
+
+1. Place a built-in diamond with plugins disabled. Inspect the lane paths,
+   grade separation, ramp terminals, signals and finite storage.
+2. Duplicate it locally and remove a ramp. Preview which movements lose
+   access. The original remains playable at its saved version.
+3. Run the same seeded trips through both versions. Track an approaching
+   driver before the fork and compare detours, delay, queues and spillback
+   by movement. Separate unserved requests from unfinished trips.
+
+**Pass when** the preview agrees with the routes drivers actually take.
+Crossing at different levels creates no turn. A driver unable to reach a
+legal lane must take a legal alternative or report lost access.
+
+**Prerequisites met.** The path restrictions in #0041 and the road
+definitions in #0050 are accepted. The wider built-in catalog, local editor and
+optional community publishing goals remain on #0040.
+
+<a id="iteration-1--model-driveway-and-factory-access-from-live-traffic"></a>
+
+## Iteration 2 — Model driveway and factory access from live traffic
 
 Draw from `driveways`, `freight`, `lanes`, `routing` and `land-use` on
 #0054. Can a delivery reach the factory without blocking a junction?
@@ -573,31 +658,6 @@ Verify identical committed turns across worker counts.
 **Prerequisites met.** Reuse the accepted #0041 movement rules and #0050
 [street and parcel definitions](simulation.md#driveways-and-factory-gates).
 Keep driveway access distinct from the interchange work in #0040.
-
-<a id="iteration-3--test-a-diamond-interchange-with-a-missing-ramp"></a>
-
-## Iteration 2 — Test a diamond interchange with a missing ramp
-
-Draw from `traffic`, `interchanges`, `routing`, `editor` and `catalog` on
-#0040. Can an interchange look connected yet strand an entire movement?
-
-**Demo**
-
-1. Place a built-in diamond with plugins disabled. Inspect the lane paths,
-   grade separation, ramp terminals, signals and finite storage.
-2. Duplicate it locally and remove a ramp. Preview which movements lose
-   access. The original remains playable at its saved version.
-3. Run the same seeded trips through both versions. Track an approaching
-   driver before the fork and compare detours, delay, queues and spillback
-   by movement. Separate unserved requests from unfinished trips.
-
-**Pass when** the preview agrees with the routes drivers actually take.
-Crossing at different levels creates no turn. A driver unable to reach a
-legal lane must take a legal alternative or report lost access.
-
-**Prerequisites met.** The path restrictions in #0041 and the road
-definitions in #0050 are accepted. The wider built-in catalog, local editor and
-optional community publishing goals remain on #0040.
 
 ## Iteration 3 — Discuss whether a traffic improvement holds across seeds
 
@@ -667,7 +727,7 @@ method or code.
 
 ## Tagged backlog
 
-17 unscheduled features remain. Tags overlap so a feature can fit more than one
+21 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
@@ -676,6 +736,10 @@ deciding whether to adopt it. #0045 now has a discussion slot above.
 
 | Feature | Possible groupings |
 | --- | --- |
+| [Measure who gains when drivers change lanes on a Bay Bridge approach](#bay-bridge-workday-at-full-resolution) (#0055) | `traffic` `driving` `lanes` `bridges` `replay` `metrics` |
+| Connect both shores and simulate every Bay Bridge lane through the exits (#0057) | `traffic` `bridges` `lanes` `routing` `driving` |
+| Prove microscopic workday replay and measure performance at 231,000 trips (#0058) | `traffic` `bridges` `performance` `determinism` `replay` |
+| Integrate microscopic traffic and begin the native engine port (#0059) | `traffic` `engine` `native` `determinism` `performance` |
 | [Require fresh consent for plugins that risk replay on every load](adr/0004-plugin-determinism.md) (#0053) | `engine` `modding` `determinism` `replay` `sdk` `planning` `saves` |
 | Explore a time–space diagram for coordinated signals (#0042) | `discussion` `traffic` `signals` `visualization` `education` |
 | Choose traffic measures and vocabulary for planning students (#0043) | `discussion` `traffic` `metrics` `education` |

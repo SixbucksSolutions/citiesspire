@@ -85,6 +85,13 @@ tests how finite receiving space changes the queue on the bridge itself.
 
 ## Traffic engine priority
 
+The [mid-term benchmark](iterations.md#bay-bridge-workday-at-full-resolution)
+is a complete Bay Bridge workday with microscopic vehicle movement on
+both approaches, across the bridge and through the exits. Use the
+[queue model](bay-workday.md) as a demand and cost reference. Compare the
+two models on matched trips and explain where their predictions diverge.
+Require exact replay within each model.
+
 Use the 2D overhead map to inspect a simulation that can also run without a
 display. A future 3D view should be able to draw the same committed snapshots.
 Keep decisions about speed, gaps, lane changes and routing in the simulation.
@@ -187,7 +194,7 @@ network format remains open. See [research references](../CREDITS.md#road-and-la
 
 ### Driveways and factory gates
 
-**[Driveway access experiment (#0054)](iterations.md#iteration-1--model-driveway-and-factory-access-from-live-traffic).**
+**[Driveway access experiment (#0054)](iterations.md#iteration-2--model-driveway-and-factory-access-from-live-traffic).**
 Connect individual parcels to the legal
 lanes on their frontage. Follow a truck slowing to enter a factory and
 the queue behind it. A full gate must make the truck wait outside the

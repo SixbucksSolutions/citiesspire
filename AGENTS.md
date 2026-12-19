@@ -26,6 +26,20 @@ routing, measurable realism, extensibility and deterministic performance.
 Keep other ideas as brief notes to revisit. Brainstorming alone does not
 authorize new work or a change to the demo queue.
 
+Use the [full-resolution Bay Bridge workday](docs/iterations.md#bay-bridge-workday-at-full-resolution)
+as the mid-term goal. Keep its P1 tracker **#0056** In Progress alongside
+the rolling plan (#0001), outside the three demo slots. At each triage,
+inspect incoming `blocks` relationships on #0056. Link required backlog
+work as `prerequisite blocks #0056`. Also link dependencies between those
+cards. Check direction, cycles, readiness and inherited priority changes
+before assigning the three Ready For Work ranks.
+Keep optional research separate. Update #0056 with evidence as demos land.
+Plan by demonstrated capabilities without forecasting development turns.
+At each refill, identify which gap in end-to-end
+vehicle behavior, corridor coverage, deterministic replay or performance
+each candidate would test. Favor demos that reduce the biggest risks to
+simulating 231,000 trips over one day. Keep the three-demo planning horizon.
+
 ## Temporary Python prototypes
 
 Python 3.15 is the minimum. Test the prototypes on Python 3.15 only.
