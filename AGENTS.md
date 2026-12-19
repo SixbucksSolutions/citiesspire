@@ -38,9 +38,10 @@ resuming work.
 - **Completed** is Terry's alone. Only Terry can approve a card into Completed.
   Leave completed cards closed.
 
-Keep a [rolling three-iteration plan](docs/iterations.md). After Terry approves
-the head, preserve feedback and carryover, advance the remaining two demos and
-draw a new third demo from the tagged backlog. At every refill, rank the
+Keep [three upcoming demos](docs/iterations.md) in Ready For Work in addition
+to the active demo. Refill on pickup. An In Progress or Ready For Review
+card does not count toward those three. On approval, record the accepted demo,
+its feedback and any carryover. At every refill, rank the
 whole backlog and the queued demos by impact on traffic simulation and
 which unresolved risks they can test. Reorder or reshape the upcoming demos
 when that increases their value. Keep prerequisites and approval gates intact.

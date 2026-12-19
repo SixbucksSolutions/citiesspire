@@ -153,6 +153,14 @@ class PlaytestReader:
         traffic = [shown.get(key) for key in ("queued", "onmap", "offmap")]
         traffic += [counts.get(key) for key in ("car", "truck")]
         event = row.get("event")
+        driving = _mapping(row.get("driving"))
+        if driving.get("case") not in ("merge", "brake", "exit", "turn"):
+            driving = {}
+        moving_comparison = (
+            event == "driving_frame"
+            and _number(driving.get("step"))
+            and driving["step"] > 0
+        )
         lanes = _mapping(row.get("lanes"))
         moving_lanes = (
             event == "lane_frame"
@@ -174,6 +182,7 @@ class PlaytestReader:
             moving_pair
             or moving_road
             or moving_lanes
+            or moving_comparison
             or any(_number(value) and value > 0 for value in traffic)
         )
         status = None
@@ -181,11 +190,14 @@ class PlaytestReader:
             moving_pair
             or moving_road
             or moving_lanes
+            or moving_comparison
             or (event == "tick_snapshot" and tick > 0)
         ):
             state.started = True
             status = "started"
-        elif (tick > 0 or ((junction or road or lanes) and state.started)) and (
+        elif (
+            tick > 0 or ((junction or road or lanes or driving) and state.started)
+        ) and (
             (event == "action" and row.get("control") == "pause")
             or (
                 event == "auto_pause"
@@ -199,6 +211,7 @@ class PlaytestReader:
                     "junction_guide",
                     "first_road_guide",
                     "lane_guide",
+                    "driving_guide",
                 )
                 and row.get("demo") is True
             )
@@ -214,6 +227,29 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        if driving:
+            parts.append(f"driving_case={driving['case']}")
+            for field in ("step", "horizon", "matched", "focus"):
+                if _number(driving.get(field)):
+                    parts.append(f"driving_{field}={driving[field]:g}")
+            for side in ("left", "right"):
+                arm = _mapping(driving.get(side))
+                for field in (
+                    "queued",
+                    "peak",
+                    "min_gap",
+                    "stopped_slide",
+                    "over_budget",
+                    "missed",
+                    "successful",
+                    "waiting",
+                    "owner",
+                ):
+                    if _number(arm.get(field)):
+                        parts.append(f"{side}_{field}={arm[field]:g}")
+                if type(arm.get("blocked")) is bool:
+                    parts.append(f"{side}_blocked={int(arm['blocked'])}")
+            return " ".join(parts)
         if lanes:
             fields = (
                 "completed",

@@ -6,6 +6,9 @@ or a new municipal service.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+Open the [Driving lab](prototypes/milestones/README.md#compare-driving-rules)
+to see why one car moves sideways while stopped. Read the [engine comparison](docs/driving-comparison.md)
+with credits to Eclipse SUMO, OpenTrafficSim and the University of Melbourne SMARTS team.
 Try [Lane controls](prototypes/milestones/README.md#set-lane-connections-and-priority)
 to give a driver a legal turn, change who yields and compare how far the
 queues reach.

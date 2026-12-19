@@ -1,8 +1,9 @@
 # CitiesSpire · Rolling iteration plan
 
 Build a little, play a little, then choose what the city needs next. This plan
-holds exactly three iterations. Each ends with a short demo and a decision about
-what we learned.
+keeps three upcoming demos in Ready For Work in addition to the active or
+Ready For Review demo. Refill when a demo is pulled. Each ends with a short
+demo and a decision about what we learned.
 
 The MVP is road traffic on fixed San Francisco terrain, running entirely in
 memory. Cars and freight trucks connect highway gateways to a shared outside
@@ -24,7 +25,15 @@ and response remain separate ideas for later.
 
 <a id="iteration-2--set-lane-connections-and-intersection-priority"></a>
 
-## Iteration 1 — Set lane connections and intersection priority
+<a id="iteration-1--set-lane-connections-and-intersection-priority"></a>
+
+## Accepted demo — Set lane connections and intersection priority
+
+**Accepted.** All 28 drivers exited the map. With late guidance, 27 reached
+the requested destination. Connecting bridge lane 1 to I-280 lane 1 restored
+the missing arrival. In the stop-sign playtest, 12 mandatory stops left
+waiting unchanged at 279.75 vehicle-ticks, spillback at 1.5833 ticks and
+correct arrivals at 28 compared with the previous layout.
 
 Draw from `driving`, `intersections` and `road-tools`. Carry the per-lane turn
 arrows, explicit exit-lane connections and junction priority overrides forward
@@ -62,14 +71,17 @@ traffic-control systems remain open.
 
 <a id="iteration-3--compare-lane-changes-and-junction-behavior"></a>
 
-## Iteration 2 — Compare lane changes and junction behavior
+<a id="iteration-2--compare-lane-changes-and-junction-behavior"></a>
+
+## Active demo — Compare lane changes and junction behavior
 
 Draw from `driving`, `junctions`, `research` and `performance`. Use the
 player-built roads to decide which driving rules are worth improving.
 
 **Demo**
 
-1. Replay a zipper merge from rest, braking during a lane change and a
+1. [Compare driving rules](../prototypes/milestones/README.md#compare-driving-rules).
+   Replay a zipper merge from rest, braking during a lane change and a
    turn into a full exit. Include the earlier fixed sideways steps and
    the distance-based maneuver. Show each vehicle's path and occupied lanes.
 2. Compare the treatment of gaps, yielding, turn restrictions and exit
@@ -87,7 +99,9 @@ current model. Credit the authors and check licenses before any reuse.
 **Depends on** the edited lane and priority scenarios for the comparison.
 Crash generation stays outside the MVP.
 
-## Iteration 3 — Measure traffic scaling before offloading
+<a id="iteration-3--measure-traffic-scaling-before-offloading"></a>
+
+## Iteration 1 — Measure traffic scaling before offloading
 
 Draw from `performance` and `compute`. Find the first traffic load at
 which the local simulation falls behind. Use the driving cases from the
@@ -116,10 +130,58 @@ compare LAN and self-hosted workers including transfer time, deterministic
 recovery after disconnect and late results. Keep provider credentials
 outside the game.
 
+## Iteration 2 — Coordinate two traffic lights
+
+Draw from `signals`, `intersections`, `road-tools` and `metrics`. Promote
+backlog #0039 onto the connected network from #0025. Test whether coordinating
+neighboring lights reduces delay or shifts it between approaches.
+
+**Demo**
+
+1. Run automatic phases at two neighboring junctions. Scrub through a full
+   cycle and inspect permitted movements. Flag conflicting movements before
+   applying a timing edit.
+2. Offset the neighboring signals while keeping demand, road layout and the
+   measurement window fixed. Follow vehicles between both junctions.
+3. Compare queues, stops, waiting and completed and unfinished trips for both
+   approaches. Show spillback so improvement at one light cannot hide a queue
+   at the other.
+
+**Pass when** automatic phases and the scrub view agree with traffic, conflicts
+are visible, and the matched comparison shows the effect on both approaches.
+
+**Depends on** acceptance of #0025 and its connected junction network. Broader
+signal control remains open.
+
+## Iteration 3 — Compare bridge capacity and route choice
+
+Draw from `construction`, `regional`, `routing` and `metrics` on #0013.
+Compare widening the Bay Bridge from two lanes per direction with adding
+the Golden Gate as an alternative regional route.
+
+**Demo**
+
+1. Use the connected network from #0025 with the approach timings accepted in
+   #0039 held fixed. Record the two-lane-per-direction Bay Bridge baseline.
+2. Widen the Bay Bridge in one run and add the Golden Gate alternative in
+   another. Keep demand, seed, driving rules and measurement windows matched.
+3. Compare route shares, queue migration, travel times, completed and unfinished
+   trips and unserved demand. Show which approaches benefit and where delay
+   remains or moves.
+
+**Pass when** both alternatives produce a reproducible comparison against the
+same baseline. Lost connectivity and unserved demand remain visible alongside
+travel times and throughput.
+
+**Depends on** acceptance of #0025 and #0039. Funding progression and unlocking
+further regional routes remain later goals from the original brief.
+
 ## Move the window after each demo
 
 - Record what worked, what confused the player and what remains. Keep the
-  current iteration at the head until the player accepts its demo.
+  active demo at the head until the player accepts its demo. Keep three other
+  demos in Ready For Work and refill on pickup. In Progress and Ready For Review
+  demos do not count toward those three.
 - At each refill, compare queued demos with the backlog. Prioritize the
   biggest gains in traffic behavior and the most consequential assumptions
   we can test. Reorder upcoming demos when the evidence warrants it.
@@ -156,15 +218,13 @@ outside the game.
 
 ## Tagged backlog
 
-15 unscheduled features remain. Tags overlap so a feature can fit more than one
+13 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
-| Scrub through traffic light cycles, coordinate neighboring lights and compare queues and stops by approach | `signals` `intersections` `road-tools` `metrics` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
-| Widen the Bay Bridge, fund the Golden Gate and unlock new regional routes | `construction` `regional` |
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
 | Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
 | Explore optional procedural terrain in V3 or later | `maps` `world building` |

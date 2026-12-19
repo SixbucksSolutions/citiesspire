@@ -3,6 +3,44 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Compare driving rules
+
+```shell
+python -B prototypes/milestones/driving_demo.py --seed 42
+```
+
+1. Choose **Zipper merge** and press **Next stop**. Both cars have zero
+   forward speed. The left car moves sideways. On the right the driver
+   has reserved two lanes but has yet to move.
+2. Choose **Brake mid-change**. At the first pause, use the left and right
+   arrows to inspect steps 2–4. Watch the yellow path and compare the car's
+   footprint with its lane reservation.
+3. Choose **Full exit** for the 28-trip junction. Compare the open bridge
+   with an obstruction. Inspect the queues before and after one space opens
+   per exit lane. **Finish** shows total waiting and spillback.
+4. Choose **Late turn**. Follow car #3 with and without permission to turn
+   from bridge lane 1 into I-280 lane 1. Compare arrivals and misses.
+5. Toggle **Other engines** in each case for documented behavior. The
+   [comparison and primary sources](../../docs/driving-comparison.md)
+   distinguish those observations from the local measurements.
+
+**Space** plays or pauses. Click a vehicle to follow the same trip on
+both sides. Click the timeline to inspect any sample.
+**Restart** reuses the measured runs. Reopen the lab for fresh timing.
+Each case runs three times per variant and compares all raw frames within
+that variant. Results are local to the case and the machine.
+
+For machine-readable output, run the following. The JSON includes the
+original demo checks, matched results, repeat timings and any divergence.
+
+```shell
+python -B prototypes/milestones/driving_study.py --seed 42 --runs 3
+```
+
+The [local trace](#live-playtest-traces) records both sides. Match each
+vehicle slot to its UUID and type in the starting demand. Inspect the
+pause record for the displayed sample after seeking backward.
+
 ## Set lane connections and priority
 
 ```shell

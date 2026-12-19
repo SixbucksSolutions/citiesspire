@@ -60,6 +60,16 @@ code, traffic data or trained models.
 
 ## Traffic simulators
 
+The [Driving lab](docs/driving-comparison.md) draws on release-specific
+documentation and implementation research. Thanks to the Eclipse SUMO
+contributors and DLR, the Delft OpenTrafficSim team, and the University
+of Melbourne SMARTS researchers. The evidence notes link each behavior
+to its primary source and describe the limits of the comparison.
+
+- [Eclipse SUMO 1.24.0](docs/comparison-sumo.md)
+- [OpenTrafficSim 1.8.1](docs/comparison-ots.md)
+- [SmartsDev SMARTS V1.0 at 67ba1356](docs/comparison-smarts.md)
+
 These projects inform our design. We have incorporated no code, assets or
 datasets from these simulators. The links identify their repository licenses.
 Check the specific files and version before any future reuse.
