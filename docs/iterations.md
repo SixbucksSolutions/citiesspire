@@ -304,13 +304,21 @@ remain later goals.
 
 <a id="iteration-1--reroute-around-roadworks-under-load"></a>
 
-## Active demo — Reroute around roadworks under load
+<a id="active-demo--reroute-around-roadworks-under-load"></a>
 
-**Ready for review.** In the seed-42 experiment, two drivers already
+## Accepted demo — Reroute around roadworks under load
+
+**Accepted.** In the seed-42 experiment, two drivers already
 approaching the affected lane switched bridges when it closed. Twelve
 trips used different crossings between the two plans. All 72 requests
 eventually finished in each plan. The one-worker and two-process runs
 matched on all 505 records, including both initial states.
+
+The closure reduced total stopped time by 23.33 vehicle-ticks while
+mean trip time rose from 122.22 to 122.50 ticks. Both layouts filled
+all downstream spaces during the run. Keep measuring completed trips
+and travel times alongside queue lengths. This synthetic comparison
+does not establish what adding downstream capacity would achieve.
 
 Draw from `maintenance`, `routing`, `performance` and `metrics` on #0018.
 Carry the original weather, maintenance, utilities and municipal budgets brief
@@ -476,7 +484,7 @@ goals of #0050.
 
 ## Tagged backlog
 
-18 unscheduled features remain. Tags overlap so a feature can fit more than one
+19 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
@@ -491,6 +499,7 @@ deciding whether to adopt it. The time–space diagram has its own card.
 | Test whether a traffic improvement holds across scenarios and seeds (#0045) | `discussion` `traffic` `metrics` `research` `statistics` |
 | Consider calibrating and validating a corridor against field observations (#0046) | `discussion` `traffic` `research` `calibration` `education` |
 | Explore an I-66-style express lane policy experiment (#0047) | `discussion` `traffic` `routing` `pricing` `research` |
+| Find diminishing returns from adding Bay Bridge lanes (#0051) | `traffic` `bridges` `lanes` `demand` `calibration` `metrics` |
 | Ship all known road junction types and make new designs easy to add (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` `editor` `catalog` `freeways` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | Replay service budget cuts, 911 call surges and staffing choices (#0035) | `services` `dispatch` `economy` `metrics` `education` `replay` |
