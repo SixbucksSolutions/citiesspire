@@ -33,7 +33,8 @@ design to test whether players can shape legal movements and see their effects.
 
 **Demo**
 
-1. Start with automatic lane connections and intersection priority defaults
+1. [Open Lane controls](../prototypes/milestones/README.md#set-lane-connections-and-priority).
+   Start with automatic lane connections and intersection priority defaults
    on the accepted two-way regional road network. Inspect permitted movements
    and run cars and freight with fixed demand.
 2. Edit permitted turns for each incoming lane and connect each movement to a
@@ -155,11 +156,12 @@ outside the game.
 
 ## Tagged backlog
 
-14 unscheduled features remain. Tags overlap so a feature can fit more than one
+15 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
+| Scrub through traffic light cycles, coordinate neighboring lights and compare queues and stops by approach | `signals` `intersections` `road-tools` `metrics` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
 | Widen the Bay Bridge, fund the Golden Gate and unlock new regional routes | `construction` `regional` |

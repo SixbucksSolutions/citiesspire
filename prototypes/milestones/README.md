@@ -3,6 +3,64 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Set lane connections and priority
+
+```shell
+python -B prototypes/milestones/lane_demo.py --seed 42
+```
+
+Alternatively, pause the [two-way map](#run-cars-and-freight-both-ways)
+with all three arms built and select **Open lane controls**. The editor
+copies the junction position, seed and closed movements into a separate
+experiment. The original map keeps its settings.
+
+1. **Play** or press **Space**. Follow the yellow outline around car #3.
+   Early advice gives the driver room to change lanes before the stop line.
+   Resume to see the rear of the car clear the junction. **Finish** advances
+   to tick 90. **Next stop** jumps to the next pause and the right arrow
+   advances up to one tick.
+2. Choose **Late** under **Advice for car #3**, then **Apply & reset**.
+   Play again. Car #3 approaches in the through lane and misses I-280.
+   At the end, 28 vehicles have exited but only 27 reached the right place.
+3. With **Bay Bridge** selected, choose **1** in the **Lane 1** row
+   under **To I-280**. The turquoise arrow shows the proposed turn from
+   the median lane into exit lane 1. Keep **Late** selected. Apply and
+   finish. The same driver now takes the turn without changing lanes.
+4. Try assigning both incoming lanes to the same exit for that movement.
+   The preview marks the conflict in red and prevents applying it.
+   Turning both connections **Off** instead previews how many trips will
+   lose their route. You can apply an intentional closure.
+5. Use **Auto rules** to stage the defaults. Choose a road on the map or in
+   the panel and set **Priority**, **Yield** or **Stop**. Try **Fill exit**
+   to limit downstream space on the bridge. Apply to repeat the run.
+   **Discard** cancels a preview. **Undo** restores the last applied layout.
+
+| Seed 42, tick 90 | Correct arrivals | Missed turns | No route | Wait (vehicle-ticks) | Spillback (ticks) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Automatic, early advice | 28 | 0 | 0 | 272.00 | 31.58 |
+| Automatic, late advice | 27 | 1 | 0 | 275.92 | 36.67 |
+| Added lane 1 turn, late advice | 28 | 0 | 0 | 274.83 | 31.92 |
+
+**Before** shows the preceding design at the same tick. Each run uses the
+original 24 regional trips and four extra trips between the southern roads,
+one car and one truck in each direction. All six movements carry demand.
+Drivers with no permitted path stay off the map. **Left** includes unfinished
+routed trips and future departures. A missed turn can leave the map at
+the wrong gateway. Only correct destinations count as **Arrived**.
+
+The [junction](lane_controls.py) keeps a single crossing reservation
+until the rear clears. Yielding drivers defer to eligible priority traffic.
+A stop requires at least one full tick stationary at the line. Priority
+cannot override a full exit. The [driver model](lane_flow.py) measures
+spillback as elapsed ticks when at least one contiguous stopped queue
+extends from the stop line to the dotted detector 45 map units upstream.
+This measures queue reach at one junction. The demo has no signals.
+
+Append `--batch` for JSON results across six scenarios. The [interactive
+trace](#live-playtest-traces) records applied rules, matched requests,
+both bumper positions, lane reservations, movements and before/after
+counters. Every substep is recorded even when you skip ahead.
+
 ## Run cars and freight both ways
 
 ```shell

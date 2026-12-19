@@ -6,6 +6,9 @@ or a new municipal service.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+Try [Lane controls](prototypes/milestones/README.md#set-lane-connections-and-priority)
+to give a driver a legal turn, change who yields and compare how far the
+queues reach.
 In [Two-way traffic](prototypes/milestones/README.md#run-cars-and-freight-both-ways),
 follow a car or freight truck over the Bay Bridge. Close just one direction
 and see which trips still finish and which lose their route.

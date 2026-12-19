@@ -59,6 +59,7 @@ class RoadWindow:
         self.drag = None
         self.timer = None
         self.speed = 2
+        self.lane_editor = None
         self.view.bind("<ButtonPress-1>", self.press)
         self.view.bind("<ButtonRelease-1>", self.release)
         self.view.bind("<Motion>", self.hover)
@@ -237,10 +238,24 @@ class RoadWindow:
         self.schedule()
 
     def close(self):
+        if self.lane_editor and self.lane_editor.root.winfo_exists():
+            self.lane_editor.close()
         self.run.finish("window_close")
         self.schedule()
         self.reader.set()
         self.root.destroy()
+
+    def edit_lanes(self):
+        """Open an independent rules comparison on the paused map layout."""
+        from lane_demo import LaneWindow
+
+        if self.lane_editor and self.lane_editor.root.winfo_exists():
+            self.lane_editor.root.lift()
+            return
+        self.cancel()
+        self.lane_editor = LaneWindow(
+            tk.Toplevel(self.root), self.run.seed, self.run.plan
+        )
 
     def redraw(self):
         plan = self.run.plan
@@ -408,6 +423,15 @@ class RoadWindow:
         self.rect(0, 61, WIDTH * p.step / (TICKS * STEPS), 3, MINT)
         if plan.two_way:
             follow_panel(self)
+            self.button(
+                20,
+                304,
+                268,
+                "Open lane controls"
+                if len(plan.arms) == 3
+                else "Link all roads to edit lanes",
+                self.edit_lanes if len(plan.arms) == 3 and not p.running else None,
+            )
         self.sidebar()
 
     def sidebar(self):

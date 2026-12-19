@@ -153,6 +153,12 @@ class PlaytestReader:
         traffic = [shown.get(key) for key in ("queued", "onmap", "offmap")]
         traffic += [counts.get(key) for key in ("car", "truck")]
         event = row.get("event")
+        lanes = _mapping(row.get("lanes"))
+        moving_lanes = (
+            event == "lane_frame"
+            and _number(lanes.get("unfinished"))
+            and lanes["unfinished"] > 0
+        )
         road = _mapping(row.get("first_road"))
         moving_road = (
             event == "road_frame"
@@ -167,15 +173,19 @@ class PlaytestReader:
         state.traffic |= (
             moving_pair
             or moving_road
+            or moving_lanes
             or any(_number(value) and value > 0 for value in traffic)
         )
         status = None
         if not state.started and (
-            moving_pair or moving_road or (event == "tick_snapshot" and tick > 0)
+            moving_pair
+            or moving_road
+            or moving_lanes
+            or (event == "tick_snapshot" and tick > 0)
         ):
             state.started = True
             status = "started"
-        elif (tick > 0 or ((junction or road) and state.started)) and (
+        elif (tick > 0 or ((junction or road or lanes) and state.started)) and (
             (event == "action" and row.get("control") == "pause")
             or (
                 event == "auto_pause"
@@ -188,6 +198,7 @@ class PlaytestReader:
                     "warning_route",
                     "junction_guide",
                     "first_road_guide",
+                    "lane_guide",
                 )
                 and row.get("demo") is True
             )
@@ -203,6 +214,40 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        if lanes:
+            fields = (
+                "completed",
+                "successful",
+                "unfinished",
+                "unserved",
+                "missed",
+                "waiting",
+                "spillback",
+                "peak",
+                "stops",
+                "yields",
+            )
+            for key in fields + (
+                "substep",
+                "requested",
+                "blocked",
+                "late",
+                "spilling",
+                "queued",
+                "owner",
+                "closed",
+                "probe_in",
+                "probe_out",
+            ):
+                if _number(lanes.get(key)):
+                    parts.append(f"lane_{key}={lanes[key]:g}")
+            if lanes.get("probe_route") in ("to_i280", "to_us101"):
+                parts.append(f"lane_probe_route={lanes['probe_route']}")
+            before = _mapping(lanes.get("before"))
+            for key in fields:
+                if _number(before.get(key)):
+                    parts.append(f"lane_before_{key}={before[key]:g}")
+            return " ".join(parts)
         if road:
             for key in (
                 "substep",

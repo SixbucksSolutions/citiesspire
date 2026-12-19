@@ -188,16 +188,21 @@ def _fields():
 
 
 @lru_cache(maxsize=5)
-def _ppm(scale):
-    width, height = round(WIDTH * scale), round(HEIGHT * scale)
+def _ppm(scale, viewport=None):
+    left, top, width, height = viewport or (
+        0,
+        0,
+        round(WIDTH * scale),
+        round(HEIGHT * scale),
+    )
     mask, elevation, distance = _fields()
     w, h = WIDTH // 2, HEIGHT // 2
     pixels = bytearray(width * height * 3)
     for y in range(height):
-        fy = min(h - 1.001, y / (scale * 2))
+        fy = min(h - 1.001, (top + y / scale) / 2)
         iy, ty = int(fy), fy % 1
         for x in range(width):
-            fx = min(w - 1.001, x / (scale * 2))
+            fx = min(w - 1.001, (left + x / scale) / 2)
             ix, tx = int(fx), fx % 1
             i = iy * w + ix
             d = distance[i] * 2
@@ -230,9 +235,13 @@ def _ppm(scale):
     return f"P6\n{width} {height}\n255\n".encode() + pixels
 
 
+def relief(canvas, scale, viewport=None):
+    return tk.PhotoImage(master=canvas, data=_ppm(scale, viewport), format="PPM")
+
+
 def draw_terrain(canvas, scale, top):
     """Draw terrain and restrained geography labels; retain the returned image."""
-    image = tk.PhotoImage(master=canvas, data=_ppm(scale), format="PPM")
+    image = relief(canvas, scale)
     canvas.create_image(0, top * scale, anchor="nw", image=image, tags="terrain")
 
     def label(x, y, text, size, color, **kwargs):

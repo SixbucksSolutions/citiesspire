@@ -82,6 +82,8 @@ class Body:
     entered: bool = False
     guided: bool = False
     lane: int = 1
+    stopped_at: int | None = None
+    stop_recorded: bool = False
 
     def request_lane(self, target, owner):
         """An active connection reservation rejects a new lane instruction."""
@@ -95,7 +97,7 @@ class Body:
         return LENGTHS[self.trip["kind"]]
 
 
-def simulate(seed, routes, *, blocked=True, two_way=False):
+def simulate(seed, routes, *, blocked=True, two_way=False, _lane=None):
     """Return initial state and every substep; missing routes are unserved.
 
     ``routes`` maps legal movements to (approach, conflict, exit) lengths.
@@ -108,7 +110,7 @@ def simulate(seed, routes, *, blocked=True, two_way=False):
     the rear is still inside the box and the connection remains locked.
     """
     allowed = {"us101", "i280", "to_us101", "to_i280"} if two_way else {"us101", "i280"}
-    if set(routes) - allowed:
+    if _lane is None and set(routes) - allowed:
         raise ValueError("Unknown regional gateway")
     for lengths in routes.values():
         if len(lengths) != 3 or any(not (0 < x < float("inf")) for x in lengths):
@@ -116,45 +118,92 @@ def simulate(seed, routes, *, blocked=True, two_way=False):
         if lengths[0] < 40 or lengths[2] < 40:
             raise ValueError("Approach and exit must hold a whole truck")
     if (
-        two_way
+        _lane is None
+        and two_way
         and {"to_us101", "to_i280"} <= routes.keys()
         and routes["to_us101"][0] != routes["to_i280"][0]
     ):
         raise ValueError("Shared bridge approach lengths must match")
 
     def route(trip):
-        return trip["route"] if two_way else trip["origin"]
+        return trip["_path"] if _lane else trip["route"] if two_way else trip["origin"]
 
     def destination(trip):
-        return trip["destination"] if two_way else "bridge"
+        dest = trip["destination"] if two_way else "bridge"
+        return (dest, trip["out_lane"]) if _lane else dest
 
     def group(trip):
         return f"{trip['direction']}_{trip['kind']}"
 
-    trips = demand(seed, two_way=two_way)
+    trips = _lane["trips"] if _lane else demand(seed, two_way=two_way)
+
+    def approach_lane(trip):
+        return (trip["origin"], trip.get("in_lane", 1))
+
+    def shares_approach(a, b):
+        return a["origin"] == b["origin"] and (
+            a.get("in_lane", 1) == b.get("in_lane", 1)
+            or a.get("_changing", False)
+            or b.get("_changing", False)
+        )
+
+    def bridge_exit(trip):
+        return trip.get("destination", "bridge") == "bridge"
+
     pending = [trip for trip in trips if route(trip) in routes]
     unserved = len(trips) - len(pending)
     bodies = []
     completed = cars = trucks = locked = 0
+    missed = stops = yields = spill_steps = wrong_departures = 0
+    decided = set()
     stopped_steps = 0
     owner = None
     frames = []
     departures = []
     waits = {
-        f"{direction}_{kind}": 0 for direction in ("north", "south") for kind in LENGTHS
+        f"{direction}_{kind}": 0
+        for direction in (("north", "south", "cross") if _lane else ("north", "south"))
+        for kind in LENGTHS
     }
     peaks = dict.fromkeys(waits, 0)
     peak = 0
     finished = set()
 
     # Initial staged traffic gives both approaches visible contenders at tick 0.
-    for origin in sorted({trip["origin"] for trip in pending}):
-        staged = [trip for trip in pending if trip["origin"] == origin][:2]
+    for origin in sorted({approach_lane(trip) for trip in pending}):
+        staged = [
+            trip
+            for trip in pending
+            if approach_lane(trip) == origin and trip["arrival"] == 0
+        ][:2]
+        if not staged:
+            continue
         lengths = routes[route(staged[0])]
         front = lengths[0] - 1.0
         for trip in staged:
-            bodies.append(Body(trip, front))
+            if _lane and trip["origin"] == "bridge" and trip["slot"] != 2:
+                continue
+            bodies.append(Body(trip, front, lane=trip.get("in_lane", 1)))
             front -= LENGTHS[trip["kind"]] + GAP
+            pending.remove(trip)
+
+    if _lane:
+        bridge = [
+            trip
+            for trip in pending
+            if trip["origin"] == "bridge" and trip["arrival"] == 0
+        ]
+        for index, trip in enumerate(
+            sorted(bridge, key=lambda t: (t["slot"] != 3, t["slot"]))
+        ):
+            distance = 120 if trip["slot"] == 3 else 200 + index * 30
+            bodies.append(
+                Body(
+                    trip,
+                    trip.get("_stage_front", routes[route(trip)][0] - distance),
+                    lane=trip.get("change_from", trip.get("in_lane", 1)),
+                )
+            )
             pending.remove(trip)
 
     def exit_start(body):
@@ -162,7 +211,32 @@ def simulate(seed, routes, *, blocked=True, two_way=False):
         return approach + box
 
     def capture(step, events):
-        nonlocal peak
+        nonlocal peak, spill_steps
+        spilling = False
+        if _lane:
+            for leader in bodies:
+                line = routes[route(leader.trip)][0]
+                queue = sorted(
+                    (
+                        b
+                        for b in bodies
+                        if approach_lane(b.trip) == approach_lane(leader.trip)
+                        and b.speed == 0
+                        and b.front <= line
+                    ),
+                    key=lambda b: -b.front,
+                )
+                if not queue or line - queue[0].front > 1e-7:
+                    continue
+                tail = queue[0]
+                for follower in queue[1:]:
+                    if tail.front - tail.length - follower.front > GAP + 1e-7:
+                        break
+                    tail = follower
+                if tail.front - tail.length <= line - 45:
+                    spilling = True
+            if step and spilling:
+                spill_steps += 1
         queued_trips = [trip for trip in pending if trip["arrival"] * STEPS <= step]
         queued_trips += [body.trip for body in bodies if body.speed == 0]
         peak = max(peak, len(queued_trips))
@@ -194,13 +268,23 @@ def simulate(seed, routes, *, blocked=True, two_way=False):
                 and RELEASE_TICK * STEPS <= step < OPEN_TICK * STEPS,
                 "vehicles": [
                     dict(
-                        body.trip,
+                        {k: v for k, v in body.trip.items() if not k.startswith("_")},
                         front=body.front,
                         rear=body.front - body.length,
                         length=body.length,
                         speed=body.speed,
                         lane=body.lane,
                         reserved=body.trip["slot"] == owner,
+                        **(
+                            {
+                                "changing": bool(body.trip.get("_changing")),
+                                "occupied_lanes": [1, 2]
+                                if body.trip.get("_changing")
+                                else [body.lane],
+                            }
+                            if _lane
+                            else {}
+                        ),
                     )
                     for body in sorted(bodies, key=lambda item: item.trip["slot"])
                 ],
@@ -220,6 +304,18 @@ def simulate(seed, routes, *, blocked=True, two_way=False):
                 "owner": owner,
                 "requested": len(trips),
                 **({"groups": groups, "peak": peak} if two_way else {}),
+                **(
+                    {
+                        "missed": missed,
+                        "stops": stops,
+                        "yields": yields / STEPS,
+                        "successful": completed - wrong_departures,
+                        "spillback": spill_steps / STEPS,
+                        "spilling": spilling,
+                    }
+                    if _lane
+                    else {}
+                ),
             }
         )
 
@@ -236,15 +332,15 @@ def simulate(seed, routes, *, blocked=True, two_way=False):
         for trip in pending[:]:
             if trip["arrival"] * STEPS > step:
                 continue
-            upstream = [
-                body for body in bodies if body.trip["origin"] == trip["origin"]
-            ]
+            upstream = [body for body in bodies if shares_approach(body.trip, trip)]
             if any(
                 body.front - body.length < LENGTHS[trip["kind"]] + GAP
                 for body in upstream
             ):
                 continue
-            bodies.append(Body(trip, LENGTHS[trip["kind"]]))
+            bodies.append(
+                Body(trip, LENGTHS[trip["kind"]], lane=trip.get("in_lane", 1))
+            )
             pending.remove(trip)
 
         # Downstream first: all subsequent entrants see committed occupancy.
@@ -267,20 +363,35 @@ def simulate(seed, routes, *, blocked=True, two_way=False):
             storage = (
                 12.0 if barrier else LENGTHS["truck"] + GAP if single else exit_length
             )
-            if (barrier or single) and destination(body.trip) == "bridge":
+            if (barrier or single) and bridge_exit(body.trip):
                 limit = min(limit, boundary + storage - GAP)
             for other in bodies:
                 if other is body:
                     continue
-                if (
-                    other.trip["origin"] == body.trip["origin"]
-                    and (
-                        route(other.trip) == route(body.trip)
-                        or other.front - other.length <= approach
-                    )
-                    and other.front > body.front
-                ):
-                    limit = min(limit, other.front - other.length - GAP)
+                if _lane:
+                    other_progress = other.front - routes[route(other.trip)][0]
+                    progress = body.front - approach
+                    if (
+                        shares_approach(other.trip, body.trip)
+                        and other_progress > progress
+                        and (
+                            route(other.trip) == route(body.trip)
+                            or other_progress - other.length <= 0
+                        )
+                    ):
+                        limit = min(
+                            limit, approach + other_progress - other.length - GAP
+                        )
+                else:
+                    if (
+                        approach_lane(other.trip) == approach_lane(body.trip)
+                        and (
+                            route(other.trip) == route(body.trip)
+                            or other.front - other.length <= approach
+                        )
+                        and other.front > body.front
+                    ):
+                        limit = min(limit, other.front - other.length - GAP)
                 # Movements to the same destination share its exit lane.
                 other_exit = other.front - exit_start(other)
                 own_exit = body.front - boundary
@@ -291,6 +402,89 @@ def simulate(seed, routes, *, blocked=True, two_way=False):
                 ):
                     limit = min(limit, boundary + other_exit - other.length - GAP)
 
+            if (
+                _lane
+                and not body.entered
+                and slot not in decided
+                and body.front >= approach - 8
+            ):
+                decided.add(slot)
+                if body.trip.get("_late") and not _lane["rules"].exit_lane(
+                    body.trip["requested_route"], body.trip["in_lane"]
+                ):
+                    missed += 1
+                    body.trip["missed"] = True
+                    events.append(
+                        f"{slot}: missed requested turn; legal connection retained"
+                    )
+                else:
+                    if body.trip.get("_late"):
+                        body.trip["route"] = body.trip["requested_route"]
+                        body.trip["destination"] = body.trip["requested_destination"]
+                        body.trip["out_lane"] = _lane["rules"].exit_lane(
+                            body.trip["route"], body.trip["in_lane"]
+                        )
+                        body.trip["_path"] = (body.trip["route"], body.trip["in_lane"])
+                        approach, box, exit_length = routes[route(body.trip)]
+                        boundary = approach + box
+                        finish = departure_front(boundary + exit_length, body.length)
+                        # Advice changes a connection on the same physical entry lane.
+                        # Recompute downstream bounds on the next committed substep;
+                        # this one is constrained strictly upstream of the stop line.
+                        limit = min(limit, approach)
+                    events.append(f"{slot}: approach connection committed")
+            control = (
+                _lane["rules"].control(body.trip["origin"]) if _lane else "priority"
+            )
+            stop_ready = True
+            if control == "stop" and not body.entered:
+                if (
+                    body.front >= approach - 1e-8
+                    and body.speed == 0
+                    and body.stopped_at is None
+                ):
+                    body.stopped_at = step
+                stop_ready = (
+                    body.stopped_at is not None and step - body.stopped_at >= STEPS
+                )
+                if stop_ready and not body.stop_recorded:
+                    stops += 1
+                    body.stop_recorded = True
+            priority_wait = False
+            if (
+                _lane
+                and control != "priority"
+                and not body.entered
+                and owner is None
+                and stop_ready
+            ):
+                for other in bodies:
+                    if other is body or other.entered:
+                        continue
+                    if _lane["rules"].control(other.trip["origin"]) != "priority":
+                        continue
+                    if other.front < routes[route(other.trip)][0] - 1:
+                        continue
+                    other_storage = (
+                        storage
+                        if bridge_exit(other.trip)
+                        else routes[route(other.trip)][2]
+                    )
+                    for downstream in bodies:
+                        if downstream is other:
+                            continue
+                        if destination(downstream.trip) == destination(
+                            other.trip
+                        ) and downstream.front >= exit_start(downstream):
+                            other_storage = min(
+                                other_storage,
+                                downstream.front
+                                - downstream.length
+                                - exit_start(downstream),
+                            )
+                    if other_storage >= other.length + GAP:
+                        priority_wait = True
+                        break
             speed = min(
                 TOP_SPEED[body.trip["kind"]],
                 body.speed + ACCELERATION[body.trip["kind"]] / STEPS,
@@ -299,31 +493,44 @@ def simulate(seed, routes, *, blocked=True, two_way=False):
             speed = min(speed, safe_speed(room))
             travel = min(speed / STEPS, room)
             if not body.entered and body.front + travel > approach:
-                free_exit = (
-                    storage if destination(body.trip) == "bridge" else exit_length
-                )
+                free_exit = storage if bridge_exit(body.trip) else exit_length
                 for other in bodies:
                     other_exit_rear = other.front - other.length - exit_start(other)
                     if destination(other.trip) == destination(
                         body.trip
                     ) and other.front >= exit_start(other):
                         free_exit = min(free_exit, other_exit_rear)
-                if owner is None and free_exit >= body.length + GAP:
+                if priority_wait and free_exit >= body.length + GAP:
+                    yields += 1
+                if (
+                    owner is None
+                    and free_exit >= body.length + GAP
+                    and stop_ready
+                    and not priority_wait
+                ):
                     owner = slot
                     body.entered = True
-                    events.append(f"{slot}: reserved lane 1")
+                    events.append(
+                        f"{slot}: reserved lane {body.trip.get('out_lane', 1)}"
+                    )
             # Until entry succeeds we can still lose the slot to the other
             # approach. Remain able to stop before entering on every step.
             if not body.entered:
                 distance = max(0.0, approach - body.front)
                 travel = min(travel, distance, safe_speed(distance) / STEPS)
             body.front += travel
+            if body.trip.get("_changing") and body.front - body.length >= approach - 45:
+                body.trip["_changing"] = False
+                body.lane = body.trip["in_lane"]
+                events.append(f"{slot}: approach lane change rear cleared")
             body.speed = travel * STEPS
             if owner == slot:
                 if body.front - body.length > boundary:
                     owner = None
+                    if _lane:
+                        body.lane = body.trip["out_lane"]
                     events.append(f"{slot}: rear cleared; lane guidance unlocked")
-                elif body.front > boundary and not body.guided:
+                elif _lane is None and body.front > boundary and not body.guided:
                     body.guided = True
                     if not body.request_lane(2, owner):
                         locked += 1
@@ -344,6 +551,7 @@ def simulate(seed, routes, *, blocked=True, two_way=False):
                 )
                 bodies.remove(body)
                 completed += 1
+                wrong_departures += bool(body.trip.get("missed"))
                 finished.add(slot)
                 if body.trip["kind"] == "car":
                     cars += 1
