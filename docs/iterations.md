@@ -370,11 +370,21 @@ classes remain future goals of #0041.
 
 ## Tagged backlog
 
-11 unscheduled features remain. Tags overlap so a feature can fit more than one
+17 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
+
+The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
+open questions. Discuss each when it reaches the top of triage before
+deciding whether to adopt it. The time–space diagram has its own card.
 
 | Feature | Possible groupings |
 | --- | --- |
+| Explore a time–space diagram for coordinated signals (#0042) | `discussion` `traffic` `signals` `visualization` `education` |
+| Choose traffic measures and vocabulary for planning students (#0043) | `discussion` `traffic` `metrics` `education` |
+| Investigate bottlenecks with speed heat maps and vehicle replays (#0044) | `discussion` `traffic` `visualization` `debugging` `education` |
+| Test whether a traffic improvement holds across scenarios and seeds (#0045) | `discussion` `traffic` `metrics` `research` `statistics` |
+| Consider calibrating and validating a corridor against field observations (#0046) | `discussion` `traffic` `research` `calibration` `education` |
+| Explore an I-66-style express lane policy experiment (#0047) | `discussion` `traffic` `routing` `pricing` `research` |
 | Ship all known road junction types and make new designs easy to add (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` `editor` `catalog` `freeways` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |

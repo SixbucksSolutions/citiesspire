@@ -74,6 +74,10 @@ municipal budget to decide whether the change was worth it.
 - **A large, detailed simulation.** Aim for one million residents and useful
   work across 16 or more physical CPU cores. Measure how much city a single
   modern PC can sustain before committing to distributed compute.
+- **A game planning students can learn from.** Explore vocabulary and
+  measures students encounter in transportation studies. Try the
+  [sample bridge exercise](docs/traffic-measures.md) to see why
+  moving a queue and saving travel time are different outcomes.
 - **An engine people can change.** Give modders, universities and planners the
   same extension points the built-in models use. A researcher should be able
   to [test a new driver model](docs/modding.md#an-experiment-outside-the-game)

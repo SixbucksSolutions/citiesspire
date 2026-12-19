@@ -60,6 +60,11 @@ on traffic impact and the most important unresolved risks they can test.
 Prior queue position reserves no slot. Preserve unfinished scope,
 prerequisites and approval gates when reordering or reshaping the selection.
 
+When a professional traffic analysis idea from #0042–#0047 reaches the top
+of triage, discuss it with Terry before adopting or implementing it. Bring
+one decision at a time. The [research notes](docs/traffic-measures.md)
+record options for teaching planning concepts. They do not mandate a method.
+
 Promote an existing Backlog card for each new queue entry. Combine related
 backlog cards into one Ready For Work ticket when they support a single demo.
 Keep the original briefs, sources, dependencies and any remaining goals

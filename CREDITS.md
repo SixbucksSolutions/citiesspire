@@ -53,6 +53,13 @@ for a starting list of layouts and terms for the [junction catalog](docs/iterati
 The Texas Department of Transportation's [Roadway Design Manual, chapter 15](https://www.txdot.gov/content/txdotoms/us/en/manuals/des/rdw/chapter-15-grade-separations-and-interchanges-.html)
 informed the proposed test for missing ramp movements.
 
+## Teaching traffic analysis
+
+The [traffic measures exercise](docs/traffic-measures.md) draws on the
+Federal Highway Administration's [Traffic Analysis Toolbox](https://ops.fhwa.dot.gov/trafficanalysistools/tat_vol3/sect6.htm)
+and the Virginia Department of Transportation's [I-495 NEXT analysis](https://495next.vdot.virginia.gov/documents/studies/2022-01-14_final_signed_copy_of_i-495_next_ijr_addendum.pdf#page=16).
+The example results come from our own synthetic bridge experiment.
+
 ## Traffic signals
 
 Audi and Traffic Technology Services described [time-to-green forecasting
