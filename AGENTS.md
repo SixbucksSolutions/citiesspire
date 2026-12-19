@@ -2,11 +2,13 @@
 
 ## Development focus
 
-CitiesSpire is a planning tool first and a game second. When entertainment
-and planning value conflict, prioritize credible behavior, clear assumptions
-and reproducible comparisons. Use gameplay to help people explore the model.
-Do not tune outcomes to force a win, a loss or a preferred policy. State
-what each experiment can support and where real-world validation is missing.
+Prioritize real-world planning utility in the [simulation engine](docs/simulation.md#planning-engine-and-game).
+Keep it usable without the game. The Windows game may simplify controls,
+automate decisions or select alternative rules. Record automated orders
+as inputs and make model changes explicit in saves and results. Preserve
+deterministic replay within each configuration. Keep gameplay tuning out of
+planning defaults. State what each experiment can support and where
+real-world validation is missing.
 
 Until Terry explicitly changes direction, focus implementation and queue
 selection on the traffic simulator. Prioritize driver behavior, road networks,

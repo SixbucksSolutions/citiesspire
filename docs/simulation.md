@@ -1,8 +1,42 @@
 # Simulation and compute
 
-Spend the available CPU time on choices the player can see and investigate.
-The first performance question is how much detail a modern Windows PC can
-sustain while the player moves the camera, inspects traffic and edits roads.
+## Planning engine and game
+
+The goal is for a planning team to run a study without installing the
+game. The engine owns simulation state, model execution and measurements.
+It should accept a documented scenario, run alternatives without a display
+and export results another team can reproduce. The Windows game is one
+client of this same engine.
+
+Consider a proposed road repair. Three ways to simplify play have
+different implications for a study.
+
+| What the game does | What the engine records |
+| --- | --- |
+| Summarizes ten maintenance accounts in one dashboard | No simulation change. The same inputs should produce identical committed turns. |
+| Allocates a repair budget automatically | Record the resulting orders and their turns so a headless run can replay the decisions. |
+| Makes pavement last longer to ease the financial pressure | Select an explicit, versioned rule or parameter set. Label the changed assumption in saves, comparisons and exports. |
+
+For a planning study, record data sources, units, model versions,
+parameters, seed and interventions. Explain what observations were used
+to calibrate each model, what independent data tested it and where the
+results remain uncertain. Evidence for one corridor, rule set or use
+does not automatically apply to another. The current prototypes use
+synthetic traffic and have yet to establish predictive accuracy.
+
+**A test of professional usefulness.** Could a city, county, state or
+federal planning team independently reproduce a published study and
+challenge its recommendation? A strong demonstration would use a real
+corridor, share the permitted inputs and methods, and report errors on
+observations held out from calibration. Invite another team to vary a
+key assumption, such as future travel demand, and identify when the
+preferred design changes. Report where the model failed as well as where
+it worked.
+
+An early check for this boundary is to replay the game's recorded decisions
+without its interface. With the same scenario and rules, every
+[committed turn](turn-contract.md) should match. A deliberately different
+rule set is a separate experiment with its own repeatability check.
 
 ## Traffic engine priority
 

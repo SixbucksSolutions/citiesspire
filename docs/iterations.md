@@ -1,6 +1,7 @@
 # CitiesSpire · Rolling iteration plan
 
-**Planning comes first.** Start each demo with a decision someone could
+**Planning comes first in the [engine](simulation.md#planning-engine-and-game).**
+Start each demo with a decision someone could
 face. Compare alternatives against a baseline, show who gained and who
 lost, and identify assumptions that could change the conclusion. A result
 where an expensive intervention achieves little is worth showing.
@@ -458,6 +459,7 @@ would overstate elapsed time.
 
 Keep detailed controls available by default. A later citywide complexity
 slider could simplify the controls while preserving the underlying model.
+The game could also offer more forgiving rules as a clearly labeled option.
 
 **One-hour classroom challenge (#0048).** Everyone starts from the same
 save. Before play, the instructor publishes the scoring rules, including

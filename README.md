@@ -1,9 +1,10 @@
 # CitiesSpire
 
-CitiesSpire is an open-source urban planning simulator in development for
-Windows. The goal is a planning tool first and a game second. Use familiar
-city-building controls to test a proposal, follow the people it affects
-and compare the results with an unchanged city.
+CitiesSpire is an open-source urban planning simulation project. Our goal
+is an [independent engine](docs/simulation.md#planning-engine-and-game)
+that planners can use to evaluate real proposals. The Windows city-building
+game will use that engine to explore decisions and follow the residents
+they affect. It can simplify the controls or offer different rules for play.
 
 The current traffic prototypes use synthetic scenarios. They can show how
 the model responds to a change. Predicting outcomes on real streets will
