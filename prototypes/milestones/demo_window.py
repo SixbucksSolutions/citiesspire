@@ -42,6 +42,17 @@ def _frame() -> tuple[int, int, int]:
     return max(0, frame - border), border, frame + metric(4)  # SM_CYCAPTION
 
 
+def _client_bounds(screen: tuple[int, int]) -> tuple[int, int, int, int] | None:
+    bounds = _bounds(screen)
+    if bounds is None:
+        return None
+    x, y, w, h = bounds
+    inset, border, title = _frame()
+    # Tk positions the outer window but sizes the client area.
+    client_w = w - 2 * border - max(0, inset - x)
+    return max(0, x - inset), y, client_w, h - title - border
+
+
 def fit_demo(
     root: tk.Tk | tk.Toplevel,
     width: int,
@@ -57,23 +68,22 @@ def fit_demo(
     )
     if sys.platform != "win32" or isinstance(root, tk.Toplevel):
         return default
-    bounds = _bounds(screen)
-    if bounds is None:
-        return default
-    x, y, w, h = bounds
-    inset, border, title = _frame()
-    left = max(0, x - inset)
-    # Tk positions the outer window but sizes the client area.
-    client_w = w - 2 * border - max(0, inset - x)
-    client_h = h - title - border
-    scale = min(client_w / width, client_h / height)
-    if fixed:
-        # Raster maps and the original replay dashboards have fixed pixel sizes.
-        if scale >= 1:
-            root.geometry(f"+{left}+{y}")
-        return default
-    if scale < 0.5:
-        return default
-    root.configure(background="#102732")
-    root.geometry(f"{client_w}x{client_h}+{left}+{y}")
+    bounds = _client_bounds(screen)
+    scale = default
+    client_w, client_h = round(width * scale), round(height * scale)
+    if bounds is not None:
+        left, top, w, h = bounds
+        fit = min(w / width, h / height)
+        if fixed:
+            # Raster maps and original dashboards only support repositioning.
+            if fit >= 1:
+                root.geometry(f"+{left}+{top}")
+        elif fit >= 0.5:
+            scale, client_w, client_h = fit, w, h
+            root.configure(background="#102732")
+            root.geometry(f"{w}x{h}+{left}+{top}")
+    if not fixed and root.state() == "iconic":
+        # On first taskbar restore Windows can clamp a non-resizable Tk window
+        # to its unmapped 120 x 1 minimum, even with a correct restore rectangle.
+        root.minsize(client_w, client_h)
     return scale

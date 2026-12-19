@@ -44,6 +44,15 @@ class DemoWindowTests(unittest.TestCase):
         self.assertEqual(demo_window.fit_demo(self.root, 1320, 858), 1)
         self.root.geometry.assert_called_once_with("2122x858+1309+100")
 
+    def test_taskbar_restore_preserves_client_area_including_letterbox(self):
+        self.root.state.return_value = "iconic"
+        demo_window.fit_demo(self.root, 1320, 858)
+        self.root.minsize.assert_called_once_with(1320, 858)
+        self.root.minsize.reset_mock()
+        self.save()
+        demo_window.fit_demo(self.root, 1320, 858)
+        self.root.minsize.assert_called_once_with(2122, 1408)
+
     def test_no_local_file_or_unsuitable_layout_keeps_platform_placement(self):
         self.assertEqual(demo_window.fit_demo(self.root, 1320, 858), 1)
         self.path.write_text("{", encoding="utf-8")
