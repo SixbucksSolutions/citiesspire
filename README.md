@@ -6,6 +6,9 @@ or a new municipal service.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+Try [Local scaling](prototypes/milestones/README.md#measure-local-traffic-scaling)
+to see when traffic falls behind at 4× and whether adding workers changes
+any vehicle movements. See the [laptop measurements](docs/local-scaling.md).
 Open the [Driving lab](prototypes/milestones/README.md#compare-driving-rules)
 to see why one car moves sideways while stopped. Read the [engine comparison](docs/driving-comparison.md)
 with credits to Eclipse SUMO, OpenTrafficSim and the University of Melbourne SMARTS team.

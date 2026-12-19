@@ -223,6 +223,30 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        scaling = _mapping(row.get("scaling"))
+        if scaling:
+            for field in (
+                "pairs",
+                "workers",
+                "peak_active",
+                "completed",
+                "successful",
+                "requested",
+                "transfers",
+                "matched",
+                "compared",
+                "first_divergence",
+                "median_ms",
+                "p95_ms",
+                "ticks_per_second",
+                "missed_4x",
+                "paced_1x",
+                "paced_2x",
+                "paced_4x",
+            ):
+                if _number(scaling.get(field)):
+                    parts.append(f"scaling_{field}={scaling[field]:g}")
+            return " ".join(parts)
         if driving:
             parts.append(f"driving_case={driving['case']}")
             for field in ("step", "horizon", "matched", "focus"):

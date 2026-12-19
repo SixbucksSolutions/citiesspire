@@ -33,12 +33,14 @@ def demand(seed):
     return trips
 
 
-def simulate(seed, rules, hub, *, blocked=False, late=False):
+def iter_frames(
+    seed, rules, hub, *, blocked=False, late=False, trips=None, incoming=None
+):
     """Run identical requested demand against explicit lane connections."""
     errors = rules.errors()
     if errors:
         raise ValueError("Invalid lane controls: " + "; ".join(map(str, errors)))
-    trips = demand(seed)
+    trips = demand(seed) if trips is None else trips
     routes = {}
     counts = {}
     for trip in trips:
@@ -87,10 +89,26 @@ def simulate(seed, rules, hub, *, blocked=False, late=False):
             trip["_path"] = (actual, lane, "change")
             lengths = (change_path(hub, trip["change_from"], lane).length, *lengths[1:])
         routes[trip["_path"]] = lengths
-    return first_flow.simulate(
+    # Include all legal paths for later admitted corridor traffic.
+    from lane_controls import MOVEMENTS
+
+    for movement in MOVEMENTS:
+        for lane in (1, 2):
+            if rules.exit_lane(movement, lane):
+                routes.setdefault(
+                    (movement, lane),
+                    tuple(p.length for p in rules.paths(movement, lane, hub)),
+                )
+    return first_flow.iter_frames(
         seed,
         routes,
         blocked=blocked,
         two_way=True,
         _lane={"trips": trips, "rules": rules},
+        incoming=incoming,
     )
+
+
+def simulate(seed, rules, hub, *, blocked=False, late=False):
+    """Collect the streaming engine for existing replay consumers."""
+    return list(iter_frames(seed, rules, hub, blocked=blocked, late=late))

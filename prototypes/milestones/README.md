@@ -3,6 +3,42 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+## Measure local traffic scaling
+
+```shell
+python -B prototypes/milestones/scaling_demo.py --seed 42
+```
+
+The desktop sweep starts with 16, 32 and 64 pairs of junctions. Each
+load runs on one, four and sixteen local workers. To reproduce the
+[larger laptop study](../../docs/local-scaling.md), choose unused paths
+for the report and full reference files. Allow several minutes for pacing
+and about 230 MB of space for the retained turns plus temporary storage.
+
+```powershell
+python -B prototypes/milestones/scaling_study.py --seed 42 --loads 16 48 96 --workers 4 8 16 --pace --turns "$env:TEMP\cities-turns" --output "$env:TEMP\cities-scale.json"
+python -B prototypes/milestones/scaling_demo.py --report "$env:TEMP\cities-scale.json"
+```
+
+1. Select **96 pairs** and **4×**. Click the **1** worker row and
+   check the number of ticks over the 250 ms budget. The panel shows
+   the first load to miss the p95 target or the largest tested load.
+2. Click **16**. The chart selects that row's slowest tick. Click a
+   bar or press ← and → to inspect movement, encoding and coordination
+   costs. Check the count of identical turns at the bottom.
+3. **Run sweep** repeats the selected report's full load and worker list.
+   **Sweep + pacing** also times three real playback rates at the largest
+   load. The target buttons change the estimate and budget line only.
+   The measured rates at the bottom always name their load and worker count.
+
+The dashboard accepts up to five loads and four worker counts including
+the reference. The headless tool emits JSON to stdout if you omit
+`--output`. Omit `--turns` to discard the full records after comparison.
+Opening a saved report is silent. Each fresh desktop measurement records
+diagnostics and sends the usual completion checkpoint when enabled. Its
+turn-only trace contains traffic counters for each load. Use `--turns`
+for full vehicle states, movement steps and events.
+
 ## Compare driving rules
 
 ```shell

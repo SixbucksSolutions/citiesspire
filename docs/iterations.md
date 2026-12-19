@@ -106,7 +106,13 @@ current model. Credit the authors and check licenses before any reuse.
 **Depends on** the edited lane and priority scenarios for the comparison.
 Crash generation stays outside the MVP.
 
-## Active demo — Verify identity and restore by turn
+<a id="active-demo--verify-identity-and-restore-by-turn"></a>
+
+## Accepted demo — Verify identity and restore by turn
+
+**Accepted.** Four stock scenarios matched byte for byte across 240 turns
+after restoring at turn 30 on 16 workers. A separate one-million-citizen
+fixture tested serialization only. It does not measure city throughput.
 
 1. [Save and restore the four worker cases](../prototypes/milestones/README.md#verify-a-saved-turn)
    at turn 30. Resume with a different number of workers.
@@ -123,7 +129,14 @@ comparisons remain future goals of #0026.
 
 <a id="iteration-3--measure-traffic-scaling-before-offloading"></a>
 
-## Iteration 1 — Measure traffic scaling before offloading
+<a id="iteration-1--measure-traffic-scaling-before-offloading"></a>
+
+## Active demo — Measure traffic scaling before offloading
+
+**Ready for review.** The [laptop study](local-scaling.md) compared
+1,080 turns with the single-worker reference. All matched. With 96 pairs,
+one worker missed the 4× budget on 43 ticks. Sixteen workers missed none.
+Keep the next traffic experiment local.
 
 Draw from `performance` and `compute`. Find the first traffic load at
 which the local simulation falls behind. Use the driving cases from the
@@ -131,7 +144,8 @@ previous comparison so we can tell whether faster runs do the same work.
 
 **Demo**
 
-1. Increase traffic around connected junctions, including a busy approach
+1. [Measure local traffic scaling](../prototypes/milestones/README.md#measure-local-traffic-scaling).
+   Increase traffic around connected junctions, including a busy approach
    beside a quiet one. Replay each load with the same seed, demand, driving
    rules and measurement window on one and several local workers.
 2. Show active vehicles, median and 95th-percentile tick times, throughput
@@ -152,7 +166,9 @@ compare LAN and self-hosted workers including transfer time, deterministic
 recovery after disconnect and late results. Keep provider credentials
 outside the game.
 
-## Iteration 2 — Coordinate two traffic lights
+<a id="iteration-2--coordinate-two-traffic-lights"></a>
+
+## Iteration 1 — Coordinate two traffic lights
 
 Draw from `signals`, `intersections`, `road-tools` and `metrics`. Promote
 backlog #0039 onto the connected network from #0025. Test whether coordinating
@@ -175,7 +191,9 @@ are visible, and the matched comparison shows the effect on both approaches.
 **Depends on** acceptance of #0025 and its connected junction network. Broader
 signal control remains open.
 
-## Iteration 3 — Compare bridge capacity and route choice
+<a id="iteration-3--compare-bridge-capacity-and-route-choice"></a>
+
+## Iteration 2 — Compare bridge capacity and route choice
 
 Draw from `construction`, `regional`, `routing` and `metrics` on #0013.
 Compare widening the Bay Bridge from two lanes per direction with adding
@@ -197,6 +215,32 @@ travel times and throughput.
 
 **Depends on** acceptance of #0025 and #0039. Funding progression and unlocking
 further regional routes remain later goals from the original brief.
+
+## Iteration 3 — Generate commutes, shopping and freight trips
+
+Draw from `economy`, `regional`, `routing` and `metrics` on #0017.
+Use fixed homes, jobs, shops and freight sites to learn how the location
+of demand changes traffic on the accepted bridge network.
+
+**Demo**
+
+1. Generate seeded commutes, shopping and freight requests from fixed sites
+   within fixed departure windows. Record stable request IDs, purpose and timing.
+2. Relocate a job or freight cluster while retaining request IDs, purpose and
+   timing. Keep roads, signal timings, driving rules and measurement windows fixed.
+3. Compare route shares, waits, spillback and missed and unserved trips by
+   purpose. Show completed and unfinished trips so a quieter road cannot hide
+   demand that failed to travel.
+
+**Pass when** the demand repeats with the same seed and each request remains
+traceable across the relocation. The matched comparison shows how changing
+site locations affects traffic and accounts for missed and unserved trips
+separately for commutes, shopping and freight.
+
+**Depends on** acceptance of #0013 and its bridge capacity and route comparison.
+The original zoning, households, jobs, shopping, industry and trade with Away
+brief remains on #0017. Broader zoning, household growth and economic pricing
+remain later goals.
 
 ## Move the window after each demo
 
@@ -240,7 +284,7 @@ further regional routes remain later goals from the original brief.
 
 ## Tagged backlog
 
-12 unscheduled features remain. Tags overlap so a feature can fit more than one
+11 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
@@ -250,7 +294,6 @@ future demo.
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
 | Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
 | Explore optional procedural terrain in V3 or later | `maps` `world building` |
-| Zoning, households, jobs, shopping, industry and trade with Away | `economy` `regional` |
 | Weather, maintenance, utilities and municipal budgets | `services` `economy` |
 | Noise exposure by land use, parks, accessibility, land value and building levels | `neighborhoods` `economy` |
 | Air, soil and water pollution, exposure and citizen health | `neighborhoods` `environment` |

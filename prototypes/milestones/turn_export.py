@@ -39,8 +39,10 @@ FIELDS = {
     "junction_frame": ("early", "late"),
     "lane_frame": ("sample",),
     "driving_frame": ("left", "right"),
+    "scaling_tick": ("reference",),
 }
 SETUP = (
+    "loads",
     "actuated",
     "percent",
     "program",

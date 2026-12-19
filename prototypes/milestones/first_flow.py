@@ -97,7 +97,9 @@ class Body:
         return LENGTHS[self.trip["kind"]]
 
 
-def simulate(seed, routes, *, blocked=True, two_way=False, _lane=None):
+def iter_frames(
+    seed, routes, *, blocked=True, two_way=False, _lane=None, incoming=None
+):
     """Return initial state and every substep; missing routes are unserved.
 
     ``routes`` maps legal movements to (approach, conflict, exit) lengths.
@@ -158,7 +160,6 @@ def simulate(seed, routes, *, blocked=True, two_way=False, _lane=None):
     decided = set()
     stopped_steps = 0
     owner = None
-    frames = []
     departures = []
     waits = {
         f"{direction}_{kind}": 0
@@ -259,68 +260,69 @@ def simulate(seed, routes, *, blocked=True, two_way=False, _lane=None):
                     "waiting": waiting_steps / STEPS,
                 }
         barrier = blocked and step < RELEASE_TICK * STEPS
-        frames.append(
-            {
-                "tick": step // STEPS,
-                "substep": step % STEPS,
-                "blocked": barrier,
-                "one_space": blocked
-                and RELEASE_TICK * STEPS <= step < OPEN_TICK * STEPS,
-                "vehicles": [
-                    dict(
-                        {k: v for k, v in body.trip.items() if not k.startswith("_")},
-                        front=body.front,
-                        rear=body.front - body.length,
-                        length=body.length,
-                        speed=body.speed,
-                        lane=body.lane,
-                        reserved=body.trip["slot"] == owner,
-                        **(
-                            {
-                                "changing": bool(body.trip.get("_changing")),
-                                "occupied_lanes": [1, 2]
-                                if body.trip.get("_changing")
-                                else [body.lane],
-                            }
-                            if _lane
-                            else {}
-                        ),
-                    )
-                    for body in sorted(bodies, key=lambda item: item.trip["slot"])
-                ],
-                "completed": completed,
-                "unfinished": len(bodies) + len(pending),
-                "unserved": unserved,
-                "queued": sum(trip["arrival"] * STEPS <= step for trip in pending)
-                + sum(body.speed == 0 for body in bodies),
-                "pending": sum(trip["arrival"] * STEPS <= step for trip in pending),
-                "future": sum(trip["arrival"] * STEPS > step for trip in pending),
-                "waiting": stopped_steps / STEPS,
-                "cars": cars,
-                "trucks": trucks,
-                "locked": locked,
-                "events": events,
-                "departures": departures,
-                "owner": owner,
-                "requested": len(trips),
-                **({"groups": groups, "peak": peak} if two_way else {}),
-                **(
-                    {
-                        "missed": missed,
-                        "stops": stops,
-                        "yields": yields / STEPS,
-                        "successful": completed - wrong_departures,
-                        "spillback": spill_steps / STEPS,
-                        "spilling": spilling,
-                    }
-                    if _lane
-                    else {}
-                ),
-            }
-        )
+        return {
+            "tick": step // STEPS,
+            "substep": step % STEPS,
+            "blocked": barrier,
+            "one_space": blocked and RELEASE_TICK * STEPS <= step < OPEN_TICK * STEPS,
+            "vehicles": [
+                dict(
+                    {k: v for k, v in body.trip.items() if not k.startswith("_")},
+                    front=body.front,
+                    rear=body.front - body.length,
+                    length=body.length,
+                    speed=body.speed,
+                    lane=body.lane,
+                    reserved=body.trip["slot"] == owner,
+                    **(
+                        {
+                            "changing": bool(body.trip.get("_changing")),
+                            "occupied_lanes": [1, 2]
+                            if body.trip.get("_changing")
+                            else [body.lane],
+                        }
+                        if _lane
+                        else {}
+                    ),
+                )
+                for body in sorted(bodies, key=lambda item: item.trip["slot"])
+            ],
+            "completed": completed,
+            "unfinished": len(bodies) + len(pending),
+            "unserved": unserved,
+            "queued": sum(trip["arrival"] * STEPS <= step for trip in pending)
+            + sum(body.speed == 0 for body in bodies),
+            "pending": sum(trip["arrival"] * STEPS <= step for trip in pending),
+            "future": sum(trip["arrival"] * STEPS > step for trip in pending),
+            "waiting": stopped_steps / STEPS,
+            "cars": cars,
+            "trucks": trucks,
+            "locked": locked,
+            "events": events,
+            "departures": departures,
+            "owner": owner,
+            "requested": len(trips),
+            **({"groups": groups, "peak": peak} if two_way else {}),
+            **(
+                {
+                    "missed": missed,
+                    "stops": stops,
+                    "yields": yields / STEPS,
+                    "successful": completed - wrong_departures,
+                    "spillback": spill_steps / STEPS,
+                    "spilling": spilling,
+                }
+                if _lane
+                else {}
+            ),
+        }
 
-    capture(0, [])
+    yield capture(0, [])
     for step in range(1, TICKS * STEPS + 1):
+        if incoming:
+            trips.extend(incoming)
+            pending.extend(incoming)
+            incoming.clear()
         departures = []
         events = []
         barrier = blocked and step < RELEASE_TICK * STEPS
@@ -562,5 +564,11 @@ def simulate(seed, routes, *, blocked=True, two_way=False, _lane=None):
             for trip in pending:
                 if trip["arrival"] * STEPS <= step:
                     waits[group(trip)] += 1
-        capture(step, events)
-    return frames
+        yield capture(step, events)
+
+
+def simulate(seed, routes, *, blocked=True, two_way=False, _lane=None):
+    """Collect the streaming engine for existing replay consumers."""
+    return list(
+        iter_frames(seed, routes, blocked=blocked, two_way=two_way, _lane=_lane)
+    )
