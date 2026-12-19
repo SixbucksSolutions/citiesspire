@@ -1,0 +1,295 @@
+"""Opted-in, bounded local click records, independent of simulation traces."""
+
+import json
+import os
+from pathlib import Path
+
+from click_labels import ACTIONS, DEMOS, SURFACES
+from trace_ids import trace_identity
+
+SCHEMA = "citiesspire.click.v1"
+MAX_LINE = 4096
+POLL_BYTES = 64 * 1024
+MAX_CLICKS = 64
+STATE_KEYS = frozenset(
+    [
+        "tick",
+        "slot",
+        "speed",
+        "preview",
+        "bypass",
+        "running",
+        "complete",
+        "selected",
+        "removed",
+        "unserved",
+        "affected",
+        "queued",
+        "applied",
+        "seed",
+        "verified",
+        "case",
+        "plan",
+        "side",
+        "parcel",
+        "detours",
+    ]
+)
+FIELDS = frozenset(
+    [
+        "schema",
+        "session_id",
+        "run_id",
+        "sequence",
+        "demo",
+        "surface",
+        "button",
+        "x",
+        "y",
+        "action",
+        "state",
+    ]
+)
+
+
+def _integer(value, maximum=1_000_000_000):
+    return type(value) is int and 0 <= value <= maximum
+
+
+def _safe_path(path: Path):
+    # Refuse symlink/junction ancestors as well as the final file. This is a
+    # private profile log, never an arbitrary destination supplied by a click.
+    return all(
+        not item.is_symlink() and not item.is_junction()
+        for item in (path, *path.parents)
+    )
+
+
+def _valid(row, session_id):
+    if not isinstance(row, dict) or set(row) != FIELDS:
+        return False
+    if (
+        row["schema"] != SCHEMA
+        or row["session_id"] != session_id
+        or not trace_identity(row["session_id"], "session", legacy=False)
+        or not trace_identity(row["run_id"], "run", legacy=False)
+        or not _integer(row["sequence"])
+        or not isinstance(row["demo"], str)
+        or row["demo"] not in DEMOS
+        or not isinstance(row["surface"], str)
+        or row["surface"] not in SURFACES
+        or not isinstance(row["action"], str)
+        or row["action"] not in ACTIONS
+        or type(row["button"]) is not int
+        or row["button"] not in (1, 2, 3)
+        or not _integer(row["x"], 8192)
+        or not _integer(row["y"], 8192)
+    ):
+        return False
+    state = row["state"]
+    if not isinstance(state, dict) or not set(state) <= STATE_KEYS:
+        return False
+    return all(
+        (isinstance(value, str) and value in ("base", "local", "wide", "custom"))
+        if key == "plan"
+        else (isinstance(value, str) and value in ("north", "south"))
+        if key == "side"
+        else _integer(value)
+        for key, value in state.items()
+    )
+
+
+class ClickLog:
+    """One writer per fresh session; collisions disable logging, never append.
+
+    Each emit opens/closes its own append handle. Errors disable this writer
+    rather than retrying an uncertain write or changing the product action.
+    """
+
+    def __init__(self, directory: Path, session_id: str):
+        self.session_id = session_id
+        self.path = Path(directory) / "clicks" / f"{session_id}.jsonl"
+        self.sequence = 0
+        self._identity = None
+        self._disabled = not trace_identity(session_id, "session", legacy=False)
+        if self._disabled:
+            return
+        try:
+            if not _safe_path(self.path):
+                self._disabled = True
+                return
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            if not _safe_path(self.path):
+                self._disabled = True
+                return
+            with self.path.open("xb") as stream:
+                stat = os.fstat(stream.fileno())
+                self._identity = (stat.st_dev, stat.st_ino)
+        except OSError:
+            self._disabled = True
+
+    def emit(
+        self,
+        *,
+        run_id: str,
+        demo: str,
+        surface: str,
+        button: int,
+        x: int,
+        y: int,
+        action: str,
+        state: dict,
+    ):
+        if self._disabled:
+            return
+        row = {
+            "schema": SCHEMA,
+            "session_id": self.session_id,
+            "run_id": run_id,
+            "sequence": self.sequence,
+            "demo": demo,
+            "surface": surface,
+            "button": button,
+            "x": x,
+            "y": y,
+            "action": action,
+            "state": state,
+        }
+        if not _valid(row, self.session_id):
+            return
+        line = (json.dumps(row, separators=(",", ":"), sort_keys=True) + "\n").encode()
+        if len(line) > MAX_LINE:
+            return
+        try:
+            if not _safe_path(self.path):
+                self._disabled = True
+                return
+            # No O_CREAT: deleted/replaced logs are never recreated or adopted.
+            fd = os.open(
+                self.path, os.O_WRONLY | os.O_APPEND | getattr(os, "O_BINARY", 0)
+            )
+            with os.fdopen(fd, "ab", buffering=0) as stream:
+                stat = os.fstat(stream.fileno())
+                if (stat.st_dev, stat.st_ino) != self._identity or not _safe_path(
+                    self.path
+                ):
+                    self._disabled = True
+                    return
+                if stream.write(line) != len(line):
+                    self._disabled = True
+                    return
+            self.sequence += 1
+        except OSError:
+            self._disabled = True
+
+
+class ClickReader:
+    """Read every validated press in file order, with bounded IO and messages."""
+
+    def __init__(self, directory: Path, session_id: str):
+        self.session_id = session_id
+        self.path = Path(directory) / "clicks" / f"{session_id}.jsonl"
+        self.offset = 0
+        self.sequence = -1
+        self._pending = b""
+        self._dropping = False
+        self._skipped = False
+
+    def skip_history(self):
+        if self._skipped:
+            return
+        self._skipped = True
+        try:
+            if (
+                not trace_identity(self.session_id, "session", legacy=False)
+                or not _safe_path(self.path)
+                or not self.path.is_file()
+            ):
+                return
+            # Skip the complete prefix in constant bounded IO. A partial final
+            # record remains unread until its newline, like ordinary traces.
+            with self.path.open("rb") as stream:
+                size = stream.seek(0, 2)
+                stream.seek(max(0, size - MAX_LINE - 1))
+                tail = stream.read(MAX_LINE + 1)
+                last = tail.rfind(b"\n")
+                self.offset = size - len(tail) + last + 1
+                self._dropping = last < 0 and size > MAX_LINE
+        except OSError:
+            pass
+
+    def drain(self):
+        """Read outstanding batches only up to the closing file size."""
+        try:
+            if not trace_identity(
+                self.session_id, "session", legacy=False
+            ) or not _safe_path(self.path):
+                return
+            limit = self.path.stat().st_size
+        except OSError:
+            return
+        while self.offset < limit:
+            old = self.offset
+            yield from self.poll(limit=limit)
+            if self.offset <= old:
+                return
+
+    def poll(self, *, limit: int | None = None) -> list[str]:
+        rows = []
+        consumed = 0
+        budget = POLL_BYTES if limit is None else min(POLL_BYTES, limit - self.offset)
+        try:
+            if (
+                not trace_identity(self.session_id, "session", legacy=False)
+                or not _safe_path(self.path)
+                or not self.path.is_file()
+            ):
+                return []
+            with self.path.open("rb") as stream:
+                stream.seek(self.offset)
+                while consumed < budget and len(rows) < MAX_CLICKS:
+                    part = stream.readline(min(MAX_LINE + 1, budget - consumed))
+                    if not part:
+                        break
+                    consumed += len(part)
+                    self.offset = stream.tell()
+                    complete = part.endswith(b"\n")
+                    if self._dropping or len(self._pending) + len(part) > MAX_LINE:
+                        self._pending = b""
+                        self._dropping = not complete
+                        continue
+                    self._pending += part
+                    if not complete:
+                        continue
+                    line, self._pending = self._pending, b""
+                    try:
+                        row = json.loads(line)
+                    except ValueError, UnicodeError, RecursionError:
+                        continue
+                    if _valid(row, self.session_id) and row["sequence"] > self.sequence:
+                        self.sequence = row["sequence"]
+                        rows.append(row)
+        except OSError:
+            pass
+        messages: list[str] = []
+        group: list[str] = []
+        run_id = None
+        for row in rows:
+            if group and (row["run_id"] != run_id or len(group) == 8):
+                messages.append(self._message(run_id, group))
+                group = []
+            run_id = row["run_id"]
+            state = ",".join(
+                f"{key}={value}" for key, value in sorted(row["state"].items())
+            )
+            group.append(
+                f"#{row['sequence']} button={row['button']} x={row['x']} y={row['y']} "
+                f"demo={row['demo']} surface={row['surface']} action={row['action']}"
+                + (f" state=({state})" if state else " state=()")
+            )
+        if group:
+            messages.append(self._message(run_id, group))
+        return messages
+
+    def _message(self, run_id, group):
+        return f"session={self.session_id} run={run_id} clicks " + "; ".join(group)

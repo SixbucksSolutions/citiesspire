@@ -219,7 +219,7 @@ class DrivingLab:
         session = self.player.session if self.player else None
         self.player = Playback(pair, session)
         if not session:
-            self.reader = start_for_window(self.player.trace)
+            self.reader = start_for_window(self.player.trace, window=self)
         self.panes = []
         for i, canvas in enumerate(self.scenes):
             canvas.place(x=self.px((26, 652)[i]), y=self.px(178))

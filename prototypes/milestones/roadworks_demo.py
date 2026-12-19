@@ -47,7 +47,7 @@ class RoadworksWindow:
         root.update_idletasks()
         self.study = study or Study(seed)
         self.p = Playback(self.study)
-        self.reader = start_for_window(self.p.trace)
+        self.reader = start_for_window(self.p.trace, window=self)
         self.map = RoadworksView(self.view, self.scale)
         self.map.canvas.place(x=0, y=self.px(123))
         self.pool = ThreadPoolExecutor(max_workers=1)

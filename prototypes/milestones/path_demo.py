@@ -55,7 +55,7 @@ class PathWindow:
         self.view.pack(expand=True)
         self.study = Study(seed)
         self.p = Playback(self.study, directory)
-        self.reader = start_for_window(self.p.trace)
+        self.reader = start_for_window(self.p.trace, window=self)
         self.map = PathView(self.view, self.scale, self.select_gate)
         self.map.canvas.place(x=0, y=self.px(122))
         self.timer = None
@@ -514,7 +514,7 @@ class PathWindow:
             (536, "Ban"),
             (644, "Change"),
             (745, "Detours"),
-            (819, "Lost"),
+            (819, "No route"),
         ):
             self.text(x, 660, label, 13, PAPER, True, "e")
         south = s.side == "south"
@@ -572,7 +572,7 @@ class PathWindow:
         self.text(
             24,
             854,
-            "Selected movements and overall total. Lost = no legal route. Means use completed trips.",
+            "No route = no legal path to the destination. Means use completed trips only.",
             13,
             MUTED,
         )

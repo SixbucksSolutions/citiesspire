@@ -628,7 +628,7 @@ method or code.
 
 ## Tagged backlog
 
-17 unscheduled features remain. Tags overlap so a feature can fit more than one
+18 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
@@ -637,6 +637,7 @@ deciding whether to adopt it. #0045 now has a discussion slot above.
 
 | Feature | Possible groupings |
 | --- | --- |
+| [Model driveway and factory access from live traffic](simulation.md#driveways-and-factory-gates) (#0054) | `traffic` `driveways` `access` `freight` `lanes` `routing` `land-use` `metrics` |
 | [Require fresh consent for plugins that risk replay on every load](adr/0004-plugin-determinism.md) (#0053) | `engine` `modding` `determinism` `replay` `sdk` `planning` `saves` |
 | Explore a time–space diagram for coordinated signals (#0042) | `discussion` `traffic` `signals` `visualization` `education` |
 | Choose traffic measures and vocabulary for planning students (#0043) | `discussion` `traffic` `metrics` `education` |

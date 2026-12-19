@@ -63,7 +63,7 @@ class StreetWindow:
         self.view.pack(expand=True)
         self.editor = Editor(seed, custom)
         self.p = Playback(self.editor.active, directory)
-        self.reader = start_for_window(self.p.trace)
+        self.reader = start_for_window(self.p.trace, window=self)
         self.map = StreetView(self.view, self.scale, self.select_parcel)
         self.map.canvas.place(x=0, y=self.px(121))
         self.parcel = None
@@ -430,8 +430,8 @@ class StreetWindow:
         self.box(22, 740, 808, 25, NAVY)
         columns = (
             (189, "Done"),
-            (255, "Left"),
-            (321, "Lost"),
+            (243, "Left"),
+            (321, "No route"),
             (413, "Detours"),
             (503, "Faster"),
             (585, "Slower"),
@@ -469,7 +469,7 @@ class StreetWindow:
         self.text(
             23,
             855,
-            "Left = unfinished    ·    Lost = no legal route    ·    Mean includes waiting for completed trips",
+            "Left = unfinished    ·    No route = trip couldn’t start    ·    Mean includes waiting for completed trips",
             13,
             MUTED,
         )

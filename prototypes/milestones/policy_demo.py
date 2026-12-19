@@ -86,6 +86,10 @@ def show_trips(root, report, group, *, labels=("Stock", "New"), decisions=None):
     grid.configure(yscrollcommand=bar.set)
     bar.pack(side="right", fill="y")
     grid.pack(fill="both", expand=True)
+    tag = getattr(root, "playtest_tag", None)
+    if tag:
+        tag(grid)
+        tag(bar)
     dialog.bind("<Escape>", lambda _: dialog.destroy())
 
 

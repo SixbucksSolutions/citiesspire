@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeGuard
 
+from click_trace import ClickReader
 from trace_ids import recording_identity, trace_identity
 
 MAX_LINE = 1024 * 1024
@@ -56,11 +57,13 @@ class PlaytestReader:
         self.session_id = session_id
         self._runs = {}
         self._skipped = False
+        self._clicks = ClickReader(self.directory, session_id)
 
     def skip_history(self):
         if self._skipped:
             return
         self._skipped = True
+        self._clicks.skip_history()
         # Drain the snapshot even if history exceeds one poll's IO budget.
         for path, run_id in self._files():
             try:
@@ -88,8 +91,11 @@ class PlaytestReader:
             pass
         return [(path, run_id) for _, _, path, run_id in sorted(found)]
 
+    def remaining_clicks(self):
+        return self._clicks.drain()
+
     def poll(self) -> list[str]:
-        messages = []
+        messages = self._clicks.poll()
         remaining = POLL_BYTES
         for path, run_id in self._files():
             if remaining <= 0:

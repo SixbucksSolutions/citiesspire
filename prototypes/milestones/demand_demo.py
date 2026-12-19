@@ -57,7 +57,7 @@ class DemandWindow:
         root.update_idletasks()
         self.study = study or Study(seed)
         self.p = DemandPlayback(self.study)
-        self.reader = start_for_window(self.p.trace)
+        self.reader = start_for_window(self.p.trace, window=self)
         self.map = DemandView(self.view, self.scale)
         self.map.canvas.place(x=0, y=self.px(125))
         self.timer = None

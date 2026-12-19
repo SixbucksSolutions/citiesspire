@@ -58,7 +58,8 @@ class RuleWindow:
         ready = RunTrace(seed, True, directory, session_id=self.session)
         ready.emit("run_start", 0, scenario="rule_lab_setup")
         ready.finish("ready", 0)
-        self.reader = start_for_window(ready)
+        self.trace = ready
+        self.reader = start_for_window(ready, window=self)
         self.view.bind("<Button-1>", self.click)
         self.view.bind("<Motion>", self.hover)
         for i, mode in enumerate(MODES, 1):
@@ -147,6 +148,7 @@ class RuleWindow:
         self.mode = mode
         self.error = self.result = None
         trace = RunTrace(self.seed, True, self.directory, session_id=self.session)
+        self.trace = trace
         self.busy = self.pool.submit(experiment, mode, self.seed, trace, stop=self.stop)
         self.view.configure(cursor="watch")
         self.draw()

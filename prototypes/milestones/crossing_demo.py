@@ -59,7 +59,7 @@ class CrossingWindow:
         root.update_idletasks()
         self.exp = experiment or Experiment(seed)
         self.player = CrossingPlayback(self.exp)
-        self.reader = start_for_window(self.player.trace)
+        self.reader = start_for_window(self.player.trace, window=self)
         self.map = CrossingView(self.view, self.scale)
         self.map.canvas.place(x=0, y=self.px(136))
         self.timer = None

@@ -132,7 +132,7 @@ class ExperimentWindow(ABC):
         self.error = None
         self.trace = RunTrace(self.seed, True, session_id=self.session)
         if not self.stop:
-            self.stop = start_for_window(self.trace)
+            self.stop = start_for_window(self.trace, window=self)
         self.future = self.submit()
         self.draw()
         self.root.after(50, self.poll)

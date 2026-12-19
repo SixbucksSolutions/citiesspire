@@ -51,7 +51,7 @@ class RoadWindow:
         )
         self.zoom = None
         self.run = Experiment(seed, two_way=two_way)
-        self.reader = start_for_window(self.run.trace)
+        self.reader = start_for_window(self.run.trace, window=self)
         self.selected = None
         self.error = None
         self.drag = None

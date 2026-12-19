@@ -127,7 +127,16 @@ in the playing user's Windows profile. Match the window by session ID and
 follow its new run on Restart. Use the displayed sample for a pause and the
 committed snapshots for comparisons. Keep playtest traces out of Git.
 
-Terry wants automatic feedback during every map run. Preserve the local
+Terry wants automatic feedback during every map run, including clicks
+that do not move the clock. Pass the window to `start_for_window` and
+register new demo and control names in the bounded click vocabulary.
+Keep clicks local to the demo, opt-in and outside deterministic turns.
+For a burst of clicks, use the last displayed state and any matching
+checkpoint. A click is evidence of an attempt. Confirm the resulting
+state before saying a change took effect. Avoid repeating guidance when
+a click and a checkpoint describe the same action.
+
+Preserve the local
 [playtest chat setting](prototypes/milestones/README.md#automatic-playtest-feedback)
 across launches. Check its status when starting a demo. A new map follows its
 own session through restarts. Avoid starting a second reader.

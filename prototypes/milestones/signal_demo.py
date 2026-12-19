@@ -50,7 +50,7 @@ class SignalWindow:
         self.speed = 2
         self.timer = None
         self.player = SignalPlayback(seed)
-        self.reader = start_for_window(self.player.trace)
+        self.reader = start_for_window(self.player.trace, window=self)
         self.show_final = True
         self.dragging = False
         self.view.bind("<Button-1>", self.click)

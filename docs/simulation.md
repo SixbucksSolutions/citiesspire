@@ -185,6 +185,28 @@ The current prototypes use different representations. The
 specify which outgoing lane each incoming lane can reach. A general
 network format remains open. See [research references](../CREDITS.md#road-and-lane-representations).
 
+### Driveways and factory gates
+
+**Proposed experiment (#0054).** Connect individual parcels to the legal
+lanes on their frontage. Follow a truck slowing to enter a factory and
+the queue behind it. A full gate must make the truck wait outside the
+conflict area. Follow a car leaving a driveway as it yields to conflicting
+traffic and waits for room to merge. Reserve space for the entire vehicle
+and its gap before committing a crossing.
+
+Compare the same requests on a two-way street, a street with double lines,
+a divided road with and without a median opening and a one-way street.
+Keep physical barriers, line markings and local crossing permissions
+separate. A passing restriction and a driveway turn restriction can have
+different rules. Preview legal entry and exit directions, any required
+detour or U-turn and trips with no legal route. Use the same definitions
+for the route planner and the driver.
+
+Measure gate waits, through-traffic delay, braking, spillback, extra
+distance and travel time, split by cars and trucks. Report access failures
+and unfinished trips separately. Recheck the same committed turns across
+worker counts. This is a candidate for the next traffic triage.
+
 ## Junction types
 
 The [planned catalog](iterations.md#tagged-backlog) covers all known

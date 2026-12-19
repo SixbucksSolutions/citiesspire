@@ -141,9 +141,11 @@ class StreetView:
                 "oval", (tx - 3, ty - 3, tx + 3, ty + 3), fill="#a6bc93", outline=""
             )
             if lost and not preview:
-                bx1, by1, bx2, by2 = parcel.building
+                # Center the label in the remaining frontage, clear of the new curb.
+                outer = y1 if y1 < 0 else y2
+                curb = (-1 if y1 < 0 else 1) * street.width / 2
                 self._text(
-                    *project((bx1 + bx2) / 2, (by1 + by2) / 2),
+                    *project((x1 + x2) / 2, (outer + curb) / 2),
                     "VACANT",
                     color=MUTED,
                     size=8,

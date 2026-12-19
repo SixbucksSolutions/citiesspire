@@ -67,7 +67,7 @@ class LaneWindow:
             root.bind(str(key), lambda _, n=speed: self.set_speed(n))
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.paint()
-        self.reader = start_for_window(self.study.trace)
+        self.reader = start_for_window(self.study.trace, window=self)
 
     def px(self, n):
         return round(n * self.scale)

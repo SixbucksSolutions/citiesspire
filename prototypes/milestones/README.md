@@ -40,7 +40,7 @@ is a fresh comparison, so demolished buildings can return.
    vehicle on the block or bypass and at peak queue. **Final** shows
    the result. Seven trucks detour at seed 42.
 2. Click **Close bypass** above the map. The proposal now shows seven
-   trips without routes. Check the Lost column before comparing travel
+   trips without routes. Check the **No route** column before comparing travel
    times. Click **Cancel** on the right to keep the previous run intact.
 3. Click **Four lanes**. Select a parcel to see its use and whether the
    work takes land or removes a building. Inspect the sidewalks, cycle
@@ -51,8 +51,10 @@ is a fresh comparison, so demolished buildings can return.
    final trip outcomes. The first mismatch is saved under
    `%LOCALAPPDATA%\CitiesSpire\street-differences`.
 
-The comparison table reports full runs even during preview. Left counts
-unfinished trips and Lost counts unserved demand. Mean time includes
+The comparison table reports full runs even during preview. **Left** counts
+unfinished trips with a route. **No route** counts requests that could not
+start because no legal path existed for that vehicle. They remain in the
+request total and the JSON field `unserved`. Mean time includes
 off-map waiting for completed trips. Faster, slower and net saved compare
 only IDs that finished in both plans. Net saved sums original minus
 proposed travel times. Compare lost access separately. The map only shows
@@ -1275,11 +1277,26 @@ python -B prototypes/milestones/playtest_watch.py enable $env:CODEX_THREAD_ID
 python -B prototypes/milestones/playtest_watch.py status
 ```
 
-Open the map after enabling. Each window reads its own JSONL about every
-750 ms, including new files on Restart. Starting a run is quiet. A pause,
-completion or early stop with traffic sends the latest checkpoint per run
-in that interval. The chat gets session and run IDs, counts and comparison
-metrics. Full vehicle records stay local. No network listener is needed.
+Open a new demo window after enabling. The existing watcher checks the
+window's JSONL about every 750 ms, including new files on Restart. It
+sends the latest pause, completion or early-stop checkpoint for each run
+with the session and run IDs, counts and comparison metrics.
+
+Opted-in windows also report left, middle and right button presses inside
+the demo, including previews, canceled edits, missed controls and clicks
+after completion. A press records the demo, surface, button, position in
+local logical pixels, a fixed action code and a small set of state fields.
+Street lab reports the previewed plan, selected lot, tracked trip and
+access results. A click on the empty map can be a miss. Wait for the
+result checkpoint when a button starts a background check.
+
+The separate `clicks/<session_id>.jsonl` under the trace directory keeps
+the presses in sequence across restarts. They never enter the committed
+turn stream. The watcher groups up to eight consecutive clicks for the
+same run and can attach the matching checkpoint. It never transmits
+arbitrary widget text, keyboard input, screen coordinates, activity in
+other applications or full vehicle records. No extra listener is needed.
+As with pause notices, delivery to the chat is best effort.
 
 The setting persists in `%LOCALAPPDATA%\CitiesSpire\playtest-chat.txt`.
 Delivery uses the native CLI at `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe`.

@@ -906,7 +906,7 @@ def launch(map_type=BridgeMap, *, guided=False):
     app = map_type(window, demo=args.demo, seed=args.seed, trace_dir=args.trace_dir)
     from playtest_watch import start_for_window
 
-    stop = start_for_window(app.trace)
+    stop = start_for_window(app.trace, window=app)
     try:
         window.mainloop()
     finally:

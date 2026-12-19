@@ -144,7 +144,7 @@ class ScalingLab:
             # Inspecting historical evidence is not a fresh playtest. Only a
             # new measurement publishes a run_end completion to the watcher.
             self.trace = RunTrace(self.seed, True, session_id=self.session)
-            self.stop = start_for_window(self.trace)
+            self.stop = start_for_window(self.trace, window=self)
             self.trace.emit("run_start", 0, scenario="scaling_report", source="saved")
             self.trace.emit(
                 "scaling_report", report["ticks"], scaling=checkpoint(report)
@@ -226,7 +226,7 @@ class ScalingLab:
             self.trace.finish("restart", 0)
         self.trace = RunTrace(self.seed, True, session_id=self.session)
         if not self.stop:
-            self.stop = start_for_window(self.trace)
+            self.stop = start_for_window(self.trace, window=self)
         self.cancel.clear()
         self.issue = None
         self.progress = queue.SimpleQueue()

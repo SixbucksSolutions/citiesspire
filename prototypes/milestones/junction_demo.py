@@ -44,7 +44,7 @@ class JunctionWindow:
             street.street()
             self.maps.append(street)
         self.playback = Playback(seed, blocked, self.session)
-        self.monitor = start_for_window(self.playback.trace)
+        self.monitor = start_for_window(self.playback.trace, window=self)
         self.timer = None
         self.view.bind("<Button-1>", self.click)
         root.bind("<space>", lambda _: self.toggle())
