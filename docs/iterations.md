@@ -436,7 +436,7 @@ deciding whether to adopt it. The time–space diagram has its own card.
 
 | Feature | Possible groupings |
 | --- | --- |
-| [Build a moddable road catalog with lane restrictions and widening previews](simulation.md#road-segments-and-lanes) (#0050) | `traffic` `road-tools` `construction` `land-use` `geometry` `modding` `lanes` `routing` `catalog` |
+| [Support every U.S. road segment type through the catalog or extensions](simulation.md#road-segments-and-lanes), including lane restrictions and widening previews (#0050) | `traffic` `road-tools` `construction` `land-use` `geometry` `modding` `lanes` `routing` `catalog` |
 | Explore a time–space diagram for coordinated signals (#0042) | `discussion` `traffic` `signals` `visualization` `education` |
 | Choose traffic measures and vocabulary for planning students (#0043) | `discussion` `traffic` `metrics` `education` |
 | Investigate bottlenecks with speed heat maps and vehicle replays (#0044) | `discussion` `traffic` `visualization` `debugging` `education` |

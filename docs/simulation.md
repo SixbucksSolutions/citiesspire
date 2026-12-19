@@ -124,7 +124,18 @@ ordered sections with explicit lanes in each direction. A turn pocket
 can start halfway along a segment. Preserve the identities of continuing
 lanes even if their displayed lane numbers change.
 
-**Road type catalog (#0050).** Give players built-in road types they can
+**U.S. segment coverage (#0050).** The goal is to support every road
+segment type used in the United States. A type can ship in the catalog or
+be added through a custom definition or [documented extension](modding.md#language-independent-extensions)
+without changing the engine. The separate [junction catalog](iterations.md#tagged-backlog)
+goal still calls for built-in support for all known junction types.
+
+Track examples as built in, demonstrated by an extension or still missing.
+For a new type, check that its footprint, lane permissions and permitted
+movements work in the editor, routing and simulation. Replay the same
+scenario to verify that the behavior is reproducible.
+
+**Road type catalog.** Give players built-in road types they can
 copy, modify, save locally and share. Let modders add types using the same
 versioned definitions. Compose an ordered cross-section from travel lanes,
 medians, shoulders, sidewalks and other elements with explicit widths.
