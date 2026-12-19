@@ -13,6 +13,11 @@ require field data, calibration and independent validation.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Rule lab](prototypes/milestones/README.md#compare-rules-across-languages),
+let JavaScript observe and replace a detour rule. Compare every committed
+turn, try bad replies and measure batch costs. This optional example needs
+Node.js on PATH. The [interface design](docs/modding.md#replaceable-transports)
+draws on the example of MAK Technologies' VR-Link.
 In [Two lefts](prototypes/milestones/README.md#restrict-a-u-turn-across-two-junctions),
 ban a U-turn across a divided avenue while keeping both left turns legal.
 Watch the driver replan between signals and compare who loses access

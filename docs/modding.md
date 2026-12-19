@@ -15,7 +15,7 @@ produced each result.
 ## Language-independent extensions
 
 **Can a third party add support for a new language without changing the
-engine?** That is the design test for [backlog #0049](iterations.md#tagged-backlog).
+engine?** That is the design test for [#0049](iterations.md#active-demo--replace-a-traffic-rule-and-observe-events-from-another-language).
 It applies to an individual rule, a whole model and event callbacks.
 The Python examples below are prototypes. The engine language, transport,
 packaging and runtime remain open.
@@ -33,25 +33,70 @@ binding from scratch.
 | Replace a detour rule | Supply the same observations as the built-in rule, validate the response and apply it at a defined point in the turn. |
 | Replace a stateful model | Describe its inputs, outputs, update cadence and versioned state so a saved experiment can resume reproducibly. |
 
-**First proposed test.** Give an author the [detour example](#replace-the-detour-rule)
-and test cases. Have them observe and then reproduce the rule in a second
-language. Compare decisions and [committed turns](turn-contract.md) with
-the reference on identical inputs. Then change the rule intentionally and
-check that the changed run repeats exactly on its own. Record setup effort,
-failure diagnostics and the cost of processing batches at realistic loads.
+**Working example.** [Rule lab](../prototypes/milestones/README.md#compare-rules-across-languages)
+compares the Python detour rule with an independent JavaScript implementation.
+The [v1 messages and fixtures](detour-wire.md) cover an observer and a
+stateless replacement at one fork. The observer receives a copy after
+the choice commits. A required decision has to validate before the turn
+can commit. Timing data and transport identifiers stay out of turn bytes.
 
-**Transport options.** Consider a REST API or a message queue with a
-gateway such as Webdis. A research team starting a study and a routing
-model making thousands of decisions per turn may need different ways to
-use the same contract. Neither approach is selected.
+### Replaceable transports
+
+**1.0 target.** Ship and support three first-class game logic integration
+plugins behind one contract. The host chooses an adapter without changing
+traffic code. Each transports streams of game logic inputs and outputs.
+They all use the same engine code to publish an observation, match and
+validate replies, apply decisions in simulation order and emit committed
+events. REST handlers use that same path, with no direct access to change
+the city. Only framing and delivery belong to a transport.
+
+The release contracts are [OpenAPI for REST](adr/0002-rest-openapi.md)
+and [AsyncAPI for messages](adr/0003-game-logic-messages.md). Both use
+one set of JSON Schema payload definitions.
+
+The architectural precedent is [MAK Technologies' VR-Link](https://www.mak.com/mak-one/tools/vr-link).
+MAK exposes a common simulation interface across DIS and HLA. Our portability
+test is to move an unchanged detour rule and event observer between all three
+plugins. The driver must receive the same inputs and the engine must commit
+the same bytes. Protocols can have different delivery guarantees. A plugin
+that cannot satisfy the required semantics must refuse that operation.
+DIS and HLA support are outside the current plan.
+
+| Integration target | Status |
+| --- | --- |
+| OS pipes on Windows and Unix | The [pipe plugin](../prototypes/milestones/binding_stdio.py) uses anonymous stdin/stdout pipes to a trusted process per batch. Verified on Windows. Run the same fixtures on Unix before claiming support there. |
+| One standard messaging protocol | Future reference plugin, configurable for the integrator's broker. |
+| REST API | Future HTTP adapter for clients that prefer requests and responses. |
+
+Keep each plugin independently usable and documented. Further
+protocols can be added by integrators. Local pipes require no broker,
+open port or shared development diagnostics service.
+
+For a later demo, publish a working plugin for one widely supported
+message protocol alongside REST. Let the integrator choose and operate
+the broker. A queue bundled with the engine or a mandatory Webdis gateway
+would defeat that goal. [AMQP 1.0](https://docs.oasis-open.org/amqp/core/v1.0/amqp-core-overview-v1.0.html)
+is one candidate. The protocol choice is open.
+
+**Fourth plugin test.** Give an independent developer the public contract,
+examples and conformance tests. They should be able to add a new protocol
+without editing the engine, changing any rule or learning the internals of
+the other adapters. Run an unchanged rule and observer through their plugin.
+Require identical committed results and show failures in the same tools.
+
+Keep connection details, credentials, addressing, retries and acknowledgment
+rules inside each adapter. Run the same fixture against independent broker
+implementations before claiming portability. Keep read-only notification
+loss observable and never convert a missing decision into a route choice.
 
 For a queue experiment, send a batch of observations with a run reference,
 turn, decision IDs and model version. Match replies to the pending requests
 and commit in simulation order. Test reversed delivery, duplicate replies,
 stale results after a restart and missing responses. A slow consumer may
 hold up a required decision. Wall-clock delays must never silently select a
-different route. The same test cases should work without a particular
-broker, SDK or language runtime.
+different route. Gate each 1.0 plugin on the same replay, restart,
+failure and observer-isolation tests. Compare committed bytes directly.
+Transport envelopes and performance measurements may differ.
 
 ## Replace the detour rule
 

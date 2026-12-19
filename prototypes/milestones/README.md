@@ -1,7 +1,7 @@
 # Traffic and milestone prototypes
 
-Use Python 3.15 or newer. These scripts use the standard library, including
-Tkinter for the native windows. Run commands below from the repository root.
+Use Python 3.15 or newer with Tkinter for native windows. Run commands below
+from the repository root. Only the optional JavaScript example requires Node.js.
 
 ### Local window placement
 
@@ -17,7 +17,47 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Roadworks or Two lefts to start in the taskbar.
+Add `--minimized` to Roadworks, Two lefts or Rule lab to start in the taskbar.
+
+## Compare rules across languages
+
+Rule lab uses the same [driver and fork](#compare-detour-policies) as
+#0027. Use installed Python 3.15 and Node.js on PATH. There are no
+packages to install or services to start. Use only trusted peers.
+
+```shell
+python -B prototypes/milestones/binding_demo.py --seed 42
+python -B prototypes/milestones/binding_study.py --seed 42 --mode all
+```
+
+1. Click **Compare rules** in the dark top bar. The five checks compare
+   60 committed turns each. A JavaScript observer sees the chosen route
+   after the decision commits. A JavaScript replacement makes the same
+   choice as the Python rule. Both leave the stock turn bytes unchanged.
+2. Compare the gold and mint routes. The modified rule avoids an occupied
+   side street. At seed 42 it sends driver #60 to the freeway at tick 30.
+   The remaining checks compare it to the Python equivalent, repeat it
+   and restore from a stock checkpoint at tick 29 before attaching the
+   stateless rule. The intended change from stock is shown separately.
+3. Click **Test replies** in the middle of the three buttons. Watch
+   the host restore order and reject batches with missing, conflicting,
+   stale, unknown or incompatible replies. A slow reply never selects a
+   default route.
+4. Click **Batch costs** at the far right. Compare median batch time
+   and cost per decision across four synthetic loads. Use Space to rerun
+   the current experiment. Keys 1, 2 and 3 select and run each experiment.
+
+Headless `--mode` also accepts `compare`, `faults` and `batch`. It prints
+JSON and returns a failure status for an unexpected result. The map's
+comparison trace records the two distinct policy outcomes in each
+`binding_tick`. Reply tests and batch timings stay outside committed turns.
+The first unexpected pair of differing turns is saved in
+`%LOCALAPPDATA%\CitiesSpire\binding-differences`.
+
+See the [portable contract and examples](../../docs/detour-wire.md)
+and [MAK VR-Link acknowledgment](../../CREDITS.md#simulation-interoperability).
+Only the local pipe example is implemented. The target set of first-class
+plugins for 1.0 is described in [Modding](../../docs/modding.md#replaceable-transports).
 
 ## Restrict a U-turn across two junctions
 
@@ -1269,7 +1309,8 @@ python -B prototypes/milestones/traffic.py --seed 42 --workers 7 --batch
 ## Tests
 
 Run the checks from the repository root with Python 3.15. Ruff and Pyright
-are development tools. The demos themselves use the standard library.
+are development tools. Install Node.js to include the JavaScript integration
+tests. The exercises that run the bundled JavaScript peer skip without Node.
 
 ```shell
 ruff check .

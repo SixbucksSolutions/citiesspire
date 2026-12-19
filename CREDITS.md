@@ -55,6 +55,15 @@ for a starting list of layouts and terms for the [junction catalog](docs/iterati
 The Texas Department of Transportation's [Roadway Design Manual, chapter 15](https://www.txdot.gov/content/txdotoms/us/en/manuals/des/rdw/chapter-15-grade-separations-and-interchanges-.html)
 informed the proposed test for missing ramp movements.
 
+## Simulation interoperability
+
+Thanks to [MAK Technologies and the VR-Link team](https://www.mak.com/mak-one/tools/vr-link)
+for the precedent of one simulation API across DIS and HLA. This informed
+our [transport plugin design](docs/modding.md#replaceable-transports).
+CitiesSpire's versioned detour messages, Python adapter and JavaScript peer
+are original implementations. No MAK software, headers or example code are
+included. The prototype uses the user's own Node.js installation.
+
 ## Teaching traffic analysis
 
 The [traffic measures exercise](docs/traffic-measures.md) draws on the

@@ -235,6 +235,31 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        binding = _mapping(row.get("binding"))
+        if binding.get("mode") in ("compare", "faults", "batch"):
+            parts.append(f"binding_mode={binding['mode']}")
+            for key in (
+                "matched",
+                "total",
+                "cut",
+                "first_change",
+                "completed",
+                "unfinished",
+                "gainers",
+                "losers",
+                "ticks_gained",
+                "ticks_lost",
+                "passed",
+                "cases",
+                "sizes",
+                "largest",
+            ):
+                if _number(binding.get(key)):
+                    parts.append(f"binding_{key}={binding[key]:g}")
+            for key in ("observer", "stock", "changed"):
+                if binding.get(key) in ("surface", "freeway"):
+                    parts.append(f"binding_{key}={binding[key]}")
+            return " ".join(parts)
         path = _mapping(row.get("path"))
         if path.get("side") in ("south", "north"):
             parts.append(f"path_side={path['side']}")

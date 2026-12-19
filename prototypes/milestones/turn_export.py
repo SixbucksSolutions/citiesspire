@@ -35,6 +35,7 @@ FIELDS = {
     "replay_tick": ("reference", "candidate"),
     "adoption_tick": ("reference", "candidate"),
     "policy_tick": ("reference", "candidate"),
+    "binding_tick": ("reference", "candidate"),
     "feed_tick": ("reference", "candidate"),
     "road_frame": ("sample",),
     "junction_frame": ("early", "late"),

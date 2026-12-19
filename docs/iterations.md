@@ -351,13 +351,18 @@ service fleets remain deferred goals of the original brief.
 
 <a id="iteration-1--control-a-movement-across-multiple-junctions"></a>
 
-## Active demo — Control a movement across multiple junctions
+<a id="active-demo--control-a-movement-across-multiple-junctions"></a>
+
+## Accepted demo — Control a movement across multiple junctions
 
 **[Run Two lefts](../prototypes/milestones/README.md#restrict-a-u-turn-across-two-junctions).**
 At seed 42 the south restriction sends four of 56 trips around the west
 bypass. Mean travel for the four rises from 40.75 to 115.25 ticks.
 All 56 finish. Closing the bypass leaves those four without a route.
 Check legal access alongside completed-trip averages.
+Of the other 52 trips in the bypass comparison, eight got slower and five
+got faster. Their combined travel time increased by 54 ticks. With the
+bypass closed the live replay matched all 326 records.
 
 Draw from `traffic`, `routing`, `intersections`, `editor` and `metrics` on
 #0041. Use the seeded trips, finite links and detours from #0018 to test
@@ -388,7 +393,16 @@ classes remain future goals of #0041.
 
 <a id="iteration-2--replace-a-traffic-rule-and-observe-events-from-another-language"></a>
 
-## Iteration 1 — Replace a traffic rule and observe events from another language
+<a id="iteration-1--replace-a-traffic-rule-and-observe-events-from-another-language"></a>
+
+## Active demo — Replace a traffic rule and observe events from another language
+
+**[Run Rule lab](../prototypes/milestones/README.md#compare-rules-across-languages).**
+At seed 42 the observer, equivalent rule, changed-rule comparison,
+repeat and restore checks matched 300/300 records. The deliberate change
+first affected tick 30. Ten of 87 paired completed trips got slower,
+with 5.92 total ticks lost. Three requests remained unfinished.
+See the [binding contract and measurements](detour-wire.md).
 
 Draw from `engine`, `extensibility`, `modding`, `traffic`, `replay` and `api`
 on #0049. Test whether a third party can add a language without changing the
@@ -414,14 +428,18 @@ Report batch costs separately from correctness and expose reply failures.
 
 **Depends on** the already accepted #0027 detour example. This work is
 independent of #0041.
-REST, message queues (including Webdis), bindings and other transports remain
-optional choices. This demo selects no product API, engine language or runtime.
+The [three first-class 1.0 integration plugins](modding.md#replaceable-transports) target OS
+pipes on Windows and Unix, a standard messaging protocol plugin and REST.
+This demo exercises pipes on Windows. It selects no required broker,
+production API, engine language or runtime.
 Whole-model replacement, versioned model state and broader extension tooling
 remain goals of #0049 beyond this bounded traffic example.
 
 <a id="iteration-3--compare-lane-restrictions-and-street-widening"></a>
 
-## Iteration 2 — Compare lane restrictions and street widening
+<a id="iteration-2--compare-lane-restrictions-and-street-widening"></a>
+
+## Iteration 1 — Compare lane restrictions and street widening
 
 Draw from `traffic`, `road-tools`, `construction`, `land-use`, `geometry`,
 `modding`, `lanes`, `routing` and `catalog` on #0050. Promote the original
@@ -454,7 +472,9 @@ does not authorize starting this card early. The original broader U.S. road
 catalog, reusable designs and sharing, and pavement styling remain future
 goals of #0050.
 
-## Iteration 3 — Find diminishing returns from adding Bay Bridge lanes
+<a id="iteration-3--find-diminishing-returns-from-adding-bay-bridge-lanes"></a>
+
+## Iteration 2 — Find diminishing returns from adding Bay Bridge lanes
 
 Draw from `traffic`, `bridges`, `lanes`, `demand`, `calibration` and `metrics`
 on #0051. How much does the next lane save on the whole journey? Can the
@@ -484,6 +504,29 @@ with clearance time and longer-term induced demand as separate extensions.
 lane definitions in #0050. This controlled comparison does not establish a
 real-world optimum. Discuss the separate research proposals #0045 and #0046
 with Terry before adopting them.
+
+## Iteration 3 — Test a diamond interchange with a missing ramp
+
+Draw from `traffic`, `interchanges`, `routing`, `editor` and `catalog` on
+#0040. Can an interchange look connected yet strand an entire movement?
+
+**Demo**
+
+1. Place a built-in diamond with plugins disabled. Inspect the lane paths,
+   grade separation, ramp terminals, signals and finite storage.
+2. Duplicate it locally and remove a ramp. Preview which movements lose
+   access. The original remains playable at its saved version.
+3. Run the same seeded trips through both versions. Track an approaching
+   driver before the fork and compare detours, delay, queues and spillback
+   by movement. Separate unserved requests from unfinished trips.
+
+**Pass when** the preview agrees with the routes drivers actually take.
+Crossing at different levels creates no turn. A driver unable to reach a
+legal lane must take a legal alternative or report lost access.
+
+**Depends on** the accepted path restrictions in #0041 and the road
+definitions in #0050. The wider built-in catalog, local editor and
+optional community publishing goals remain on #0040.
 
 ## Move the window after each demo
 
@@ -527,7 +570,7 @@ with Terry before adopting them.
 
 ## Tagged backlog
 
-18 unscheduled features remain. Tags overlap so a feature can fit more than one
+17 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
@@ -542,7 +585,6 @@ deciding whether to adopt it. The time–space diagram has its own card.
 | Test whether a traffic improvement holds across scenarios and seeds (#0045) | `discussion` `traffic` `metrics` `research` `statistics` |
 | Consider calibrating and validating a corridor against field observations (#0046) | `discussion` `traffic` `research` `calibration` `education` |
 | Explore an I-66-style express lane policy experiment (#0047) | `discussion` `traffic` `routing` `pricing` `research` |
-| Ship all known road junction types and make new designs easy to add (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` `editor` `catalog` `freeways` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | Replay service budget cuts, 911 call surges and staffing choices (#0035) | `services` `dispatch` `economy` `metrics` `education` `replay` |
 | Run a classroom budget challenge and automatically score submitted saves (#0048) | `education` `scenarios` `replay` `budgets` `metrics` |
