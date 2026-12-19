@@ -269,15 +269,12 @@ def install(window, trace, enabled):
 
     def cleanup(event):
         if event.widget is root:
-            for token, command in commands:
+            # Python 3.15 unbind_class also releases the registered Tcl command.
+            for token in (before, after):
                 root.unbind_class(token, "<ButtonPress>")
-                if command:
-                    root._root().deletecommand(command)
 
-    commands = [
-        (token, root.bind_class(token, "<ButtonPress>", fn))
-        for token, fn in ((before, begin), (after, end))
-    ]
+    root.bind_class(before, "<ButtonPress>", begin)
+    root.bind_class(after, "<ButtonPress>", end)
     root.bind("<Destroy>", cleanup, add="+")
     # A policy trip list is a separate, explicit child of this demo.
     root.playtest_tag = tag

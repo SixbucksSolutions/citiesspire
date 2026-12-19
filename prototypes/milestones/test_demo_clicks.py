@@ -110,6 +110,18 @@ class DemoClickTests(unittest.TestCase):
         self.assertIn("button=3", message)
         self.assertNotIn("CUSTOMER", message)
 
+    def test_window_close_unbinds_both_tags_once(self):
+        root = self.app.root
+        destroy = root.bind.call_args.args[1]
+        destroy(SimpleNamespace(widget=self.app.view))
+        root.unbind_class.assert_not_called()
+        destroy(SimpleNamespace(widget=root))
+        self.assertEqual(
+            [call.args for call in root.unbind_class.call_args_list],
+            [call.args[:2] for call in root.bind_class.call_args_list],
+        )
+        root._root.assert_not_called()
+
     def test_disabled_or_retargeted_and_wheel_are_quiet(self):
         self.press("Play", lambda: None, button=4)
         self.press("Play", lambda: setattr(self, "enabled", False))
