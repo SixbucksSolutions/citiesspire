@@ -328,7 +328,7 @@ future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
-| Ship all known road junction types and make new designs easy to add (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` `editor` `catalog` |
+| Ship all known road junction types and make new designs easy to add (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` `editor` `catalog` `freeways` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
@@ -352,6 +352,15 @@ turns and signals, preview conflicts and test with traffic. Save a reusable
 version to the local catalog for offline use. An optional **Publish** action
 shares a chosen version with an online community catalog. Let players browse
 and import designs with their authorship, source, license and version intact.
+
+**Freeways.** The built-in catalog, editor and sharing tools cover every
+freeway-to-freeway and freeway-to-street junction. Support whole interchanges
+and their individual exits, forks, merges and ramp terminals. Include
+diamonds, folded diamonds, full and partial cloverleafs, trumpets, stacks,
+turbines and hybrids. Let players mix layouts by quadrant and add
+collector/distributor roads or local/express connections.
+Use the [USA Wazeopedia interchange guide](https://www.waze.com/discuss/t/junction-style-guide-interchange/378140)
+as a reference for [routing and guidance tests](simulation.md#junction-types).
 
 Let universities and public agencies [add and share new designs](simulation.md#junction-types)
 as they are invented. Compare layouts with the same seeded trips and

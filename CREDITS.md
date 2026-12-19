@@ -37,6 +37,12 @@ approach to customization. See [the original game and trademark acknowledgment](
 [Connected Roads](docs/traffic.md#connected-roads). Our [feed comparison](prototypes/milestones/README.md#compare-connected-roads)
 simulates its own reports, timings and prices. It uses no live partner feed.
 
+Thanks to the USA Wazeopedia contributors for their
+[Junction Style Guide/Interchange](https://www.waze.com/discuss/t/junction-style-guide-interchange/378140).
+Their discussion of ramp forks, hybrid layouts and driver guidance informed
+our [freeway junction plans](docs/simulation.md#junction-types).
+No guide text, diagrams or map data are bundled with the game.
+
 ## Traffic signals
 
 Audi and Traffic Technology Services described [time-to-green forecasting

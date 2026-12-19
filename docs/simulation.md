@@ -47,6 +47,17 @@ intersection and interchange types in the base game. A player should be
 able to select a whole interchange as one junction with a stable ID, then
 inspect its individual lane connections, signals and queues.
 
+For freeway junctions, track physical lane paths, legal movements and
+navigation cues separately. A crossing at different elevations creates no
+turn. Preserve the actual distance available to merge or weave between
+ramps. A sign or guidance change should never reshape a road.
+
+One test inspired by the [USA Wazeopedia interchange guide](https://www.waze.com/discuss/t/junction-style-guide-interchange/378140)
+uses a multi-lane exit followed immediately by a fork. Check whether a
+driver can choose the correct lane before leaving the freeway. If the
+driver misses the split, follow the legal branch and reroute. Measure missed
+exits, travel time and queues reaching the mainline.
+
 Keep the type definition separate from each junction placed on the map.
 Provide a documented way to compose new types from lanes, legal movements,
 conflict areas, priority rules, signals and finite storage. A new layout
