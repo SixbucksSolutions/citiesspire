@@ -153,6 +153,11 @@ third party could supply a different implementation without editing engine
 source. If the answer is no, identify the missing contract while the model
 is still small.
 
+For the proposed [road type catalog](simulation.md#road-segments-and-lanes),
+an author should be able to combine existing lane types and access rules
+as data. Reserve custom code for behavior the supplied rules cannot express.
+Include a preview showing which vehicles can use each lane and why.
+
 ## How models work together
 
 Consider a weather mod that predicts freezing rain. It publishes the location,

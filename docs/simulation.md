@@ -124,6 +124,22 @@ ordered sections with explicit lanes in each direction. A turn pocket
 can start halfway along a segment. Preserve the identities of continuing
 lanes even if their displayed lane numbers change.
 
+**Road type catalog (#0050).** Give players built-in road types they can
+copy, modify, save locally and share. Let modders add types using the same
+versioned definitions. Compose an ordered cross-section from travel lanes,
+medians, shoulders, sidewalks and other elements with explicit widths.
+Allow asymmetric layouts and preserve the version used in each study.
+
+Define lane access separately from width. Combine mode, vehicle class,
+propulsion, occupancy, time, position and intended movement. This should
+cover bus lanes, bike lanes, EV-only lanes, HOV lanes, truck restrictions
+and combinations a mod author invents. A bus lane might admit other
+vehicles only for a right turn in the last section before a junction.
+The editor, route planner, guidance and driver must agree on where that
+maneuver is legal. An access-only edit can change routes without moving
+a curb. Physical space for a bike lane can be modeled before bicycle
+traffic is simulated.
+
 An upgrade changes the segment's complete cross-section. For example,
 replacing a two-lane street with four lanes, a median, bike lanes and
 sidewalks can consume land on both sides. Preview the old and new edges
