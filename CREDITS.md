@@ -43,6 +43,11 @@ Their discussion of ramp forks, hybrid layouts and driver guidance informed
 our [freeway junction plans](docs/simulation.md#junction-types).
 No guide text, diagrams or map data are bundled with the game.
 
+The Australia Wazeopedia contributors' [Junction Boxes](https://www.waze.com/discuss/t/junction-boxes/375456)
+inspired the [backlog proposal](docs/iterations.md#tagged-backlog) for
+path restrictions and travel times across multiple junctions. Our proposed
+editor lets players select the movement directly on the road network.
+
 Thanks to the Wikipedia contributors to [Interchange (road)](https://en.wikipedia.org/wiki/Interchange_%28road%29)
 for a starting list of layouts and terms for the [junction catalog](docs/iterations.md#tagged-backlog).
 The Texas Department of Transportation's [Roadway Design Manual, chapter 15](https://www.txdot.gov/content/txdotoms/us/en/manuals/des/rdw/chapter-15-grade-separations-and-interchanges-.html)

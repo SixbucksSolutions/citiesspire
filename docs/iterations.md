@@ -323,11 +323,12 @@ service fleets remain deferred goals of the original brief.
 
 ## Tagged backlog
 
-11 unscheduled features remain. Tags overlap so a feature can fit more than one
+12 unscheduled features remain. Tags overlap so a feature can fit more than one
 future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
+| Control a movement across multiple junctions (#0041) | `traffic` `routing` `intersections` `editor` `metrics` |
 | Ship all known road junction types and make new designs easy to add (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` `editor` `catalog` `freeways` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
@@ -377,6 +378,15 @@ Examples include [displaced left turns and diverging diamond interchanges](https
 and [Michigan lefts](https://www.michigan.gov/mdot/Travel/safety/Road-Users/michigan-lefts).
 For a Michigan left, model both the side street's right turn followed by
 a median U-turn and the main road's through movement, U-turn and right turn.
+
+**Multi-junction movements (#0041).** Consider a divided road where two
+left turns form a prohibited U-turn from one approach. Keep each turn
+available to other traffic. Let the player select an entry and exit,
+preview the possible paths and restrict just the intended sequence.
+Preserve unaffected rules through road edits and flag broken paths.
+Check that rerouting respects the entry already taken. Measure delay
+separately for turning and through traffic. Inspired by Australia
+Wazeopedia's [Junction Boxes](https://www.waze.com/discuss/t/junction-boxes/375456).
 
 <a id="iteration-3--run-cars-and-freight-both-ways"></a>
 
