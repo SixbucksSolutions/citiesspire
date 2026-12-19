@@ -16,6 +16,7 @@ class StudyTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             trace = RunTrace(42, True, Path(folder))
             result = study(42, trace=trace)
+            assert trace.path is not None
             rows = trace.path.read_bytes().splitlines()
             reader = PlaytestReader(Path(folder), trace.session_id)
             notices = reader.poll()

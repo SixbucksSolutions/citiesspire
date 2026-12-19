@@ -48,11 +48,13 @@ class DetourTests(unittest.TestCase):
         self.assertIsNotNone(flow.departure_tick)
         with self.assertRaises(FrozenInstanceError):
             observation.surface_count = 100
+        assert flow.decision is not None
         with self.assertRaises(FrozenInstanceError):
-            flow.decision.route = "freeway"
+            flow.decision.route = "freeway"  # pyright: ignore[reportAttributeAccessIssue] - intentional runtime validation
 
     def test_stale_clear_report_does_not_reveal_actual_blockage(self):
         flow, _ = run(report=8)
+        assert flow.observation is not None
         self.assertEqual(flow.observation.report_tick, 8)
         self.assertFalse(flow.observation.known_blocked)
         self.assertEqual(flow.route, "freeway")
@@ -60,6 +62,7 @@ class DetourTests(unittest.TestCase):
     def test_counts_are_pre_motion_bodies(self):
         flow, records = run()
         previous = records[28][1][-1]
+        assert flow.observation is not None
         self.assertEqual(
             flow.observation.surface_count,
             sum(road == "surface" for road, _ in previous.bodies.values()),
@@ -80,7 +83,8 @@ class DetourTests(unittest.TestCase):
             ):
                 run(
                     lambda observation, route=route, reason=reason: Decision(
-                        route, reason
+                        route,
+                        reason,  # pyright: ignore[reportArgumentType] - intentional runtime validation
                     )
                 )
         with self.assertRaises(TypeError):

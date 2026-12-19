@@ -50,6 +50,11 @@ class WarningMap(BridgeMap):
             and not any(t.id == self.tracked_id for t in self.sample.departures)
         ):
             finish = None
+        travel_ticks = None
+        if finish is not None:
+            assert flow.arrival_tick is not None
+            assert flow.departure_substep is not None
+            travel_ticks = finish - flow.arrival_tick + flow.departure_substep / STEPS
         return {
             "id": self.tracked_id,
             "slot": flow.target_slot,
@@ -61,9 +66,7 @@ class WarningMap(BridgeMap):
             "reason": flow.decision.reason if flow.decision else None,
             "bridge_tick": finish,
             "bridge_substep": flow.departure_substep if finish is not None else None,
-            "travel_ticks": finish - flow.arrival_tick + flow.departure_substep / STEPS
-            if finish is not None
-            else None,
+            "travel_ticks": travel_ticks,
         }
 
     def results(self):

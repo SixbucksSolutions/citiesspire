@@ -51,6 +51,10 @@ class CityFeedTests(unittest.TestCase):
                         self.assertIsNone(road.speed)
                     self.assertEqual(road.completed == 0, road.travel_ticks is None)
                     if road.completed:
+                        assert (
+                            road.running_ticks is not None
+                            and road.travel_ticks is not None
+                        )
                         self.assertLessEqual(road.running_ticks, road.travel_ticks)
 
     def test_signalized_replay_and_countdown(self):
@@ -62,7 +66,8 @@ class CityFeedTests(unittest.TestCase):
             self.assertIn("connected_actuated=1", checkpoints[0])
             self.assertIn("connected_probe_slot=46", checkpoints[0])
             self.assertNotIn("forecast", checkpoints[0])
-            rows = [json.loads(l) for l in trace.path.read_bytes().splitlines()]
+            assert trace.path is not None
+            rows = [json.loads(line) for line in trace.path.read_bytes().splitlines()]
             for row in rows[1:-1]:
                 self.assertTrue(row["matched"])
                 self.assertIn("signal", row["reference"])

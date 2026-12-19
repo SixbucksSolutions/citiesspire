@@ -10,17 +10,23 @@ from uuid import uuid4, uuid7
 from replay_inputs import ReplayCase, from_trace, suite
 from run_trace import SCHEMA
 
+type JsonValue = (
+    str | int | float | bool | None | list[JsonValue] | dict[str, JsonValue]
+)
+
 
 def fixture(case):
-    common = {
+    common: dict[str, JsonValue] = {
         "schema": SCHEMA,
         "run_id": str(uuid4()),
         "session_id": str(uuid4()),
         "seed": case.seed,
         "demo": True,
     }
-    roads = ["freeway"] if case.scenario == "blocked_lane" else ["freeway", "surface"]
-    rows = [
+    roads: list[JsonValue] = (
+        ["freeway"] if case.scenario == "blocked_lane" else ["freeway", "surface"]
+    )
+    rows: list[dict[str, JsonValue]] = [
         {
             "event": "run_start",
             "tick": 0,
@@ -32,10 +38,18 @@ def fixture(case):
     report = next((t for t, control in case.commands if control == "warn"), None)
     for tick in range(61):
         if tick:
-            row = {"event": "tick_snapshot", "tick": tick, "built": roads}
+            row: dict[str, JsonValue] = {
+                "event": "tick_snapshot",
+                "tick": tick,
+                "built": roads,
+            }
             if case.scenario == "last_exit":
                 # Reports can arrive after a snapshot, becoming visible next tick.
-                row["warning"] = {"report_tick": report if tick > report else None}
+                row["warning"] = {
+                    "report_tick": report
+                    if report is not None and tick > report
+                    else None
+                }
             rows.append(row)
         for t, control in case.commands:
             if (
@@ -67,7 +81,9 @@ class ReplayInputsTests(unittest.TestCase):
                 self.assertEqual(self.read(rows).commands, case.commands)
                 for field in ("session_id", "run_id"):
                     for row in rows:
-                        row[field] = row[field].upper()
+                        value = row[field]
+                        assert isinstance(value, str)
+                        row[field] = value.upper()
                     with self.assertRaises(ValueError):
                         self.read(rows)
                     for row in rows:
@@ -95,7 +111,7 @@ class ReplayInputsTests(unittest.TestCase):
                 list(case.commands), sorted(case.commands, key=lambda c: c[0])
             )
             with self.assertRaises(FrozenInstanceError):
-                case.seed = 42
+                case.seed = 42  # pyright: ignore[reportAttributeAccessIssue] - intentional runtime validation
 
     def test_all_normal_scripts_match_suite(self):
         for case in suite():
@@ -124,6 +140,8 @@ class ReplayInputsTests(unittest.TestCase):
                     advance(app)
                     if case.name == "Blocked lane" and app.city.tick in (12, 36):
                         app.act("toggle_lane")
+                assert app.trace is not None
+                assert app.trace.path is not None
                 self.assertEqual(from_trace(app.trace.path), case)
 
     def test_actual_toggle_inputs_and_fixed_custom_name(self):
@@ -176,12 +194,16 @@ class ReplayInputsTests(unittest.TestCase):
 
     def test_reject_missing_or_changed_actual_report(self):
         rows = fixture(suite()[2])
-        rows[29]["warning"]["report_tick"] = None
+        warning = rows[29]["warning"]
+        assert isinstance(warning, dict)
+        warning["report_tick"] = None
         with self.assertRaises(ValueError):
             self.read(rows)
         for changed in (None, 31, True, 100):
             rows = fixture(suite()[2])
-            rows[-2]["warning"]["report_tick"] = changed
+            warning = rows[-2]["warning"]
+            assert isinstance(warning, dict)
+            warning["report_tick"] = changed
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 self.read(rows)
 

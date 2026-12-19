@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections.abc import Callable
 from dataclasses import asdict
 from functools import partial
 
@@ -26,7 +27,7 @@ def _run(
     policy,
     *,
     report_after=EARLY_TICK,
-    flow_factory=AdoptionFlow,
+    flow_factory: Callable[..., AdoptionFlow] = AdoptionFlow,
 ):
     records = []
 

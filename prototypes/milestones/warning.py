@@ -18,6 +18,7 @@ from incident import (
 )
 from incident import make_city as incident_city
 from motion import GAP, PROFILES, STEPS, Body
+from signals import ActuatedSignal
 from turn import vehicle_id
 
 EARLY_TICK = 28
@@ -55,7 +56,7 @@ class WarningFlow:
         self.departure_tick = None
         self.departure_substep = None
         self.tick = 0
-        self.controller = None
+        self.controller: ActuatedSignal | None = None
         self.signal = None
         self.freeway = IncidentFlow(dispatch=self.dispatch)
         self.surface = []

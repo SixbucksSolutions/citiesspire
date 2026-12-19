@@ -4,13 +4,14 @@ import ast
 import operator
 import re
 import tomllib
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from roads import MODES, Connectivity
 
-COUNTERS = {
+COUNTERS: dict[Literal["population", "peak_population", "exports"], str] = {
     "population": "Current number of residents",
     "peak_population": "Highest population reached, including between checks",
     "exports": "Number of completed commercial exports",
@@ -72,7 +73,7 @@ def catalog() -> Iterable[str]:
     yield "Combine conditions with and, or, not and parentheses."
 
 
-Predicate = Callable[[dict], bool]
+Predicate = Callable[[Mapping[str, object]], bool]
 
 
 def _condition(node: ast.expr, topics: set[str]) -> Predicate:
@@ -110,7 +111,7 @@ def _condition(node: ast.expr, topics: set[str]) -> Predicate:
         if node.keywords or len(node.args) != len(query.arguments):
             raise ValueError(f"expected {name}({', '.join(query.arguments)})")
         args = []
-        for parameter, arg in zip(query.arguments, node.args):
+        for parameter, arg in zip(query.arguments, node.args, strict=True):
             if (
                 not isinstance(arg, ast.Constant)
                 or not isinstance(arg.value, str)

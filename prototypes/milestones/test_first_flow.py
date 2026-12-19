@@ -127,7 +127,7 @@ class FirstFlowTests(unittest.TestCase):
     def test_late_guidance_lock_through_rear_for_both_routes_and_sizes(self):
         frames = f.simulate(42, ROUTES)
         covered = set()
-        for before, frame in pairwise(frames):
+        for frame in frames[1:]:
             for body in frame["vehicles"]:
                 approach, box, _ = ROUTES[body["origin"]]
                 self.assertEqual(body["lane"], 1)

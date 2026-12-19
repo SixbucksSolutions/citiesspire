@@ -147,6 +147,7 @@ class TrafficFlow:
             )
             if lane[0].front >= end:
                 head = lane.pop(0)
+                assert target is not None
                 self.lanes[target].append(
                     Body(head.trip, head.front - end, head.speed, road)
                 )

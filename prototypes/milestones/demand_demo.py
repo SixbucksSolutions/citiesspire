@@ -10,6 +10,7 @@ from demand_playback import DemandPlayback
 from demand_replay import verify
 from demand_study import CASES, LABELS, NAMES, PURPOSES, STEPS, TICKS, WINDOWS, Study
 from demand_view import DemandView
+from demo_window import Anchor, fit_demo
 from playtest_watch import start_for_window
 from replay_demo import INK, LINE, MINT, MUTED, NAVY, PAPER, TEAL
 
@@ -33,11 +34,7 @@ class DemandWindow:
         self.root = root
         root.title("CitiesSpire  ·  Trip demand")
         root.resizable(False, False)
-        self.scale = min(
-            1,
-            (root.winfo_screenwidth() - 36) / WIDTH,
-            (root.winfo_screenheight() - 94) / HEIGHT,
-        )
+        self.scale = fit_demo(root, WIDTH, HEIGHT)
         self.view = tk.Canvas(
             root,
             width=self.px(WIDTH),
@@ -45,7 +42,7 @@ class DemandWindow:
             bg=PAPER,
             highlightthickness=0,
         )
-        self.view.pack()
+        self.view.pack(expand=True)
         self.box(0, 0, WIDTH, HEIGHT, NAVY)
         self.text(660, 393, "CitiesSpire", 30, MINT, True, "center")
         self.text(
@@ -93,7 +90,16 @@ class DemandWindow:
             fill=color,
         )
 
-    def text(self, x, y, label, size=15, color=INK, bold=False, anchor="w"):
+    def text(
+        self,
+        x,
+        y,
+        label,
+        size=15,
+        color=INK,
+        bold=False,
+        anchor: Anchor = "w",
+    ):
         self.view.create_text(
             self.px(x),
             self.px(y),
@@ -205,6 +211,7 @@ class DemandWindow:
         self.poll_check()
 
     def poll_check(self):
+        assert self.future is not None
         self.poll = None
         if not self.future.done():
             self.poll = self.root.after(100, self.poll_check)

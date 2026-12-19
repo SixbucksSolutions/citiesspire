@@ -5,6 +5,7 @@ import json
 import tkinter as tk
 from math import dist
 
+from demo_window import Anchor, fit_demo
 from first_flow import OPEN_TICK, RELEASE_TICK, STEPS, TICKS
 from first_network import HUB, NAMES, SOUTH, Plan, example
 from first_study import Experiment, report, study
@@ -29,10 +30,7 @@ class RoadWindow:
             else "CitiesSpire  ·  First road"
         )
         root.resizable(False, False)
-        fit = min(
-            (root.winfo_screenwidth() - 36) / WIDTH,
-            (root.winfo_screenheight() - 98) / HEIGHT,
-        )
+        fit = fit_demo(root, WIDTH, HEIGHT, margin=(36, 98), fixed=True)
         self.scale = next((s for s in (1, 0.875, 0.75, 0.625) if s <= fit), 0.5)
         self.view = tk.Canvas(
             root,
@@ -87,7 +85,16 @@ class RoadWindow:
             tags="hud",
         )
 
-    def text(self, x, y, label, size=15, color=INK, bold=False, anchor="w"):
+    def text(
+        self,
+        x,
+        y,
+        label,
+        size=15,
+        color=INK,
+        bold=False,
+        anchor: Anchor = "w",
+    ):
         self.view.create_text(
             self.px(x),
             self.px(y),

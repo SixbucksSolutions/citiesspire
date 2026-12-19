@@ -15,6 +15,7 @@ class CorridorTests(unittest.TestCase):
             original = driving_study.scenario(case, alternative).run(
                 42 + index * 1009, driving_study.HUB
             )
+            frame = None
             for tick in range(TICKS):
                 turn = a.advance()
                 self.assertEqual(len(turn["substeps"]), STEPS)
@@ -40,6 +41,7 @@ class CorridorTests(unittest.TestCase):
                             for v in frame["vehicles"]
                         ],
                     )
+                assert frame is not None
                 self.assertEqual(turn["junctions"][0]["completed"], frame["completed"])
 
     def test_repeatability_and_real_transfers(self):
@@ -47,6 +49,7 @@ class CorridorTests(unittest.TestCase):
         transferred = set()
         seen_b = set()
         first = None
+        frame = None
         for tick in range(1, TICKS + 1):
             frame = a.advance()
             self.assertEqual(
@@ -80,6 +83,7 @@ class CorridorTests(unittest.TestCase):
                 frame["requested"],
                 frame["completed"] + unfinished + frame["link_queued"],
             )
+        assert first is not None and frame is not None
         self.assertLessEqual(first, 20)
         self.assertTrue(transferred <= seen_b)
         self.assertGreater(frame["completed"], 0)

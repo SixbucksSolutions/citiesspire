@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid7
 
+from demo_window import Anchor, fit_demo
 from playtest_watch import start_for_window
 from replay_demo import INK, LINE, MINT, MUTED, NAVY, PAPER, RUST, TEAL
 from run_trace import RunTrace
@@ -118,13 +119,11 @@ class ScalingLab:
         self.root = root
         root.title("CitiesSpire  ·  Local scaling")
         root.resizable(False, False)
-        self.scale = min(
-            1, (root.winfo_screenwidth() - 34) / W, (root.winfo_screenheight() - 92) / H
-        )
+        self.scale = fit_demo(root, W, H, margin=(34, 92))
         self.view = tk.Canvas(
             root, width=self.px(W), height=self.px(H), bg=PAPER, highlightthickness=0
         )
-        self.view.pack()
+        self.view.pack(expand=True)
         self.seed = seed if not report else report["seed"]
         self.session = str(uuid7())
         self.stop = None
@@ -178,7 +177,16 @@ class ScalingLab:
             outline="",
         )
 
-    def label(self, x, y, value, size=15, color=INK, bold=False, anchor="w"):
+    def label(
+        self,
+        x,
+        y,
+        value,
+        size=15,
+        color=INK,
+        bold=False,
+        anchor: Anchor = "w",
+    ):
         self.view.create_text(
             self.px(x),
             self.px(y),
@@ -245,6 +253,7 @@ class ScalingLab:
         self.poll()
 
     def poll(self):
+        assert self.future is not None
         self.timer = None
         while not self.progress.empty():
             load, n, tick, pace = self.progress.get_nowait()
@@ -284,6 +293,7 @@ class ScalingLab:
         self.draw()
 
     def load_row(self, load):
+        assert self.report is not None
         self.select(
             next(
                 r
@@ -342,6 +352,7 @@ class ScalingLab:
             if self.report:
                 self.button(90, 420, 186, "Previous results", self.return_to_report)
             return
+        assert self.report is not None
         hw = self.report["hardware"]
         self.label(
             1232,
@@ -391,6 +402,7 @@ class ScalingLab:
         self.draw()
 
     def table(self):
+        assert self.report is not None
         rows = [r for r in self.report["rows"] if r["pairs"] == self.load]
         headings = (
             (42, "Workers"),
@@ -451,6 +463,7 @@ class ScalingLab:
         )
 
     def capacity(self):
+        assert self.report is not None
         r = self.row
         limit = next(
             limit
@@ -565,6 +578,7 @@ class ScalingLab:
         )
 
     def paced(self):
+        assert self.report is not None
         self.box(0, 707, W, 93, NAVY)
         rows = self.report["paced"]
         if rows and self.report["identical"]:

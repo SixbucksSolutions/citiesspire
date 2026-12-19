@@ -32,6 +32,7 @@ class LaneControlsTests(unittest.TestCase):
 
     def test_all_connections_are_continuous_and_inside_box(self):
         hub = first_network.example(True).hub
+        assert hub is not None
         for key in MOVEMENTS:
             for lane in (1, 2):
                 rules = Rules().connect(key, lane, lane)
@@ -51,6 +52,7 @@ class LaneControlsTests(unittest.TestCase):
     def test_shared_lanes_have_identical_geometry(self):
         hub = first_network.example(True).hub
         rules = Rules()
+        assert hub is not None
         for origin in ARMS:
             keys = [key for key in MOVEMENTS if endpoints(key)[0] == origin]
             for lane in (1, 2):
@@ -76,7 +78,8 @@ class LaneControlsTests(unittest.TestCase):
     def test_caller_owned_collections_do_not_mutate_rules(self):
         rows = [list(row) for row in Rules().connections]
         controls = list(Rules().controls)
-        rules = Rules(rows, controls)
+        # Deliberately pass mutable inputs to verify defensive copying.
+        rules = Rules(rows, controls)  # pyright: ignore[reportArgumentType]
         rows[0][1] = 0
         controls[0] = "stop"
         self.assertEqual(rules.exit_lane("us101", 2), 2)
@@ -85,6 +88,7 @@ class LaneControlsTests(unittest.TestCase):
     def test_two_lanes_remain_on_right_side_at_junction_edges(self):
         hub = first_network.example(True).hub
         inward = {"bridge": (0, 1), "us101": (0, -1), "i280": (1, 0)}
+        assert hub is not None
         for key in MOVEMENTS:
             origin, destination = endpoints(key)
             for lane in (1, 2):

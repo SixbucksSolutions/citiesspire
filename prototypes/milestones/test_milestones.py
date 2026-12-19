@@ -16,6 +16,12 @@ def names(result):
 
 
 class MilestoneTests(unittest.TestCase):
+    def sweep(self, system: MilestoneSystem, second: int):
+        result = system.advance(second)
+        if result is None:
+            self.fail(f"Expected a sweep at second {second}")
+        return result
+
     def test_demo_runs_the_same_pack_alone_or_with_stock(self):
         for packs, count in [([STOCK], 8), ([MOD], 1), ([STOCK, MOD], 9)]:
             with self.subTest(packs=packs):
@@ -35,7 +41,7 @@ class MilestoneTests(unittest.TestCase):
         self.assertEqual(names(system.advance(12)), ["First Arrival", "Metropolis"])
         self.assertIsNone(system.advance(12))
         system.population_changed(1_000_001)
-        self.assertEqual(system.advance(100).checked, ())
+        self.assertEqual(self.sweep(system, 100).checked, ())
         self.assertEqual(system.next_check, 112)
 
     def test_only_the_latest_topology_is_sampled(self):
@@ -45,21 +51,21 @@ class MilestoneTests(unittest.TestCase):
         system.roads_changed(Connectivity(GATEWAYS, bypass))
         system.roads_changed(Connectivity(GATEWAYS, roads))
         self.assertEqual(names(system.advance(5)), ["Regional Connector"])
-        self.assertEqual(system.advance(10).checked, ())
+        self.assertEqual(self.sweep(system, 10).checked, ())
         system.roads_changed(Connectivity(GATEWAYS, roads + bypass))
         self.assertEqual(names(system.advance(15)), ["Full Throttle"])
 
     def test_combined_rule_wakes_on_either_dependency_only(self):
         system = MilestoneSystem([MOD])
         system.population_changed(10_000)
-        self.assertFalse(system.advance(5).unlocked)
+        self.assertFalse(self.sweep(system, 5).unlocked)
         system.export_completed()
-        self.assertEqual(system.advance(10).checked, ())
+        self.assertEqual(self.sweep(system, 10).checked, ())
         bypass = two_way("us101", "bay_bridge", "freeway")
         system.roads_changed(Connectivity(GATEWAYS, bypass))
         self.assertEqual(names(system.advance(15)), ["Morning Express"])
         system.population_changed(15_000)
-        self.assertEqual(system.advance(20).checked, ())
+        self.assertEqual(self.sweep(system, 20).checked, ())
 
     def test_duplicate_ids_and_bad_intervals_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "duplicate milestone id"):

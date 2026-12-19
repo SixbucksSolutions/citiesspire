@@ -19,6 +19,7 @@ from turn_export import records
 
 class PublicationTests(unittest.TestCase):
     def test_uneven_shards_and_worker_reuse_preserve_all_bytes(self):
+        line = sample = None
         with LocalTeam() as team:
             team.reset(42, 5, 1)
             reference = [team.advance() for _ in range(23)]
@@ -38,6 +39,7 @@ class PublicationTests(unittest.TestCase):
                         + sample["coordination_ns"],
                     )
                     self.assertGreaterEqual(sample["coordination_ns"], 0)
+        assert line is not None and sample is not None
         last = json.loads(line)
         self.assertEqual(json_bytes(last) + b"\n", line)
         self.assertEqual([c["index"] for c in last["corridors"]], list(range(5)))
@@ -85,7 +87,7 @@ class MeasurementTests(unittest.TestCase):
             trace.emit("run_start", 0, scenario="scaling_report", source="saved")
             trace.emit("scaling_report", 90, scaling={"matched": 1080})
             trace.finish("window_close", 0)
-            self.assertFalse(PlaytestReader(tmp, trace.session_id).poll())
+            self.assertFalse(PlaytestReader(Path(tmp), trace.session_id).poll())
 
     def test_deadline_inclusive_and_tail_exposed(self):
         times = [250_000_000] * 19 + [500_000_000]
@@ -148,6 +150,7 @@ class MeasurementTests(unittest.TestCase):
                 self.assertTrue(trace.closed)
                 self.assertTrue(report["identical"])
                 self.assertIsNone(trace.turn_error)
+                assert trace.turn_path is not None
                 turns.append(trace.turn_path.read_bytes())
                 self.assertEqual(
                     turns[-1],
@@ -156,7 +159,7 @@ class MeasurementTests(unittest.TestCase):
                 self.assertNotIn(b"elapsed_ns", turns[-1])
                 self.assertNotIn(b"workers", turns[-1])
                 self.assertEqual(len(turns[-1].splitlines()), 8)
-                reader = PlaytestReader(tmp, trace.session_id)
+                reader = PlaytestReader(Path(tmp), trace.session_id)
                 (note,) = reader.poll()
                 self.assertIn(f"scaling_matched={8 * len(workers)} ", note)
                 self.assertNotIn("fixture", note)
@@ -172,7 +175,8 @@ class MeasurementTests(unittest.TestCase):
             with self.assertRaises(InterruptedError):
                 measure(trace, 42, [2], [2], 3, False, None, stop)
             self.assertTrue(trace.closed)
-            self.assertFalse(PlaytestReader(tmp, trace.session_id).poll())
+            self.assertFalse(PlaytestReader(Path(tmp), trace.session_id).poll())
+            assert trace.path is not None
             self.assertEqual(
                 json.loads(trace.path.read_bytes().splitlines()[-1])["reason"],
                 "cancelled",

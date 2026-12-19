@@ -4,6 +4,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypedDict
 
 from roads import Connectivity
 from rules import COUNTERS, Milestone, load_packs
@@ -13,6 +14,14 @@ from rules import COUNTERS, Milestone, load_packs
 class Sweep:
     checked: tuple[str, ...]
     unlocked: tuple[Milestone, ...]
+
+
+class _Facts(TypedDict):
+    population: int
+    peak_population: int
+    exports: int
+    roads: Connectivity
+    projects: set[str]
 
 
 class MilestoneSystem:
@@ -26,8 +35,13 @@ class MilestoneSystem:
         for rule in self._rules.values():
             for topic in rule.topics:
                 self._watchers[topic].add(rule.id)
-        self._facts = dict.fromkeys(COUNTERS, 0)
-        self._facts.update(roads=Connectivity((), ()), projects=set())
+        self._facts: _Facts = {
+            "population": 0,
+            "peak_population": 0,
+            "exports": 0,
+            "roads": Connectivity((), ()),
+            "projects": set(),
+        }
         # Check the initial state too, including conditions such as zero population.
         self._changed = set(self._facts)
 

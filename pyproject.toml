@@ -1,0 +1,24 @@
+[tool.ruff]
+target-version = "py315"
+src = ["prototypes/milestones"]
+extend-exclude = [".private"]
+
+[tool.ruff.lint]
+# Keep the default checks and catch common bugs in loops, callbacks and async jobs.
+extend-select = [
+    "F", "E4", "E7", "E9", "I",
+    "B", "ASYNC", "LOG", "PLE",
+    "C4", "PIE", "UP",
+    "PGH003", "PGH004", "RUF100",
+]
+
+[tool.pyright]
+include = ["prototypes/milestones"]
+pythonVersion = "3.15"
+pythonPlatform = "Windows"
+typeCheckingMode = "standard"
+reportDuplicateImport = "error"
+reportMatchNotExhaustive = "error"
+reportUnnecessaryCast = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportInvalidStringEscapeSequence = "error"

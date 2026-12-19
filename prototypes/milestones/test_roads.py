@@ -91,7 +91,7 @@ class ConnectivityTests(unittest.TestCase):
         links.clear()
         self.assertTrue(graph.all_connected("freeway"))
         with self.assertRaises(FrozenInstanceError):
-            graph.gateways = ()
+            graph.gateways = ()  # pyright: ignore[reportAttributeAccessIssue] - intentional runtime validation
         self.assertIsInstance(graph.links, tuple)
 
     def test_reject_invalid_inputs(self):
@@ -117,7 +117,7 @@ class ConnectivityTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 graph.connected("a", "b", mode)
         with self.assertRaises(TypeError):
-            graph.connected(None, "b", "road")
+            graph.connected(None, "b", "road")  # pyright: ignore[reportArgumentType] - intentional runtime validation
 
 
 if __name__ == "__main__":

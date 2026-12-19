@@ -60,7 +60,7 @@ class CrossingView:
             **options,
         )
 
-    def _line(self, *coordinates, color=INK, width=1, **options):
+    def _line(self, *coordinates, color=INK, width: float = 1, **options):
         return self._shape(
             "line",
             coordinates,

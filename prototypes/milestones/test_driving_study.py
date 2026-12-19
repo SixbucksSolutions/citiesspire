@@ -100,22 +100,18 @@ class DrivingStudyTests(unittest.TestCase):
             self.assertTrue(changing)
             self.assertTrue(all(v["lanes"] == [1, 2] for v in changing))
         both = next(k for k, value in comparison.holds().items() if value == "both")
-        self.assertEqual(
-            len(
-                study._focus(comparison.right.frames[both], comparison.focus)[
-                    "occupied_lanes"
-                ]
-            ),
-            2,
-        )
+        focused = study._focus(comparison.right.frames[both], comparison.focus)
+        assert focused is not None
+        self.assertEqual(len(focused["occupied_lanes"]), 2)
 
     def test_braking_freezes_distance_path_while_quarter_step_slides(self):
         comparison = self.comparisons["brake"]
         for replay, slides in ((comparison.left, True), (comparison.right, False)):
-            stopped = [
-                study._focus(replay.frames[i], 0)
-                for i in range(motion.STOP_STEP, motion.RESUME_STEP)
-            ]
+            stopped = []
+            for i in range(motion.STOP_STEP, motion.RESUME_STEP):
+                focused = study._focus(replay.frames[i], 0)
+                assert focused is not None
+                stopped.append(focused)
             self.assertTrue(all(v["speed"] == 0 for v in stopped))
             self.assertEqual(len({v["x"] for v in stopped}), 1)
             self.assertEqual(len({v["y"] for v in stopped}) > 1, slides)

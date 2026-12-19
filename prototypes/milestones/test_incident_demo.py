@@ -5,8 +5,10 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from typing import cast
 from unittest.mock import MagicMock
 
+from incident import LaneBody
 from incident_demo import IncidentMap
 from incident_panel import display_pose, map_point
 from motion import STEPS
@@ -48,6 +50,8 @@ class IncidentDemoTests(unittest.TestCase):
         self.assertEqual(app.reading.substep, STEPS)
 
     def latest(self):
+        assert self.app.trace is not None
+        assert self.app.trace.path is not None
         return json.loads(self.app.trace.path.read_bytes().splitlines()[-1])
 
     def test_guided_incident_compared_with_open_run(self):
@@ -99,7 +103,10 @@ class IncidentDemoTests(unittest.TestCase):
             advance(app)
             for i, frame in enumerate(app.flow.frames[:-1]):
                 for _, body in frame.bodies.values():
-                    if body.trip.kind != "truck" or not 0 < body.lateral < 1:
+                    if (
+                        body.trip.kind != "truck"
+                        or not 0 < cast(LaneBody, body).lateral < 1
+                    ):
                         continue
                     app.clock.progress_ns = round((i + 0.5) * SECOND_NS / STEPS)
                     app.show_sample()
@@ -115,14 +122,18 @@ class IncidentDemoTests(unittest.TestCase):
                             row["rendered_lateral"],
                         ),
                     )
-                    self.assertLess(offset, body.lateral)
+                    assert offset is not None
+                    self.assertLess(offset, cast(LaneBody, body).lateral)
                     self.assertEqual(
                         row["rendered_front_xy"], list(map_point(front, offset))
                     )
                     self.assertEqual(
-                        row["rear_xy"], list(map_point(body.rear, body.lateral))
+                        row["rear_xy"],
+                        list(map_point(body.rear, cast(LaneBody, body).lateral)),
                     )
                     self.assertGreater(front, body.front)
+                    assert app.trace is not None
+                    assert app.trace.path is not None
                     records = [
                         json.loads(line)
                         for line in app.trace.path.read_bytes().splitlines()

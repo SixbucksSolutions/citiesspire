@@ -29,9 +29,11 @@ authorize new work or a change to the demo queue.
 ## Temporary Python prototypes
 
 Python 3.15 is the minimum. Test the prototypes on Python 3.15 only.
-Use `python -B -m unittest discover -s prototypes/milestones` from the repo
-root and target `py315` for Ruff checks and formatting. Keep this requirement
-scoped to the temporary prototypes.
+From the repository root run `ruff check .`, `ruff format --check .`,
+`pyright` and `python -B -m unittest discover -s prototypes/milestones`.
+Keep the rules focused on useful diagnostics. Prefer a targeted, explained
+exception for a deliberate test violation over disabling a rule globally.
+Keep these requirements scoped to the temporary prototypes.
 
 ## Simulation identity and time
 
@@ -91,6 +93,11 @@ superseded duplicates. Avoid parallel copies in Backlog. Only Terry approves
 completion. Keep the public backlog and private plan in sync with the board.
 
 ## Live playtests
+
+Reuse `demo_window.fit_demo` in new Tk demos. Respect the workstation's
+[local layout](prototypes/milestones/README.md#local-window-placement).
+When launching Roadworks minimized, pass `--minimized` to the script and
+verify the native window state before reporting it.
 
 Terry operates the map. For simulation questions, read the latest complete
 records from the [local JSON Lines trace](prototypes/milestones/README.md#live-playtest-traces)

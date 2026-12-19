@@ -104,6 +104,6 @@ class SignalRun:
                 }
             )
 
-        observe(0, *pair.frames, [])
+        observe(0, pair.frames[0], pair.frames[1], [])
         for _ in range(TICKS):
             pair.advance(observe=observe)

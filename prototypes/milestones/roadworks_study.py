@@ -145,6 +145,7 @@ class Trial:
             free,
             free,
         )
+        tick = 0
         for tick in range(1, DRAIN_LIMIT + 1):
             start = perf_counter_ns()
             result = team.advance(tick)

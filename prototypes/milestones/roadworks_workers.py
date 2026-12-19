@@ -5,12 +5,18 @@ therefore subtract the newly emitted batch from the landing's reported space.
 The coordinator and both partitions exchange independent copies of all values.
 """
 
+from __future__ import annotations
+
 import math
 import multiprocessing as mp
 import os
 import time
 from copy import deepcopy
 from multiprocessing.connection import wait
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from multiprocessing.connection import Connection, PipeConnection
 
 from first_flow import STEPS as SUBSTEPS
 
@@ -84,7 +90,7 @@ class Team:
         self.workers = workers
         self.timeout = timeout
         self.pids = set()
-        self._connections = []
+        self._connections: list[Connection | PipeConnection] = []
         self._processes = []
         self._partitions = []
         self._entered = False
@@ -162,7 +168,9 @@ class Team:
             ready = wait(pending, timeout=remaining)
             if not ready:
                 raise TimeoutError("Partition response timed out")
-            for connection in ready:
+            for connection in tuple(pending):
+                if connection not in ready:
+                    continue
                 try:
                     reply = connection.recv()
                 except (EOFError, OSError) as error:

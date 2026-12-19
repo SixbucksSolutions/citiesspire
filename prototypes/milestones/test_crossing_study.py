@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from dataclasses import replace
+from pathlib import Path
 
 from crossing_flow import STEPS, TICKS, run
 from crossing_playback import CrossingPlayback
@@ -106,7 +107,7 @@ class StudyTests(unittest.TestCase):
         for arm in self.exp.arms.values():
             layout = arm.result.layout
             self.assertEqual(layout["nodes"], baseline["nodes"])
-            self.assertTrue(lanes <= {l["id"] for l in layout["segments"]})
+            self.assertTrue(lanes <= {link["id"] for link in layout["segments"]})
             self.assertEqual(
                 len(layout["segments"]), 2 * sum(layout["lanes_per_direction"].values())
             )
@@ -151,9 +152,12 @@ class StudyTests(unittest.TestCase):
             p.seek(p.arm.end)
             self.assertEqual(p.session, original.session_id)
             self.assertNotEqual(p.trace.run_id, original.run_id)
+            assert original.turn_path is not None
+            assert p.trace.turn_path is not None
             self.assertTrue(
                 original.turn_path.read_bytes() == p.trace.turn_path.read_bytes()
             )
+            tick = -1
             with original.turn_path.open("rb") as file:
                 for tick, (line, row) in enumerate(
                     zip(file, records(original.path), strict=True)
@@ -167,7 +171,8 @@ class StudyTests(unittest.TestCase):
                         self.assertEqual(len(setup["demand"]), 64)
                         self.assertNotIn("elapsed_ns", setup)
             self.assertEqual(tick, p.arm.end)
-            reader = PlaytestReader(td, p.session)
+            assert p.session is not None
+            reader = PlaytestReader(Path(td), p.session)
             notices = [msg for _ in range(10) for msg in reader.poll()]
             self.assertIn("crossing_case=gate", notices[-1])
             self.assertIn("current_gate_trips=22", notices[-1])

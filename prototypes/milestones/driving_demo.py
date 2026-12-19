@@ -4,6 +4,7 @@ import argparse
 import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
 
+from demo_window import Anchor, fit_demo
 from driving_playback import Playback
 from driving_study import CASES, compare
 from driving_view import HEIGHT, WIDTH, Pane
@@ -64,15 +65,13 @@ class DrivingLab:
     def __init__(self, root, seed=42, case="merge"):
         self.root = root
         self.seed = seed
-        self.scale = min(
-            1, (root.winfo_screenwidth() - 36) / W, (root.winfo_screenheight() - 94) / H
-        )
+        self.scale = fit_demo(root, W, H)
         root.title("CitiesSpire  ·  Driving lab")
         root.resizable(False, False)
         self.view = tk.Canvas(
             root, width=self.px(W), height=self.px(H), bg=PAPER, highlightthickness=0
         )
-        self.view.pack()
+        self.view.pack(expand=True)
         self.scenes = []
         for x in (26, 652):
             canvas = tk.Canvas(
@@ -112,7 +111,16 @@ class DrivingLab:
             outline="",
         )
 
-    def label(self, x, y, value, size=15, fg=INK, bold=False, anchor="w"):
+    def label(
+        self,
+        x,
+        y,
+        value,
+        size=15,
+        fg=INK,
+        bold=False,
+        anchor: Anchor = "w",
+    ):
         self.view.create_text(
             self.px(x),
             self.px(y),
@@ -133,6 +141,7 @@ class DrivingLab:
     def click(self, event):
         if self.future:
             return
+        assert self.player is not None
         x, y = event.x / self.scale, event.y / self.scale
         if 26 <= x <= 1254 and 494 <= y <= 521:
             self.seek(round((x - 26) * self.player.comparison.steps / 1228))
@@ -150,6 +159,7 @@ class DrivingLab:
     def follow(self, event):
         if self.future:
             return
+        assert self.player is not None
         pane = self.panes[self.scenes.index(event.widget)]
         slot = pane.pick(self.player.step, event.x, event.y)
         if slot is not None:
@@ -195,6 +205,7 @@ class DrivingLab:
         self.timer = self.root.after(25, self.poll)
 
     def poll(self):
+        assert self.future is not None
         self.timer = None
         if not self.future.done():
             self.timer = self.root.after(30, self.poll)
@@ -216,12 +227,14 @@ class DrivingLab:
         self.draw()
 
     def schedule(self):
+        assert self.player is not None
         self.stop_timer()
         if self.player.running:
             delay = 105 if self.case in HORIZONS else 42
             self.timer = self.root.after(round(delay / self.speed), self.pulse)
 
     def pulse(self):
+        assert self.player is not None
         self.timer = None
         self.player.advance(1)
         self.draw()
@@ -229,6 +242,7 @@ class DrivingLab:
 
     def toggle(self):
         if not self.future:
+            assert self.player is not None
             self.player.toggle()
             self.draw()
             self.schedule()
@@ -239,16 +253,21 @@ class DrivingLab:
         self.schedule()
 
     def seek(self, step):
+        assert self.player is not None
         self.player.seek(step)
         self.draw()
         self.schedule()
 
     def nudge(self, n):
         if not self.future:
+            assert self.player is not None
             self.seek(self.player.step + n)
 
     def next_stop(self):
-        if self.future or self.player.complete:
+        if self.future:
+            return
+        assert self.player is not None
+        if self.player.complete:
             return
         self.player.running = False
         self.player.advance(self.player.comparison.steps)
@@ -256,6 +275,7 @@ class DrivingLab:
         self.schedule()
 
     def restart(self):
+        assert self.player is not None
         self.player.restart()
         self.draw()
         self.schedule()
@@ -265,6 +285,7 @@ class DrivingLab:
         self.draw()
 
     def hint(self):
+        assert self.player is not None
         p = self.player
         if p.focus != p.comparison.focus:
             return f"Following vehicle #{p.focus} in both views. Click another vehicle or restart to restore the original selection."
@@ -285,6 +306,7 @@ class DrivingLab:
         }[self.case]
 
     def draw(self):
+        assert self.player is not None
         p = self.player
         c = p.comparison
         self.view.delete("all")
@@ -403,6 +425,7 @@ class DrivingLab:
         )
 
     def draw_numbers(self):
+        assert self.player is not None
         pair = self.player.comparison
         columns = [
             (305, "Min gap", "min_gap"),

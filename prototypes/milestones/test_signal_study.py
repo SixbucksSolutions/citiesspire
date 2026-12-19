@@ -25,7 +25,9 @@ class SignalStudyTests(unittest.TestCase):
                 if duration < 11:
                     self.assertIsNone(plan.conflict())
                 else:
-                    self.assertEqual(plan.conflict()[0], (offset + 11) % CYCLE)
+                    conflict = plan.conflict()
+                    assert conflict is not None
+                    self.assertEqual(conflict[0], (offset + 11) % CYCLE)
                     with self.assertRaises(ValueError):
                         SignalRun(42, plan)
                 for tick in range(CYCLE):
@@ -36,7 +38,7 @@ class SignalStudyTests(unittest.TestCase):
                     )
         for args in ((True, 9), (0, 4), (24, 9), (-1, 5), (1.5, 8), (0, 13)):
             with self.assertRaises(ValueError):
-                Timing(*args)
+                Timing(*args)  # pyright: ignore[reportArgumentType] - exercise invalid types
 
     def test_only_green_can_enter_and_owner_clears(self):
         for run in (self.auto, self.shifted):
@@ -112,7 +114,7 @@ class SignalPlaybackTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.p = SignalPlayback(42, folder.name)
         self.addCleanup(self.p.finish, "window_close")
-        self.reader = PlaytestReader(Path(folder.name), self.p.session)
+        self.reader = PlaytestReader(Path(folder.name), self.p.trace.session_id)
 
     def test_invalid_preview_and_discard_leave_run_untouched(self):
         p = self.p
@@ -167,7 +169,9 @@ class SignalPlaybackTests(unittest.TestCase):
         p.seek(HORIZON)
         self.assertNotEqual(first.run_id, p.trace.run_id)
         self.assertEqual(first.session_id, p.trace.session_id)
+        assert first.turn_path is not None and p.trace.turn_path is not None
         self.assertTrue(first.turn_path.read_bytes() == p.trace.turn_path.read_bytes())
+        step = -1
         with first.turn_path.open("rb") as stream:
             for step, (line, record) in enumerate(
                 zip(stream, records(first.path), strict=True)

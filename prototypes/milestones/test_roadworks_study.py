@@ -207,7 +207,8 @@ class RoadworksTests(unittest.TestCase):
     def test_trace_and_playback_follow_the_same_turns(self):
         with tempfile.TemporaryDirectory() as td:
             p = Playback(self.s, td)
-            reader = PlaytestReader(td, p.session)
+            assert p.session is not None
+            reader = PlaytestReader(Path(td), p.session)
             try:
                 for case in reversed(CASES):
                     p.select(case)
@@ -228,6 +229,7 @@ class RoadworksTests(unittest.TestCase):
                     p.seek(p.arm.end)
                     self.assertTrue(p.complete)
                     self.assertIsNone(p.trace.turn_error)
+                    assert p.trace.turn_path is not None
                     with p.trace.turn_path.open("rb") as stream:
                         for a, b in zip(stream, p.arm.turns(), strict=True):
                             self.assertTrue(a == b)

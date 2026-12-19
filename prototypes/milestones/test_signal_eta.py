@@ -70,6 +70,7 @@ class EtaTests(unittest.TestCase):
 
     def test_freeway_queue_shared_bridge_discharge(self):
         obs = observation(eta=1, remaining=8)
+        assert obs.city_feed is not None
         obs = replace(
             obs,
             city_feed=replace(
@@ -80,11 +81,13 @@ class EtaTests(unittest.TestCase):
 
     def test_moving_speed_fallback_ignores_stopped_measurements(self):
         obs = observation()
+        assert obs.city_feed is not None
+        feed = obs.city_feed
         segments = tuple(replace(s, running_ticks=None) for s in obs.city_feed.segments)
-        obs = replace(obs, city_feed=replace(obs.city_feed, segments=segments))
+        obs = replace(obs, city_feed=replace(feed, segments=segments))
         first = score(obs)
         segments = tuple(replace(s, speed=0, travel_ticks=999) for s in segments)
-        obs = replace(obs, city_feed=replace(obs.city_feed, segments=segments))
+        obs = replace(obs, city_feed=replace(feed, segments=segments))
         for key, estimate in score(obs).items():
             self.assertEqual(first[key]["base"], estimate["base"])
             self.assertEqual(estimate["observed"], 999)

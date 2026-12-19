@@ -106,6 +106,7 @@ def _draw(app):
         if front < 0 or rear > LENGTHS["freeway"]:
             continue
         x0, x1 = position(rear), position(front)
+        assert lateral is not None
         y = 693 + max(0, min(1, lateral)) * 50
         truck = body.trip.kind == "truck"
         tracked = identity == getattr(app, "tracked_id", None)

@@ -28,6 +28,7 @@ CASES = {
     "turn": ("Late turn", "Through only", "Turn permitted"),
 }
 HUB = example(True).hub
+assert HUB is not None
 
 
 def scenario(case, alternative):
@@ -259,15 +260,15 @@ def compare(case, seed=42, repeats=3):
     """Compare every raw snapshot with repeated runs before deriving metrics."""
     if case not in CASES or repeats < 2:
         raise ValueError("Select a known case and at least two runs")
-    raw = [None, None]
+    raw: list[list] = [[], []]
     timings = [[], []]
-    errors = [None, None]
+    errors: list[int | None] = [None, None]
     for repetition in range(repeats):
         for i in (1, 0) if repetition % 2 else (0, 1):
             t0 = perf_counter_ns()
             result = _run(case, seed, bool(i))
             timings[i].append((perf_counter_ns() - t0) / 1e6)
-            if raw[i] is None:
+            if repetition == 0:
                 raw[i] = result
             elif result != raw[i] and errors[i] is None:
                 errors[i] = next(
@@ -319,6 +320,7 @@ def originals(seed):
         city.step(lambda work, items: work(items), flow=flow)
         for frame in flow.frames[1:]:
             for identity, (_, body) in frame.bodies.items():
+                assert isinstance(body, incident.LaneBody)
                 old = prev.get(identity)
                 if old and old.front == body.front and old.lateral != body.lateral:
                     stopped += 1

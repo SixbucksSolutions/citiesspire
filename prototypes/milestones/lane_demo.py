@@ -4,6 +4,7 @@ import argparse
 import json
 import tkinter as tk
 
+from demo_window import Anchor, fit_demo
 from first_flow import STEPS, TICKS
 from first_network import NAMES, example
 from lane_controls import ARMS, CONTROL, Rules, endpoints
@@ -34,11 +35,7 @@ class LaneWindow:
         self.root = root
         root.title("CitiesSpire  ·  Lane controls")
         root.resizable(False, False)
-        self.scale = min(
-            1,
-            (root.winfo_screenwidth() - 36) / WIDTH,
-            (root.winfo_screenheight() - 96) / HEIGHT,
-        )
+        self.scale = fit_demo(root, WIDTH, HEIGHT, margin=(36, 96))
         self.timer = None
         self.speed = 2
         self.active = "bridge"
@@ -50,7 +47,7 @@ class LaneWindow:
             bg=PAPER,
             highlightthickness=0,
         )
-        self.view.pack()
+        self.view.pack(expand=True)
         scene = tk.Canvas(
             self.view,
             width=self.px(MAP_W),
@@ -85,7 +82,16 @@ class LaneWindow:
             outline=outline,
         )
 
-    def label(self, x, y, text, size=15, color=INK, bold=False, anchor="w"):
+    def label(
+        self,
+        x,
+        y,
+        text,
+        size=15,
+        color=INK,
+        bold=False,
+        anchor: Anchor = "w",
+    ):
         self.view.create_text(
             self.px(x),
             self.px(y),

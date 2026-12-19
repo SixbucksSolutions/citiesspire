@@ -5,6 +5,7 @@ import time
 import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
 
+from demo_window import Anchor, fit_demo
 from playtest_watch import start_for_window
 from replay_demo import INK, LINE, MINT, MUTED, NAVY, PAPER, RUST, TEAL
 from roadworks_bridge import ACCESS_LIMIT, CLOSE, REOPEN
@@ -26,14 +27,12 @@ class RoadworksWindow:
     def __init__(self, root, seed=42, *, study=None):
         self.root = root
         root.title("CitiesSpire  ·  Roadworks")
-        self.scale = min(
-            1, (root.winfo_screenwidth() - 36) / W, (root.winfo_screenheight() - 94) / H
-        )
+        self.scale = fit_demo(root, W, H)
         root.resizable(False, False)
         self.view = tk.Canvas(
             root, width=self.px(W), height=self.px(H), bg=PAPER, highlightthickness=0
         )
-        self.view.pack()
+        self.view.pack(expand=True)
         self.box(0, 0, W, H, NAVY)
         self.text(660, 396, "CitiesSpire", 30, MINT, True, "center")
         self.text(
@@ -77,7 +76,16 @@ class RoadworksWindow:
             outline="",
         )
 
-    def text(self, x, y, label, size=15, color=INK, bold=False, anchor="w"):
+    def text(
+        self,
+        x,
+        y,
+        label,
+        size=15,
+        color=INK,
+        bold=False,
+        anchor: Anchor = "w",
+    ):
         self.view.create_text(
             self.px(x),
             self.px(y),
@@ -181,6 +189,7 @@ class RoadworksWindow:
 
     def check_result(self):
         self.poll = None
+        assert self.future is not None
         if not self.future.done():
             self.poll = self.root.after(125, self.check_result)
         else:
@@ -521,8 +530,11 @@ class RoadworksWindow:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--minimized", action="store_true", help="Start in the taskbar")
     args = parser.parse_args()
     root = tk.Tk()
+    if args.minimized:
+        root.iconify()
     RoadworksWindow(root, args.seed)
     root.mainloop()
 

@@ -162,6 +162,7 @@ def simulate(case, seed=42, *, distance=True):
             changing = driver.change_start is not None and driver.fraction < 1
             budget = driver.speed
             if changing and distance:
+                assert driver.change_start is not None
                 driver.s += j.forward_distance(driver, budget)
                 progress = min(
                     1, (driver.s - driver.change_start) / j.LANE_CHANGE_DISTANCE

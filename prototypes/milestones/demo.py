@@ -50,6 +50,8 @@ def play(system: MilestoneSystem) -> None:
         second = system.next_check
         start = perf_counter_ns()
         result = system.advance(second)
+        if result is None:
+            raise RuntimeError("Milestone check skipped at its scheduled time")
         elapsed_us = (perf_counter_ns() - start) / 1000
         print(
             f"{second:>4}s  Checked {len(result.checked)} rules in {elapsed_us:.1f} us"

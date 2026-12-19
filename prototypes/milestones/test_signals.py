@@ -64,6 +64,7 @@ class SignalTests(unittest.TestCase):
                 self.assertEqual(len(arrivals), len(city.waiting) + len(departures))
                 self.assertLessEqual(len(event["crossings"]), 2)
                 for trip in flow.frames[-1].departures:
+                    assert flow.signal is not None
                     self.assertEqual(before[trip.id], flow.signal["green"])
                 for frame in flow.frames:
                     for (ra, a), (rb, b) in combinations(frame.bodies.values(), 2):

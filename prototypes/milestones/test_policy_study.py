@@ -17,6 +17,7 @@ class PolicyStudyTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             trace = RunTrace(42, True, Path(folder))
             result = study(42, SurfaceLimit(0), trace=trace)
+            assert trace.path is not None
             records = [json.loads(row) for row in trace.path.read_bytes().splitlines()]
             notices = PlaytestReader(Path(folder), trace.session_id).poll()
         a, b = result["stock"], result["candidate"]

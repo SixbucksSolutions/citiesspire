@@ -70,6 +70,7 @@ class MetricsTests(unittest.TestCase):
     def test_completed_credits_visited_roads_only_at_actual_departure(self):
         stats = TrafficStats(42)
         trip = Vehicle.seeded(42, 0, "us101", "car")
+        frame = sample()
         for tick, road in enumerate(("us101", "surface", "bridge"), 1):
             frame = sample((road, Body(trip, 20, 5)))
             stats.record(tick, [frame] * (STEPS + 1), [trip.id] if tick == 1 else [])
@@ -120,7 +121,7 @@ class MetricsTests(unittest.TestCase):
             readings = stats.record(tick, flow.frames, event["arrivals"])
             completed += len(event["crossings"])
             self.assertEqual(stats.current.completed, completed)
-            for frame, reading in zip(flow.frames[1:], readings[1:]):
+            for frame, reading in zip(flow.frames[1:], readings[1:], strict=True):
                 outside += frame.outside
                 for road in PATHS:
                     bodies = [

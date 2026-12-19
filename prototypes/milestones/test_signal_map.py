@@ -2,6 +2,7 @@
 
 import math
 import unittest
+from typing import cast
 from unittest.mock import patch
 
 from lane_controls import MOVEMENTS, Rules
@@ -23,7 +24,7 @@ class CanvasStub:
 
 
 class SignalMapTests(unittest.TestCase):
-    def make_map(self, scale=1):
+    def make_map(self, scale: float = 1):
         with patch("signal_map.tk.Canvas", CanvasStub):
             return SignalMap(None, scale)
 
@@ -80,12 +81,17 @@ class SignalMapTests(unittest.TestCase):
                 [{"id": "selected", "kind": "truck"}],
                 "selected",
             )
-            texts = [kw.get("text", "") for _, kw in diagram.canvas.items]
+            texts = [
+                kw.get("text", "") for _, kw in cast(CanvasStub, diagram.canvas).items
+            ]
             self.assertIn("Handoff · 1", texts)
             self.assertTrue(any("clearance" in text for text in texts))
             self.assertTrue(any("conflict preview" in text for text in texts))
             self.assertTrue(
-                any(kw.get("fill") == "#62e5f5" for _, kw in diagram.canvas.items)
+                any(
+                    kw.get("fill") == "#62e5f5"
+                    for _, kw in cast(CanvasStub, diagram.canvas).items
+                )
             )
 
 

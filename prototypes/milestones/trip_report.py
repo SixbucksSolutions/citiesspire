@@ -104,7 +104,7 @@ def compare_trips(baseline_ticks, candidate_ticks):
         for ident, trip in baseline.items()
     ):
         raise ValueError("mismatched demand or vehicle identity")
-    groups = {
+    groups: dict[str, dict[str, int | float]] = {
         name: dict.fromkeys(
             (
                 "paired_completed",

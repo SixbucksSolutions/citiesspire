@@ -146,6 +146,8 @@ class InspectionTests(unittest.TestCase):
             window.show_sample()
             window.act(" ")
             window.act("inspect:us101")
+            assert window.trace is not None
+            assert window.trace.path is not None
             rows = [
                 json.loads(line) for line in window.trace.path.read_text().splitlines()
             ]

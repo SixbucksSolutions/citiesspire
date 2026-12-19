@@ -1,6 +1,7 @@
 """Physical access, unserved demand and exact optional crossing measurements."""
 
 import unittest
+from itertools import pairwise
 
 import crossing_flow
 import lane_flow
@@ -106,7 +107,7 @@ class DemandFlowTests(unittest.TestCase):
         final = measured.frames[-1]
         self.assertEqual(final["completed"], len(requests))
         self.assertGreater(sum(final["wait_steps"].values()), 0)
-        for a, b in zip(measured.frames, measured.frames[1:]):
+        for a, b in pairwise(measured.frames):
             for identity in final["wait_steps"]:
                 self.assertLessEqual(
                     a["wait_steps"][identity], b["wait_steps"][identity]

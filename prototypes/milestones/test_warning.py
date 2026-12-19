@@ -82,9 +82,13 @@ class WarningTests(unittest.TestCase):
         self.assertEqual(early.target_id, late.target_id)
         self.assertEqual((early.arrival_tick, late.arrival_tick), (30, 30))
         self.assertEqual((early.route, late.route), ("surface", "freeway"))
+        assert early.departure_tick is not None
+        assert late.departure_tick is not None
         self.assertLess(early.departure_tick, late.departure_tick)
         for flow, records in ((early, early_records), (late, late_records)):
             self.assertIn(flow.departure_substep, range(1, STEPS + 1))
+            assert flow.departure_tick is not None
+            assert flow.departure_substep is not None
             frames = records[flow.departure_tick - 1][1]
             self.assertNotIn(
                 flow.target_id,

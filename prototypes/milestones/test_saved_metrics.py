@@ -82,6 +82,7 @@ class SavedMetricsTests(unittest.TestCase):
         self.assertEqual(restored.advance(9), original.advance(9))
         for tick in (10, 15, 20):
             a, b = original.advance(tick), restored.advance(tick)
+            assert a is not None and b is not None
             self.assertEqual(a.checked, b.checked)
             self.assertEqual(
                 [rule.id for rule in a.unlocked], [rule.id for rule in b.unlocked]

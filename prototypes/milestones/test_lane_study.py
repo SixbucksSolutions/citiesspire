@@ -4,6 +4,7 @@ import json
 import unittest
 from itertools import pairwise
 from math import dist
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import first_flow
@@ -21,7 +22,8 @@ class LaneStudyTests(unittest.TestCase):
         self.folder = directory.name
         self.p = LaneStudy(directory=self.folder)
         self.addCleanup(self.p.finish, "window_close")
-        self.reader = PlaytestReader(self.folder, self.p.session)
+        assert self.p.session is not None
+        self.reader = PlaytestReader(Path(self.folder), self.p.session)
 
     def test_staging_preview_and_undo(self):
         p = self.p
@@ -51,6 +53,7 @@ class LaneStudyTests(unittest.TestCase):
         self.assertEqual(p.frame["completed"], 22)
         p.undo()
         self.assertEqual(p.frames, original)
+        assert p.previous is not None
         self.assertEqual(p.previous["unserved"], 6)
 
     def test_each_movement_can_be_closed_without_a_phantom_route(self):
@@ -131,6 +134,7 @@ class LaneStudyTests(unittest.TestCase):
         [complete] = self.reader.poll()
         self.assertIn("complete tick=90", complete)
         self.assertIn("lane_successful=28", complete)
+        assert p.trace.path is not None
         rows = [
             json.loads(line)
             for line in p.trace.path.read_text(encoding="utf8").splitlines()

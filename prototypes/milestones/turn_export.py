@@ -9,6 +9,7 @@ import json
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import cast
 
 from sim_identity import creation, entity_id, json_bytes
 from trace_ids import trace_identity
@@ -98,15 +99,20 @@ OMIT = {
 }
 
 
-def _clean(value):
+def _clean[T](value: T) -> T:
+    """Remove diagnostic keys while preserving each container/value type."""
     if isinstance(value, dict):
-        return {
-            k: _clean(v)
-            for k, v in value.items()
-            if k not in OMIT and not k.startswith(("rendered_", "before_", "previous_"))
-        }
+        return cast(
+            T,
+            {
+                k: _clean(v)
+                for k, v in value.items()
+                if k not in OMIT
+                and not k.startswith(("rendered_", "before_", "previous_"))
+            },
+        )
     if isinstance(value, list):
-        return [_clean(v) for v in value]
+        return cast(T, [_clean(v) for v in value])
     return value
 
 

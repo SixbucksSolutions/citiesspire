@@ -26,7 +26,7 @@ SEA = "#007b76"
 
 
 class Roads:
-    def __init__(self, canvas, scale, origin=(0, 64), zoom=1):
+    def __init__(self, canvas, scale, origin=(0, 64), zoom: float = 1):
         self.canvas = canvas
         self.scale = scale
         self.zoom = zoom
@@ -247,7 +247,8 @@ class Roads:
             if key not in plan.arms:
                 pin(*point, key)
         if plan.hub and len(plan.arms) == 1:
-            pin(*plan.hub, HUB)
+            x, y = plan.hub
+            pin(x, y, HUB)
         elif plan.hub:
             x, y = plan.hub
             self.canvas.create_oval(

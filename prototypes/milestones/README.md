@@ -3,6 +3,22 @@
 Use Python 3.15 or newer. These scripts use the standard library, including
 Tkinter for the native windows. Run commands below from the repository root.
 
+### Local window placement
+
+On Windows you can reserve part of the primary screen for demos. Create
+`.private/demo-window.json` in the repository root. Git ignores this file.
+For example, this puts the window in the right half of a 3840 × 1080 desktop.
+
+```json
+{"screen": [3840, 1080], "x": 1920, "y": 0, "width": 1920, "height": 1080}
+```
+
+Use screen coordinates including the visible window frame. Scalable demos
+center the canvas and preserve its proportions. Older raster maps and fixed
+dashboards keep their original size. A missing or invalid layout, or a
+different screen resolution, restores the normal startup behavior.
+Add `--minimized` to the Roadworks command to start it in the taskbar.
+
 ## Reroute around roadworks under load
 
 ```shell
@@ -1187,6 +1203,17 @@ python -B prototypes/milestones/traffic.py --seed 42 --workers 7 --batch
 
 ## Tests
 
+Run the checks from the repository root with Python 3.15. Ruff and Pyright
+are development tools. The demos themselves use the standard library.
+
 ```shell
+ruff check .
+ruff format --check .
+pyright
 python -B -m unittest discover -s prototypes/milestones
 ```
+
+[Project settings](../../pyproject.toml) focus on incorrect calls and types,
+optional values, unsafe defaults and closures, unequal iteration lengths,
+imports and stale suppressions. Keep invalid-input tests, and explain any
+necessary diagnostic suppression on the affected line.

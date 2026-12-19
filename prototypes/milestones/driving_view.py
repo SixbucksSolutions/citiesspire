@@ -9,6 +9,8 @@ from lane_controls import ARMS, MOVEMENTS
 from motion_cases import HORIZONS, LANES, MERGE_CLEAR
 from replay_demo import MINT, NAVY, PAPER, TEAL
 
+assert HUB is not None
+
 WIDTH, HEIGHT = 602, 248
 
 
@@ -130,6 +132,7 @@ class Pane(Roads):
                     if self.rules.exit_lane(key, lane):
                         path = self.rules.paths(key, lane, HUB)[1]
                         highlight = key == "to_i280" and lane == 1
+                        assert path.points is not None
                         self.stroke(
                             path.points,
                             2 if highlight else 0.8,

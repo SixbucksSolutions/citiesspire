@@ -5,6 +5,7 @@ are invented. Revert to observed segment times outside the local horizon.
 """
 
 import math
+from typing import TypeGuard
 
 from corridor import LENGTHS
 from motion import STEPS
@@ -13,7 +14,7 @@ HEADWAY = 0.5
 ROADS = ("freeway", "surface")
 
 
-def _positive(value):
+def _positive(value: object) -> TypeGuard[int | float]:
     return (
         isinstance(value, (int, float))
         and not isinstance(value, bool)
@@ -34,9 +35,8 @@ def _base(segment, road):
     if _positive(running):
         return float(running)
     speed = getattr(segment, "moving_speed", None)
-    if not _positive(speed):
-        speed = 6 if road == "surface" else 11
-    return LENGTHS[road] / (speed * STEPS)
+    running_speed = speed if _positive(speed) else (6 if road == "surface" else 11)
+    return LENGTHS[road] / (running_speed * STEPS)
 
 
 def _wait(eta, segment, bulletin, queued):

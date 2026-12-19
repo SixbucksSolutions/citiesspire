@@ -82,7 +82,9 @@ class ActuatedSignal:
                     reason = "Detector call extends green within competing maximum"
             elif self.age < self.minimum:
                 reason = "Serving minimum green"
+        next_green: dict[str, list[int | None]]
         if self.green is None:
+            assert self.pending is not None
             lower = upper = self.remaining
             next_green = {self.pending: [lower, upper]}
             other = "surface" if self.pending == "freeway" else "freeway"

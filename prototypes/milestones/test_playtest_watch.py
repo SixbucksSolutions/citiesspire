@@ -81,6 +81,7 @@ class WatchTests(unittest.TestCase):
         self.assertIn("complete tick=60", messages[1])
         self.assertIn("paused tick=40", messages[2])
         self.assertIn("baseline_completed=50 current_completed=70", messages[3])
+        assert app.trace is not None
         self.assertIn(app.trace.run_id, messages[3])
         for call in calls:
             self.assertEqual(

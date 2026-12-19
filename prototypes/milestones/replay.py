@@ -3,12 +3,14 @@
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from threading import get_ident
 from time import perf_counter_ns
+from typing import Protocol, cast
 
 import incident
 import warning
@@ -75,12 +77,19 @@ def _step(sample):
     }
 
 
+class _ForecastSource(Protocol):
+    forecasts: dict
+
+
 def _snapshot(city, flow, event, reading):
     freeway = flow.freeway if isinstance(flow, warning.WarningFlow) else flow
+    # Factory models can publish either extension without inheriting the stock model.
+    decisions = getattr(flow, "decisions", None)
+    city_feed = getattr(flow, "city_feed", None)
     choice = None
     entrants = None
-    if hasattr(flow, "decisions"):
-        entrants = {ident: asdict(flow.decisions[ident]) for ident in event["arrivals"]}
+    if decisions is not None:
+        entrants = {ident: asdict(decisions[ident]) for ident in event["arrivals"]}
     elif isinstance(flow, warning.WarningFlow):
         choice = {
             "driver": flow.target_id,
@@ -101,8 +110,11 @@ def _snapshot(city, flow, event, reading):
             {"signal": flow.signal} if getattr(flow, "signal", None) is not None else {}
         ),
         **(
-            {"city_feed": asdict(flow.city_feed), "forecasts": flow.forecasts}
-            if getattr(flow, "city_feed", None) is not None
+            {
+                "city_feed": asdict(city_feed),
+                "forecasts": cast(_ForecastSource, flow).forecasts,
+            }
+            if city_feed is not None
             else {}
         ),
         "steps": [_step(sample) for sample in flow.frames[1:]],
@@ -141,7 +153,12 @@ class Replay:
     """One live simulation. Inputs at boundary N apply before turn N+1."""
 
     def __init__(
-        self, case, dispatch, *, policy=stock, flow_factory=warning.WarningFlow
+        self,
+        case,
+        dispatch,
+        *,
+        policy=stock,
+        flow_factory: Callable[..., warning.WarningFlow] = warning.WarningFlow,
     ):
         if case.scenario not in ("last_exit", "blocked_lane"):
             raise ValueError("unknown replay scenario")
@@ -179,7 +196,8 @@ class Replay:
             raise ValueError("replay is complete")
         for cmd in self.inputs.get(tick, ()):
             if cmd == "warn":
-                self.flow.warn(tick)
+                # The constructor only accepts warn on a fork with a warning factory.
+                cast(warning.WarningFlow, self.flow).warn(tick)
             else:
                 self.freeway.set_blocked(cmd == "block_right")
         event = self.city.step(self.dispatch, flow=self.flow)
@@ -191,7 +209,11 @@ class Replay:
 
 
 def simulate(
-    case: ReplayCase, count: int, *, policy=stock, flow_factory=warning.WarningFlow
+    case: ReplayCase,
+    count: int,
+    *,
+    policy=stock,
+    flow_factory: Callable[..., warning.WarningFlow] = warning.WarningFlow,
 ) -> Run:
     """Rebuild the approved road layout and apply commands after the named ticks."""
     timing = []
@@ -218,7 +240,7 @@ def first_change(left, right, path=""):
                     f"{path}.{key}",
                 )
     elif isinstance(left, list) and isinstance(right, list):
-        for i, (a, b) in enumerate(zip(left, right)):
+        for i, (a, b) in enumerate(zip(left, right, strict=False)):
             if a != b:
                 return first_change(a, b, f"{path}[{i}]")
         if len(left) != len(right):
@@ -230,17 +252,21 @@ def compare(case, one, many):
     if len(one.ticks) != RUN_LENGTH or len(many.ticks) != RUN_LENGTH:
         raise ValueError("incomplete replay")
     difference = None
-    for i, (left, right) in enumerate(zip(one.ticks, many.ticks), 1):
+    for i, (left, right) in enumerate(zip(one.ticks, many.ticks, strict=True), 1):
         if left != right:
             difference = {"tick": i, **first_change(left, right)}
-            for step, (a, b) in enumerate(zip(left["steps"], right["steps"]), 1):
+            for step, (a, b) in enumerate(
+                zip(left["steps"], right["steps"], strict=False), 1
+            ):
                 if a != b:
                     difference["first_different_substep"] = step
                     break
             break
     return {
         "case": asdict(case),
-        "matched_ticks": sum(a == b for a, b in zip(one.ticks, many.ticks)),
+        "matched_ticks": sum(
+            a == b for a, b in zip(one.ticks, many.ticks, strict=True)
+        ),
         "difference": difference,
         "one": one.timing(),
         "many": many.timing(),
@@ -257,7 +283,7 @@ def paired(
     *,
     inspect_tick=None,
     policy=stock,
-    flow_factory=warning.WarningFlow,
+    flow_factory: Callable[..., warning.WarningFlow] = warning.WarningFlow,
 ):
     if not 2 <= workers <= 64:
         raise ValueError("choose 2 to 64 workers for comparison")
@@ -267,10 +293,10 @@ def paired(
         raise RuntimeError("requested workers did not execute simulation jobs")
     result = compare(case, one, many)
     if inspect_tick:
-        for i, (a, b) in enumerate(zip(one.ticks, many.ticks)):
+        for i, (a, b) in enumerate(zip(one.ticks, many.ticks, strict=True)):
             inspect_tick(a, b, one.durations[i], many.durations[i])
     if trace:
-        for i, (a, b) in enumerate(zip(one.ticks, many.ticks)):
+        for i, (a, b) in enumerate(zip(one.ticks, many.ticks, strict=True)):
             trace.emit(
                 "replay_tick",
                 i + 1,

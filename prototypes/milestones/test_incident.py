@@ -30,7 +30,10 @@ def run(block=True, verify=None, *, seed=42, actions=None):
         if verify:
             verify.assertEqual(len(flow.frames), STEPS + 1)
         for sample in flow.frames[1:]:
-            bodies = [body for _, body in sample.bodies.values()]
+            bodies: list[LaneBody] = []
+            for _, body in sample.bodies.values():
+                assert isinstance(body, LaneBody)
+                bodies.append(body)
             if verify:
                 verify.assertLessEqual(len(sample.departures), 2)
                 for body in bodies:
@@ -80,6 +83,7 @@ class IncidentTests(unittest.TestCase):
         flow.set_blocked(False)
         flow.advance((trip,), select=None, roads=None, capacity=2)
         bodies = [sample.bodies[trip.id][1] for sample in flow.frames]
+        assert isinstance(bodies[-1], LaneBody)
         self.assertEqual(bodies[-1].lateral, 0)
         self.assertTrue(all(b.front > a.front for a, b in pairwise(bodies)))
         self.assertEqual(flow.merges, 1)

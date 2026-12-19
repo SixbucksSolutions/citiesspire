@@ -16,15 +16,17 @@ class PlaytestEventsTests(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.directory = Path(folder.name)
-        self.session, self.run = str(uuid4()), str(uuid4())
-        self.path = self.directory / f"{self.session}-{self.run}.jsonl"
+        self.session, self.run_id = str(uuid4()), str(uuid4())
+        self.path = self.directory / f"{self.session}-{self.run_id}.jsonl"
         self.reader = PlaytestReader(self.directory, self.session)
 
-    def row(self, sequence=0, tick=1, event="tick_snapshot", **extra):
+    def row(
+        self, sequence=0, tick: object = 1, event: object = "tick_snapshot", **extra
+    ) -> dict[str, object]:
         return dict(
             schema=SCHEMA,
             session_id=self.session,
-            run_id=self.run,
+            run_id=self.run_id,
             sequence=sequence,
             tick=tick,
             event=event,
@@ -48,12 +50,12 @@ class PlaytestEventsTests(unittest.TestCase):
                 self.session = str(session_factory())
                 self.reader = PlaytestReader(self.directory, self.session)
                 for factory in (uuid4, uuid7):
-                    self.run = str(factory())
-                    self.path = self.directory / f"{self.session}-{self.run}.jsonl"
+                    self.run_id = str(factory())
+                    self.path = self.directory / f"{self.session}-{self.run_id}.jsonl"
                     self.append(self.row())
                     messages = self.reader.poll()
                     self.assertEqual(len(messages), 1)
-                    self.assertIn(f"run={self.run}", messages[0])
+                    self.assertIn(f"run={self.run_id}", messages[0])
                 self.assertEqual(
                     len(PlaytestReader(self.directory, self.session).poll()), 2
                 )
@@ -106,7 +108,7 @@ class PlaytestEventsTests(unittest.TestCase):
         row = self.row()
         row["run_id"] = new_run
         self.append(row, path=path)
-        other = self.directory / f"{uuid4()}-{self.run}.jsonl"
+        other = self.directory / f"{uuid4()}-{self.run_id}.jsonl"
         self.append(self.row(), path=other)
         result = self.reader.poll()
         self.assertEqual(len(result), 1)
@@ -140,7 +142,7 @@ class PlaytestEventsTests(unittest.TestCase):
             stream.write(b"x" * (POLL_BYTES + 100) + b"\n")
         self.append(self.row())
         self.assertEqual(self.reader.poll(), [])
-        self.assertEqual(self.reader._runs[self.run].offset, POLL_BYTES)
+        self.assertEqual(self.reader._runs[self.run_id].offset, POLL_BYTES)
         self.assertIn(" started ", self.reader.poll()[0])
 
     def test_missing_directory_and_malformed_container_are_harmless(self):
@@ -167,10 +169,19 @@ class PlaytestEventsTests(unittest.TestCase):
                 "run_label": "SECRET",
             },
         )
-        row["displayed"]["queued"] = "SECRET"
-        row["displayed"]["offmap"] = float("inf")
-        row["displayed"]["peak_queue"] = True
-        row["displayed"]["road_stats"]["roads"]["SECRET"] = {"onmap": 5, "stopped": 2}
+        row["displayed"] = {
+            "queued": "SECRET",
+            "offmap": float("inf"),
+            "peak_queue": True,
+            "onmap": 8,
+            "crossed_by_kind": {"car": 2},
+            "road_stats": {
+                "roads": {
+                    "bridge": {"stopped": 3, "onmap": 8},
+                    "SECRET": {"onmap": 5, "stopped": 2},
+                }
+            },
+        }
         self.append(row)
         result = self.reader.poll()[0]
         self.assertNotIn("SECRET", result)
@@ -222,7 +233,8 @@ class PlaytestEventsTests(unittest.TestCase):
         self.assertEqual(self.reader.poll(), [])
         for value in ("invalid", str(uuid4()).upper(), None):
             with self.assertRaises(ValueError):
-                PlaytestReader(self.directory, value)
+                # Deliberately exercise invalid constructor inputs.
+                PlaytestReader(self.directory, value)  # pyright: ignore[reportArgumentType]
 
 
 if __name__ == "__main__":

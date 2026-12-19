@@ -3,6 +3,7 @@
 import json
 import unittest
 from itertools import product
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from first_flow import STEPS, TICKS
@@ -18,7 +19,8 @@ class RegionalStudyTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.run_data = Experiment(42, folder.name, two_way=True)
         self.addCleanup(self.run_data.finish, "window_close")
-        self.reader = PlaytestReader(folder.name, self.run_data.session)
+        assert self.run_data.session is not None
+        self.reader = PlaytestReader(Path(folder.name), self.run_data.session)
 
     def test_all_direction_restrictions_on_real_lanes(self):
         for flags in product((False, True), repeat=4):
@@ -47,12 +49,14 @@ class RegionalStudyTests(unittest.TestCase):
             p.follow(direction, kind)
             slots = set()
             for _ in range(6):
+                assert p.tracked is not None
                 trip = p.trips[p.tracked]
                 self.assertEqual((trip["direction"], trip["kind"]), (direction, kind))
                 slots.add(p.tracked)
                 p.follow(direction, kind)
             self.assertEqual(len(slots), 6)
         p.follow("south", "car")
+        assert p.tracked is not None
         trip = p.trips[p.tracked]
         self.assertTrue(p.tracked_body)
         self.assertEqual(trip_status(p, trip), "Stopped")
@@ -69,14 +73,17 @@ class RegionalStudyTests(unittest.TestCase):
         p = self.run_data
         original = p.frames
         p.edit(p.plan.toggle("i280"), "rule")
+        assert p.trace.path is not None
         self.assertEqual(
             p.trips, json.loads(p.trace.path.read_text().splitlines()[0])["demand"]
         )
         for i in (1, 17, 34, 89, 90):
             while p.step < i * STEPS:
                 p.advance(i * STEPS - p.step)
+            assert p.before is not None
             self.assertEqual(p.before["groups"], original[p.step]["groups"])
             self.assertEqual(p.before["peak"], original[p.step]["peak"])
+        assert p.before is not None
         self.assertEqual((p.before["completed"], p.frame["completed"]), (24, 18))
         for key, group in p.frame["groups"].items():
             self.assertEqual(
@@ -94,6 +101,7 @@ class RegionalStudyTests(unittest.TestCase):
         p.follow("south", "car")
         p.advance(TICKS * STEPS)
         self.assertIn("road_tracked=2", self.reader.poll()[0])
+        assert p.tracked_body is not None
         self.assertTrue(p.tracked_body["reserved"])
         self.assertEqual(p.tracked_body["origin"], "bridge")
         p.advance(TICKS * STEPS)
@@ -105,6 +113,7 @@ class RegionalStudyTests(unittest.TestCase):
         self.assertIn("complete tick=90", message)
         self.assertIn("south_truck_completed=6", message)
         self.assertIn("north_car_completed=6", message)
+        assert p.trace.path is not None
         rows = [json.loads(line) for line in p.trace.path.read_text().splitlines()]
         self.assertEqual(rows[0]["scenario"], "regional")
         self.assertEqual(

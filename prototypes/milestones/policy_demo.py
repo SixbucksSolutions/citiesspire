@@ -123,6 +123,7 @@ def draw_groups(app, report, top):
                 "ticks_lost",
                 "net_saved",
             ),
+            strict=True,
         ):
             n = row[field]
             value = (

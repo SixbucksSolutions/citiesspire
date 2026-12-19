@@ -7,6 +7,7 @@ conflict reservation and fixed Timing signals. No case changes signal capacity.
 
 from dataclasses import dataclass
 from random import Random
+from typing import NotRequired, TypedDict, cast
 
 import first_flow
 import lane_flow
@@ -20,6 +21,33 @@ TICKS = 90
 MAX_TICKS = 600
 HEADWAY = {"car": 7.2, "truck": 9.6}
 DECK_TIME = {"bay": 12, "gate": 16}
+
+
+class CrossingState(TypedDict):
+    """Trip fields and mutable crossing progress retained in frame records."""
+
+    id: str
+    slot: int
+    arrival: float
+    kind: str
+    direction: str
+    route: str | None
+    lane: int | None
+    stage: str
+    progress: float
+    stopped: bool
+    access_zone: NotRequired[int]
+    access_ticks: NotRequired[dict[str, int]]
+    egress_ticks: NotRequired[dict[str, int]]
+    ready_step: NotRequired[int]
+    held_since: NotRequired[int]
+    transfer_step: NotRequired[int]
+
+
+def ready_order(state: CrossingState) -> tuple[int, int]:
+    """Only route-assigned waiting trips enter the ordered approach queue."""
+    assert "ready_step" in state
+    return state["ready_step"], state["slot"]
 
 
 @dataclass
@@ -140,9 +168,12 @@ def run(seed, case, *, requests=None, outage=False, measure=False):
         for d in ("out", "in")
         for lane in range(1, count + 1)
     ]
-    states = {
-        t["id"]: dict(
-            t, route=None, stage="approach", lane=None, progress=0.0, stopped=False
+    states: dict[str, CrossingState] = {
+        t["id"]: cast(
+            CrossingState,
+            dict(
+                t, route=None, stage="approach", lane=None, progress=0.0, stopped=False
+            ),
         )
         for t in trips
     }
@@ -328,12 +359,7 @@ def run(seed, case, *, requests=None, outage=False, measure=False):
             if outage:
                 s["stopped"] = True
         for key, queue in queues.items():
-            queue.sort(
-                key=lambda identity: (
-                    states[identity]["ready_step"],
-                    states[identity]["slot"],
-                )
-            )
+            queue.sort(key=lambda identity: ready_order(states[identity]))
             if queue and step >= next_entry[key]:
                 s = states[queue[0]]
                 if s["stage"] == "waiting":
@@ -349,6 +375,7 @@ def run(seed, case, *, requests=None, outage=False, measure=False):
             if step >= exit_step:
                 del deck[identity]
                 s.update(stage="egress", stopped=False)
+                assert s["route"] is not None
                 egress[identity] = (
                     step + s.get("egress_ticks", {}).get(s["route"], 0) * STEPS
                 )

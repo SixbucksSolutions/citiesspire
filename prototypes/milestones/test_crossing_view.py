@@ -1,6 +1,8 @@
 """Headless checks of crossing sample rendering and population accounting."""
 
+import tkinter as tk
 import unittest
+from typing import cast
 
 from crossing_view import CrossingView, population_counts
 
@@ -19,9 +21,9 @@ class Canvas:
 
 
 class CrossingViewTests(unittest.TestCase):
-    def view(self, scale=1):
+    def view(self, scale: float = 1):
         view = CrossingView.__new__(CrossingView)
-        view.canvas = Canvas()
+        view.canvas = cast(tk.Canvas, Canvas())
         view.scale = scale
         return view
 
@@ -57,7 +59,7 @@ class CrossingViewTests(unittest.TestCase):
                 2,
                 False,
             )
-            body = view.canvas.items[1]
+            body = cast(Canvas, view.canvas).items[1]
             self.assertEqual((body[1][0] + body[1][2]) / 2, expected)
             self.assertEqual((body[1][1] + body[1][3]) / 2 > 163, direction == "out")
 
@@ -66,7 +68,7 @@ class CrossingViewTests(unittest.TestCase):
             for case in ("base", "wide", "gate"):
                 view = self.view(scale)
                 view.draw(case, {"vehicles": []})
-                text = [item[2].get("text") for item in view.canvas.items]
+                text = [item[2].get("text") for item in cast(Canvas, view.canvas).items]
                 self.assertEqual("UNBUILT · no connection" in text, case != "gate")
                 self.assertIn("BAY BRIDGE", text)
                 self.assertIn("GOLDEN GATE", text)

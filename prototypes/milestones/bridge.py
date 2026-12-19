@@ -10,6 +10,7 @@ from itertools import pairwise
 from pathlib import Path
 
 from corridor import BRIDGE, I280, LENGTHS, LINKS, PATHS, US101, on_road
+from demo_window import Anchor, fit_demo
 from inspector import draw_comparison, draw_inspector
 from motion import GAP, PROFILES, STEPS, Sample, TrafficFlow
 from road_metrics import TrafficStats
@@ -55,6 +56,7 @@ BADGES = {
 
 
 class BridgeMap:
+    trace: RunTrace | None = None
     exit_road = "bridge"
     slow = False
     panel_heading = "Bay Bridge"
@@ -75,12 +77,9 @@ class BridgeMap:
         )
         root.resizable(False, False)
         # Integer image sampling keeps the map within the standard library.
-        fit = min(
-            (root.winfo_screenwidth() - 36) / WIDTH,
-            (root.winfo_screenheight() - 98) / HEIGHT,
-        )
+        fit = fit_demo(root, WIDTH, HEIGHT, margin=(36, 98), fixed=True)
         scale = next((s for s in (1, 0.875, 0.75, 0.625) if fit >= s), 0.5)
-        self.scale = scale
+        self.scale: float = scale
         self.view = tk.Canvas(
             root,
             width=self.px(WIDTH),
@@ -109,9 +108,7 @@ class BridgeMap:
             self.baseline = self.stats.current
             self.baseline_demand = self.stats.demand
             self.baseline_label = self.run_label
-            self.baseline_run_id = (
-                self.trace.run_id if getattr(self, "trace", None) else None
-            )
+            self.baseline_run_id = self.trace.run_id if self.trace is not None else None
         elif not hasattr(self, "baseline"):
             self.baseline = None
             self.baseline_demand = None
@@ -174,7 +171,7 @@ class BridgeMap:
                 self.root.title(self.window_title())
         self.draw()
 
-    def window_title(self):
+    def window_title(self) -> str:
         return "CitiesSpire  ·  Bay Bridge traffic" + (
             "  ·  Guided demo" if self.demo else ""
         )
@@ -187,7 +184,7 @@ class BridgeMap:
         self.run_label = "No connection"
 
     def trace_status(self):
-        trace = getattr(self, "trace", None)
+        trace = self.trace
         if trace and trace.error and not self.trace_error_reported:
             self.trace_error_reported = True
             if sys.stderr is not None:
@@ -202,13 +199,13 @@ class BridgeMap:
                 self.root.title("CitiesSpire · Bay Bridge traffic · Trace unavailable")
 
     def trace_event(self, event, **payload):
-        trace = getattr(self, "trace", None)
+        trace = self.trace
         if trace and not trace.closed:
             trace.emit(event, self.city.tick, **payload)
         self.trace_status()
 
     def finish_trace(self, reason):
-        trace = getattr(self, "trace", None)
+        trace = self.trace
         if trace and not trace.closed:
             trace.finish(
                 reason,
@@ -268,7 +265,7 @@ class BridgeMap:
         return summary
 
     def trace_tick(self, event):
-        trace = getattr(self, "trace", None)
+        trace = self.trace
         if trace is None or trace.closed or trace.error:
             return
         end = (
@@ -303,7 +300,9 @@ class BridgeMap:
                 )
             )
             if lateral is not None:
-                exits[-1].update(lane=before_exit.lane, lateral=lateral)
+                exits[-1].update(
+                    lane=getattr(before_exit, "lane", None), lateral=lateral
+                )
         by_id = {row["id"]: row for row in vehicles + exits}
         crossed = self.crossed + Counter(t.kind for t in end.departures)
         self.trace_event(
@@ -351,15 +350,22 @@ class BridgeMap:
             "baseline_label": self.baseline_label,
             "run_label": self.run_label,
             "baseline_run_id": self.baseline_run_id,
-            "current_run_id": self.trace.run_id
-            if getattr(self, "trace", None)
-            else None,
+            "current_run_id": self.trace.run_id if self.trace else None,
         }
 
     def px(self, n):
         return round(n * self.scale)
 
-    def label(self, x, y, text, size=15, color=INK, weight="normal", anchor="w"):
+    def label(
+        self,
+        x,
+        y,
+        text,
+        size=15,
+        color=INK,
+        weight="normal",
+        anchor: Anchor = "w",
+    ):
         self.view.create_text(
             self.px(x),
             self.px(y),
@@ -389,8 +395,8 @@ class BridgeMap:
         action = next(
             (
                 a
-                for l, t, r, b, a in reversed(self.actions)
-                if l <= x <= r and t <= y <= b
+                for left, top, right, bottom, a in reversed(self.actions)
+                if left <= x <= right and top <= y <= bottom
             ),
             None,
         )
@@ -519,7 +525,7 @@ class BridgeMap:
             width=self.px(width),
             capstyle="round",
             joinstyle="round",
-            dash=(7, 7) if dashed else None,
+            dash=(7, 7) if dashed else (),
             tags="ui",
         )
 
@@ -811,7 +817,7 @@ class BridgeMap:
         if hasattr(self.view, "tag_raise"):
             self.view.tag_raise("overlay")
 
-    def on_tick(self):
+    def on_tick(self) -> str | None:
         """Record any scenario measurements and return a guided pause reason."""
         if (
             self.demo

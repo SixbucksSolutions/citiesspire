@@ -1,9 +1,12 @@
 """Compare one and many workers, then inspect individual traffic ticks."""
 
 import tkinter as tk
-from concurrent.futures import ThreadPoolExecutor
+from abc import ABC, abstractmethod
+from concurrent.futures import Future, ThreadPoolExecutor
+from typing import Any
 from uuid import uuid7
 
+from demo_window import Anchor, fit_demo
 from motion import STEPS
 from playtest_watch import start_for_window
 from replay import arguments, paired
@@ -69,7 +72,7 @@ def run_suite(cases, workers, trace):
             trace.finish("error", 0)
 
 
-class ExperimentWindow:
+class ExperimentWindow(ABC):
     """Run experiments outside Tk, with one trace reader per window."""
 
     def __init__(self, root, seed, title, height):
@@ -85,6 +88,7 @@ class ExperimentWindow:
         self.height = height
         root.title(f"CitiesSpire  ·  {title}")
         root.resizable(False, False)
+        fit_demo(root, 1040, self.height, fixed=True)
         self.view = tk.Canvas(
             root, width=1040, height=self.height, highlightthickness=0, bg=PAPER
         )
@@ -93,6 +97,26 @@ class ExperimentWindow:
         root.bind("<space>", lambda _: self.run())
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.run()
+
+    @abstractmethod
+    def click(self, event):
+        """Implemented by the experiment view."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def submit(self) -> Future[Any]:
+        """Implemented by the experiment view."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def draw(self):
+        """Implemented by the experiment view."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def accept(self, result):
+        """Implemented by the experiment view."""
+        raise NotImplementedError
 
     def close(self):
         self.root.destroy()
@@ -114,6 +138,7 @@ class ExperimentWindow:
         self.root.after(50, self.poll)
 
     def poll(self):
+        assert self.future is not None
         if not self.future.done():
             self.root.after(50, self.poll)
             return
@@ -127,7 +152,16 @@ class ExperimentWindow:
     def box(self, x, y, w, h, color):
         self.view.create_rectangle(x, y, x + w, y + h, fill=color, outline="")
 
-    def text(self, x, y, value, size=14, color=INK, bold=False, anchor="w"):
+    def text(
+        self,
+        x,
+        y,
+        value,
+        size=14,
+        color=INK,
+        bold=False,
+        anchor: Anchor = "w",
+    ):
         self.view.create_text(
             x,
             y,

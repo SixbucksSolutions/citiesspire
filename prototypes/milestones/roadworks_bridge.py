@@ -1,5 +1,7 @@
 """Finite two-way bridge storage with receiving-junction credits."""
 
+from typing import cast
+
 import crossing_flow
 import lane_flow
 from lane_controls import Rules
@@ -19,20 +21,29 @@ CLOSE = 18
 REOPEN = 62
 
 
+class BridgeState(crossing_flow.CrossingState):
+    """Finite-storage bridge adds a cumulative wait counter to each trip."""
+
+    wait_steps: int
+
+
 class Bridge:
     def __init__(self, seed, requests, works):
         self.works = works
         self.tick = 0
         self.blocked_steps = 0
-        self.states = {
-            t["id"]: dict(
-                t,
-                stage="approach",
-                route=None,
-                lane=None,
-                progress=0.0,
-                stopped=False,
-                wait_steps=0,
+        self.states: dict[str, BridgeState] = {
+            t["id"]: cast(
+                BridgeState,
+                dict(
+                    t,
+                    stage="approach",
+                    route=None,
+                    lane=None,
+                    progress=0.0,
+                    stopped=False,
+                    wait_steps=0,
+                ),
             )
             for t in requests
         }
@@ -229,6 +240,7 @@ class Bridge:
                         continue
                     places.add(s["id"])
                     key, costs = self._choose(s, step)
+                    assert "access_ticks" in s
                     s.update(
                         route=key[1],
                         lane=key[2],
@@ -244,6 +256,7 @@ class Bridge:
                     key, costs = self._choose(s, step)
                     # Alternative connector travel is additional, never teleported.
                     if key[1] != old:
+                        assert "ready_step" in s and "access_ticks" in s
                         s["ready_step"] = (
                             max(step, s["ready_step"])
                             + s["access_ticks"][key[1]] * STEPS
@@ -258,8 +271,10 @@ class Bridge:
                         costs=costs,
                         lane=s["lane"],
                     )
-                if s["stage"] == "access" and s["ready_step"] <= step:
-                    s.update(stage="waiting", stopped=True)
+                if s["stage"] == "access":
+                    assert "ready_step" in s
+                    if s["ready_step"] <= step:
+                        s.update(stage="waiting", stopped=True)
             blocked_now = 0
 
             # Give the first available space to the longest-held lane head.
@@ -321,7 +336,7 @@ class Bridge:
                         and s["stage"] == "waiting"
                         and (s["direction"], s["route"], s["lane"]) == key
                     ),
-                    key=lambda s: (s["ready_step"], s["slot"]),
+                    key=crossing_flow.ready_order,
                 )
                 if (
                     waiting

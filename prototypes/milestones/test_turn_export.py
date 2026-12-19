@@ -121,6 +121,8 @@ class ExportTests(unittest.TestCase):
             finally:
                 app.finish_trace("window_close")
             trace = app.trace
+            assert trace is not None
+            assert trace.path is not None and trace.turn_path is not None
             self.assertIsNone(trace.turn_error)
             self.assertEqual(UUID(trace.session_id).version, 7)
             self.assertEqual(UUID(trace.run_id).version, 7)
@@ -144,6 +146,7 @@ class ExportTests(unittest.TestCase):
         trace.emit("run_start", 0)
         trace.emit("tick_snapshot", 1, vehicles=[])
         trace.finish("complete", 1)
+        assert trace.path is not None
         self.assertTrue(trace.turn_error)
         self.assertIsNone(trace.error)
         self.assertEqual(
@@ -164,6 +167,7 @@ class ExportTests(unittest.TestCase):
             )
             trace.emit("road_frame", 1, sample={"vehicles": []})
             trace.finish("complete", 1)
+            assert trace.turn_path is not None
             result.append(json.loads(trace.turn_path.read_bytes())["setup"])
         self.assertEqual(result[0]["junction"], result[1]["junction"])
         self.assertEqual(result[0]["segments"], result[1]["segments"])
@@ -171,7 +175,7 @@ class ExportTests(unittest.TestCase):
         self.assertNotEqual(result[0]["plan"], result[1]["plan"])
 
     def test_all_supported_events_and_stream_substeps(self):
-        rows = [{"event": "run_start", "scenario": "test"}]
+        rows: list[dict[str, object]] = [{"event": "run_start", "scenario": "test"}]
         for event in ("replay_tick", "adoption_tick", "policy_tick", "feed_tick"):
             for feed in ("city", "crowd"):
                 rows.append(

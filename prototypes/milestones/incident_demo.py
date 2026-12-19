@@ -1,10 +1,11 @@
 """Play a two-lane closure on the eastbound approach to the Bay Bridge."""
 
 import time
+from typing import cast
 
 from bridge import HEADER, INK, LINE, PAPER, BridgeMap, launch
 from corridor import LINKS
-from incident import BLOCK_END, BLOCK_START, IncidentFlow, make_city
+from incident import BLOCK_END, BLOCK_START, IncidentFlow, LaneBody, make_city
 from incident_panel import draw_controls, draw_corridor, draw_results, draw_traffic
 from incident_view import draw_lanes
 from inspector import draw_comparison, draw_inspector
@@ -103,7 +104,7 @@ class IncidentMap(BridgeMap):
                     self.incident_state(frame),
                     substep=i,
                     positions=[
-                        (ident, b.front, b.lateral)
+                        (ident, b.front, cast(LaneBody, b).lateral)
                         for ident, (_, b) in frame.bodies.items()
                     ],
                 )
@@ -149,7 +150,11 @@ class IncidentMap(BridgeMap):
             trucks = [
                 b for _, b in self.sample.bodies.values() if b.trip.kind == "truck"
             ]
-            pick = min(trucks, key=lambda b: (-b.lateral, b.trip.slot), default=None)
+            pick = min(
+                trucks,
+                key=lambda b: (-cast(LaneBody, b).lateral, b.trip.slot),
+                default=None,
+            )
             self.tracked_id = pick.trip.id if pick else None
         draw_corridor(self)
         self.draw_header()

@@ -5,6 +5,7 @@ import tkinter as tk
 from dataclasses import replace
 from itertools import groupby
 
+from demo_window import Anchor, fit_demo
 from playtest_watch import start_for_window
 from replay_demo import INK, LINE, MINT, MUTED, NAVY, PAPER, RUST, TEAL
 from signal_map import SignalMap
@@ -39,13 +40,11 @@ class SignalWindow:
         self.root = root
         root.title("CitiesSpire  ·  Signal coordination")
         root.resizable(False, False)
-        self.scale = min(
-            1, (root.winfo_screenwidth() - 36) / W, (root.winfo_screenheight() - 98) / H
-        )
+        self.scale = fit_demo(root, W, H, margin=(36, 98))
         self.view = tk.Canvas(
             root, width=self.px(W), height=self.px(H), bg=PAPER, highlightthickness=0
         )
-        self.view.pack()
+        self.view.pack(expand=True)
         self.map = SignalMap(self.view, self.scale)
         self.map.canvas.place(x=0, y=self.px(64))
         self.speed = 2
@@ -80,7 +79,16 @@ class SignalWindow:
             outline="",
         )
 
-    def text(self, x, y, value, size=15, color=INK, bold=False, anchor="w"):
+    def text(
+        self,
+        x,
+        y,
+        value,
+        size=15,
+        color=INK,
+        bold=False,
+        anchor: Anchor = "w",
+    ):
         self.view.create_text(
             self.px(x),
             self.px(y),

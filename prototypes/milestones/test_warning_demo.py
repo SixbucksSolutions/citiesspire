@@ -51,6 +51,8 @@ class GuidedWarnings(unittest.TestCase):
         return notices[0]
 
     def rows(self):
+        assert self.app.trace is not None
+        assert self.app.trace.path is not None
         return [
             json.loads(line) for line in self.app.trace.path.read_bytes().splitlines()
         ]
@@ -101,6 +103,7 @@ class GuidedWarnings(unittest.TestCase):
         )
         self.assertEqual(previous["queue_peaks"], {"surface": 1, "freeway": 4})
         self.assertEqual(app.peaks, {"surface": 1, "freeway": 5})
+        assert app.baseline is not None
         self.assertGreater(
             app.baseline.roads["surface"].wait, app.reading.roads["surface"].wait
         )

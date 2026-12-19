@@ -7,6 +7,7 @@ import tkinter as tk
 from crossing_playback import CrossingPlayback
 from crossing_study import CASES, NAMES, STEPS, TICKS, Experiment
 from crossing_view import CrossingView
+from demo_window import Anchor, fit_demo
 from playtest_watch import start_for_window
 from replay_demo import INK, LINE, MINT, MUTED, NAVY, PAPER, TEAL
 
@@ -39,13 +40,11 @@ class CrossingWindow:
         self.root = root
         root.title("CitiesSpire  ·  Bridge choices")
         root.resizable(False, False)
-        self.scale = min(
-            1, (root.winfo_screenwidth() - 40) / W, (root.winfo_screenheight() - 96) / H
-        )
+        self.scale = fit_demo(root, W, H, margin=(40, 96))
         self.view = tk.Canvas(
             root, width=self.px(W), height=self.px(H), bg=PAPER, highlightthickness=0
         )
-        self.view.pack()
+        self.view.pack(expand=True)
         self.rect(0, 0, W, H, NAVY)
         self.text(W / 2, 384, "CitiesSpire", 32, MINT, True, "center")
         self.text(
@@ -87,7 +86,16 @@ class CrossingWindow:
             outline="",
         )
 
-    def text(self, x, y, label, size=15, color=INK, bold=False, anchor="w"):
+    def text(
+        self,
+        x,
+        y,
+        label,
+        size=15,
+        color=INK,
+        bold=False,
+        anchor: Anchor = "w",
+    ):
         self.view.create_text(
             self.px(x),
             self.px(y),

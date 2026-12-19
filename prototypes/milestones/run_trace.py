@@ -15,7 +15,7 @@ from turn_export import FIELDS, TurnStream
 SCHEMA = "citiesspire.map-run.v1"
 
 
-def vehicle_rows(sample, trips, previous=None, following=None, fraction=0):
+def vehicle_rows(sample, trips, previous=None, following=None, fraction: float = 0):
     """Describe all active trips, including identities waiting beyond map edges."""
     departed = {trip.id for trip in sample.departures}
     rows = []
@@ -143,6 +143,8 @@ class RunTrace:
             if row is None:
                 return
             if self.turn_stream is None:
+                if self.path is None:
+                    raise ValueError("Diagnostic trace path unavailable")
                 self.turn_path = self.path.parent / "turns" / self.path.name
                 self.turn_path.parent.mkdir(exist_ok=True)
                 self.turn_stream = self.turn_path.open("xb")

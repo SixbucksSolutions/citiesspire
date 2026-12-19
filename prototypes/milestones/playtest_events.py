@@ -8,6 +8,7 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeGuard
 
 from run_trace import SCHEMA
 from trace_ids import trace_identity
@@ -17,9 +18,9 @@ POLL_BYTES = 8 * MAX_LINE
 ROADS = ("us101", "i280", "surface", "freeway", "bridge")
 
 
-def _number(value):
+def _number(value: object) -> TypeGuard[int | float]:
     return (
-        type(value) in (int, float)
+        (type(value) is int or type(value) is float)
         and 0 <= value <= 1_000_000_000
         and math.isfinite(value)
     )
@@ -517,7 +518,7 @@ class PlaytestReader:
                     parts.append(f"connected_{field}={connected[field]:g}")
             for field in ("net_ticks", "probe_net_ticks"):
                 net = connected.get(field)
-                if type(net) in (float, int) and _number(abs(net)):
+                if (type(net) is float or type(net) is int) and _number(abs(net)):
                     parts.append(f"connected_{field}={net:g}")
             return " ".join(parts)
         adoption = _mapping(row.get("adoption"))

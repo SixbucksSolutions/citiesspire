@@ -176,6 +176,7 @@ class TimingTests(unittest.TestCase):
         now = 0
         city, reference = City(42), City(42)
         for cost, expected in [(62_500_000, 16), (125_000_000, 8), (62_500_000, 16)]:
+            measured = None
             for _ in range(9):
                 now += cost
                 self.assertTrue(clock.due(cost))

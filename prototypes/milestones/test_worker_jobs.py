@@ -18,6 +18,10 @@ from warning import EARLY_TICK, WarningFlow
 from warning import make_city as warning_city
 
 
+def inline(work, inputs):
+    return work(inputs)
+
+
 class ReverseDispatch:
     def __init__(self):
         self.calls = 0
@@ -76,7 +80,6 @@ class WorkerJobsTests(unittest.TestCase):
             ):
                 with self.subTest(seed=seed, model=flow_type.__name__):
                     reverse = ReverseDispatch()
-                    inline = lambda work, inputs: work(inputs)
                     default = (
                         WarningFlow(seed)
                         if flow_type is WarningFlow
@@ -93,11 +96,12 @@ class WorkerJobsTests(unittest.TestCase):
                     )
                     self.assertGreater(reverse.motion_jobs, 100)
                     if flow_type is WarningFlow:
+                        assert isinstance(default, WarningFlow)
+                        assert isinstance(flow, WarningFlow)
                         self.assertEqual(default.route, flow.route)
                         self.assertEqual(default.departure_tick, flow.departure_tick)
 
     def test_existing_thread_dispatch_executes_real_motion_jobs(self):
-        inline = lambda work, inputs: work(inputs)
         expected = replay(make_city(), IncidentFlow(), inline)
         with ThreadPoolExecutor(max_workers=4) as pool:
             dispatch = partial(compute, pool=pool, partitions=8)

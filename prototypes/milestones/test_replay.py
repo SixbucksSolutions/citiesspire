@@ -2,7 +2,9 @@
 
 import json
 import unittest
+from collections import defaultdict
 from copy import deepcopy
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -11,9 +13,35 @@ from replay import compare, paired, simulate
 from replay_demo import run_suite
 from replay_inputs import ReplayCase, suite
 from run_trace import RunTrace
+from warning import WarningFlow
 
 
 class WorkerReplayTests(unittest.TestCase):
+    def test_custom_flow_fields_participate_in_replay(self):
+        @dataclass(frozen=True)
+        class Reading:
+            value: int
+
+        class CustomFlow(WarningFlow):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.decisions = defaultdict(lambda: Reading(1))
+                self.city_feed = Reading(2)
+                self.forecasts = {"custom": 3}
+
+        case = suite()[2]
+        run = simulate(case, 1, flow_factory=CustomFlow)
+        first = run.ticks[0]
+        self.assertTrue(first["decisions"])
+        self.assertEqual(next(iter(first["decisions"].values())), {"value": 1})
+        self.assertEqual(first["city_feed"], {"value": 2})
+        self.assertEqual(first["forecasts"], {"custom": 3})
+        changed = deepcopy(run)
+        changed.ticks[0]["forecasts"] = {"custom": 4}
+        self.assertEqual(
+            compare(case, run, changed)["difference"]["field"], "forecasts.custom"
+        )
+
     def test_four_matched_cases_and_window_telemetry(self):
         with TemporaryDirectory() as temp:
             trace = RunTrace(42, True, Path(temp))
@@ -22,6 +50,7 @@ class WorkerReplayTests(unittest.TestCase):
             self.assertEqual(summary["matched_ticks"], 240)
             self.assertEqual(summary["total_ticks"], 240)
             self.assertIsNone(summary["first_divergence"])
+            assert trace.path is not None
             records = [
                 json.loads(line) for line in trace.path.read_bytes().splitlines()
             ]
@@ -39,7 +68,9 @@ class WorkerReplayTests(unittest.TestCase):
                     for r in ticks
                 )
             )
-            for (r, timeline), wait in zip(results, [10, 96 + 10 / 12, 40.75, 45.5]):
+            for (r, timeline), wait in zip(
+                results, [10, 96 + 10 / 12, 40.75, 45.5], strict=True
+            ):
                 self.assertEqual(r["completed"], 87)
                 self.assertAlmostEqual(r["wait"], wait)
                 self.assertEqual(r["one"]["workers_used"], 1)

@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from itertools import pairwise
 from math import dist
+from pathlib import Path
 
 from first_flow import BRAKING, OPEN_TICK, RELEASE_TICK, STEPS, TICKS
 from first_network import BRIDGE, DEFAULT, HUB, SOUTH, TIPS, Plan, arm, example
@@ -76,7 +77,9 @@ class EditorTests(unittest.TestCase):
         plan = example()
         routes = plan.lengths()
         frames = study(42, plan, True)
-        first, second, third = guide_steps(frames, True)
+        guides = guide_steps(frames, True)
+        assert len(guides) == 3
+        first, second, third = guides
         self.assertEqual(first, (RELEASE_TICK - 1) * STEPS)
         self.assertEqual(second, (OPEN_TICK - 1) * STEPS)
         self.assertTrue(frames[first]["blocked"])
@@ -110,7 +113,8 @@ class ComparisonTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.p = Experiment(42, folder.name)
         self.addCleanup(self.p.finish, "window_close")
-        self.reader = PlaytestReader(folder.name, self.p.session)
+        assert self.p.session is not None
+        self.reader = PlaytestReader(Path(folder.name), self.p.session)
 
     def test_matched_edits_and_undo(self):
         p = self.p
@@ -124,6 +128,7 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(p.step, 0)
         self.assertEqual(p.frame["unserved"], 10)
         p.advance()
+        assert p.before is not None
         self.assertEqual(p.before["completed"], 20)
         self.assertEqual(p.frame["completed"], 10)
         self.assertEqual(p.frame["cars"], 5)
@@ -133,11 +138,13 @@ class ComparisonTests(unittest.TestCase):
         p.undo()
         self.assertEqual(p.plan, example())
         p.advance()
+        assert p.before is not None
         self.assertEqual(p.before["unserved"], 10)
         self.assertEqual(p.frame["unserved"], 0)
         p.edit(p.plan, "exit", blocked=False)
         self.assertEqual(len(p.holds), 1)
         p.advance()
+        assert p.before is not None
         self.assertLess(p.frame["waiting"], p.before["waiting"])
         self.assertEqual(p.frame["completed"], p.before["completed"])
 
@@ -158,6 +165,7 @@ class ComparisonTests(unittest.TestCase):
         self.assertIn("road_completed=20", completed)
         self.assertIn("road_locked=20", completed)
         self.assertNotIn("reserved lane", completed)
+        assert p.trace.path is not None
         rows = [json.loads(row) for row in p.trace.path.read_text().splitlines()]
         frames = [r for r in rows if r["event"] == "road_frame"]
         self.assertEqual(len(frames), TICKS * STEPS)

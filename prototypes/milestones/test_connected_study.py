@@ -39,7 +39,7 @@ class ConnectedStudyTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 program.budget(invalid, 5)
             with self.assertRaises(ValueError):
-                Program(months=invalid)
+                Program(months=invalid)  # pyright: ignore[reportArgumentType] - intentional runtime validation
         with self.assertRaises(ValueError):
             Program(center=-1)
 
@@ -49,6 +49,7 @@ class ConnectedStudyTests(unittest.TestCase):
                 with self.subTest(percent=percent):
                     trace = RunTrace(42, True, Path(folder))
                     r = study(percent=percent, workers=2, trace=trace)
+                    assert trace.path is not None
                     lines = trace.path.read_bytes().splitlines()
                     self.assertEqual(len(lines), 122)
                     self.assertEqual(

@@ -18,11 +18,13 @@ class PlaybackTests(unittest.TestCase):
 
     def player(self, case="merge", session=None):
         player = Playback(compare(case, repeats=2), session, self.directory)
+        assert isinstance(player.session, str)
         self.addCleanup(player.finish, "window_close")
         return player
 
     def test_pause_rewind_restart_and_single_trace_per_run(self):
         p = self.player()
+        assert isinstance(p.session, str)
         reader = PlaytestReader(self.directory, p.session)
         self.assertEqual(reader.poll(), [])
         p.toggle()
@@ -53,6 +55,7 @@ class PlaybackTests(unittest.TestCase):
         p.finish("window_close")
         [notice] = reader.poll()
         self.assertIn("closed", notice)
+        assert old.path is not None
         rows = [json.loads(line) for line in old.path.read_text().splitlines()]
         frames = [r for r in rows if r["event"] == "driving_frame"]
         self.assertEqual(
@@ -64,6 +67,7 @@ class PlaybackTests(unittest.TestCase):
 
     def test_finish_from_start_has_all_samples_and_no_early_results(self):
         p = self.player("exit")
+        assert isinstance(p.session, str)
         reader = PlaytestReader(self.directory, p.session)
         self.assertEqual(reader.poll(), [])
         p.seek(p.comparison.steps)
@@ -72,6 +76,7 @@ class PlaybackTests(unittest.TestCase):
         self.assertIn("right_successful=28", notice)
         self.assertIn("driving_case=exit", notice)
         self.assertEqual(reader.poll(), [])
+        assert p.trace.path is not None
         with p.trace.path.open() as stream:
             request = {
                 trip["slot"]: trip for trip in json.loads(next(stream))["demand"]
@@ -91,6 +96,7 @@ class PlaybackTests(unittest.TestCase):
 
     def test_late_turn_after_switching_case(self):
         p = self.player("brake")
+        assert isinstance(p.session, str)
         reader = PlaytestReader(self.directory, p.session)
         p.advance(30)
         [notice] = reader.poll()
@@ -107,6 +113,7 @@ class PlaybackTests(unittest.TestCase):
 
     def test_only_sanitized_checkpoint_fields(self):
         p = self.player()
+        assert isinstance(p.session, str)
         reader = PlaytestReader(self.directory, p.session)
         p.trace.emit(
             "action",

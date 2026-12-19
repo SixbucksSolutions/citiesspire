@@ -4,6 +4,7 @@ import json
 import math
 import unittest
 from itertools import combinations
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import junction as j
@@ -45,7 +46,7 @@ class JunctionPlaybackTests(unittest.TestCase):
     def test_guides_step_and_skip_have_identical_outcomes(self):
         for blocked in (True, False):
             guided = self.playback(blocked)
-            reader = PlaytestReader(self.directory, guided.trace.session_id)
+            reader = PlaytestReader(Path(self.directory), guided.trace.session_id)
             self.assertEqual(reader.poll(), [])
             for i, hold in enumerate(guided.holds):
                 guided.toggle()
@@ -69,6 +70,7 @@ class JunctionPlaybackTests(unittest.TestCase):
             skipped = self.playback(blocked)
             skipped.advance()
             self.assertEqual(guided.pair, skipped.pair)
+            assert skipped.trace.path is not None
             rows = [
                 json.loads(line) for line in skipped.trace.path.read_text().splitlines()
             ]
@@ -82,7 +84,7 @@ class JunctionPlaybackTests(unittest.TestCase):
 
     def test_manual_pause_restart_and_bounded_feedback(self):
         first = self.playback()
-        reader = PlaytestReader(self.directory, first.trace.session_id)
+        reader = PlaytestReader(Path(self.directory), first.trace.session_id)
         first.toggle()
         first.advance(1)
         [start] = reader.poll()
@@ -117,7 +119,7 @@ class JunctionPlaybackTests(unittest.TestCase):
 
     def test_only_a_played_window_reports_early_close(self):
         first = self.playback()
-        reader = PlaytestReader(self.directory, first.trace.session_id)
+        reader = PlaytestReader(Path(self.directory), first.trace.session_id)
         first.finish("window_close")
         self.assertEqual(reader.poll(), [])
         second = self.playback(session=first.trace.session_id)

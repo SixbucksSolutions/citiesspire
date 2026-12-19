@@ -6,6 +6,7 @@ import tkinter as tk
 from uuid import uuid7
 
 import junction as j
+from demo_window import Anchor, fit_demo
 from junction_study import Playback, comparison
 from junction_view import BLUE, GOLD, JunctionView
 from playtest_watch import start_for_window
@@ -20,11 +21,7 @@ class JunctionWindow:
         self.root = root
         self.seed = seed
         self.session = str(uuid7())
-        self.scale = min(
-            1,
-            (root.winfo_screenwidth() - 36) / WIDTH,
-            (root.winfo_screenheight() - 110) / HEIGHT,
-        )
+        self.scale = fit_demo(root, WIDTH, HEIGHT, margin=(36, 110))
         self.speed = 2
         root.title("CitiesSpire  ·  Junction guidance")
         root.resizable(False, False)
@@ -35,7 +32,7 @@ class JunctionWindow:
             bg=PAPER,
             highlightthickness=0,
         )
-        self.view.pack()
+        self.view.pack(expand=True)
         self.maps = []
         for x in (26, 644):
             street = JunctionView(
@@ -71,7 +68,16 @@ class JunctionWindow:
             tags="motion",
         )
 
-    def label(self, x, y, text, size=15, color=INK, bold=False, anchor="w"):
+    def label(
+        self,
+        x,
+        y,
+        text,
+        size=15,
+        color=INK,
+        bold=False,
+        anchor: Anchor = "w",
+    ):
         self.view.create_text(
             self.px(x),
             self.px(y),
@@ -118,7 +124,7 @@ class JunctionWindow:
         self.draw()
         self.schedule()
 
-    def advance(self, steps=j.STEPS):
+    def advance(self, steps: int | None = j.STEPS):
         self.playback.running = False
         self.playback.advance(steps)
         self.draw()

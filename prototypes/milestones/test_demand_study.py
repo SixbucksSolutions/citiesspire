@@ -86,7 +86,7 @@ class DemandStudyTests(unittest.TestCase):
                         rows["all"][key], sum(rows[group][key] for group in PURPOSES)
                     )
                 self.assertEqual(rows["all"]["completed"], f["completed"])
-                for key, m in rows.items():
+                for m in rows.values():
                     self.assertEqual(
                         m["requested"], m["completed"] + m["unfinished"] + m["unserved"]
                     )
@@ -165,7 +165,8 @@ class DemandStudyTests(unittest.TestCase):
     def test_playback_matches_headless_across_layouts(self):
         with TemporaryDirectory() as folder:
             p = DemandPlayback(self.study, folder)
-            reader = PlaytestReader(folder, p.session)
+            assert p.session is not None
+            reader = PlaytestReader(Path(folder), p.session)
             try:
                 for case in CASES:
                     if case != "base":
@@ -183,6 +184,7 @@ class DemandStudyTests(unittest.TestCase):
                     self.assertTrue(proof["identical"])
                     self.assertEqual(proof["matched"], p.run.end + 1)
                     self.assertEqual(proof["measures"], p.run.summary())
+                    assert p.trace.turn_path is not None
                     with p.trace.turn_path.open("rb") as data:
                         for raw, exported in zip(
                             data, records(p.trace.path), strict=True
@@ -255,6 +257,8 @@ class DemandStudyTests(unittest.TestCase):
                 p.toggle()
                 p.focus("freight", 2)
                 p.seek(p.run.end)
+                assert previous is not None
+                assert p.trace.turn_path is not None
                 self.assertTrue(previous.read_bytes() == p.trace.turn_path.read_bytes())
                 p.select("base")
                 self.assertEqual(p.tick, p.run.end)

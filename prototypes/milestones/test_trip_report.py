@@ -11,7 +11,7 @@ def records(routes, completions, demand=None):
         {"id": k, "slot": i, "kind": "car", "origin": "us101"}
         for i, k in enumerate(routes)
     ]
-    demand = demand or {k: 1 for k in routes}
+    demand = demand or dict.fromkeys(routes, 1)
     ticks = []
     for tick in (1, 2):
         steps = []

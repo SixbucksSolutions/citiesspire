@@ -138,6 +138,7 @@ def limits(rows):
         for speed in TARGETS:
             last = None
             status = "largest tested"
+            row = group[0]
             for row in group:
                 if row["first_difference"]:
                     status = "diverged"

@@ -91,11 +91,11 @@ class FeedTests(unittest.TestCase):
             {"workers": 65},
         ):
             with self.subTest(fields=fields), self.assertRaises(ValueError):
-                compare_feeds(**fields)
+                compare_feeds(**fields)  # pyright: ignore[reportArgumentType] - intentional runtime validation
         self.assertEqual(AdoptionFlow().report_after, 28)
         for report_after in (12, 36, True, 16.0):
             with self.assertRaises(ValueError):
-                AdoptionFlow(report_after=report_after)
+                AdoptionFlow(report_after=report_after)  # pyright: ignore[reportArgumentType] - intentional runtime validation
 
 
 if __name__ == "__main__":

@@ -224,6 +224,8 @@ def _load(data, dispatch):
     ):
         raise ValueError("Unknown vehicle in merge state")
     if flow is not freeway:
+        if not isinstance(flow, warning.WarningFlow):
+            raise ValueError("Unsupported saved warning model")
         saved = state["fork"]
         flow.tick = tick
         flow.surface = [load_body(row, "surface") for row in saved["surface"]]

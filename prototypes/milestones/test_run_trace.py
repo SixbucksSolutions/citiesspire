@@ -10,10 +10,21 @@ from unittest.mock import Mock, patch
 from uuid import UUID
 
 from motion import PROFILES, STEPS
-from run_trace import SCHEMA
+from run_trace import SCHEMA, RunTrace
 from test_bridge import HeadlessBridge, advance, run_to
 from traffic import RUN_LENGTH, SECOND_NS
 from turn import vehicle_id
+
+
+def trace(window: HeadlessBridge) -> RunTrace:
+    assert window.trace is not None
+    return window.trace
+
+
+def trace_path(window: HeadlessBridge) -> Path:
+    path = trace(window).path
+    assert path is not None
+    return path
 
 
 class RunTraceTests(unittest.TestCase):
@@ -33,7 +44,9 @@ class RunTraceTests(unittest.TestCase):
 
     def rows(self, window):
         # A separate reader must see complete lines before the writer closes.
-        return [json.loads(line) for line in window.trace.path.read_text().splitlines()]
+        return [
+            json.loads(line) for line in trace_path(window).read_text().splitlines()
+        ]
 
     def assert_display(self, record, window):
         displayed = record["displayed"]
@@ -60,7 +73,7 @@ class RunTraceTests(unittest.TestCase):
         admitted = set()
         exited = set()
         records = []
-        reader = window.trace.path.open(encoding="utf-8")
+        reader = trace_path(window).open(encoding="utf-8")
         self.addCleanup(reader.close)
         for tick in range(1, RUN_LENGTH + 1):
             advance(window)
@@ -96,7 +109,7 @@ class RunTraceTests(unittest.TestCase):
             (records[-1]["event"], records[-1]["reason"]), ("run_end", "complete")
         )
         self.assert_display(records[-1], window)
-        self.assertTrue(window.trace.closed)
+        self.assertTrue(trace(window).closed)
 
     def test_partial_sample_actions_and_guided_tick_40_preserve_visible_totals(self):
         window = self.window(demo=True)
@@ -169,39 +182,44 @@ class RunTraceTests(unittest.TestCase):
         first, second = self.window(), self.window()
         self.start(first)
         advance(first)
-        old_path = first.trace.path
-        old_id = first.trace.run_id
-        session = first.trace.session_id
-        for identity in (session, old_id, second.trace.session_id, second.trace.run_id):
+        old_path = trace_path(first)
+        old_id = trace(first).run_id
+        session = trace(first).session_id
+        for identity in (
+            session,
+            old_id,
+            trace(second).session_id,
+            trace(second).run_id,
+        ):
             self.assertEqual(UUID(identity).version, 7)
         self.assertLess(session, old_id)
-        second_bytes = second.trace.path.read_bytes()
+        second_bytes = trace_path(second).read_bytes()
         first.act("restart")
         old_bytes = old_path.read_bytes()
         self.assertEqual(json.loads(old_bytes.splitlines()[-1])["reason"], "restart")
-        self.assertEqual(first.trace.session_id, session)
-        self.assertNotEqual(second.trace.session_id, session)
-        self.assertEqual(UUID(first.trace.run_id).version, 7)
-        self.assertGreater(UUID(first.trace.run_id).int, UUID(old_id).int)
+        self.assertEqual(trace(first).session_id, session)
+        self.assertNotEqual(trace(second).session_id, session)
+        self.assertEqual(UUID(trace(first).run_id).version, 7)
+        self.assertGreater(UUID(trace(first).run_id).int, UUID(old_id).int)
         self.assertEqual(len(list(self.directory.glob("*.jsonl"))), 3)
         self.start(first)
         advance(first)
         self.assertEqual(old_path.read_bytes(), old_bytes)
-        self.assertEqual(second.trace.path.read_bytes(), second_bytes)
+        self.assertEqual(trace_path(second).read_bytes(), second_bytes)
 
     def test_existing_trace_file_is_never_overwritten(self):
         first = self.window()
-        original = first.trace.path.read_bytes()
+        original = trace_path(first).read_bytes()
         with (
             patch(
                 "run_trace.uuid7",
-                side_effect=[UUID(first.trace.session_id), UUID(first.trace.run_id)],
+                side_effect=[UUID(trace(first).session_id), UUID(trace(first).run_id)],
             ),
             patch("sys.stderr", new_callable=io.StringIO),
         ):
             collision = self.window()
-        self.assertIsNotNone(collision.trace.error)
-        self.assertEqual(first.trace.path.read_bytes(), original)
+        self.assertIsNotNone(trace(collision).error)
+        self.assertEqual(trace_path(first).read_bytes(), original)
         self.start(collision)
         advance(collision)
         self.assertEqual(collision.city.tick, 1)
@@ -213,19 +231,19 @@ class RunTraceTests(unittest.TestCase):
             unavailable = self.window(directory=invalid_directory)
             self.start(unavailable)
             run_to(unavailable, RUN_LENGTH)
-        self.assertIsNotNone(unavailable.trace.error)
+        self.assertIsNotNone(trace(unavailable).error)
         self.assertEqual(unavailable.city.tick, RUN_LENGTH)
 
         window = self.window()
-        stream = Mock(wraps=window.trace.stream)
+        stream = Mock(wraps=trace(window).stream)
         stream.flush.side_effect = OSError("test write failure")
-        window.trace.stream = stream
+        trace(window).stream = stream
         with patch("sys.stderr", new_callable=io.StringIO):
             self.start(window)
             run_to(window, RUN_LENGTH)
-        self.assertEqual(window.trace.error, "OSError")
+        self.assertEqual(trace(window).error, "OSError")
         self.assertEqual(window.city.tick, RUN_LENGTH)
-        self.assertTrue(window.trace.closed)
+        self.assertTrue(trace(window).closed)
 
 
 if __name__ == "__main__":

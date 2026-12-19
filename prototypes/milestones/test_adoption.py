@@ -13,7 +13,9 @@ def run(percent, seed=42, verify=None):
     with patch(
         "test_warning.WarningFlow", lambda seed: AdoptionFlow(seed, percent=percent)
     ):
-        return warning_run(28, seed, verify)
+        flow, records, arrivals = warning_run(28, seed, verify)
+        assert isinstance(flow, AdoptionFlow)
+        return flow, records, arrivals
 
 
 class AdoptionTests(unittest.TestCase):
@@ -106,7 +108,7 @@ class AdoptionTests(unittest.TestCase):
     def test_invalid_percent_and_policy(self):
         for percent in (-1, 1, 29, 31, 101, True, None):
             with self.assertRaises(ValueError):
-                AdoptionFlow(percent=percent)
+                AdoptionFlow(percent=percent)  # pyright: ignore[reportArgumentType] - intentional runtime validation
         with self.assertRaises(TypeError):
             AdoptionFlow(policy=None)
 
