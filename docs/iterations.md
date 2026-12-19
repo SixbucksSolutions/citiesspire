@@ -328,7 +328,7 @@ future demo.
 
 | Feature | Possible groupings |
 | --- | --- |
-| Let researchers build and compare novel intersections and interchanges (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` |
+| Ship all known road junction types and make new designs easy to add (#0040) | `traffic` `intersections` `interchanges` `signals` `routing` `research` `modding` `editor` `catalog` |
 | After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
 | 911 call surges, caller waits and the cost of staffing each shift | `services` `dispatch` `economy` `metrics` |
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
@@ -340,11 +340,23 @@ future demo.
 | Rail and boat connections for passengers and goods | `mobility` `regional` |
 | Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
 
-**Intersection research (#0040).** Let universities and public agencies
-share new layouts through the same tools and plugins as stock designs.
-Model lane paths, legal turns, conflict areas, signals and finite queues.
-Compare designs with the same seeded trips and publish replayable results,
-including door-to-door times and trips that never finished.
+**Built-in junction catalog (#0040).** Ship every currently known road
+intersection, junction and interchange type as a first-class object.
+Players must be able to place, edit, route through and measure every type
+with plugins disabled. Maintain a sourced inventory of types, regional
+names, variants and coverage gaps. Verify each with a built-in example
+and a reproducible traffic test.
+
+**Intersection Editor.** Start from scratch or copy a design. Edit lanes,
+turns and signals, preview conflicts and test with traffic. Save a reusable
+version to the local catalog for offline use. An optional **Publish** action
+shares a chosen version with an online community catalog. Let players browse
+and import designs with their authorship, source, license and version intact.
+
+Let universities and public agencies [add and share new designs](simulation.md#junction-types)
+as they are invented. Compare layouts with the same seeded trips and
+publish replayable results, including door-to-door times and trips that
+never finished.
 
 Examples include [displaced left turns and diverging diamond interchanges](https://highways.dot.gov/safety/intersection-safety/intersection-types/crossover-intersections),
 [single-point urban interchanges](https://connect.udot.utah.gov/2026/08/17/udot-finishes-weber-county-i-15-interchange-reconstruction-project/)

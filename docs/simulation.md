@@ -40,6 +40,26 @@ wall-clock pacing. Use Space for pause and resume, with keys 1, 2 and 3
 for 1×, 2× and 4×. Show both the requested and achieved rates, run every
 tick in sequence and speed back up as work subsides.
 
+## Junction types
+
+The [planned catalog](iterations.md#tagged-backlog) covers all known
+intersection and interchange types in the base game. A player should be
+able to select a whole interchange as one junction with a stable ID, then
+inspect its individual lane connections, signals and queues.
+
+Keep the type definition separate from each junction placed on the map.
+Provide a documented way to compose new types from lanes, legal movements,
+conflict areas, priority rules, signals and finite storage. A new layout
+using those elements should work with the existing editor, routing,
+simulation, metrics and deterministic replay. Expose [extension points](modding.md#give-built-in-logic-and-mods-the-same-entry-points)
+for genuinely new behavior. Every built-in type must work with plugins disabled.
+
+Use the same versioned design format for the built-in catalog, the
+Intersection Editor's local catalog and optional community sharing. Pin
+placed junctions and research scenarios to the version they used so a
+later edit or community update cannot silently change an existing replay.
+Keep local editing, testing and placement available offline.
+
 ## Deterministic turns
 
 With the same map, seed, model versions, configuration and ordered inputs at
