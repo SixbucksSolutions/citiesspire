@@ -18,6 +18,9 @@ drivers behind them?
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Ramp lab](prototypes/milestones/README.md#test-a-missing-freeway-ramp),
+remove one exit from a diamond interchange. See who detours, who loses
+access and why even drivers going straight can face a longer trip.
 In [Bay Bridge workday](prototypes/milestones/README.md#compare-a-bay-bridge-workday),
 follow 231,000 trips through eight lane plans. The California Department
 of Transportation's [2024 Traffic Census](CREDITS.md#caltrans-bay-bridge-counts)

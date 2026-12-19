@@ -6,6 +6,7 @@ from click_labels import ACTIONS, DEMO_NAMES, LABELS
 from click_trace import ClickLog
 
 _OWNERS = {
+    "diamond": "p",
     "street": "p",
     "day": "p",
     "path": "p",
@@ -129,6 +130,10 @@ def _snapshot(app, demo, initial_run):
         take("east", owner.east)
         take("direction", int(owner.direction == "east"))
         take("period", ("am", "pm", "day").index(owner.period))
+    if demo == "diamond":
+        take("preview", int(owner.pending))
+        for field in ("queued", "unserved", "detours"):
+            take(field, owner.current["counts"].get(field))
     if demo == "path":
         state.update(
             side=app.study.side,

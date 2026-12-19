@@ -17,8 +17,58 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Test a missing freeway ramp
+
+```shell
+python -B prototypes/milestones/diamond_demo.py --seed 42
+python -B prototypes/milestones/diamond_study.py --seed 42 --check
+```
+
+Ramp lab places one built-in diamond, version 1. No plugins are needed.
+The gold line shows the selected path. The elevated freeway passes over
+the street between signals A and B. There is no junction in the middle.
+
+1. Click **At fork** in the top bar. Driver #0 from the west uses the outer
+   lane to leave the freeway at B. Follow the gold route north.
+2. Click **Remove ramp** above the map. The local v2 preview removes the
+   eastbound exit and highlights the missing link in red. Compare **Follow
+   north**, **Follow south** and **Through** on the right. North remains
+   reachable via the next exit. The southbound trip has no legal route.
+   Click any gateway pair below the map for its routes and full-run measures.
+3. **Cancel** restores the original layout at the paused tick. To try the
+   edit, choose **Remove ramp**, **Follow north**, then **Apply edit** in
+   the upper right. This restarts the same requests at tick zero.
+4. Click **Play** to inspect the approach before the fork, again for the
+   edited peak queue, and again to finish. **Final** jumps to the last
+   exit across both runs. **Stock** reloads v1. **Check replay** at bottom
+   right reruns both versions and checks every committed tick.
+
+Seed 42 requests 60 trips. Six take the next exit, four cannot reach south
+from the west and the other 50 keep their route. The 56 trips that finish
+in both layouts use 224 fewer ticks in total after the edit. Losing four
+trips changes the traffic everyone else encounters. The mean for through
+traffic from west to east rises from 43.0 to 65.4 ticks.
+
+The [lane graph](diamond_network.py) uses [directed path rules](path_rules.py)
+and [street parts](street_catalog.py). The [flow model](diamond_flow.py)
+chooses an approach lane before entry. A crossing reserves space and
+occupies a junction for two ticks. Only the two ramp terminals have signals.
+Phase lengths are fixed. Cars and trucks have the same size and motion.
+The next exit is an illustrative off-site connection to the north.
+This experiment tests reachability and finite queues. It does not model
+freeway weaving, calibrated travel times or a persistent catalog editor.
+
+The comparison panel covers each whole run. Mean trip time includes
+waiting outside the network. Stops count transitions into waiting,
+including the initial wait for admission. Spillback counts vehicle-ticks
+when a driver at the head of a lane lacks downstream room. No-route trips
+never enter. Unfinished trips still have a legal path. The JSON report
+includes movement totals, individual lane paths for each movement and
+the time difference for trips that finish in both layouts.
+See the [design credits](../../CREDITS.md#traffic-simulators).
 
 ## Compare a Bay Bridge workday
 

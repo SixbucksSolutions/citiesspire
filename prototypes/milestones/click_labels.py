@@ -1,6 +1,7 @@
 """Closed vocabulary for opt-in click diagnostics. Never send arbitrary UI text."""
 
 DEMO_NAMES = {
+    "DiamondWindow": "diamond",
     "StreetWindow": "street",
     "DayWindow": "day",
     "PathWindow": "path",
@@ -25,6 +26,26 @@ DEMO_NAMES = {
 DEMOS = frozenset(DEMO_NAMES.values())
 SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
+    "W → N": "w_n",
+    "W → S": "w_s",
+    "W → E": "w_e",
+    "E → N": "e_n",
+    "E → S": "e_s",
+    "E → W": "e_w",
+    "N → E": "n_e",
+    "N → W": "n_w",
+    "N → S": "n_s",
+    "S → E": "s_e",
+    "S → W": "s_w",
+    "S → N": "s_n",
+    "Stock": "stock",
+    "Remove ramp": "remove_ramp",
+    "Apply edit": "apply",
+    "Follow north": "north",
+    "Follow south": "south",
+    "Through": "through",
+    "At fork": "fork",
+    "Peak queue": "peak_queue",
     "Westbound": "west",
     "Eastbound": "east",
     "AM peak": "am",

@@ -60,9 +60,7 @@ separately. The hourly profile is synthetic.
 
 | Capability | Evidence to look for |
 | --- | --- |
-| Driver behavior (#0055) | Stable driver preferences lead to different lane choices without overriding safety or legal movements. |
 | Freeway movements (#0040, #0057) | Drivers can merge, weave and take an exit. A missed ramp leads to a legal continuation. |
-| Integrated engine and native port (#0059) | One model connects the maneuvers. A first compiled component matches the reference turn by turn. |
 | Multicore scaling (#0058) | Larger networks, uneven loads and worker handoffs preserve decisions at measured cost. |
 | Full workday (#0056) | Follow a vehicle on either shore during a peak, then account for every request through the last exit. |
 
@@ -595,19 +593,18 @@ lane definitions in #0050 are accepted. This controlled comparison does not esta
 real-world optimum. Discuss the separate research proposals #0045 and #0046
 with Terry before adopting them.
 
-## Ready For Work
-
-| Priority | Demo | Why here |
-| --- | --- | --- |
-| P1 | #0040 · Diamond interchange | Test lane choice and route continuity when a ramp is missing. |
-| P2 | #0054 · Driveway and factory access | Test how drivers find a safe gap and how blocked entries propagate queues. |
-| P3 | #0045 · Evidence across seeds | Discuss how to tell whether travel-time gains hold across different demand draws. |
-
 <a id="iteration-2--test-a-diamond-interchange-with-a-missing-ramp"></a>
 
 <a id="iteration-3--test-a-diamond-interchange-with-a-missing-ramp"></a>
 
-## Iteration 1 — Test a diamond interchange with a missing ramp
+<a id="iteration-1--test-a-diamond-interchange-with-a-missing-ramp"></a>
+
+## Active demo — Test a diamond interchange with a missing ramp
+
+[Run Ramp lab](../prototypes/milestones/README.md#test-a-missing-freeway-ramp)
+to inspect every movement in the stock diamond and preview a local edit.
+The same driver can reach north via the next exit. A southbound destination
+from the same approach loses access. Through drivers share a busier lane.
 
 Draw from `traffic`, `interchanges`, `routing`, `editor` and `catalog` on
 #0040. Can an interchange look connected yet strand an entire movement?
@@ -630,57 +627,40 @@ legal lane must take a legal alternative or report lost access.
 definitions in #0050 are accepted. The wider built-in catalog, local editor and
 optional community publishing goals remain on #0040.
 
-<a id="iteration-1--model-driveway-and-factory-access-from-live-traffic"></a>
+## Ready For Work
 
-## Iteration 2 — Model driveway and factory access from live traffic
+The three prerequisites inherit P1 from #0056. The ranks below and the
+iteration numbers in card titles give their pickup order.
 
-Draw from `driveways`, `freight`, `lanes`, `routing` and `land-use` on
-#0054. Can a delivery reach the factory without blocking a junction?
-Can the car next door safely enter the traffic stream?
+| Queue rank | Demo | Why here |
+| --- | --- | --- |
+| P1 | #0055 · Test discretionary lane changes | Find out who saves time and who brakes when a driver switches queues. |
+| P2 | #0057 · Connect both Bay Bridge approaches | Carry a real lane choice through ramps, weaving and a blocked exit. |
+| P3 | #0059 · Check the first native traffic component | Find out whether a measured bottleneck can move to compiled code without changing a decision. |
 
-**Demo**
+## Iteration 1 — Test discretionary lane changes
 
-1. Follow a truck as it slows and waits for a gap to enter a factory.
-   Fill the gate and show how following traffic brakes and queues.
-2. Follow a car leaving a driveway. Show which lanes it must yield to
-   and whether the receiving lane has room for the entire car and its gap.
-3. Replay identical requests on a two-way street, with double lines,
-   with and without a median opening, and on a one-way street. Change
-   crossing permissions independently of the paint. Preview legal
-   turns, a detour or U-turn, and **No route** where access disappears.
+**Demo #0055.** Follow one driver through the same merge and exit with required lane changes only, then allow discretionary changes and a mix of driver profiles. Isolate the effect of changing just that driver.
 
-**Pass when** the preview, routes and actual vehicle movements agree.
-Check for illegal crossings, blocked junctions and skipped movement.
-Compare gate waits, braking, through-trip delay, extra distance, spillback
-and travel time by vehicle type. Separate unfinished and unserved trips.
-Verify identical committed turns across worker counts.
+**Checks.** Use the same demand, routes and seeded preferences in every replay. Require safe gaps and forward progress over a finite crossing time. Compare braking, waiting, completed and unfinished trips. Separate individual effects from changes to the whole fleet.
 
-**Prerequisites met.** Reuse the accepted #0041 movement rules and #0050
-[street and parcel definitions](simulation.md#driveways-and-factory-gates).
-Keep driveway access distinct from the interchange work in #0040.
+The driving checks and workday reference are accepted. Await pickup authorization.
 
-## Iteration 3 — Discuss whether a traffic improvement holds across seeds
+## Iteration 2 — Connect both Bay Bridge approaches
 
-**Discussion only.** Before adopting or implementing #0045, ask Terry
-which evidence he wants before calling an intervention an improvement.
-See the [planning questions](traffic-measures.md).
+**Demo #0057.** On a smaller demand sample, follow a car and a truck from an approach ramp across the deck to the receiving road. Inspect a contested merge, a weaving section and a missed exit.
 
-**Demo for that discussion**
+**Checks.** Resolve braking and following at game resolution even off camera. Show a legal continuation for a missed exit, preserve queues at full exits and match 2D and headless traces. Document boundaries and missing connections.
 
-1. Revisit the [guidance experiment](../prototypes/milestones/README.md#compare-guidance-adoption)
-   with seeds 42 and 43. Use identical requests for the alternatives
-   within each seed. At full adoption the net travel-time effect changes sign.
-2. Contrast a repeat of the same seed with changing the seed. The first
-   checks implementation repeatability. The second can expose sensitivity
-   to the traffic mix. Two examples cannot estimate how often a plan wins.
-3. Review completed, unfinished and unserved trips before interpreting
-   any time saving. Compare the common cutoff with the final arrival
-   where available.
+Requires the ramp connections in #0040 and pickup authorization.
 
-**Finish when** Terry has decided whether to pursue a broader study or
-defer it. Keep repetitions, time windows and uncertainty measures open.
-The prior adoption demo is available. This slot authorizes no new analysis
-method or code.
+## Iteration 3 — Check the first native traffic component
+
+**Demo #0059.** Run a queue, a contested merge, a discretionary maneuver and a diversion through the same engine. Profile the reference, choose a bottleneck and compare one compiled component with it.
+
+**Checks.** Keep inputs, units, timing and stable IDs portable. Compare committed states and events at each turn, preserve the first difference and report costs at the same fidelity. Keep the interface independent of the language choice.
+
+Requires the discretionary driving case in #0055 and pickup authorization. No native language selected.
 
 ## Move the window after each demo
 
@@ -689,7 +669,8 @@ method or code.
   demos in Ready For Work and refill on pickup. In Progress and Ready For Review
   demos do not count toward those three.
 - Use P1, P2 and P3 for first, second and third in Ready For Work.
-  Keep iteration labels and priorities aligned. Recheck the ranked lane
+  If priorities are inherited, keep the links and show pickup ranks in titles.
+  Recheck the ranked lane
   after changes and preserve the original ticket numbers.
 - At each refill, rank previously queued demos alongside the full backlog.
   Choose the three demos with the greatest traffic impact and the most
@@ -732,14 +713,14 @@ future demo.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
 open questions. Discuss each when it reaches the top of triage before
-deciding whether to adopt it. #0045 now has a discussion slot above.
+deciding whether to adopt it. #0045 remains a discussion in the backlog.
 
 | Feature | Possible groupings |
 | --- | --- |
-| [Measure who gains when drivers change lanes on a Bay Bridge approach](#bay-bridge-workday-at-full-resolution) (#0055) | `traffic` `driving` `lanes` `bridges` `replay` `metrics` |
-| Connect both shores and simulate every Bay Bridge lane through the exits (#0057) | `traffic` `bridges` `lanes` `routing` `driving` |
 | Prove microscopic workday replay and measure performance at 231,000 trips (#0058) | `traffic` `bridges` `performance` `determinism` `replay` |
-| Integrate microscopic traffic and begin the native engine port (#0059) | `traffic` `engine` `native` `determinism` `performance` |
+| [Model driveway and factory access from live traffic](#model-driveway-and-factory-access-from-live-traffic) (#0054) | `traffic` `driveways` `freight` `lanes` `routing` |
+| [Discuss whether improvements hold across seeds](#discuss-whether-a-traffic-improvement-holds-across-seeds) (#0045) | `discussion` `traffic` `metrics` `research` `statistics` |
+| [After #0056, optimize signal timing automatically and allow planner overrides](#automatic-signal-timing) (#0060) | `traffic` `signals` `optimization` `coordination` |
 | [Require fresh consent for plugins that risk replay on every load](adr/0004-plugin-determinism.md) (#0053) | `engine` `modding` `determinism` `replay` `sdk` `planning` `saves` |
 | Explore a time–space diagram for coordinated signals (#0042) | `discussion` `traffic` `signals` `visualization` `education` |
 | Choose traffic measures and vocabulary for planning students (#0043) | `discussion` `traffic` `metrics` `education` |
@@ -868,6 +849,75 @@ a median U-turn and the main road's through movement, U-turn and right turn.
 <a id="iteration-2--run-cars-and-freight-both-ways"></a>
 
 <a id="iteration-1--run-cars-and-freight-both-ways"></a>
+
+## Unscheduled demo briefs
+
+These former queue entries preserve the original questions for future triage.
+
+### Automatic signal timing
+
+After #0056, use vehicle detection to adjust individual signals and
+coordinated groups by default. Planners can inspect or override the
+settings. For #0060, aim for good results in roughly 80% of representative
+scenarios. Decide what qualifies as good and define the scenario mix before
+measuring it. This target is separate from a routing prediction that a
+driver has an 80% chance of reaching a green light.
+
+<a id="iteration-1--model-driveway-and-factory-access-from-live-traffic"></a>
+
+<a id="iteration-2--model-driveway-and-factory-access-from-live-traffic"></a>
+
+### Model driveway and factory access from live traffic
+
+Draw from `driveways`, `freight`, `lanes`, `routing` and `land-use` on
+#0054. Can a delivery reach the factory without blocking a junction?
+Can the car next door safely enter the traffic stream?
+
+**Demo**
+
+1. Follow a truck as it slows and waits for a gap to enter a factory.
+   Fill the gate and show how following traffic brakes and queues.
+2. Follow a car leaving a driveway. Show which lanes it must yield to
+   and whether the receiving lane has room for the entire car and its gap.
+3. Replay identical requests on a two-way street, with double lines,
+   with and without a median opening, and on a one-way street. Change
+   crossing permissions independently of the paint. Preview legal
+   turns, a detour or U-turn, and **No route** where access disappears.
+
+**Pass when** the preview, routes and actual vehicle movements agree.
+Check for illegal crossings, blocked junctions and skipped movement.
+Compare gate waits, braking, through-trip delay, extra distance, spillback
+and travel time by vehicle type. Separate unfinished and unserved trips.
+Verify identical committed turns across worker counts.
+
+**Prerequisites met.** Reuse the accepted #0041 movement rules and #0050
+[street and parcel definitions](simulation.md#driveways-and-factory-gates).
+Keep driveway access distinct from the interchange work in #0040.
+
+<a id="iteration-3--discuss-whether-a-traffic-improvement-holds-across-seeds"></a>
+
+### Discuss whether a traffic improvement holds across seeds
+
+**Discussion only.** Before adopting or implementing #0045, ask Terry
+which evidence he wants before calling an intervention an improvement.
+See the [planning questions](traffic-measures.md).
+
+**Demo for that discussion**
+
+1. Revisit the [guidance experiment](../prototypes/milestones/README.md#compare-guidance-adoption)
+   with seeds 42 and 43. Use identical requests for the alternatives
+   within each seed. At full adoption the net travel-time effect changes sign.
+2. Contrast a repeat of the same seed with changing the seed. The first
+   checks implementation repeatability. The second can expose sensitivity
+   to the traffic mix. Two examples cannot estimate how often a plan wins.
+3. Review completed, unfinished and unserved trips before interpreting
+   any time saving. Compare the common cutoff with the final arrival
+   where available.
+
+**Finish when** Terry has decided whether to pursue a broader study or
+defer it. Keep repetitions, time windows and uncertainty measures open.
+The prior adoption demo is available. This slot authorizes no new analysis
+method or code.
 
 ## Accepted demo — Run cars and freight both ways
 

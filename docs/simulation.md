@@ -194,7 +194,7 @@ network format remains open. See [research references](../CREDITS.md#road-and-la
 
 ### Driveways and factory gates
 
-**[Driveway access experiment (#0054)](iterations.md#iteration-2--model-driveway-and-factory-access-from-live-traffic).**
+**[Driveway access experiment (#0054)](iterations.md#model-driveway-and-factory-access-from-live-traffic).**
 Connect individual parcels to the legal
 lanes on their frontage. Follow a truck slowing to enter a factory and
 the queue behind it. A full gate must make the truck wait outside the

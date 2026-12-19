@@ -212,6 +212,14 @@ class PlaytestReader:
             "day",
         )
         status = None
+        diamond = _mapping(row.get("diamond"))
+        if (
+            diamond
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         if day_report and event == "action" and row.get("control") == "pause":
             status = "paused"
             state.started = state.traffic = True
@@ -258,6 +266,32 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        if diamond:
+            for key in (
+                "applied",
+                "preview",
+                "slot",
+                "complete",
+                "completed",
+                "unfinished",
+                "unserved",
+                "queued",
+                "offmap",
+                "detours",
+                "counts_edited",
+                "stock_final_travel",
+                "edit_final_travel",
+            ):
+                if _number(diamond.get(key)):
+                    parts.append(f"diamond_{key}={diamond[key]:g}")
+            if diamond.get("route") in ("direct", "detour", "no_route"):
+                parts.append(f"diamond_route={diamond['route']}")
+            check = _mapping(row.get("check"))
+            for key in ("matched", "total", "passed"):
+                value = check.get(key)
+                if type(value) is bool or _number(value):
+                    parts.append(f"diamond_{key}={int(value)}")
+            return " ".join(parts)
         if day_report:
             parts.extend(
                 (f"day_direction={day['direction']}", f"day_period={day['period']}")

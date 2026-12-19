@@ -76,7 +76,10 @@ No map data, diagrams or implementation from Waze are included.
 Thanks to the Wikipedia contributors to [Interchange (road)](https://en.wikipedia.org/wiki/Interchange_%28road%29)
 for a starting list of layouts and terms for the [junction catalog](docs/iterations.md#tagged-backlog).
 The Texas Department of Transportation's [Roadway Design Manual, chapter 15](https://www.txdot.gov/content/txdotoms/us/en/manuals/des/rdw/chapter-15-grade-separations-and-interchanges-.html)
-informed the proposed test for missing ramp movements.
+informed the [Ramp lab](prototypes/milestones/README.md#test-a-missing-freeway-ramp)
+question about missing movements. The two levels, legal lane connections,
+synthetic detour, traffic and schematic are original CitiesSpire examples.
+No external drawing, dimensions, code or traffic data were imported.
 
 ## Simulation interoperability
 
