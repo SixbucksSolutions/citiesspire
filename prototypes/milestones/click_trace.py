@@ -28,6 +28,8 @@ from native_telemetry import KEYS as NATIVE_KEYS
 from native_telemetry import valid_field as native_valid_field
 from passing_telemetry import KEYS as PASSING_KEYS
 from passing_telemetry import valid_field as passing_valid_field
+from sf_telemetry import KEYS as SF_KEYS
+from sf_telemetry import valid_field as sf_valid_field
 from shore_telemetry import KEYS as SHORE_KEYS
 from shore_telemetry import valid_field as shore_valid_field
 from trace_ids import trace_identity
@@ -53,6 +55,7 @@ STATE_KEYS = frozenset(
         *PASSING_KEYS,
         *DIVERSION_KEYS,
         *TWOWAY_KEYS,
+        *SF_KEYS,
         *CLIENT_KEYS,
         *FIXTURE_KEYS,
         *INTAKE_KEYS,
@@ -140,6 +143,8 @@ def _valid(row, session_id):
         return False
     if row["demo"] == "client":
         return all(client_valid_field(key, value) for key, value in state.items())
+    if row["demo"] == "sf":
+        return all(sf_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "twoway":
         return all(twoway_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "diversion":

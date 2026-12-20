@@ -23,6 +23,7 @@ from native_merge_telemetry import safe_fields as native_merge_fields
 from native_queue_telemetry import safe_fields as native_queue_fields
 from native_telemetry import safe_fields as native_fields
 from passing_telemetry import safe_fields as passing_fields
+from sf_telemetry import safe_fields as sf_fields
 from shore_telemetry import safe_fields as shore_fields
 from trace_ids import recording_identity, trace_identity
 from twoway_telemetry import safe_fields as twoway_fields
@@ -255,6 +256,10 @@ class PlaytestReader:
         if client and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        sf = sf_fields(_mapping(row.get("sf")))
+        if sf and event == "action" and row.get("control") in ("pause", "complete"):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         twoway = twoway_fields(_mapping(row.get("twoway")))
         if twoway and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
@@ -381,6 +386,8 @@ class PlaytestReader:
             return " ".join(parts)
         if client:
             parts.extend(f"client_{key}={value}" for key, value in client.items())
+        if sf:
+            parts.extend(f"sf_{key}={value}" for key, value in sf.items())
         if twoway:
             parts.extend(f"twoway_{key}={value}" for key, value in twoway.items())
         if diversion:

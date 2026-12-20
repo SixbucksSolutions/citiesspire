@@ -203,7 +203,7 @@ class Trial:
         mode="required",
         *,
         requests=None,
-        length=LENGTH,
+        length: float = LENGTH,
         rear_exit=False,
         max_steps=1201,
         record_yields=False,

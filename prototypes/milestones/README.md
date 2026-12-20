@@ -21,6 +21,25 @@ different screen resolution, restores the normal startup behavior.
 Add `--minimized` to Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
 
+## Inspect San Francisco connections
+
+Run `python -B prototypes/milestones/sf_demo.py`. The window opens
+paused with **Essex entry** selected. The third row highlights paths
+in the same graph that moves the cars. Choosing a path pauses playback
+without changing either trip.
+
+1. Choose **Play** to follow the gold car to the deck. At **Entry** its
+   front reaches L_E3. At **Deck** its rear releases the ramp.
+2. Select **Fremont exit**. Continue with **Play** to **Exit** and
+   **Street**. Watch the blue car leave L_W3 for the city.
+3. Select any through lane to see its full connection. Choose **Test gaps**
+   to check a private copy with a missing, extra and illegal connection.
+   **Restore** returns to the live graph's coverage results.
+4. Choose **Final**, then **Check replay**. The saved turns should match
+   all 391 records. Both cars have finished.
+
+[Network, evidence and headless checks](../../docs/sf-connections.md)
+
 ## Check the integrated replay
 
 Run `python -B prototypes/milestones/client_demo.py` in the foreground.

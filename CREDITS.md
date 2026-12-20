@@ -50,6 +50,38 @@ on these agency facts. We reproduce no photos, maps, drawings, agency text,
 code or third-party material. The diagram, slot labels, illustrative
 connections and grade-separation test are original to CitiesSpire.
 
+## San Francisco shore check
+
+The [SF ramps study](docs/sf-connections.md) uses the Caltrans facts
+above and cross-checks the ramp directions against the San Francisco
+County Transportation Authority and SFMTA
+[SoMa Phase 2 report](https://www.sfcta.org/sites/default/files/2019-07/Item%208%20-%20SoMa%20Ramps%20Phase%202%20Final%20Report.pdf#page=3)
+(July 2019 board materials, PDF page 3). San Francisco Planning's
+[Second Street study appendix](https://sfplanning.s3.amazonaws.com/sfmea/2007.0347E_Draft%20SEIR_Appx.pdf#page=44)
+provides historical context for the Essex approach. Only factual
+observations were used. No diagrams, original text or data files
+from those publications are included.
+
+Thanks to [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+and [Geofabrik](https://download.geofabrik.de/north-america/us/california/norcal.html)
+for the independent map comparison. The source database is licensed under
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+The [verification record](docs/sf-shore-check.md) identifies the extract,
+checksums, review method and limitations. No OSM extract, map features or
+geometry are included in the simulation. All drawing coordinates and
+test movements are independently authored.
+
+We also checked [Google Maps](https://www.google.com/maps/search/?api=1&query=Essex+Street+and+Harrison+Street%2C+San+Francisco%2C+CA)
+and Google Street View (September 2026 captures) on December 20, 2026.
+The satellite view credited Airbus, Maxar Technologies and Vexcel
+Imaging US, Inc. We used those views for visual comparison only.
+No screenshots, traced features or Google map data ship with the
+project. See the [Google Maps terms](https://www.google.com/help/terms_maps/).
+For the separate bus connection we consulted the
+[Transbay Joint Powers Authority's 2019 peer review materials](https://www.tjpa.org/files/2019/05/Item12_APTA-Peer-Review-Report-%2B-PPT.pdf#page=101),
+the section on the bus ramp. We used only the description of its
+function and location, with no reproduction of text or drawings.
+
 ## Caltrans Bay Bridge counts
 
 Thanks to the **California Department of Transportation, Division of

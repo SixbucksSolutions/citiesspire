@@ -56,6 +56,7 @@ FIELDS = {
     "pass_frame": ("sample",),
     "diversion_frame": ("sample",),
     "client_frame": ("sample",),
+    "sf_frame": ("sample",),
     "twoway_frame": ("sample",),
     "loop_frame": ("sample",),
     "weave_frame": ("sample",),

@@ -33,6 +33,11 @@ It includes a demonstration of how insertion order can change a winner
 even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
+In [SF ramps](prototypes/milestones/README.md#inspect-san-francisco-connections),
+follow two cars between the city and the bridge. Select any of the
+12 connections and test what happens when the inventory and graph disagree.
+Thanks to [Caltrans, San Francisco agencies and OpenStreetMap contributors](CREDITS.md#san-francisco-shore-check)
+for the facility descriptions and independent checks.
 In [Replay lab](prototypes/milestones/README.md#check-the-integrated-replay),
 change speed and camera, verify the saved turns across five cases and
 locate an altered lane reservation in a private test copy.

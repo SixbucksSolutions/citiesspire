@@ -62,8 +62,9 @@ The adapter uses unit cost and capacity only to check connectivity.
 The diagram and command line share the same checks. UI selection, recording
 identity and host time stay out of the inventory.
 
-For [#0056](iterations.md#bay-bridge-workday-at-full-resolution) the next
-step is to test two-way driving on separate carriageways (#0065). Both
-shore implementations (#0066 and #0067) and the coverage check (#0070)
-still need to address the physical connections. Keep estimates explicit
-until better evidence replaces them.
+The [two-way test](two-way-bridge.md) exercises separate decks.
+[SF ramps](sf-connections.md) connects the San Francisco side. In new
+views east and west slot 3 appear as L_E3 and L_W3. The accepted
+inventory keys remain unchanged. The Oakland side (#0067) and
+combined coverage check (#0070) remain open for
+[#0056](iterations.md#bay-bridge-workday-at-full-resolution).
