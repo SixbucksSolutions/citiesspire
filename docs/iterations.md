@@ -828,6 +828,20 @@ reference and an optional client.
 
 Source brief #0057 is archived.
 
+For #0066, #0067 and #0070, compare each shore with a dated
+[Northern California extract](https://download.geofabrik.de/north-america/us/california/norcal.html)
+from Geofabrik. Credit [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Record the snapshot date and checksum so the comparison can be repeated.
+Check ramp direction, connectivity, lane counts and turn restrictions.
+Missing tags leave a question open.
+
+Follow the [OpenStreetMap Foundation's verification guidance, question 4](https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ).
+Use discrepancies to guide investigation. For each correction to our
+independent network, cite a directly consulted agency record, field
+observation or other independent source. Keep estimates visible until
+confirmed. Before copying or distributing OSM-derived data, review
+[ODbL attribution, share-alike and data access requirements](https://opendatacommons.org/licenses/odbl/1-0/).
+
 | Story | Requires | Demo |
 | --- | --- | --- |
 | #0061 · Trace one eastbound car and truck across the bridge | — | Follow the car and truck through a contested merge to the far exit. Move the camera away, then return. Show the same step-by-step positions and IDs in the headless trace, with no jump across the deck. |
