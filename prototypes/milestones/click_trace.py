@@ -6,6 +6,8 @@ from pathlib import Path
 
 from choice_telemetry import NUMBERS, valid_field
 from click_labels import ACTIONS, DEMOS, SURFACES
+from east_telemetry import KEYS as EAST_KEYS
+from east_telemetry import valid_field as east_valid_field
 from trace_ids import trace_identity
 
 SCHEMA = "citiesspire.click.v1"
@@ -15,6 +17,7 @@ MAX_CLICKS = 64
 STATE_KEYS = frozenset(
     [
         "mode",
+        *EAST_KEYS,
         *NUMBERS,
         "tick",
         "west",
@@ -96,6 +99,8 @@ def _valid(row, session_id):
     state = row["state"]
     if not isinstance(state, dict) or not set(state) <= STATE_KEYS:
         return False
+    if row["demo"] == "east":
+        return all(east_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "choice":
         return all(
             valid_field(key, value)

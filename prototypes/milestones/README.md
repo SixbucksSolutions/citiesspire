@@ -17,8 +17,51 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Follow the eastbound crossing
+
+```shell
+python -B prototypes/milestones/east_demo.py --seed 42
+python -B prototypes/milestones/east_study.py --seed 42 --check
+```
+
+Ten vehicles approach a synthetic eastbound bridge. One car enters from a
+feeder alongside a truck in the right through lane. Their positions advance
+every simulation step, including while both vehicles are outside the view.
+The route has two through lanes and one receiving road. There are 12 motion
+steps per tick. Distances and speeds are in illustrative map units.
+
+1. Click **Play**. At step 42 the car cannot safely enter the truck's lane.
+   It keeps moving on the feeder. Click **Play** again. At step 70 the
+   car has pulled ahead and still reserves both lanes during the merge.
+2. Click **Far shore** in the camera row, then **Play**. At **Midspan**
+   (step 264), compare the two live positions below the empty road. Click
+   **Follow** to find the selected vehicle without advancing the clock.
+   Switch to **Truck #1** to inspect its ID and position at that same step.
+3. Select **Car #0** and then **Exit**. At step 393 the car reaches the
+   receiving road while the truck is still on the bridge. **Final** jumps
+   to step 938. The rear of the car cleared the gate at step 460, the
+   truck at 853. All ten trips finished.
+4. Click **Check replay** in the lower right. It reads the window's
+   committed JSONL file and compares all 939 step records with a fresh
+   headless run. On a mismatch, the first differing pair is saved.
+   The headless command reports identity, segment continuity, motion and
+   minimum gap checks separately from replay equality.
+
+The [corridor](east_flow.py) checks the two legal entry movements from
+[Ramp lab](#test-a-missing-freeway-ramp) and reuses the [Lane lab](#compare-lane-changes)
+following and merge rules. The approach, deck and receiving road share one
+longitudinal coordinate. Segment and lane IDs describe the current location.
+The vehicle ID stays fixed. The model records both occupied segments while
+the rear crosses a boundary.
+
+This is a small, uncalibrated experiment with fixed requests. The seed
+names the vehicles and network. The window computes the whole trip at
+startup, so the camera can inspect any step without changing the traffic.
+This tests continuity and deterministic playback. It does not measure
+real-time throughput, survey the actual lanes or simulate the full workday.
 
 ## Compare lane changes
 

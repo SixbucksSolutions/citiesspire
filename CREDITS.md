@@ -136,6 +136,11 @@ The prototypes use original code and synthetic networks.
 
 ## Traffic simulators
 
+[Eastbound](prototypes/milestones/README.md#follow-the-eastbound-crossing)
+combines CitiesSpire's own Ramp lab movement rules and Lane lab motion
+model. The schematic shores, bridge and vehicles are original drawings.
+It uses no survey geometry, external artwork or Caltrans traffic records.
+
 [Lane lab](prototypes/milestones/README.md#compare-lane-changes)
 uses an independent CitiesSpire [approach model](prototypes/milestones/choice_flow.py).
 It extends the [Driving lab distance check](docs/driving-comparison.md)

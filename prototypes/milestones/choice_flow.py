@@ -137,11 +137,25 @@ def safe_change(body, cars, target):
 class Trial:
     """One completely drained matched policy run, with fixed-step snapshots."""
 
-    def __init__(self, seed=42, mode="required"):
+    def __init__(
+        self,
+        seed=42,
+        mode="required",
+        *,
+        requests=None,
+        length=LENGTH,
+        rear_exit=False,
+        max_steps=1201,
+        record_yields=False,
+    ):
         if mode not in MODES:
             raise ValueError("Unknown lane policy")
         self.mode = mode
-        self.requests = demand(seed)
+        self.requests = demand(seed) if requests is None else requests
+        self.length = length
+        self.rear_exit = rear_exit
+        self.max_steps = max_steps
+        self.record_yields = record_yields
         self.frames = []
         self.outcomes = {
             r["slot"]: {
@@ -166,7 +180,8 @@ class Trial:
         cars = []
         pending = []
         peak = 0
-        for step in range(1201):
+        yielded = set()
+        for step in range(self.max_steps):
             events = []
             pending.extend(r for r in self.requests if r["arrival"] == step)
             for trip in pending[:]:
@@ -230,6 +245,9 @@ class Trial:
                             "target": target,
                         }
                     )
+                elif want and self.record_yields and slot not in yielded:
+                    yielded.add(slot)
+                    events.append({"event": "yield", "slot": slot, "reason": "gap"})
             for car in sorted(cars, key=lambda c: (-c.x, c.trip["slot"])):
                 out = self.outcomes[car.trip["slot"]]
                 available = min(room(car, cars, lane) for lane in car.lanes)
@@ -269,8 +287,10 @@ class Trial:
                         }
                     )
                     car.lane, car.target, car.last = car.target, None, step
-                gate = EXIT if car.trip["route"] == "exit" else LENGTH
-                if car.x >= gate and (gate != EXIT or car.lane == 2):
+                gate = EXIT if car.trip["route"] == "exit" else self.length
+                if (car.x - (car.length if self.rear_exit else 0)) >= gate and (
+                    gate != EXIT or car.lane == 2
+                ):
                     out["status"], out["travel"] = (
                         "completed",
                         step - car.trip["arrival"] + 1,

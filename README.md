@@ -18,6 +18,9 @@ drivers behind them?
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Eastbound](prototypes/milestones/README.md#follow-the-eastbound-crossing),
+watch a car merge beside a truck. Look away from the bridge, return to the
+same trip and compare every recorded step with an independent headless run.
 In [Lane lab](prototypes/milestones/README.md#compare-lane-changes),
 watch a driver move out from behind a truck. Hold the other drivers'
 policies fixed and see who arrives sooner and who loses time. The

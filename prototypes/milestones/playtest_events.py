@@ -12,6 +12,7 @@ from typing import TypeGuard
 
 from choice_telemetry import safe_fields
 from click_trace import ClickReader
+from east_telemetry import safe_fields as east_fields
 from trace_ids import recording_identity, trace_identity
 
 MAX_LINE = 1024 * 1024
@@ -213,6 +214,10 @@ class PlaytestReader:
             "day",
         )
         status = None
+        east = east_fields(_mapping(row.get("east")))
+        if east and event == "action" and row.get("control") in ("pause", "complete"):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         choice = safe_fields(_mapping(row.get("choice")))
         if choice and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
@@ -271,6 +276,9 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        if east:
+            parts.extend(f"east_{key}={value}" for key, value in east.items())
+            return " ".join(parts)
         if choice:
             parts.extend(f"choice_{key}={value}" for key, value in choice.items())
             return " ".join(parts)

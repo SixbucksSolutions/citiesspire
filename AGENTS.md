@@ -40,9 +40,12 @@ vehicle behavior, corridor coverage, deterministic replay or performance
 each candidate would test. Favor demos that reduce the biggest risks to
 simulating 231,000 trips over one day. Keep the three-demo planning horizon.
 
-The Bay Bridge capability cards are epics. Scope a playable first story
-for each. Split out further stories when needed and keep unfinished work
-and its dependencies visible. A single demo proves only what it tests.
+Size each P1 story for one development turn and end it with an observable
+demo. Link sibling stories with `relates_to` and true prerequisites with
+`blocks`. Keep a reference to the source epic. Verify full scope coverage,
+ownership, links and priorities before archiving a superseded epic.
+Ensure archived epics do not block live work. Keep #0001 and #0056 as
+standing trackers.
 
 ## Temporary Python prototypes
 

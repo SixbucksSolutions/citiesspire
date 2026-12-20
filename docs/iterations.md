@@ -58,17 +58,19 @@ separately. The hourly profile is synthetic.
 
 ### What blocks the goal
 
-| Capability | Evidence to look for |
-| --- | --- |
-| Freeway movements (#0040, #0057) | Drivers can merge, weave and take an exit. A missed ramp leads to a legal continuation. |
-| Multicore scaling (#0058) | Larger networks, uneven loads and worker handoffs preserve decisions at measured cost. |
-| Full workday (#0056) | Follow a vehicle on either shore during a peak, then account for every request through the last exit. |
+The accepted ramp (#0040) and driver (#0055) experiments provide the
+starting cases. The [bridge stories](#bay-bridge-stories) split the remaining
+work into independent demos. Every story blocks #0056. Sibling stories have
+a **relates to** link. Only actual prerequisites also have blocking links.
+The three original briefs (#0057, #0059 and #0058) remain in the archive.
 
-Two paths can advance independently. The ramp connections from #0040 feed
-the two-shore corridor in #0057. The driver behavior from #0055 supplies
-the discretionary maneuver for the integrated model in #0059. Both the
-corridor and the integrated model must be ready to complete #0058's
-full-day scaling test. Each of the five cards also blocks #0056 directly.
+- **Corridor.** Connect one approach first. Inventory the lanes before
+  building both shores. Show a safe weave, a missed exit and spillback.
+- **Engine.** Compare one compiled calculation with Python. Preserve the
+  same driver, vehicle and route decisions across the integrated cases.
+- **Scaling.** Trace one worker transfer before increasing network size,
+  worker counts and demand. Compare headless and interactive trips across
+  the full synthetic workday.
 
 At each triage, inspect the cards that block #0056. Which open risk would
 the next demo test? Update the evidence after each playtest and plan only
@@ -607,7 +609,7 @@ with Terry before adopting them.
 four lost access and no reachable trip remained unfinished. Driver #0
 took 49 ticks instead of 58. Through driver #2 took 38 instead of 31.
 The ramp test locks approach lanes before admission. Carry those
-connections into #0057 and test decisions in moving traffic in #0055.
+connections into #0057 and use the accepted #0055 movement checks.
 
 [Run Ramp lab](../prototypes/milestones/README.md#test-a-missing-freeway-ramp)
 to inspect every movement in the stock diamond and preview a local edit.
@@ -637,9 +639,21 @@ optional community publishing goals remain on #0040.
 
 <a id="iteration-1--test-discretionary-lane-changes"></a>
 
-## Active demo — Test discretionary lane changes
+<a id="active-demo--test-discretionary-lane-changes"></a>
 
-**First story of #0055.** On one synthetic Bay Bridge approach,
+## Accepted demo — Test discretionary lane changes
+
+**Accepted.** The live seed 42 replay matched all 672 records. Letting only
+driver #0 pass saved that driver 10 ticks. Eight other drivers arrived
+earlier, one lost 0.75 ticks and 18 saw no change. With all eligible
+drivers free to switch, the 28 trips saved 54.67 vehicle-ticks in total
+but seven took longer. Braking episodes rose from 28 to 47.
+
+Keep the solo comparison as a reference for #0059. The driver occupied
+both lanes during the maneuver. A full crossing, repeated maneuvers and
+larger traffic volumes remain separate tests.
+
+**Demo #0055.** On one synthetic Bay Bridge approach,
 [follow driver #0](../prototypes/milestones/README.md#compare-lane-changes)
 behind a slow truck. Would the driver arrive sooner by switching? Who
 else would gain or lose time?
@@ -658,69 +672,119 @@ ahead and behind, and verify the same committed records on replay.
 **Prerequisites met.** #0038 established the distance-based movement
 checks. #0051 supplied the workday context. The small approach has its
 own demand and ends at a gate. The full corridor and performance at scale
-remain open on #0057 and #0058.
+remain open in the [bridge stories](#bay-bridge-stories).
+
+<a id="iteration-1--trace-one-cross-bay-trip"></a>
+
+## Active demo — Trace one eastbound car and truck
+
+**#0061.** [Follow the car from the feeder to the far shore](../prototypes/milestones/README.md#follow-the-eastbound-crossing).
+Watch it reject an unsafe gap next to a truck and occupy both lanes during
+the merge. Look at the far shore while both vehicles move across the deck.
+Return to the same step and compare their positions with the trip records.
+
+Check every step and identity against an independent headless run. Use a
+single synthetic eastbound corridor, fixed requests and two through lanes.
+The blocked-exit comparison belongs to #0068. The opposite direction and
+real lane inventory have their own stories.
 
 ## Ready For Work
 
-Each card is an epic. The first story below is the next experiment for
-that epic. Keep untested work open when a story finishes. The cards
-inherit P1 from #0056. Their titles show the pickup order.
+The titles give pickup order. All three stories inherit P1 from #0056.
 
-| Queue rank | First story | Why here |
+| Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0057 · Trace one cross-bay trip | Find broken lane connections between two ramps before adding a second direction. |
-| P2 | #0059 · Verify one native traffic calculation | Expose portability and determinism risks in a small measured part of the model. |
-| P3 | #0058 · Check one worker handoff on the approach | Test deterministic transfers before increasing to a day of traffic. |
+| P1 | #0062 · Verify one native traffic calculation | Can a measured part of the model move to compiled code without changing decisions? |
+| P2 | #0071 · Export portable reference cases | Can another client reproduce all four small cases from recorded inputs? |
+| P3 | #0064 · Map lanes on both shores | Which physical connections are verified and where are we estimating? |
 
-<a id="iteration-2--connect-both-bay-bridge-approaches"></a>
-
-## Iteration 1 — Trace one cross-bay trip
-
-**Demo #0057.** Follow a car and a truck from one approach through a contested
-merge, across the deck and onto the receiving road. Repeat with a full exit.
-
-**Checks.** Show uninterrupted vehicle motion and upstream spillback. Verify
-the same lane and vehicle IDs in the 2D view and headless trace.
-
-**Remaining scope.** Keep the opposite direction, complete lane inventory,
-weaving, missed-exit recovery and further corridor checks open until
-demonstrated.
-
-Terry approved the ramp study #0040. Await pickup authorization.
-
+<a id="iteration-2--verify-one-native-traffic-calculation"></a>
 
 <a id="iteration-3--check-the-first-native-traffic-component"></a>
 
-## Iteration 2 — Verify one native traffic calculation
+## Iteration 1 — Verify one native traffic calculation
 
-**Demo #0059.** Profile the lane-choice replay. Pick one measured calculation
-and run a compiled implementation beside the Python reference with identical
-inputs.
+**#0062.** Profile the accepted #0055 replay. Choose one costly calculation
+and implement only that calculation in a compiled language. Record the choice,
+units, rounding and toolchain. Keep the Python reference available.
 
-**Checks.** Compare per-step outputs and resulting committed states. Keep the
-first mismatch and compare time at the same fidelity.
+**Demo.** Switch implementations on the same seed. Show step outputs and
+committed turns matching, report comparable cost on the same machine and
+expose a deliberate mismatch in a test copy.
 
-**Remaining scope.** Preserve the larger integration work across queues,
-merges, discretionary changes and diversions. Keep the engine independent of
-its clients. No language has been selected.
+## Iteration 2 — Export portable traffic reference cases
 
-Requires approval of #0055 and pickup authorization.
+**#0071.** Package small cases from the accepted queue, merge, lane-choice and
+diversion demos. Record seed, stable creation keys, units, legal paths,
+substep order and versioned inputs without host metadata.
 
+**Demo.** Load the four cases headlessly from their portable inputs. Reproduce
+each reference record stream twice and point to the first differing field
+after changing one input in a test copy.
 
-## Iteration 3 — Check one worker handoff on the approach
+<a id="iteration-2--connect-both-bay-bridge-approaches"></a>
 
-**Demo #0058.** Replay a small congested corridor with one and two workers.
-Place a partition boundary where the queue crosses it and trace one transfer.
+## Iteration 3 — Map the lanes and ramps on both shores
 
-**Checks.** Compare committed turns, vehicle IDs and trip counts, retain the
-first mismatch and measure time and memory on the same hardware.
+**#0064.** Bound the modeled corridor at named gateways. Record the lane
+sources, permitted uses, versions and assumptions for each shore. Mark
+unverified links explicitly. Retain source terms and credits. Mark every link
+as sourced, estimated or absent.
 
-**Remaining scope.** Retain uneven-load tests, multicore scaling and the full
-231,000-trip day with both commutes, the last exit and peak simultaneous
-demand.
+**Demo.** Inspect a lane diagram in each direction. Select one ramp per shore
+and show where it leads, its source and any gap. A grade separation alone must
+create no route.
 
-Requires #0057 and #0059. Keep their prerequisite links and await pickup
-authorization.
+### Bay Bridge stories
+
+These are one-turn experiments. Only the three above are on deck. The
+prerequisite column describes dependencies rather than a delivery schedule.
+The native comparison builds on the accepted lane study. No language is
+selected yet.
+
+<a id="iteration-3--check-one-worker-handoff-on-the-approach"></a>
+
+#### Corridor and ramps
+
+Source brief #0057 is archived.
+
+| Story | Requires | Demo |
+| --- | --- | --- |
+| #0061 · Trace one eastbound car and truck across the bridge | — | Follow the car and truck through a contested merge to the far exit. Move the camera away, then return. Show the same step-by-step positions and IDs in the headless trace, with no jump across the deck. |
+| #0064 · Map the lanes and ramps on both shores | — | Inspect a lane diagram in each direction. Select one ramp per shore and show where it leads, its source and any gap. A grade separation alone must create no route. |
+| #0065 · Drive the westbound return across the same corridor | #0061, #0064 | Run opposing cars and freight at once. Follow a westbound truck to the receiving road. Account for all arrivals and verify that replay preserves the assigned carriageways. |
+| #0066 · Build the inventoried San Francisco lane connections | #0065 | Highlight each San Francisco connection in the live graph and drive one inbound and one outbound probe. Show a coverage list for missing, extra or illegal connections, including uncertain geometry. |
+| #0067 · Build the inventoried Oakland lane connections | #0065 | Highlight each Oakland connection in the live graph and drive one inbound and one outbound probe. Show a coverage list for missing, extra or illegal connections, including uncertain geometry. |
+| #0068 · Watch a full exit back traffic onto the deck | #0061 | Watch the exit queue reach the bridge and then clear. Show the stopped leader, available storage, upstream queue and final trip ledger. No driver may enter a full exit. |
+| #0069 · Catch the last legal exit or continue safely | #0061 | Watch the same driver weave into the exit lane when safe, then miss the exit when the gap closes. Trace braking, following distance and the legal continuation without teleporting. |
+| #0070 · Check every modeled lane connection on both shores | #0066, #0067, #0069 | Select an approach on each shore. Compare legal paths with actual crossings in the 2D and headless traces. List inaccessible destinations, undocumented gaps and any mismatches. |
+
+#### Integrated traffic and native code
+
+Source brief #0059 is archived.
+
+| Story | Requires | Demo |
+| --- | --- | --- |
+| #0062 · Verify one native traffic calculation | — | Switch implementations on the same seed. Show step outputs and committed turns matching, report comparable cost on the same machine and expose a deliberate mismatch in a test copy. |
+| #0071 · Export portable traffic reference cases | — | Load the four cases headlessly from their portable inputs. Reproduce each reference record stream twice and point to the first differing field after changing one input in a test copy. |
+| #0072 · Run a queue and a merge in the same traffic loop | #0071, #0062 | Run a truck and car into a queued merge with each implementation. Show the queue, reservation handoff and exit records side by side. Explain any intended model change separately from parity. |
+| #0073 · Replay a discretionary pass in the integrated engine | #0072 | Turn permission on for one driver. Compare braking, both-lane occupancy, release and matched travel effects across clients. Repeat with the same seed and verify the committed records. |
+| #0074 · Carry a legal diversion through the shared exit logic | #0072 | Close a movement ahead of one vehicle. Follow its legal detour to a clear exit, then remove the alternative and show the no-route outcome separately from a trip still waiting. |
+| #0075 · Check the integrated replay through both clients | #0073, #0074 | Pause, change playback speed and move the camera. Compare the same committed turns and stable IDs across clients and implementations. Report the first differing tick and field on a test perturbation. Show the most expensive stage and matched costs. |
+
+#### Workers and full-day replay
+
+Source brief #0058 is archived.
+
+| Story | Requires | Demo |
+| --- | --- | --- |
+| #0063 · Transfer a queued vehicle between two workers | #0061, #0062 | Follow a car across the seam with one worker and two. Show exactly one owner per step, identical committed turns and trip totals, and time and memory for both runs. Retain the first mismatch if they differ. |
+| #0076 · Move a worker boundary through a busy merge | #0063, #0069 | Show which worker owns the changing driver before and after transfer. Check both reservations, all trip IDs and every turn against one worker. Compare worst tick cost for the two splits. |
+| #0077 · Measure scaling across available CPU cores | #0076 | Plot throughput, simulated time per wall second, worst tick and peak memory against workers. Flag the first mismatch and show where adding workers stops helping, if it does. |
+| #0078 · Compare long replays without retaining every frame | #0063, #0075 | Double the run length and report peak memory. Confirm identical outputs for one and two workers, then change one recorded command and locate the first divergence. |
+| #0079 · Stress the corridor with one morning peak | #0077, #0078, #0070, #0068 | Show requested, active, waiting, arrived and unfinished vehicles at the same cutoff. Locate the slowest stage, compare worker runs for exact replay and inspect one backed-up exit in 2D. |
+| #0080 · Account for both commutes and the final drain | #0079 | Reconcile 225,040 cars and 5,960 trucks. Show peak simultaneous traffic, midnight backlog, unserved trips, clearance and cost. Report any cutoff, mismatch or capacity shortfall explicitly. |
+| #0081 · Follow one full-day crossing in 2D and headlessly | #0080 | Trace each vehicle from request to exit, including its gap choices, braking and any detour. Match committed turns and the final ledger across clients and worker counts. Show the evidence for the #0056 review. |
 
 ## Move the window after each demo
 
@@ -730,8 +794,7 @@ authorization.
   demos do not count toward those three.
 - Use P1, P2 and P3 for first, second and third in Ready For Work.
   If priorities are inherited, keep the links and show pickup ranks in titles.
-  Recheck the ranked lane
-  after changes and preserve the original ticket numbers.
+  Recheck the ranked lane after changes and preserve the original ticket numbers.
 - At each refill, rank previously queued demos alongside the full backlog.
   Choose the three demos with the greatest traffic impact and the most
   important risks to test. Prior queue position reserves no slot. Keep scope,
@@ -768,8 +831,8 @@ authorization.
 
 ## Tagged backlog
 
-20 unscheduled features remain. Tags overlap so a feature can fit more than one
-future demo.
+37 unscheduled cards remain, including 17 P1 stories in the [bridge list](#bay-bridge-stories).
+The other 20 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
 open questions. Discuss each when it reaches the top of triage before
