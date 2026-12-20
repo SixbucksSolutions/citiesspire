@@ -10,9 +10,10 @@ use std::io::{self, BufWriter, Read, Write};
 use std::process::ExitCode;
 use uuid::Uuid;
 
+mod handoff;
 mod replay;
 
-const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case PLAN --stream 1|2\ntraffic-case PLAN --replay OTHER_PLAN NEW_DIRECTORY\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case PLAN --stream 1|2\ntraffic-case PLAN --replay OTHER_PLAN NEW_DIRECTORY\ntraffic-case --handoff one|fixed|shifted [--seed N] [--audit NEW_FILE]\ntraffic-case --handoff-check NEW_DIRECTORY [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
 
 /// v2 uses Python's shortest decimal with scientific notation below 1e-4
 /// and two digits for small exponents. Keep the underlying f64 unchanged.
@@ -35,10 +36,14 @@ impl Formatter for TurnFormat {
 
 fn write_records(records: Vec<serde_json::Value>) -> Result<(), String> {
     let mut output = BufWriter::new(io::stdout().lock());
+    write_turns(&mut output, records)
+}
+
+fn write_turns(output: &mut impl Write, records: Vec<serde_json::Value>) -> Result<(), String> {
     for record in records {
         record
             .serialize(&mut serde_json::Serializer::with_formatter(
-                &mut output,
+                &mut *output,
                 TurnFormat,
             ))
             .map_err(|e| e.to_string())?;
@@ -108,6 +113,12 @@ fn execute() -> Result<(), String> {
                 include_str!("../../../THIRD_PARTY_NOTICES.txt")
             );
             return Ok(());
+        }
+        [flag, policy, options @ ..] if flag == "--handoff" => {
+            return handoff::single(policy, options);
+        }
+        [flag, root, options @ ..] if flag == "--handoff-check" => {
+            return handoff::check(root, options);
         }
         [flag] if flag == "--probe" => traffic_case::merge_probe(),
         [file, flag, count] if flag == "--stream" => return replay::export(file, count),

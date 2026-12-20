@@ -1,6 +1,7 @@
 """Closed vocabulary for opt-in click diagnostics. Never send arbitrary UI text."""
 
 DEMO_NAMES = {
+    "NativeHandoffWindow": "native_handoff",
     "StreamWindow": "stream",
     "CoverageWindow": "coverage",
     "SFWindow": "sf",
@@ -49,6 +50,9 @@ DEMO_NAMES = {
 DEMOS = frozenset(DEMO_NAMES.values())
 SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
+    "Car 0": "car_0",
+    "Car 3": "car_3",
+    "Test loss": "test_loss",
     "Short run": "short_run",
     "Double run": "double_run",
     "Delay gate": "delay_gate",

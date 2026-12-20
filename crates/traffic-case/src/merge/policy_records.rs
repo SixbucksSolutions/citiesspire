@@ -1,5 +1,5 @@
 //! Projections of committed paired policy runs; no motion decisions live here.
-use super::policies::{STEPS, wants_exit};
+use super::policies::STEPS;
 use super::records::{occupied, rounded};
 use super::{Config, Frame};
 use serde_json::{Value, json};
@@ -8,7 +8,7 @@ fn increment(row: &mut Value, key: &str) {
     row[key] = json!(row[key].as_u64().unwrap_or(0) + 1);
 }
 
-fn side(
+pub(super) fn side(
     cfg: &Config,
     frames: &[Frame],
     arrivals: &[usize],
@@ -153,7 +153,7 @@ fn side(
                     .and_then(|s| usize::try_from(s).ok())
                     .ok_or("Missing slot")?;
                 let exit = trip["branch"] == "exit";
-                if exit != wants_exit(slot) {
+                if exit != (slot == 0 || cfg.requests[slot].lane != 1) {
                     trip["status"] = json!("missed");
                 }
             }

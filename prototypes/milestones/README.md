@@ -44,6 +44,29 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Follow a handoff in Rust
+
+Run `python -B prototypes/milestones/native_handoff_demo.py --seed 42`
+from the repository root with stable Rust and Python 3.15. The upper
+road keeps the original worker boundary. The lower road moves it.
+Gold marks the selected car, letters identify the owner at commit
+and cyan outlines show the lanes the vehicle holds.
+
+1. Choose **Play** to stop at **Peak**. Fourteen vehicles are waiting
+   to enter. Continue to **Reserve** to see car 0 hold two lanes.
+2. Compare **Before**, **Transfer** and **Receive**. A moves the car
+   at step 239 and B takes over in the lower run. At 240, B moves it.
+   Both lanes stay held. Select **Car 3** to inspect the other change.
+3. **Test loss** removes a claim from a copy of the worker record.
+   Check the warning at 239. **Restore** clears it without changing
+   the vehicles or the recording.
+4. Choose **Final** and **Check replay**. All 30 trips should finish.
+   The check runs Rust again, compares each worker history and checks
+   the saved traffic against all 764 single-worker turns.
+
+See [the native check and timing limits](../../docs/native-handoff.md)
+for a standalone run without the viewer.
+
 ## Compare long replays
 
 Run `python -B prototypes/milestones/stream_demo.py --seed 42` from the

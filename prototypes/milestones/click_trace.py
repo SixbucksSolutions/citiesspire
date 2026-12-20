@@ -23,6 +23,7 @@ from intake_telemetry import KEYS as INTAKE_KEYS
 from intake_telemetry import valid_field as intake_valid_field
 from loop_telemetry import KEYS as LOOP_KEYS
 from loop_telemetry import valid_field as loop_valid_field
+from native_handoff_telemetry import valid_field as native_handoff_valid_field
 from native_merge_telemetry import KEYS as NATIVE_MERGE_KEYS
 from native_merge_telemetry import valid_field as native_merge_valid_field
 from native_queue_telemetry import KEYS as NATIVE_QUEUE_KEYS
@@ -153,6 +154,10 @@ def _valid(row, session_id):
     ):
         return False
     state = row["state"]
+    if row["demo"] == "native_handoff":
+        return isinstance(state, dict) and all(
+            native_handoff_valid_field(k, v) for k, v in state.items()
+        )
     if row["demo"] == "stream":
         return isinstance(state, dict) and all(
             stream_valid_field(k, v) for k, v in state.items()

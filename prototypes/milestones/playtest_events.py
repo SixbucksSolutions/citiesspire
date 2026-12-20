@@ -21,6 +21,7 @@ from fixture_telemetry import safe_fields as fixture_fields
 from handoff_telemetry import safe_fields as handoff_fields
 from intake_telemetry import safe_fields as intake_fields
 from loop_telemetry import safe_fields as loop_fields
+from native_handoff_telemetry import safe_fields as native_handoff_fields
 from native_merge_telemetry import safe_fields as native_merge_fields
 from native_queue_telemetry import safe_fields as native_queue_fields
 from native_route_telemetry import safe_fields as native_route_fields
@@ -255,6 +256,14 @@ class PlaytestReader:
         if native and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        native_handoff = native_handoff_fields(_mapping(row.get("native_handoff")))
+        if (
+            native_handoff
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         busy = busy_fields(_mapping(row.get("busy")))
         if busy and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
@@ -439,6 +448,11 @@ class PlaytestReader:
             return " ".join(parts)
         if native:
             parts.extend(f"native_{key}={value}" for key, value in native.items())
+            return " ".join(parts)
+        if native_handoff:
+            parts.extend(
+                f"native_handoff_{key}={value}" for key, value in native_handoff.items()
+            )
             return " ".join(parts)
         if busy:
             parts.extend(f"busy_{key}={value}" for key, value in busy.items())

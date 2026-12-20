@@ -1,5 +1,6 @@
 //! Shared one-way motion for the eastbound merge and lane-policy comparisons.
 use serde_json::Value;
+mod busy_records;
 mod motion;
 mod policies;
 mod policy_records;
@@ -132,6 +133,18 @@ impl Config {
             max_steps: number(&motion["max_steps"])?,
         })
     }
+}
+
+/// Drive the #0076 burst on dedicated native workers. Ownership and
+/// timing evidence are separate from canonical traffic observations.
+pub fn handoff(seed: i64, policy: &str) -> Result<(Vec<Value>, Value), String> {
+    if !matches!(policy, "one" | "fixed" | "shifted") || seed.unsigned_abs() >= (1_u64 << 53) {
+        return Err("Expected one, fixed or shifted and a portable seed".into());
+    }
+    let cfg = busy_records::config(seed)?;
+    let (frames, audit) = motion::run_team(&cfg, policy)?;
+    let turns = busy_records::project(seed, &cfg, &frames)?;
+    Ok((turns, audit))
 }
 
 /// Execute the bounded, mandatory eastbound merge. The v2 setup record includes

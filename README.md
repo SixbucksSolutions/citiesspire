@@ -51,6 +51,10 @@ In [Exit spillback](docs/spillback.md), compare two runs of the same ten
 trips. When a three-vehicle exit fills, the next three cars queue on
 the bridge. Watch the gate open and see why drivers still have to wait.
 
+In [Rust handoff](docs/native-handoff.md), follow a car as one worker
+finishes its step and another takes over both lane reservations. Check
+the same 30 trips in a standalone Rust process.
+
 In [Busy merge](prototypes/milestones/README.md#move-a-boundary-through-a-busy-merge),
 watch nine vehicles change worker ownership in one step. Check that two
 ongoing lane changes keep both reservations and that the whole run

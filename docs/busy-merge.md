@@ -6,6 +6,9 @@ to worker A. The lower road assigns ten to A and nine to B. The gold
 car keeps its ID, position and both lane reservations. The other 11 trips
 are waiting to enter at this step.
 
+[Rust handoff](native-handoff.md) runs the same traffic on native
+worker threads and checks the reservations at the transfer.
+
 ## What changes at step 239
 
 This experiment adds a burst of 27 requests to the three open-gap trips

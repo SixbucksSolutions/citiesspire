@@ -1,4 +1,5 @@
 //! Full precision, front-first merge, pass and exit weave.
+mod team;
 use super::policies::{COOLDOWN, OPEN, PATIENCE, ROOM_GAIN, STOP_X, THRESHOLD, last_start};
 use super::receiver::{CAPACITY, GATE, START, STOP, occupies};
 use super::{
@@ -7,8 +8,9 @@ use super::{
 };
 use crate::leader::{Row, nearest_index};
 use serde_json::{Value, json};
+pub(super) use team::run_team;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Body {
     slot: usize,
     lane: u8,
@@ -69,7 +71,7 @@ fn leader_rows(cars: &[Body]) -> Vec<Row> {
     cars.iter()
         .map(|c| Row {
             x: c.x,
-            // The validated manifest contains only slots 0..9.
+            // All bounded fixtures assign compact slots, including the 30-car burst.
             slot: i64::try_from(c.slot).unwrap_or(i64::MAX),
             lanes: (1_u64 << c.lane) | c.target.map_or(0, |t| 1_u64 << t),
         })
@@ -186,8 +188,20 @@ fn reserve(
     events: &mut Vec<Value>,
     step: usize,
 ) -> Option<Value> {
+    let order = front_order(cars);
+    reserve_order(cfg, cars, yielded, events, step, &order)
+}
+
+fn reserve_order(
+    cfg: &Config,
+    cars: &mut [Body],
+    yielded: &mut [bool],
+    events: &mut Vec<Value>,
+    step: usize,
+    order: &[usize],
+) -> Option<Value> {
     let mut test = None;
-    for i in front_order(cars) {
+    for &i in order {
         if cars[i].target.is_some() || cars[i].committed {
             continue;
         }
@@ -284,8 +298,27 @@ fn move_with_gate(
     events: &mut Vec<Value>,
     braking: &mut Vec<usize>,
     step: usize,
+    routes: Option<&mut Routing>,
+    open: usize,
+) -> Result<Vec<usize>, String> {
+    let order = front_order(cars);
+    move_order(cfg, cars, events, braking, step, routes, open, &order, None)
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Shared ordered movement accepts phase state and explicit dispatch order"
+)]
+fn move_order(
+    cfg: &Config,
+    cars: &mut [Body],
+    events: &mut Vec<Value>,
+    braking: &mut Vec<usize>,
+    step: usize,
     mut routes: Option<&mut Routing>,
     open: usize,
+    order: &[usize],
+    mut exits: Option<&mut Vec<Body>>,
 ) -> Result<Vec<usize>, String> {
     let mut completed = Vec::new();
     let mut rows = leader_rows(cars);
@@ -295,7 +328,7 @@ fn move_with_gate(
             .filter(|car| car.occupies(2) && occupies(car.x, cfg.requests[car.slot].length))
             .count()
     });
-    for i in front_order(cars) {
+    for &i in order {
         let public = cars[i].public_slot(cfg);
         // Retire stranded drivers in movement order, after all reservations.
         if routes.as_ref().is_some_and(|r| r.stranded(cars[i].slot)) {
@@ -385,6 +418,9 @@ fn move_with_gate(
         if car.x - request.length >= cfg.end {
             events.push(json!({"event":"complete","slot":public}));
             completed.push(car.slot);
+            if let Some(log) = exits.as_deref_mut() {
+                log.push(car.clone());
+            }
             // Completed bodies must immediately disappear from subsequent room queries.
             car.lane = 0;
             car.target = None;
@@ -417,22 +453,7 @@ impl MotionState {
         }
     }
 
-    pub(super) fn advance(
-        &mut self,
-        cfg: &Config,
-        step: usize,
-        open: usize,
-    ) -> Result<Frame, String> {
-        self.step(cfg, step, open, None)
-    }
-
-    fn step(
-        &mut self,
-        cfg: &Config,
-        step: usize,
-        open: usize,
-        mut routes: Option<&mut Routing>,
-    ) -> Result<Frame, String> {
+    fn admit(&mut self, cfg: &Config, step: usize) {
         self.pending.extend(
             cfg.requests
                 .iter()
@@ -464,6 +485,25 @@ impl MotionState {
                 true
             }
         });
+    }
+
+    pub(super) fn advance(
+        &mut self,
+        cfg: &Config,
+        step: usize,
+        open: usize,
+    ) -> Result<Frame, String> {
+        self.step(cfg, step, open, None)
+    }
+
+    fn step(
+        &mut self,
+        cfg: &Config,
+        step: usize,
+        open: usize,
+        mut routes: Option<&mut Routing>,
+    ) -> Result<Frame, String> {
+        self.admit(cfg, step);
         let mut events = Vec::new();
         let mut braking = Vec::new();
         let test = if let Some(route) = routes.as_deref_mut() {

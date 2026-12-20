@@ -14,6 +14,13 @@ pub struct Timing {
 const MAX_RECORD: usize = 256 * 1024;
 const MAX_ROWS: usize = 4096 * 480;
 
+// Long replay records two directions. The handoff uses one approach.
+const VEHICLE_PATHS: [&str; 3] = [
+    "/state/sample/east/vehicles",
+    "/state/sample/west/vehicles",
+    "/state/sample/vehicles",
+];
+
 /// Compare trusted native-generated turns, retaining the first different pair.
 /// The caller owns the existing evidence directory; files are never overwritten.
 pub fn compare(
@@ -92,12 +99,11 @@ pub fn timed(
             "first":{"record":index+1,"tick":index,"substep":index%12,"field":field,
                 "expected":old,"actual":new,"vehicle_ids":ids,"byte_in_record":offset}});
         if let (Some(old), Some(new)) = (&av, &bv) {
-            for direction in ["east", "west"] {
-                let path = format!("/state/sample/{direction}/vehicles");
+            for path in VEHICLE_PATHS {
                 if let Some((field, old, new)) = difference(
-                    &old.pointer(&path).cloned().unwrap_or(Value::Null),
-                    &new.pointer(&path).cloned().unwrap_or(Value::Null),
-                    &format!("state.sample.{direction}.vehicles"),
+                    &old.pointer(path).cloned().unwrap_or(Value::Null),
+                    &new.pointer(path).cloned().unwrap_or(Value::Null),
+                    &path[1..].replace('/', "."),
                 ) {
                     report["first"]["vehicle_field"] = json!(field);
                     report["first"]["vehicle_expected"] = old;
@@ -222,14 +228,13 @@ fn difference(a: &Value, b: &Value, path: &str) -> Option<(String, Value, Value)
 
 fn changed_ids(a: Option<&Value>, b: Option<&Value>) -> Vec<Value> {
     let mut ids = Vec::new();
-    for direction in ["east", "west"] {
-        let pointer = format!("/state/sample/{direction}/vehicles");
+    for pointer in VEHICLE_PATHS {
         let x = a
-            .and_then(|v| v.pointer(&pointer))
+            .and_then(|v| v.pointer(pointer))
             .and_then(Value::as_array)
             .map_or(&[][..], Vec::as_slice);
         let y = b
-            .and_then(|v| v.pointer(&pointer))
+            .and_then(|v| v.pointer(pointer))
             .and_then(Value::as_array)
             .map_or(&[][..], Vec::as_slice);
         for (current, other) in [(x, y), (y, x)] {
@@ -251,6 +256,13 @@ fn changed_ids(a: Option<&Value>, b: Option<&Value>) -> Vec<Value> {
 mod tests {
     use super::*;
     const TURN: &str = "{\"schema\":\"citiesspire.turn.v2\",\"tick\":0,\"substep\":0}\n";
+    #[test]
+    fn busy_approach_reports_id_for_a_lost_reservation() {
+        let a = json!({"state":{"sample":{"vehicles":[{"id":"vehicle_a","lanes":[1,2]}]}}});
+        let b = json!({"state":{"sample":{"vehicles":[{"id":"vehicle_a","lanes":[2]}]}}});
+        assert_eq!(changed_ids(Some(&a), Some(&b)), vec![json!("vehicle_a")]);
+    }
+
     fn directory() -> std::path::PathBuf {
         let path = std::env::temp_dir().join(format!("traffic_compare_{}", uuid::Uuid::now_v7()));
         assert!(std::fs::create_dir(&path).is_ok());

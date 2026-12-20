@@ -1195,33 +1195,37 @@ vehicles. After Restore, all 15,360 steps and nine saved snapshots
 matched. Keep the linear scan for the MVP. Native restore stays on
 #0093 and deferred trace writing on #0115.
 
+<a id="iteration-3--transfer-a-live-lane-reservation-between-rust-workers"></a>
+<a id="iteration-2--transfer-a-live-lane-reservation-between-rust-workers"></a>
+<a id="iteration-1--transfer-a-live-lane-reservation-between-rust-workers"></a>
+
+## Active demo — Transfer a live lane reservation between Rust workers
+
+**#0092.** In [Rust handoff](native-handoff.md), nine vehicles change
+owners at step 239. Two keep both lane claims through the transfer.
+All 30 trips finish and 764 committed turns match across one worker,
+two fixed workers and two with a moving boundary.
+
+**Demo.** [Compare steps 238–240](../prototypes/milestones/README.md#follow-a-handoff-in-rust).
+Drop a claim from a copy and check the reported car and step. Restore
+and verify the saved run. Ordered dispatch costs more here than one
+worker. Measuring parallel scaling stays on #0077.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0092 · Transfer a live lane reservation between Rust workers | Can ownership change mid-merge without losing a reservation or changing the run? |
-| P2 | #0090 · Generate both commutes from the Rust clock | Can the native clock reproduce departure times, classes and identities for the whole day? |
-| P3 | #0091 · Drive a bounded two-way corridor in Rust | Do the accepted lanes, driver rules and finite exits work together in the native engine? |
-
-<a id="iteration-3--transfer-a-live-lane-reservation-between-rust-workers"></a>
-
-<a id="iteration-2--transfer-a-live-lane-reservation-between-rust-workers"></a>
-
-## Iteration 1 — Transfer a live lane reservation between Rust workers
-
-**#0092.** Move the boundary through the accepted busy merge in Rust.
-Keep one owner per vehicle and carry every outstanding claim into the
-next step. The boundary is one test of reassignment.
-
-**Demo.** Compare one worker with two on identical inputs. Follow the
-owner, both reserved lanes, committed bytes and final trip counts.
-Report timing separately from deterministic results.
+| P1 | #0090 · Generate both commutes from the Rust clock | Can the native clock reproduce departure times, classes and identities for the whole day? |
+| P2 | #0091 · Drive a bounded two-way corridor in Rust | Do the accepted lanes, driver rules and finite exits work together in the native engine? |
+| P3 | #0093 · Restore and compare a Rust run without Python | Does a fresh process preserve a lane change and detect a changed command? |
 
 <a id="iteration-3--generate-both-commutes-from-the-rust-clock"></a>
 
-## Iteration 2 — Generate both commutes from the Rust clock
+<a id="iteration-2--generate-both-commutes-from-the-rust-clock"></a>
+
+## Iteration 1 — Generate both commutes from the Rust clock
 
 **#0090.** Feed the approved #0051 demand to Rust. Generate class,
 direction, departure, vehicle and driver records as the clock advances.
@@ -1230,7 +1234,9 @@ direction, departure, vehicle and driver records as the clock advances.
 both peaks, stable IDs and all 231,000 departures against the reference.
 Check 225,040 cars and 5,960 trucks. Measure microscopic motion separately.
 
-## Iteration 3 — Drive a bounded two-way corridor in Rust
+<a id="iteration-3--drive-a-bounded-two-way-corridor-in-rust"></a>
+
+## Iteration 2 — Drive a bounded two-way corridor in Rust
 
 **#0091.** Connect both shores, island attachments, lane decisions and
 finite exits in the native engine. Preserve the inventory's estimates.
@@ -1238,6 +1244,15 @@ finite exits in the native engine. Preserve the inventory's estimates.
 **Demo.** Follow a car and truck in opposite directions with a backed-up
 exit. Check the topology, committed steps and final trip accounting
 against the accepted small-case references.
+
+## Iteration 3 — Restore and compare a Rust run without Python
+
+**#0093.** Restore pending decisions, commands and stable IDs in a
+fresh Rust process. Keep host timing and viewport data separate.
+
+**Demo.** Save during a lane change. Compare every resumed turn with
+the uninterrupted run. Change one command and locate the first
+differing record.
 
 ### Bay Bridge stories
 
@@ -1372,7 +1387,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-45 unscheduled cards remain, including 7 P1 stories in the [bridge list](#bay-bridge-stories).
+44 unscheduled cards remain, including 6 P1 stories in the [bridge list](#bay-bridge-stories).
 After #0056, review language-independent messaging between workers
 and the engine (P2 #0112). Trace a car from approach to exit and
 inspect the data behind braking, acceleration, routing, worker changes

@@ -6,6 +6,7 @@ from click_labels import ACTIONS, DEMO_NAMES, LABELS
 from click_trace import ClickLog
 
 _OWNERS = {
+    "native_handoff": "p",
     "stream": "p",
     "coverage": "p",
     "sf": "p",
@@ -172,7 +173,7 @@ def _snapshot(app, demo, initial_run):
         state = owner.payload()["passing"]
     if demo == "handoff":
         state = owner.payload()["handoff"]
-    if demo in ("native_route", "spillback", "coverage", "stream"):
+    if demo in ("native_route", "spillback", "coverage", "stream", "native_handoff"):
         state = owner.payload()[demo]
     if demo == "native_weave":
         state = owner.payload()["native_weave"]
