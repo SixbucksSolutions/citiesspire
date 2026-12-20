@@ -14,6 +14,7 @@ from choice_telemetry import safe_fields
 from click_trace import ClickReader
 from east_telemetry import safe_fields as east_fields
 from fixture_telemetry import safe_fields as fixture_fields
+from handoff_telemetry import safe_fields as handoff_fields
 from intake_telemetry import safe_fields as intake_fields
 from loop_telemetry import safe_fields as loop_fields
 from native_merge_telemetry import safe_fields as native_merge_fields
@@ -246,6 +247,14 @@ class PlaytestReader:
         if weave and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        handoff = handoff_fields(_mapping(row.get("handoff")))
+        if (
+            handoff
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         native_merge = native_merge_fields(_mapping(row.get("native_merge")))
         if (
             native_merge
@@ -341,6 +350,9 @@ class PlaytestReader:
             return " ".join(parts)
         if weave:
             parts.extend(f"weave_{key}={value}" for key, value in weave.items())
+            return " ".join(parts)
+        if handoff:
+            parts.extend(f"handoff_{key}={value}" for key, value in handoff.items())
             return " ".join(parts)
         if native_merge:
             parts.extend(

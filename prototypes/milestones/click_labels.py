@@ -3,6 +3,7 @@
 DEMO_NAMES = {
     "IntakeWindow": "intake",
     "LoopWindow": "loop",
+    "HandoffWindow": "handoff",
     "NativeMergeWindow": "native_merge",
     "NativeQueueWindow": "native_queue",
     "WeaveWindow": "weave",
@@ -40,6 +41,9 @@ LABELS = {
     "Bad input": "bad_input",
     "Previous requests": "previous_requests",
     "Next requests": "next_requests",
+    "Before": "before",
+    "Transfer": "transfer",
+    "Receive": "receive",
     "Reserve": "reserve",
     "Cutoff": "cutoff",
     "Fork": "fork",

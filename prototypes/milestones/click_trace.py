@@ -10,6 +10,8 @@ from east_telemetry import KEYS as EAST_KEYS
 from east_telemetry import valid_field as east_valid_field
 from fixture_telemetry import KEYS as FIXTURE_KEYS
 from fixture_telemetry import valid_field as fixture_valid_field
+from handoff_telemetry import KEYS as HANDOFF_KEYS
+from handoff_telemetry import valid_field as handoff_valid_field
 from intake_telemetry import KEYS as INTAKE_KEYS
 from intake_telemetry import valid_field as intake_valid_field
 from loop_telemetry import KEYS as LOOP_KEYS
@@ -39,6 +41,7 @@ STATE_KEYS = frozenset(
         *NATIVE_KEYS,
         *NATIVE_QUEUE_KEYS,
         *NATIVE_MERGE_KEYS,
+        *HANDOFF_KEYS,
         *FIXTURE_KEYS,
         *INTAKE_KEYS,
         *SHORE_KEYS,
@@ -123,6 +126,8 @@ def _valid(row, session_id):
     state = row["state"]
     if not isinstance(state, dict) or not set(state) <= STATE_KEYS:
         return False
+    if row["demo"] == "handoff":
+        return all(handoff_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "native_merge":
         return all(native_merge_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "native_queue":

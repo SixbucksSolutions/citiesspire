@@ -25,6 +25,9 @@ It runs the [guided bridge queue](docs/native-queue.md) and the
 Lane choice and diversion still use Python for motion.
 Thanks to the [Serde, BLAKE2 SIMD and UUID contributors](CREDITS.md#standalone-rust-reader).
 The desktop demos use Python 3.15 or newer with Tkinter.
+In [Handoff](prototypes/milestones/README.md#follow-a-car-between-workers),
+follow a queued car as a second worker takes over mid-merge. Compare
+its lane reservation and recorded motion with a single worker.
 In [Rust merge](prototypes/milestones/README.md#compare-a-merge-in-rust-and-python),
 watch a car yield to a truck, claim room in a second lane and release
 the ramp. Compare the two engines one movement step at a time.

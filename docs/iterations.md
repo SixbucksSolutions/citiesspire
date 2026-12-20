@@ -861,37 +861,39 @@ Compare the gap before each step with the reservation afterward, then
 compare braking, both exits and the complete recording. A separate
 contention test gives two ramp drivers room for only one merge.
 
-## Ready For Work
+<a id="iteration-3--transfer-a-queued-vehicle-between-two-workers"></a>
 
-**Next up — #0063.** Can a second worker take over a vehicle without
-dropping its lane reservation or moving it twice? The accepted merge
-gives us a reference for lane occupancy. The next comparison checks
-ownership and identical replay across a fixed worker boundary.
+<a id="iteration-2--transfer-a-queued-vehicle-between-two-workers"></a>
+
+<a id="iteration-1--transfer-a-queued-vehicle-between-two-workers"></a>
+
+## Active demo — Transfer a queued vehicle between two workers
+
+**#0063.** Can a second worker take over a vehicle without dropping
+its lane reservation or moving it twice? The accepted eastbound trip
+(#0061) and native lookup (#0084) established the reference behavior.
+Use the stopped queue from #0072 to test a fixed boundary.
+
+**Demo.** [Follow car 0](../prototypes/milestones/README.md#follow-a-car-between-workers)
+at steps 240–242. Compare ownership, the two held lanes, committed bytes
+and trip totals. The [measurement notes](worker-handoff.md) explain the
+time and memory figures and how to retain the first difference.
+
+## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0063 · Transfer a queued vehicle between two workers | Does a lane reservation survive an ownership change? |
-| P2 | #0073 · Replay a discretionary pass | Do the driver settings and reservations survive in the shared loop? |
-| P3 | #0074 · Carry a legal diversion through the shared exit logic | Can a driver detour without losing the path already traveled? |
-
-<a id="iteration-3--transfer-a-queued-vehicle-between-two-workers"></a>
-
-<a id="iteration-2--transfer-a-queued-vehicle-between-two-workers"></a>
-
-## Iteration 1 — Transfer a queued vehicle between two workers
-
-**#0063.** The accepted eastbound trip (#0061) and native lookup (#0084)
-let us check one ownership change while a driver holds both lanes.
-
-**Demo.** Follow the same vehicle with one and two workers. Check for a
-single owner per step, identical committed bytes and matching trip totals.
-Show runtime and peak memory separately. Retain the first mismatch.
+| P1 | #0073 · Replay a discretionary pass | Do the driver settings and reservations survive in the shared loop? |
+| P2 | #0074 · Carry a legal diversion through the shared exit logic | Can a driver detour without losing the path already traveled? |
+| P3 | #0065 · Drive the westbound return across the same corridor | Can both directions carry traffic without sharing queues or reservations? |
 
 <a id="iteration-3--replay-a-discretionary-pass-in-the-integrated-engine"></a>
 
-## Iteration 2 — Replay a discretionary pass in the integrated engine
+<a id="iteration-2--replay-a-discretionary-pass-in-the-integrated-engine"></a>
+
+## Iteration 1 — Replay a discretionary pass in the integrated engine
 
 **#0073.** Add the optional passing policy from #0055 to the accepted
 #0072 loop. Keep driver preferences and step order in the model.
@@ -900,7 +902,9 @@ Show runtime and peak memory separately. Retain the first mismatch.
 of both lanes, release and travel time for the driver and others. Replay
 the same inputs and compare committed records across clients.
 
-## Iteration 3 — Carry a legal diversion through the shared exit logic
+<a id="iteration-3--carry-a-legal-diversion-through-the-shared-exit-logic"></a>
+
+## Iteration 2 — Carry a legal diversion through the shared exit logic
 
 **#0074.** Use the moving vehicles and finite exit space from #0072.
 Keep the path already traveled when a turn closes.
@@ -908,6 +912,15 @@ Keep the path already traveled when a turn closes.
 **Demo.** Close a movement ahead of one vehicle. Follow the driver along
 a legal detour to a clear exit. Remove the alternative and distinguish
 a driver with no route from one waiting for room.
+
+## Iteration 3 — Drive the westbound return across the same corridor
+
+**#0065.** Add the opposite carriageway to #0061. Use all through lanes
+from #0064 and expose connections for the two shores.
+
+**Demo.** Run cars and freight in both directions. Follow one westbound
+truck to the receiving road, account for every request and replay the
+assignments. Check that queues and lane reservations stay directional.
 
 ### Bay Bridge stories
 
@@ -919,8 +932,6 @@ reference and an optional client.
 <a id="iteration-3--check-one-worker-handoff-on-the-approach"></a>
 
 #### Corridor and ramps
-
-<a id="iteration-3--drive-the-westbound-return-across-the-same-corridor"></a>
 
 Source brief #0057 is archived.
 
@@ -1043,7 +1054,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-45 unscheduled cards remain, including 19 P1 stories in the [bridge list](#bay-bridge-stories).
+44 unscheduled cards remain, including 18 P1 stories in the [bridge list](#bay-bridge-stories).
 The other 26 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

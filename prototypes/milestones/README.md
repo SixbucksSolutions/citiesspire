@@ -2,7 +2,7 @@
 
 Use Python 3.15 or newer with Tkinter for native windows. Run commands below
 from the repository root. Only the optional JavaScript example requires Node.js.
-Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
+Handoff, Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
 
 ### Local window placement
 
@@ -18,8 +18,29 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Follow a car between workers
+
+Run `python -B prototypes/milestones/handoff_demo.py`. The viewer runs
+[both configurations](../../docs/worker-handoff.md) and measures them in
+separate processes before opening. Gold marks car 0. The letter on a
+vehicle shows its owner after this step. The split is at 100 map units.
+
+Click **Play** in the top bar once per stop. The second row jumps
+directly to the named stop. Left and right arrows move one step.
+
+1. **Reserve** at 80. The car claims lanes 3 and 2. **Queue** at 158
+   shows five stopped vehicles. Car 0 still holds both lanes.
+2. **Before** at 240. The car’s front is at 99.933. Worker A owns it.
+3. **Transfer** at 241. A moves the car to 101.013. B takes ownership
+   in the lower run. Check **Moved by** against **Owner after step**.
+4. **Receive** at 242. B moves the same car. Both lanes remain held.
+5. **Release** at 266. The rear clears lane 3. **Exit** at 424 marks
+   car 0 leaving. **Final** at 454 shows all five trips complete.
+6. Click **Check replay** at the top right. Expect 455 identical records
+   when checking the saved run against fresh executions.
 
 ## Compare a merge in Rust and Python
 

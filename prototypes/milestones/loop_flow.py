@@ -3,7 +3,7 @@
 Map units and substeps are illustrative, not calibrated real-world measurements.
 """
 
-from choice_flow import GAP, STEPS, LeaderLookup
+from choice_flow import GAP, STEPS, LeaderLookup, StepDispatcher
 from choice_flow import Trial as ChoiceTrial
 from sim_identity import creation
 
@@ -56,7 +56,13 @@ def demand(seed):
 class Trial(ChoiceTrial):
     """Queued merge with rear-clear removal and observable demonstration holds."""
 
-    def __init__(self, lookup: LeaderLookup | None, seed=42):
+    def __init__(
+        self,
+        lookup: LeaderLookup | None,
+        seed=42,
+        *,
+        dispatcher: StepDispatcher | None = None,
+    ):
         super().__init__(
             seed,
             requests=demand(seed),
@@ -64,6 +70,7 @@ class Trial(ChoiceTrial):
             rear_exit=True,
             record_yields=True,
             lookup=lookup,
+            dispatcher=dispatcher,
             stop_x=STOP_X,
             open_step=OPEN_STEP,
         )

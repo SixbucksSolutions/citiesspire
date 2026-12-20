@@ -4,6 +4,7 @@ This is a synthetic behavior comparison, not a calibrated traffic model.
 Lateral motion spends the same distance budget as forward motion (junction #0038).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from math import hypot, sqrt
 from random import Random
@@ -126,6 +127,18 @@ class LeaderLookup(Protocol):
     def find(self, body: Body, cars: list[Body], lane: int) -> Body | None: ...
 
 
+class StepDispatcher(Protocol):
+    """Execute both ordered phases synchronously before returning."""
+
+    def step(
+        self,
+        step: int,
+        cars: list[Body],
+        decide: Callable[[Body], None],
+        move: Callable[[Body], None],
+    ) -> None: ...
+
+
 class PythonLookup:
     """Reference lookup; mutations need no index maintenance."""
 
@@ -183,6 +196,7 @@ class Trial:
         open_step=0,
         decision=None,
         exit_only_lane: int | None = None,
+        dispatcher: StepDispatcher | None = None,
     ):
         if mode not in MODES:
             raise ValueError("Unknown lane policy")
@@ -193,6 +207,7 @@ class Trial:
         self.max_steps = max_steps
         self.record_yields = record_yields
         self.lookup = lookup
+        self.dispatcher = dispatcher
         self.stop_x = stop_x
         self.open_step = open_step
         self.decision = decision
@@ -234,11 +249,11 @@ class Trial:
                     pending.remove(trip)
             if lookup is not None:
                 lookup.begin_step(step, cars)
-            # Stable front-first decision order makes simultaneous reservations explicit.
-            for car in sorted(cars, key=lambda c: (-c.x, c.trip["slot"])):
+
+            def decide(car: Body, *, step=step, events=events) -> None:
                 slot = car.trip["slot"]
                 if car.target is not None:
-                    continue
+                    return
                 required = car.lane == 3
                 allowed = (
                     self.mode == "all"
@@ -298,7 +313,8 @@ class Trial:
                 elif want and self.record_yields and slot not in yielded:
                     yielded.add(slot)
                     events.append({"event": "yield", "slot": slot, "reason": "gap"})
-            for car in sorted(cars, key=lambda c: (-c.x, c.trip["slot"])):
+
+            def move(car: Body, *, step=step, events=events) -> None:
                 out = self.outcomes[car.trip["slot"]]
                 available = min(room(car, cars, lane, lookup) for lane in car.lanes)
                 if car.lane == 3 and car.target is None:
@@ -362,6 +378,15 @@ class Trial:
                     cars.remove(car)
                     if lookup is not None:
                         lookup.remove(car)
+
+            if self.dispatcher is None:
+                # Stable front-first phases preserve reservation and movement order.
+                for car in sorted(cars, key=lambda c: (-c.x, c.trip["slot"])):
+                    decide(car)
+                for car in sorted(cars, key=lambda c: (-c.x, c.trip["slot"])):
+                    move(car)
+            else:
+                self.dispatcher.step(step, cars, decide, move)
             for trip in pending:
                 self.outcomes[trip["slot"]]["waiting"] += 1
             queued = len(pending) + sum(c.speed == 0 for c in cars)

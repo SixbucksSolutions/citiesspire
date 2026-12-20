@@ -7,7 +7,7 @@ from itertools import zip_longest
 from pathlib import Path
 
 import native_leader
-from choice_flow import ACCEL, BRAKE, CHANGE, MERGE_END, PythonLookup
+from choice_flow import ACCEL, BRAKE, CHANGE, MERGE_END, PythonLookup, StepDispatcher
 from loop_flow import GAP, LENGTH, OPEN_STEP, STEPS, STOP_X, Trial
 from native_study import RecordingLookup, difference, query_values
 from run_trace import default_directory
@@ -20,10 +20,12 @@ from turn_export import TurnStream
 class Run:
     """One fresh simulation. The backend does not enter the turn contract."""
 
-    def __init__(self, lookup, seed=42):
+    def __init__(self, lookup, seed=42, *, dispatcher: StepDispatcher | None = None):
         self.seed = seed
         self.queries = []
-        self.trial = Trial(RecordingLookup(lookup, self.queries), seed=seed)
+        self.trial = Trial(
+            RecordingLookup(lookup, self.queries), seed=seed, dispatcher=dispatcher
+        )
         self.end = self.trial.end
         self.exits = {}
         for frame in self.trial.frames:
