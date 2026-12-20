@@ -1,8 +1,8 @@
 {
-  "profile_id": "sfcs13-ros8080-m-v1",
-  "profile_revision": 1,
+  "profile_id": "sfcs13-ros8080-m-v001",
+  "profile_revision": "001",
   "profile_date": "2026-12-20",
-  "label": "CitiesSpire SFCS13 v1 (as published 2026-12-20)",
+  "label": "CitiesSpire SFCS13 v001 (as published 2026-12-20)",
   "name": "City and County of San Francisco 2013 Coordinate System",
   "abbreviation": "SFCS13",
   "scope": "horizontal",

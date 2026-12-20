@@ -159,7 +159,7 @@ tick in sequence and speed back up as work subsides.
 For georeferenced 3D positions, [ADR-0005](adr/0005-world-elevation.md)
 uses one projected grid per map. X and Y are easting and northing in
 meters. New San Francisco and Bay Bridge maps use
-[CitiesSpire SFCS13 v1 (as published 2026-12-20)](adr/sfcs13-ros8080-m-v1.json).
+[CitiesSpire SFCS13 v001 (as published 2026-12-20)](adr/sfcs13-ros8080-m-v001.json).
 Its horizontal frame is NAD83(2011) at epoch 2010.00, from Record of
 Survey 8080 filed 2014-04-04. UTM remains the general default elsewhere.
 Preserve each map's definition and epochs through replay. Z remains signed

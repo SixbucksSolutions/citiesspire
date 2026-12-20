@@ -29,14 +29,20 @@ a local rendering origin and must retain the inverse transform.
 SFCS13 stands for the **City and County of San Francisco 2013 Coordinate
 System**. The “13” identifies the year in the city's name for the grid.
 
-**CitiesSpire SFCS13 v1 (as published 2026-12-20)** is the label for map
-details and export metadata. Its [immutable definition](sfcs13-ros8080-m-v1.json)
-has ID `sfcs13-ros8080-m-v1`. The publication date and revision apply
+**CitiesSpire SFCS13 v001 (as published 2026-12-20)** is the label for map
+details and export metadata. Its [immutable definition](sfcs13-ros8080-m-v001.json)
+has ID `sfcs13-ros8080-m-v001`. The publication date and revision apply
 to the CitiesSpire definition. The city established SFCS13 in
 [Record of Survey 8080](https://sfpublicworks.org/sites/default/files/8080_Conformed%20Copy_040414.pdf),
 filed **2014-04-04**, document **2014-J860036**, Book EE of Survey Maps,
 pages 147–157. The system name, filing date and coordinate epoch have
 different meanings.
+
+Store `profile_revision` as a string of exactly three ASCII digits,
+starting with `"001"`. Use the same digits after a lowercase `v` in labels,
+IDs and filenames. Ordinary string order then gives `v009`, `v010`, `v011`.
+The [original publication](https://github.com/SixbucksSolutions/citiesspire/commit/68b28f4f0638933ed4de2e2732a05aefe8045e23)
+preserves the earlier spelling. Padding changes no projection parameters.
 
 | Parameter | Pinned value |
 | --- | --- |
