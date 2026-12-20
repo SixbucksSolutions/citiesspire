@@ -1619,6 +1619,38 @@ python -B prototypes/milestones/traffic.py --seed 42 --workers 7 --batch
 
 ## Tests
 
+Run `./lint.ps1` from the repository root in PowerShell for both languages.
+Use `-Scope Python` or `-Scope Rust` for just one. The script checks
+formatting without editing files and stops if a tool is missing or fails.
+
+### Rust
+
+Use [rustup](https://rust-lang.github.io/rustup/basics.html) to install
+or update the stable toolchain. The [project toolchain](../../rust-toolchain.toml)
+selects stable with Clippy and rustfmt. Run `rustup update stable` to
+advance an existing installation and `rustup check` to check for updates.
+The checks themselves don't run an updater.
+
+```shell
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --all-features --frozen -- -D warnings
+cargo test --workspace --all-targets --all-features --frozen
+python -B prototypes/milestones/native_lab.py --seed 42 --inject
+```
+
+The [workspace](../../Cargo.toml) checks the same Rust source that Native
+lab compiles directly. Its [Clippy policy](https://doc.rust-lang.org/stable/clippy/usage.html)
+adds selected checks for unsafe operations, lossy conversions, float
+comparisons, accidental panics, debugging leftovers and unexplained lint
+exceptions. [Test code](../../clippy.toml) may use `unwrap`, `expect` and
+`panic` to fail fixtures. The workspace denies unsafe code by default.
+The Python adapter has a local exception for its foreign buffer. The
+leader search takes a Rust slice and forbids unsafe code. The Python
+integration tests exercise the actual adapter. New workspace members opt in with
+`[lints]` and `workspace = true` in their package manifests.
+
+### Python
+
 Run the checks from the repository root with Python 3.15. Ruff and Pyright
 are development tools. Install Node.js to include the JavaScript integration
 tests. The exercises that run the bundled JavaScript peer skip without Node.

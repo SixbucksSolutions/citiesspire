@@ -649,7 +649,7 @@ earlier, one lost 0.75 ticks and 18 saw no change. With all eligible
 drivers free to switch, the 28 trips saved 54.67 vehicle-ticks in total
 but seven took longer. Braking episodes rose from 28 to 47.
 
-Keep the solo comparison as a reference for #0062 and #0073. The driver occupied
+Keep the solo comparison as a reference for #0084 and #0073. The driver occupied
 both lanes during the maneuver. A full crossing, repeated maneuvers and
 larger traffic volumes remain separate tests.
 
@@ -704,7 +704,10 @@ real lane inventory have their own stories.
 
 ## Active demo — Verify one native traffic calculation
 
-**#0062.** The [leader lookup](native-leader.md) was the largest
+**#0084** carries the pending review of #0062. The original card stays
+closed. Its replacement must be approved before #0063 or #0072 starts.
+
+The [leader lookup](native-leader.md) was the largest
 individual cost in the Python profile. The Rust implementation receives
 the current positions and lane reservations at each call.
 
@@ -761,8 +764,8 @@ create no route.
 ## Iteration 3 — Run a queue and a merge in the same traffic loop
 
 **#0072.** Connect admission, following, braking and reservations in a
-single step order. Use the interchangeable calculation from #0062 with
-the reference fixtures from #0071. Both prerequisites must be accepted.
+single step order. Use the interchangeable calculation under review in
+#0084 with the reference fixtures from #0071. Both must be accepted.
 
 **Demo.** Drive a truck and car into the same queued merge under each
 implementation. Compare reservations, queues and departures step by step.
@@ -798,9 +801,9 @@ Source brief #0059 is archived.
 
 | Story | Requires | Demo |
 | --- | --- | --- |
-| #0062 · Verify one native traffic calculation | — | Switch implementations on the same seed. Show step outputs and committed turns matching, report comparable cost on the same machine and expose a deliberate mismatch in a test copy. |
+| #0084 · Verify one native traffic calculation (replaces #0062) | — | Switch implementations on the same seed. Show step outputs and committed turns matching, report comparable cost on the same machine and expose a deliberate mismatch in a test copy. |
 | #0071 · Export portable traffic reference cases | — | Load the four cases headlessly from their portable inputs. Reproduce each reference record stream twice and point to the first differing field after changing one input in a test copy. |
-| #0072 · Run a queue and a merge in the same traffic loop | #0071, #0062 | Run a truck and car into a queued merge with each implementation. Show the queue, reservation handoff and exit records side by side. Explain any intended model change separately from parity. |
+| #0072 · Run a queue and a merge in the same traffic loop | #0071, #0084 | Run a truck and car into a queued merge with each implementation. Show the queue, reservation handoff and exit records side by side. Explain any intended model change separately from parity. |
 | #0073 · Replay a discretionary pass in the integrated engine | #0072 | Turn permission on for one driver. Compare braking, both-lane occupancy, release and matched travel effects across clients. Repeat with the same seed and verify the committed records. |
 | #0074 · Carry a legal diversion through the shared exit logic | #0072 | Close a movement ahead of one vehicle. Follow its legal detour to a clear exit, then remove the alternative and show the no-route outcome separately from a trip still waiting. |
 | #0075 · Check the integrated replay through both clients | #0073, #0074 | Pause, change playback speed and move the camera. Compare the same committed turns and stable IDs across clients and implementations. Report the first differing tick and field on a test perturbation. Show the most expensive stage and matched costs. |
@@ -811,7 +814,7 @@ Source brief #0058 is archived.
 
 | Story | Requires | Demo |
 | --- | --- | --- |
-| #0063 · Transfer a queued vehicle between two workers | #0061, #0062 | Follow a car across the seam with one worker and two. Show exactly one owner per step, identical committed turns and trip totals, and time and memory for both runs. Retain the first mismatch if they differ. |
+| #0063 · Transfer a queued vehicle between two workers | #0061, #0084 | Follow a car across the seam with one worker and two. Show exactly one owner per step, identical committed turns and trip totals, and time and memory for both runs. Retain the first mismatch if they differ. |
 | #0076 · Move a worker boundary through a busy merge | #0063, #0069 | Show which worker owns the changing driver before and after transfer. Check both reservations, all trip IDs and every turn against one worker. Compare worst tick cost for the two splits. |
 | #0077 · Measure scaling across available CPU cores | #0076 | Plot throughput, simulated time per wall second, worst tick and peak memory against workers. Flag the first mismatch and show where adding workers stops helping, if it does. |
 | #0078 · Compare long replays without retaining every frame | #0063, #0075 | Double the run length and report peak memory. Confirm identical outputs for one and two workers, then change one recorded command and locate the first divergence. |

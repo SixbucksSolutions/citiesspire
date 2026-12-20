@@ -149,6 +149,12 @@ Watch what they try, what they learn and what they can't explain. Keep the
 findings, example cities and useful measurements. Throw away a prototype or
 change direction whenever playtesting gives us a better idea.
 
+## Development checks
+
+Run `./lint.ps1` in PowerShell to check both the Python prototypes and
+the Rust workspace. See the [test commands and toolchain setup](prototypes/milestones/README.md#tests)
+for individual languages and replay verification.
+
 ## Design notes
 
 | Question | Where to start |

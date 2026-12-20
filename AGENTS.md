@@ -47,16 +47,31 @@ ownership, links and priorities before archiving a superseded epic.
 Ensure archived epics do not block live work. Keep #0001 and #0056 as
 standing trackers.
 
-## Temporary Python prototypes
+## Native code and checks
 
 Rust is the preferred native implementation language. Terry approves
 Rust and Go without another language decision. Discuss a different native
 engine language with Terry before choosing it. Keep public extension
 contracts language-independent and preserve the Python comparison path.
-When changing the Rust leader lookup, run the local compiled tests,
-`rustfmt --edition 2024 --check prototypes/milestones/native_leader.rs`
-and the [native replay comparison](docs/native-leader.md). Keep generated
-libraries out of source control.
+
+Use the current stable Rust channel with Clippy and rustfmt. For Rust
+changes run `./lint.ps1 -Scope Rust` and
+`cargo test --workspace --all-targets --all-features --frozen` from the
+repository root. Run `./lint.ps1` for both Rust and Python static checks.
+Keep new crates in the [workspace](Cargo.toml) and inherit its rules with
+`[lints]` and `workspace = true`. Treat warnings as errors. Choose focused
+rules that catch likely defects. Prefer a local `#[expect(..., reason = "...")]`
+for a deliberate exception and explain why the invariant is safe.
+Keep unsafe code denied by default. Use `#![forbid(unsafe_code)]` for
+pure Rust simulation crates. Limit the existing exception to the Python
+buffer adapter. Ordinary Rust logic takes safe slices.
+
+When changing the leader lookup, also run the Python suite below and
+`python -B prototypes/milestones/native_lab.py --seed 42 --inject`.
+Verify both [replay parity and mismatch detection](docs/native-leader.md).
+Keep generated artifacts out of source control.
+
+## Temporary Python prototypes
 
 Python 3.15 is the minimum. Test the prototypes on Python 3.15 only.
 From the repository root run `ruff check .`, `ruff format --check .`,

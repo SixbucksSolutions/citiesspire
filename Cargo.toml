@@ -1,0 +1,32 @@
+[workspace]
+members = ["prototypes/milestones"]
+resolver = "3"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+unfulfilled_lint_expectations = "deny"
+
+[workspace.lints.clippy]
+# Keep Clippy's normal correctness, suspicious, style, complexity and perf checks.
+all = { level = "deny", priority = -1 }
+
+# Raw memory and the host boundary need small, reviewable safety arguments.
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"
+
+# Avoid silently changing simulation values, lane masks and vehicle identifiers.
+cast_possible_truncation = "deny"
+cast_possible_wrap = "deny"
+cast_precision_loss = "deny"
+cast_sign_loss = "deny"
+float_cmp = "deny"
+
+# Unexpected panics and unfinished diagnostics should not ship in engine code.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+allow_attributes_without_reason = "deny"

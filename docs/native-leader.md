@@ -76,7 +76,8 @@ This experiment keeps the accepted recording format.
 
 ## Timing protocol
 
-Recorded on Windows x86-64, Intel Core i7-13700H, Python 3.15.2 and
+Recorded with [the initial leader lookup](https://github.com/SixbucksSolutions/citiesspire/commit/aa6037be7eaec15342c332716d82bffdb7288b4e)
+on Windows x86-64, Intel Core i7-13700H, Python 3.15.2 and
 `rustc 1.100.1` (20ddd0171, LLVM 23.1.5, x86_64-pc-windows-msvc).
 Rust edition 2024, `cdylib`, optimization level 3, no fast-math option.
 
