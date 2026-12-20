@@ -1240,17 +1240,22 @@ The citizen ID stays independent of the driver role.
 <a id="iteration-2--drive-a-bounded-two-way-corridor-in-rust"></a>
 <a id="iteration-1--drive-a-bounded-two-way-corridor-in-rust"></a>
 
-## Active demo — Drive a bounded two-way corridor in Rust
+<a id="active-demo--drive-a-bounded-two-way-corridor-in-rust"></a>
 
-**#0091.** [Rust corridor](native-corridor.md) joins the accepted
-approaches, island connections and receiving roads. The Oakland gate
-delayed six of 26 trips while the westbound truck cleared Fremont at
-the same step. All inputs are synthetic or estimated.
+## Accepted demo — Drive a bounded two-way corridor in Rust
 
-**Demo.** [Compare the gate settings](../prototypes/milestones/README.md#drive-the-native-corridor)
-at step 869. Verify 1,135 held and 978 open records against the
-reference cases. The [storage recheck](native-corridor.md#storage-recheck)
-supports keeping compact rows for this workload.
+**#0091 accepted.** [Rust corridor](native-corridor.md) runs the two
+approaches, island connections, lane changes and finite Oakland exit
+in a standalone Rust process. Holding the exit delayed six of 26 trips.
+Truck 101 cleared Fremont at step 967 in both runs.
+
+Terry [compared the gate settings](../prototypes/milestones/README.md#drive-the-native-corridor)
+at step 869 and verified all 1,135 saved steps with the exit held.
+The open run matched 978 reference records. The engine combines
+independent traffic histories on a common clock. Running the full
+231,000-trip demand through the corridor remains open. The
+[storage recheck](native-corridor.md#storage-recheck) supports keeping
+compact rows for this workload.
 
 ## Ready For Work
 
