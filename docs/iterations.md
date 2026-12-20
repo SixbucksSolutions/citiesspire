@@ -1005,15 +1005,24 @@ matched after the fault check. Long replay work remains on #0078.
 
 <a id="iteration-1--build-the-inventoried-san-francisco-lane-connections"></a>
 
-## Active demo — Build the inventoried San Francisco lane connections
+<a id="active-demo--build-the-inventoried-san-francisco-lane-connections"></a>
 
-**#0066.** [SF ramps](sf-connections.md) connects five eastbound city
+## Accepted demo — Build the inventoried San Francisco lane connections
+
+**#0066 accepted.** [SF ramps](sf-connections.md) connects five eastbound city
 approaches and five westbound receiving lanes to the separate decks.
 The Essex entry and Fremont/Folsom exit use estimated attachments.
 
 **Demo.** [Choose a movement](../prototypes/milestones/README.md#inspect-san-francisco-connections)
 and follow both cars through their joins. Compare actual coverage with
 a copy containing three faults. Verify the recorded trips.
+
+Terry verified all 391 records. Both cars finished and released every
+section. The test copy exposed one missing, one extra and one illegal
+movement. The original graph had none. The gold route alone made the
+Essex merge hard to read. Selecting L_E3 showed the continuing through
+lane. Keep that distinction visible in future shore views. All 12
+geometries remain estimates. The combined check stays on #0070.
 
 ## Ready For Work
 
