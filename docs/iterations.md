@@ -1110,8 +1110,8 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-48 unscheduled cards remain, including 17 P1 stories in the [bridge list](#bay-bridge-stories).
-The other 31 are grouped below.
+49 unscheduled cards remain, including 17 P1 stories in the [bridge list](#bay-bridge-stories).
+The other 32 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
 open questions. Discuss each when it reaches the top of triage before
@@ -1124,6 +1124,7 @@ deciding whether to adopt it. #0045 remains a discussion in the backlog.
 | [Measure city capacity on lower-memory planning workstations](#memory-on-planning-workstations), including the viewer and save/restore (#0100) | `planning` `memory` `performance` `scaling` `replay` |
 | If profiling shows [leader search](native-leader.md) limits throughput, compare the scan with binary search and maintained neighbors per lane. Include update cost, memory and exact replay (#0097) | `traffic` `performance` `rust` `lanes` `determinism` |
 | Test skipping the adjacent-lane leader lookup when [passing](discretionary-pass.md) is disabled for a driver. Measure whole-step cost and require identical committed turns. Reconsider P1 only if profiling links this cost to a real-time miss on #0056 (#0108). | `traffic` `performance` `lanes` `determinism` |
+| For eligible drivers, compare gap, headway, closing speed, sustained delay and braking as cues to look for a pass. Check for missed opportunities in [steady following](discretionary-pass.md) and verify replay for each policy (#0109). | `traffic` `driving` `lanes` `performance` `replay` |
 | If lane-change checks are costly, compare on-demand evaluation with keeping candidate gaps in adjacent lanes current. Include the cost of updates and recheck safety before granting a reservation (#0107) | `traffic` `performance` `lanes` `determinism` |
 | Compare [`+crt-static`](https://doc.rust-lang.org/reference/linkage.html#static-and-dynamic-c-runtimes) with the current Windows release on a clean machine. Check runtime DLLs, startup, size and replay parity (#0095) | `rust` `windows` `build` `packaging` |
 | Compare [Cargo LTO modes](https://doc.rust-lang.org/cargo/reference/profiles.html#lto) against the current release build. Test `"off"`, `false`, `"thin"` and `"fat"` (`true`). Measure build cost, size and traffic throughput at identical replay output (#0096) | `rust` `cargo` `build` `performance` |
