@@ -1054,9 +1054,11 @@ geometries remain estimates. The combined check stays on #0070.
 
 <a id="iteration-1--build-the-inventoried-oakland-lane-connections"></a>
 
-## Active demo — Build the inventoried Oakland lane connections
+<a id="active-demo--build-the-inventoried-oakland-lane-connections"></a>
 
-**#0067.** [Oakland](oakland-connections.md) separates I-580, I-80
+## Accepted demo — Build the inventoried Oakland lane connections
+
+**#0067 accepted.** [Oakland](oakland-connections.md) separates I-580, I-80
 and I-880 paths. Drive nine vehicles through the westbound 20 → 16 → 5
 convergence and eastbound split. Lane pairings are illustrative.
 Keep access and toll policies outside #0056.
@@ -1064,6 +1066,15 @@ Keep access and toll policies outside #0056.
 **Demo.** [Inspect the Oakland movements](../prototypes/milestones/README.md#inspect-oakland-connections).
 Compare delay with solo trips at both merges. Inject three coverage faults
 in a copy and verify all 858 recorded steps.
+
+Terry verified 858 of 858 records in Oakland 2. All nine trips finished.
+The test copy exposed one missing, one extra and one illegal movement.
+Restore cleared all three. The detailed plaza remains a separate stress
+test. Combined coverage stays on #0070.
+
+In future two-way bridge views, place westbound traffic on top moving
+left and eastbound traffic below moving right. Swap the two groups as
+units. Preserve lane order, geometry and ramp sides within each group.
 
 ## Ready For Work
 
