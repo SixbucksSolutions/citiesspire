@@ -1101,7 +1101,7 @@ deciding whether to adopt it. #0045 remains a discussion in the backlog.
 
 | Feature | Possible groupings |
 | --- | --- |
-| Compare binary Avro and JSONL for [committed turn recording](turn-contract.md), including recovery, exact replay and the cost of converting to Parquet for Trino (#0106) | `traffic` `performance` `serialization` `replay` `analytics` |
+| Compare Avro and JSONL for [turn recording](turn-contract.md), verify recovery and replay, and test [Parquet turn partitions](simulation.md#investigate-a-traffic-incident-by-turn) for offline analysis with Trino (#0106) | `traffic` `performance` `serialization` `replay` `analytics` |
 | [Compare binary UUIDs with prefixed strings](#memory-on-planning-workstations) while preserving readable IDs and exact replay (#0099) | `rust` `identity` `memory` `performance` `replay` |
 | [Measure city capacity on lower-memory planning workstations](#memory-on-planning-workstations), including the viewer and save/restore (#0100) | `planning` `memory` `performance` `scaling` `replay` |
 | If profiling shows [leader search](native-leader.md) limits throughput, compare the scan with binary search and maintained neighbors per lane. Include update cost, memory and exact replay (#0097) | `traffic` `performance` `rust` `lanes` `determinism` |

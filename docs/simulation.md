@@ -536,6 +536,27 @@ can help readers skip data within a file. Hold file layout, query and
 cache conditions constant. Compare planning time, files opened, bytes
 read and results. Neither tool belongs on the simulation's update path.
 
+### Investigate a traffic incident by turn
+
+For #0106, start with a queue that suddenly grew. Select one run and
+branch, find the first affected turn, then inspect lane occupancy,
+reservations and braking in the preceding turns. Use stable IDs to
+follow an individual vehicle through the same window.
+
+Compare three Parquet layouts over the same rows within each run and
+branch. Start with files sorted by turn without turn partitioning.
+Then test one partition per turn and partitions covering consecutive
+turn ranges. Keep the exact turn and substep in the data. Sort within
+each layout by turn, substep and stable entity ID. Preserve event order
+when an entity emits multiple events at the same step.
+
+Test a single turn, a window that crosses a partition boundary and a
+full-run scan. Compare explicitly ordered results against the committed
+trace. Measure file counts and sizes, planning time, bytes scanned and
+latency. [Fine partitions can produce many small files](https://arrow.apache.org/docs/19.0/python/dataset.html).
+[Sorting by turn can help readers skip row groups](https://duckdb.org/docs/current/data/parquet/tips).
+Choose the range width from observed data volume and query patterns.
+
 ## What to measure
 
 The city size is an architectural target. The other figures below are proposed
