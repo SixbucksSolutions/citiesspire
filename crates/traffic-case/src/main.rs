@@ -13,7 +13,7 @@ use uuid::Uuid;
 mod handoff;
 mod replay;
 
-const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case PLAN --stream 1|2\ntraffic-case PLAN --replay OTHER_PLAN NEW_DIRECTORY\ntraffic-case --handoff one|fixed|shifted [--seed N] [--audit NEW_FILE]\ntraffic-case --handoff-check NEW_DIRECTORY [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case PLAN --stream 1|2\ntraffic-case PLAN --replay OTHER_PLAN NEW_DIRECTORY\ntraffic-case --workday 1|2 [--seed N]\ntraffic-case --handoff one|fixed|shifted [--seed N] [--audit NEW_FILE]\ntraffic-case --handoff-check NEW_DIRECTORY [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
 
 /// v2 uses Python's shortest decimal with scientific notation below 1e-4
 /// and two digits for small exponents. Keep the underlying f64 unchanged.
@@ -113,6 +113,25 @@ fn execute() -> Result<(), String> {
                 include_str!("../../../THIRD_PARTY_NOTICES.txt")
             );
             return Ok(());
+        }
+        [flag, workers, options @ ..] if flag == "--workday" => {
+            let workers = match workers.to_str() {
+                Some("1") => 1,
+                Some("2") => 2,
+                _ => return Err(HELP.into()),
+            };
+            let seed = match options {
+                [] => 42,
+                [key, value] if key == "--seed" => value
+                    .to_str()
+                    .ok_or("Invalid seed")?
+                    .parse::<i64>()
+                    .map_err(|_| "Invalid seed")?,
+                _ => return Err(HELP.into()),
+            };
+            let mut out = BufWriter::new(io::stdout().lock());
+            traffic_case::workday::run(seed, workers, |request| emit(&mut out, &request.record()))?;
+            return out.flush().map_err(|e| e.to_string());
         }
         [flag, policy, options @ ..] if flag == "--handoff" => {
             return handoff::single(policy, options);

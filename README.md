@@ -36,6 +36,13 @@ It includes a demonstration of how insertion order can change a winner
 even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
+
+In [Rust demand](docs/native-demand.md), follow the two commutes
+through all 231,000 departures. Inspect a car or truck and check its
+driver and vehicle IDs against both native worker schedules.
+Thanks to [Caltrans, the Python contributors, rand_mt and RustCrypto](CREDITS.md#native-workday-generator)
+for the source counts and reproducible sampling tools.
+
 In [Long replay](docs/long-replay.md), double the run length, compare
 peak memory and delay one gate opening by one step. The Rust engine checks
 every pair of turns until the first difference, then preserves that pair

@@ -1214,32 +1214,37 @@ moved it at step 240 with both lanes still reserved. The saved replay
 matched all 764 turns. The workers ran their batches in order. One
 worker was fastest in this case. Parallel scaling remains on #0077.
 
+<a id="iteration-3--generate-both-commutes-from-the-rust-clock"></a>
+<a id="iteration-2--generate-both-commutes-from-the-rust-clock"></a>
+<a id="iteration-1--generate-both-commutes-from-the-rust-clock"></a>
+
+## Active demo — Generate both commutes from the Rust clock
+
+**#0090.** [Rust demand](native-demand.md) streams 231,000 requests
+on one or two workers. Every request matches the reference, including
+the vehicle ID and an added driver identity. The workload is ready
+for the next driving experiments.
+
+**Demo.** [Inspect both peaks](../prototypes/milestones/README.md#inspect-native-departures).
+Follow one car and one truck, verify the 225,040 cars and 5,960 trucks,
+then check all 289 snapshots. These are requests. Travel and exit
+queues still need a connected corridor.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0090 · Generate both commutes from the Rust clock | Can the native clock reproduce departure times, classes and identities for the whole day? |
-| P2 | #0091 · Drive a bounded two-way corridor in Rust | Do the accepted lanes, driver rules and finite exits work together in the native engine? |
-| P3 | #0093 · Restore and compare a Rust run without Python | Does a fresh process preserve a lane change and detect a changed command? |
-
-<a id="iteration-3--generate-both-commutes-from-the-rust-clock"></a>
-
-<a id="iteration-2--generate-both-commutes-from-the-rust-clock"></a>
-
-## Iteration 1 — Generate both commutes from the Rust clock
-
-**#0090.** Feed the approved #0051 demand to Rust. Generate class,
-direction, departure, vehicle and driver records as the clock advances.
-
-**Demo.** Stream the requests twice, changing worker assignments. Compare
-both peaks, stable IDs and all 231,000 departures against the reference.
-Check 225,040 cars and 5,960 trucks. Measure microscopic motion separately.
+| P1 | #0091 · Drive a bounded two-way corridor in Rust | Do the accepted lanes, driver rules and finite exits work together in the native engine? |
+| P2 | #0093 · Restore and compare a Rust run without Python | Does a fresh process preserve a lane change and detect a changed command? |
+| P3 | #0115 · Keep pre-step JSON trace writes off the simulation clock | Can recording lag behind without distorting tick measurements or losing records? |
 
 <a id="iteration-3--drive-a-bounded-two-way-corridor-in-rust"></a>
 
-## Iteration 2 — Drive a bounded two-way corridor in Rust
+<a id="iteration-2--drive-a-bounded-two-way-corridor-in-rust"></a>
+
+## Iteration 1 — Drive a bounded two-way corridor in Rust
 
 **#0091.** Connect both shores, island attachments, lane decisions and
 finite exits in the native engine. Preserve the inventory's estimates.
@@ -1248,7 +1253,9 @@ finite exits in the native engine. Preserve the inventory's estimates.
 exit. Check the topology, committed steps and final trip accounting
 against the accepted small-case references.
 
-## Iteration 3 — Restore and compare a Rust run without Python
+<a id="iteration-3--restore-and-compare-a-rust-run-without-python"></a>
+
+## Iteration 2 — Restore and compare a Rust run without Python
 
 **#0093.** Restore pending decisions, commands and stable IDs in a
 fresh Rust process. Keep host timing and viewport data separate.
@@ -1256,6 +1263,16 @@ fresh Rust process. Keep host timing and viewport data separate.
 **Demo.** Save during a lane change. Compare every resumed turn with
 the uninterrupted run. Change one command and locate the first
 differing record.
+
+## Iteration 3 — Keep pre-step JSON trace writes off the simulation clock
+
+**#0115.** Queue each owned JSON line in commit order. Let storage lag
+and drain and flush the remainder after the simulation clock stops.
+
+**Demo.** Compare normal and slow storage. Show time through commit,
+encoding, queueing, writing, final flush, total time and peak queue
+memory. Compare the exact bytes with synchronous recording. Exercise
+a write failure and report the incomplete trace.
 
 ### Bay Bridge stories
 
@@ -1390,7 +1407,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-44 unscheduled cards remain, including 6 P1 stories in the [bridge list](#bay-bridge-stories).
+43 unscheduled cards remain, including 5 P1 stories in the [bridge list](#bay-bridge-stories).
 After #0056, review language-independent messaging between workers
 and the engine (P2 #0112). Trace a car from approach to exit and
 inspect the data behind braking, acceleration, routing, worker changes

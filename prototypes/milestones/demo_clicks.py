@@ -6,6 +6,7 @@ from click_labels import ACTIONS, DEMO_NAMES, LABELS
 from click_trace import ClickLog
 
 _OWNERS = {
+    "native_demand": "p",
     "native_handoff": "p",
     "stream": "p",
     "coverage": "p",
@@ -117,6 +118,8 @@ def _action(app, demo, event, surface, x, y, scale):
         or getattr(app, "busy", None) is not None
     ):
         return "busy"
+    if demo == "native_demand" and getattr(app, "pending", None) is not None:
+        return "busy"
     control = _control(app, demo, x, y, scale)
     if control:
         return control
@@ -173,7 +176,14 @@ def _snapshot(app, demo, initial_run):
         state = owner.payload()["passing"]
     if demo == "handoff":
         state = owner.payload()["handoff"]
-    if demo in ("native_route", "spillback", "coverage", "stream", "native_handoff"):
+    if demo in (
+        "native_route",
+        "spillback",
+        "coverage",
+        "stream",
+        "native_handoff",
+        "native_demand",
+    ):
         state = owner.payload()[demo]
     if demo == "native_weave":
         state = owner.payload()["native_weave"]

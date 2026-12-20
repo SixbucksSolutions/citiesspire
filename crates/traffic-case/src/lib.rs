@@ -7,6 +7,7 @@ pub mod leader;
 pub mod merge;
 pub mod queue;
 pub mod stream_compare;
+pub mod workday;
 
 use serde_json::{Value, json};
 

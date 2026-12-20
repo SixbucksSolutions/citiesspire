@@ -44,6 +44,26 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Inspect native departures
+
+Run `python -B prototypes/milestones/native_demand_demo.py --seed 42`
+from the repository root. The window opens after it compares both
+native worker schedules with the Python 3.15 reference.
+
+1. Choose **Play**. **First trips** stops at 00:05 with 263 requests.
+   Choose **Truck** and **Eastbound** to see a different driver and
+   vehicle at the same cutoff. The filters only affect the inspector.
+2. Continue to **West peak** at 05:00. The 04:00 bar has 9,368 requests.
+   **Morning** totals the six hours starting at 04:00.
+3. **East peak** stops at 14:00 after the 8,542-request hour.
+   **Evening** totals the six hours starting at 13:00.
+4. **Final** shows the full 225,040 cars and 5,960 trucks. Choose
+   **Check replay** to repeat the byte comparisons and verify all
+   289 saved snapshots. The check runs in the background.
+
+The gray bars show the whole day's profile. Color fills in as the
+clock advances. See [the standalone commands and assumptions](../../docs/native-demand.md).
+
 ## Follow a handoff in Rust
 
 Run `python -B prototypes/milestones/native_handoff_demo.py --seed 42`

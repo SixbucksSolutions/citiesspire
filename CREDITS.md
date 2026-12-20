@@ -163,6 +163,32 @@ redistributed. The project's MIT license covers our original code.
 | Truck AADT | `c3c0a4f0169585f9d9f0019972c365c078e5adc68c71007c405db1492a5d4e0b` |
 | Peak hours | `f655af6d4451fe9b65cfa890b4e7aefa51fc72ef593c63fe3d50327acfbec657` |
 
+## Native workday generator
+
+The [Rust workday](docs/native-demand.md) reuses the [Caltrans counts](#caltrans-bay-bridge-counts)
+and our own hourly weights. Thanks to the Python Software Foundation
+and CPython contributors for the [Python 3.15 random module](https://docs.python.org/3.15/library/random.html).
+We implemented the sampling behavior independently for the two fixed
+populations. No CPython source is bundled or translated.
+
+We use [rand_mt 6.1.0](https://docs.rs/rand_mt/6.1.0/rand_mt/struct.Mt.html)
+by the rust-mersenne-twister developers and Ryan Lopopolo, and
+[RustCrypto sha2 0.11.3](https://docs.rs/sha2/0.11.3/sha2/) by the
+RustCrypto contributors. Array seeding and exact 32-bit output let us
+reproduce the reference draws. SHA-512 expands each short seed label.
+The algorithm serves reproducible simulation sampling. No security
+decision uses these draws.
+
+The unmodified crates are pinned without default features. This adds
+eight locked packages including six transitive packages. Using these
+libraries avoids maintaining a generator or hash implementation. The
+boundary fixes byte order and rules for repeated draws. Check all
+requests after any version or target change. We verified the selected
+source archives and their license files against the locked packages.
+See [third-party notices](THIRD_PARTY_NOTICES.txt) for exact revisions,
+copyright holders, license texts and target scope. Retain those notices
+in distributed builds and in `traffic-case --notices`.
+
 ## Standalone Rust reader
 
 The [native input reader](docs/native-inputs.md) uses unmodified
