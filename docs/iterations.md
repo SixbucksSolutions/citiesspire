@@ -848,11 +848,13 @@ Runtime at workday scale remains open.
 
 <a id="iteration-1--reserve-the-last-merge-space-in-rust"></a>
 
-## Active demo — Reserve the last merge space in Rust
+<a id="active-demo--reserve-the-last-merge-space-in-rust"></a>
 
-**#0087.** Does the [native merge](native-merge.md) admit the car ahead
-of the truck at exactly the same step as Python? Both engines must keep
-the ramp occupied until the rear of the car clears it.
+## Accepted demo — Reserve the last merge space in Rust
+
+**#0087 accepted.** In the [native merge](native-merge.md), the car
+yielded at step 42, held both lanes at 63 and released the ramp at 89.
+All ten trips finished. The live replay matched all 939 records.
 
 **Demo.** [Follow the two vehicles](../prototypes/milestones/README.md#compare-a-merge-in-rust-and-python).
 Compare the gap before each step with the reservation afterward, then
@@ -860,6 +862,11 @@ compare braking, both exits and the complete recording. A separate
 contention test gives two ramp drivers room for only one merge.
 
 ## Ready For Work
+
+**Next up — #0063.** Can a second worker take over a vehicle without
+dropping its lane reservation or moving it twice? The accepted merge
+gives us a reference for lane occupancy. The next comparison checks
+ownership and identical replay across a fixed worker boundary.
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
