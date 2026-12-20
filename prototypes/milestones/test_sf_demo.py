@@ -1,6 +1,7 @@
 """Exercise the SF map and pause controls without native UI input."""
 
 import unittest
+from itertools import pairwise
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -53,6 +54,26 @@ class SFDemoTests(unittest.TestCase):
         self.assertLess(project((0, 0))[0], project((380, 0))[0])
         self.assertLess(project((380, 0))[0], project((1280, 0))[0])
         self.assertLess(project((0, 72))[1], project((0, 240))[1])
+
+    def test_lane_label_spacing_is_independent_of_road_pitch(self):
+        app = SFWindow.__new__(SFWindow)
+        app.view = Mock()
+        app.study = Study()
+        app.p = SimpleNamespace(step=0)
+        for scale in (0.7, 1.0, 1.6):
+            app.scale = scale
+            app.view.reset_mock()
+            app.map(app.study.connections[0])
+            labels = sorted(
+                c.args[1]
+                for c in app.view.create_text.call_args_list
+                if c.kwargs["text"].startswith("L_")
+            )
+            self.assertEqual(len(labels), 10)
+            self.assertGreaterEqual(
+                min(y - x for x, y in pairwise(labels)),
+                int(scale * 22),
+            )
 
     def test_recording_failure_remains_distinct_from_audit_copy(self):
         app = SFWindow.__new__(SFWindow)

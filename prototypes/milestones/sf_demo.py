@@ -162,8 +162,22 @@ class SFWindow(ComparisonWindow):
         self.line(selected["points"], GOLD, 5, arrow=True)
         for lane in range(1, 6):
             for direction, base in (("E", 72), ("W", 240)):
-                _, y = project((0, base + (lane - 1) * 24))
-                self.text(82, y, f"L_{direction}{lane}", 13, PAPER, True, "center")
+                # The lane pitch is tighter than the scaled Segoe UI line box.
+                # Give labels their own spacing without moving the road.
+                edge, lane_y = project((0, base + (lane - 1) * 24))
+                _, center = project((0, base + 48))
+                label_y = center + (lane - 3) * 23
+                self.view.create_line(
+                    self.px(91),
+                    self.px(label_y),
+                    self.px(edge - 3),
+                    self.px(lane_y),
+                    fill=BLUE,
+                    width=max(1, self.px(1)),
+                )
+                self.text(
+                    65, label_y, f"L_{direction}{lane}", 13, PAPER, True, "center"
+                )
         x, _ = project((380, 0))
         for y in range(311, 537, 9):
             self.box(x - 1, y, 2, 4, PAPER)
