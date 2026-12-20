@@ -18,6 +18,7 @@ _OWNERS = {
     "native_merge": "p",
     "native_weave": "p",
     "native_route": "p",
+    "spillback": "p",
     "handoff": "p",
     "weave": "p",
     "busy": "p",
@@ -169,8 +170,8 @@ def _snapshot(app, demo, initial_run):
         state = owner.payload()["passing"]
     if demo == "handoff":
         state = owner.payload()["handoff"]
-    if demo == "native_route":
-        state = owner.payload()["native_route"]
+    if demo in ("native_route", "spillback"):
+        state = owner.payload()[demo]
     if demo == "native_weave":
         state = owner.payload()["native_weave"]
     if demo == "native_merge":

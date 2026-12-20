@@ -99,9 +99,9 @@ how many trips use the island.
 
 The [Oakland experiment](oakland-connections.md) remains a separate
 stress test. Its complete plaza, scheduled restrictions and toll policy
-are outside the required workday. Test spillback on #0068 and include
-the island junctions in the bounded inventory check on #0070. These
-are remaining workday requirements, beyond the current shore demos.
+are outside the required workday. The [exit test](spillback.md) isolates
+spillback on one approach. Include island junctions in the bounded
+inventory check on #0070 and carry finite storage into #0091.
 
 ### What blocks the goal
 
@@ -1124,17 +1124,34 @@ and use cyan for lane reservations in future demos.
 <a id="iteration-2--make-route-and-exit-decisions-inside-rust"></a>
 <a id="iteration-1--make-route-and-exit-decisions-inside-rust"></a>
 
-## Active demo — Make route and exit decisions inside Rust
+<a id="active-demo--make-route-and-exit-decisions-inside-rust"></a>
+
+## Accepted demo — Make route and exit decisions inside Rust
 
 **#0089.** [Rust routes](native-route.md) connects route choice to the
 shared vehicle motion and finite receiver. A driver can change only
 the remaining route. Account separately for drivers waiting at a full
 exit and drivers with no legal continuation.
 
-**Demo.** [Change the warning time](../prototypes/milestones/README.md#compare-rust-route-decisions).
-Compare the first report difference, the driver's actual decision
-and the final trip ledger against #0074. Preserve the bounded scope
-when carrying these rules into the native corridor on #0091.
+Terry approved #0089. [Changing the warning time](../prototypes/milestones/README.md#compare-rust-route-decisions)
+moved the detour decision from step 168 to 156. Both trips still finished.
+Closing both turns left one unserved. Replay verified 573 records for the
+late detour and 563 for the early two-turn closure.
+
+<a id="iteration-3--watch-a-full-exit-back-traffic-onto-the-deck"></a>
+<a id="iteration-2--watch-a-full-exit-back-traffic-onto-the-deck"></a>
+<a id="iteration-1--watch-a-full-exit-back-traffic-onto-the-deck"></a>
+
+## Active demo — Watch a full exit back traffic onto the deck
+
+**#0068.** [Exit spillback](spillback.md) compares the same ten trips,
+driver profiles and geometry from #0061. A full exit stopped three cars
+on the deck. All ten trips finished in both runs. The held gate added
+1,739 travel steps across six trips. The four through trips were unchanged.
+
+**Demo.** [Follow the queue](../prototypes/milestones/README.md#watch-a-full-exit-back-traffic-onto-the-bridge).
+Compare the gate opening with the first rear clearance. Then check the
+per-driver ledger and replay. The native two-way corridor stays on #0091.
 
 ## Ready For Work
 
@@ -1142,26 +1159,15 @@ The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0068 · Watch a full exit back traffic onto the deck | Does a full receiving road stop upstream traffic until it has room? |
-| P2 | #0070 · Check every modeled lane connection on both shores | Does every required movement work in both clients, including island ramps? |
-| P3 | #0078 · Compare long replays without retaining every frame | Can we identify the first mismatch with bounded memory? |
-
-<a id="iteration-3--watch-a-full-exit-back-traffic-onto-the-deck"></a>
-<a id="iteration-2--watch-a-full-exit-back-traffic-onto-the-deck"></a>
-
-## Iteration 1 — Watch a full exit back traffic onto the deck
-
-**#0068.** Compare the same trips, driver profiles and geometry with
-an open receiving road and a downstream blockage that clears at a
-recorded step. Terry approved the eastbound reference on #0061.
-
-**Demo.** Track the stopped leader, free space and upstream queue as
-it reaches the deck and drains. Verify no driver enters a full exit
-and reconcile the final trip ledger.
+| P1 | #0070 · Check every modeled lane connection on both shores | Does every required movement work in both clients, including island ramps? |
+| P2 | #0078 · Compare long replays without retaining every frame | Can we identify the first mismatch with bounded memory? |
+| P3 | #0092 · Transfer a live lane reservation between Rust workers | Can ownership change mid-merge without losing a reservation or changing the run? |
 
 <a id="iteration-3--check-every-modeled-lane-connection-on-both-shores"></a>
 
-## Iteration 2 — Check every modeled lane connection on both shores
+<a id="iteration-2--check-every-modeled-lane-connection-on-both-shores"></a>
+
+## Iteration 1 — Check every modeled lane connection on both shores
 
 **#0070.** Reconcile the two shore studies with the bounded workday.
 Include short Yerba Buena Island ramp connections. Leave the detailed
@@ -1171,7 +1177,9 @@ plaza and remote feeder network in the separate stress tests.
 connections against actual vehicle paths in the map and headless records.
 Report any unreachable destination, missing movement or mistaken turn.
 
-## Iteration 3 — Compare long replays without retaining every frame
+<a id="iteration-3--compare-long-replays-without-retaining-every-frame"></a>
+
+## Iteration 2 — Compare long replays without retaining every frame
 
 **#0078.** Stream canonical turns, keep a compact manifest and preserve
 the first differing pair with its step and vehicle IDs.
@@ -1179,6 +1187,16 @@ the first differing pair with its step and vehicle IDs.
 **Demo.** Double the run length and report peak memory. Check one and two
 workers for exact equality. Change a recorded command and locate the
 first difference.
+
+## Iteration 3 — Transfer a live lane reservation between Rust workers
+
+**#0092.** Move the boundary through the accepted busy merge in Rust.
+Keep one owner per vehicle and carry every outstanding claim into the
+next step. The boundary is one test of reassignment.
+
+**Demo.** Compare one worker with two on identical inputs. Follow the
+owner, both reserved lanes, committed bytes and final trip counts.
+Report timing separately from deterministic results.
 
 ### Bay Bridge stories
 
@@ -1263,6 +1281,7 @@ Source brief #0058 is archived.
 | #0076 · Move a worker boundary through a busy merge | #0063, #0069 | Show which worker owns the changing driver before and after transfer. Check both reservations, all trip IDs and every turn against one worker. Compare worst tick cost for the two splits. |
 | #0077 · Measure scaling across available CPU cores | #0076, #0092 | Plot native throughput, simulated time per wall second, worst tick and peak memory against workers. Flag the first mismatch and show where adding workers stops helping, if it does. |
 | #0078 · Compare long replays without retaining every frame | #0063, #0075 | Double the run length and report peak memory. Confirm identical outputs for one and two workers, then change one recorded command and locate the first divergence. |
+| #0115 · Keep pre-step JSON trace writes off the simulation clock | Independent | Queue ordered JSON lines, let disk writes lag and flush the remainder after stopping the clock. Compare bytes and peak memory under slow storage. Time simulation through commit separately from encoding, enqueue, disk writes and flush. Report end-to-end time too. |
 | #0079 · Stress the corridor with one morning peak | #0077, #0078, #0070, #0068, #0094 | Run in standalone Rust. Show requested, active, waiting, arrived and unfinished vehicles at the same cutoff. Locate the slowest stage, compare worker runs for exact replay and inspect one backed-up exit in 2D. |
 | #0080 · Account for both commutes and the final drain | #0079 | Reconcile 225,040 cars and 5,960 trucks. Show peak simultaneous traffic, midnight backlog, unserved trips, clearance and cost. Report any cutoff, mismatch or capacity shortfall explicitly. |
 | #0081 · Follow one full-day crossing in 2D and headlessly | #0080 | Trace each vehicle from request to exit, including its gap choices, braking and any detour. Match committed turns and the final ledger across clients and worker counts. Show the evidence for the #0056 review. |

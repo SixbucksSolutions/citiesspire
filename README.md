@@ -36,6 +36,10 @@ It includes a demonstration of how insertion order can change a winner
 even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
+In [Exit spillback](docs/spillback.md), compare two runs of the same ten
+trips. When a three-vehicle exit fills, the next three cars queue on
+the bridge. Watch the gate open and see why drivers still have to wait.
+
 In [Busy merge](prototypes/milestones/README.md#move-a-boundary-through-a-busy-merge),
 watch nine vehicles change worker ownership in one step. Check that two
 ongoing lane changes keep both reservations and that the whole run

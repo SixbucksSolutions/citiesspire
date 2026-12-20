@@ -91,6 +91,7 @@ impl Experiment {
             Self::Weave => (Policy::Weave, WEAVE_END),
         };
         Ok(Config {
+            receiver_release: None,
             policy,
             requests,
             gap: 7.0,

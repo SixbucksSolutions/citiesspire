@@ -1,5 +1,6 @@
 //! Full precision, front-first merge, pass and exit weave.
 use super::policies::{COOLDOWN, OPEN, PATIENCE, ROOM_GAIN, STOP_X, THRESHOLD, last_start};
+use super::receiver::{CAPACITY, GATE, START, STOP, occupies};
 use super::{
     Config, Frame, Policy, Pose, route_records,
     routing::{Routing, SLOTS},
@@ -275,6 +276,12 @@ fn move_bodies(
 ) -> Result<Vec<usize>, String> {
     let mut completed = Vec::new();
     let mut rows = leader_rows(cars);
+    // Start-of-step occupancy is retained even when a rear clears later this step.
+    let mut receiver_used = cfg.receiver_release.map_or(0, |_| {
+        cars.iter()
+            .filter(|car| car.occupies(2) && occupies(car.x, cfg.requests[car.slot].length))
+            .count()
+    });
     for i in front_order(cars) {
         let public = cars[i].public_slot(cfg);
         // Retire stranded drivers in movement order, after all reservations.
@@ -302,6 +309,16 @@ fn move_bodies(
         }
         if let Some(route) = routes.as_ref() {
             available = available.min(route.limit(cfg, car.pose(cfg), step));
+        }
+        if let Some(release) = cfg.receiver_release
+            && car.occupies(2)
+        {
+            if receiver_used >= CAPACITY && car.x < f64::from(START) {
+                available = available.min(f64::from(STOP) - car.x);
+            }
+            if step < release {
+                available = available.min(f64::from(GATE) - car.x);
+            }
         }
         let mut speed = request
             .top
@@ -332,7 +349,15 @@ fn move_bodies(
             };
             distance /= 1.0_f64.hypot(slope);
         }
+        let was_upstream = car.x < f64::from(START);
         car.x += distance;
+        if cfg.receiver_release.is_some()
+            && car.occupies(2)
+            && was_upstream
+            && car.x >= f64::from(START)
+        {
+            receiver_used += 1;
+        }
         if let Some(target) = car.target
             && car.x - request.length >= car.start + cfg.change
         {
@@ -450,6 +475,7 @@ mod tests {
 
     fn config() -> Config {
         Config {
+            receiver_release: None,
             policy: Policy::Mandatory,
             requests: (0..3)
                 .map(|slot| Request {
@@ -490,6 +516,42 @@ mod tests {
             delayed: 0,
             committed: false,
         }
+    }
+
+    #[test]
+    fn receiver_full_at_start_holds_admission_even_when_rear_clears() -> Result<(), String> {
+        let mut cfg = config();
+        cfg.receiver_release = Some(0);
+        let mut request = cfg.requests[0].clone();
+        request.slot = 3;
+        cfg.requests.push(request);
+        let mut cars = vec![
+            body(0, 1368.9, 2),
+            body(1, 1330.0, 2),
+            body(2, 1300.0, 2),
+            body(3, 1279.0, 2),
+        ];
+        let mut events = Vec::new();
+        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new(), 980, None)?;
+        assert!(cars[0].x - 14.0 >= 1355.0);
+        assert_eq!(cars[3].x, 1279.0);
+        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new(), 981, None)?;
+        assert!(cars[3].x > 1279.0);
+        Ok(())
+    }
+
+    #[test]
+    fn receiver_gate_opens_at_release_and_leaves_lane_one_unconstrained() -> Result<(), String> {
+        let mut cfg = config();
+        cfg.receiver_release = Some(980);
+        let mut cars = vec![body(0, 1355.0, 2), body(1, 1355.0, 1)];
+        let mut events = Vec::new();
+        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new(), 979, None)?;
+        assert_eq!(cars[0].x, 1355.0);
+        assert!(cars[1].x > 1355.0);
+        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new(), 980, None)?;
+        assert!(cars[0].x > 1355.0);
+        Ok(())
     }
 
     #[test]

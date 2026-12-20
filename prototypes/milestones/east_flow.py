@@ -49,7 +49,7 @@ def demand(seed):
 class Trial:
     """One drained corridor run with continuous longitudinal coordinates."""
 
-    def __init__(self, seed=42, *, requests=None):
+    def __init__(self, seed=42, *, requests=None, movement_limit=None, dispatcher=None):
         self.seed = seed
         network = STOCK.network()
         if not all(
@@ -63,6 +63,8 @@ class Trial:
             rear_exit=True,
             max_steps=2401,
             record_yields=True,
+            movement_limit=movement_limit,
+            dispatcher=dispatcher,
         )
         self.requests = base.requests
         self.frames = base.frames

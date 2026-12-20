@@ -228,6 +228,7 @@ class Trial:
         routing: RouteControl | None = None,
         merge_ramp=True,
         step_clock: Callable[[int], None] | None = None,
+        movement_limit: Callable[[Body], float] | None = None,
     ):
         if mode not in MODES:
             raise ValueError("Unknown lane policy")
@@ -243,6 +244,7 @@ class Trial:
         self.record_brakes = record_brakes
         self.routing = routing
         self.step_clock = step_clock
+        self.movement_limit = movement_limit
         # The original ramp ends in lane 3. A through deck supplies its own
         # steering policy and has no such stop line.
         if not merge_ramp and decision is None:
@@ -381,6 +383,8 @@ class Trial:
                         lookup.remove(car)
                     return
                 available = min(room(car, cars, lane, lookup) for lane in car.lanes)
+                if self.movement_limit is not None:
+                    available = min(available, self.movement_limit(car) - car.x)
                 if self.routing is not None:
                     available = min(available, self.routing.limit(car) - car.x)
                 if self.merge_ramp and car.lane == 3 and car.target is None:

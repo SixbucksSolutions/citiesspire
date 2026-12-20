@@ -29,6 +29,7 @@ from oakland_telemetry import safe_fields as oakland_fields
 from passing_telemetry import safe_fields as passing_fields
 from sf_telemetry import safe_fields as sf_fields
 from shore_telemetry import safe_fields as shore_fields
+from spillback_telemetry import safe_fields as spillback_fields
 from trace_ids import recording_identity, trace_identity
 from twoway_telemetry import safe_fields as twoway_fields
 from weave_telemetry import safe_fields as weave_fields
@@ -304,6 +305,14 @@ class PlaytestReader:
         ):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        spillback = spillback_fields(_mapping(row.get("spillback")))
+        if (
+            spillback
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         native_route = native_route_fields(_mapping(row.get("native_route")))
         if (
             native_route
@@ -433,6 +442,9 @@ class PlaytestReader:
             return " ".join(parts)
         if handoff:
             parts.extend(f"handoff_{key}={value}" for key, value in handoff.items())
+            return " ".join(parts)
+        if spillback:
+            parts.extend(f"spillback_{key}={value}" for key, value in spillback.items())
             return " ".join(parts)
         if native_route:
             parts.extend(

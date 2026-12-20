@@ -402,6 +402,7 @@ pub fn diversion(bytes: &[u8], mode: &str) -> Result<Vec<Value>, String> {
         * STEPS;
     let closure = requests[FOCUS].arrival + 2 * STEPS;
     let cfg = Config {
+        receiver_release: None,
         policy: Policy::Diversion,
         requests,
         gap: 7.0,

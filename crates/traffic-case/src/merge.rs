@@ -3,6 +3,7 @@ use serde_json::Value;
 mod motion;
 mod policies;
 mod policy_records;
+mod receiver;
 mod records;
 mod route_records;
 mod routing;
@@ -22,6 +23,7 @@ struct Request {
 }
 
 struct Config {
+    receiver_release: Option<usize>,
     policy: Policy,
     requests: Vec<Request>,
     gap: f64,
@@ -111,6 +113,7 @@ impl Config {
                 .ok_or("Missing lane coordinate")?;
         }
         Ok(Self {
+            receiver_release: None,
             policy: Policy::Mandatory,
             requests,
             lane_y,
@@ -133,13 +136,92 @@ impl Config {
 /// Execute the bounded, mandatory eastbound merge. The v2 setup record includes
 /// the final step, so complete the run before emitting the first record.
 pub fn run(bytes: &[u8]) -> Result<Vec<Value>, String> {
+    crossing(bytes, None)
+}
+
+/// Run the validated crossing with a bounded lane-two receiving pocket.
+pub fn spillback(bytes: &[u8], mode: &str) -> Result<Vec<Value>, String> {
+    let release = match mode {
+        "open" => 0,
+        "held" => 980,
+        _ => return Err("Expected spillback mode open or held".into()),
+    };
+    crossing(bytes, Some(release))
+}
+
+fn crossing(bytes: &[u8], release: Option<usize>) -> Result<Vec<Value>, String> {
     let mut doc = input::parse(bytes)?;
     input::validate(&doc)?;
     if doc["case"] != "merge" {
         return Err("Expected the portable merge case".into());
     }
     identity::regenerate(&mut doc)?;
-    let cfg = Config::load(&doc)?;
+    let mut cfg = Config::load(&doc)?;
+    cfg.receiver_release = release;
     let frames = motion::run(&cfg)?;
     records::project(&doc, &cfg, &frames)
+}
+
+#[cfg(test)]
+mod spillback_tests {
+    use super::*;
+
+    #[test]
+    fn spillback_replays_drains_and_projects_receiver_each_step() -> Result<(), String> {
+        let bytes = include_bytes!("../../../prototypes/milestones/fixtures/v1/merge.json");
+        for mode in ["open", "held"] {
+            let rows = spillback(bytes, mode)?;
+            assert_eq!(rows, spillback(bytes, mode)?);
+            let release = if mode == "held" { 980 } else { 0 };
+            assert_eq!(rows[0]["setup"]["inputs"]["receiver"]["release"], release);
+            let mut previous = Vec::new();
+            for row in &rows {
+                let sample = &row["state"]["sample"];
+                let vehicles = sample["vehicles"].as_array().ok_or("Missing vehicles")?;
+                let occupants: Vec<_> = vehicles
+                    .iter()
+                    .filter(|v| {
+                        let x = v["x"].as_f64().unwrap_or(0.0);
+                        v["lane"] == 2
+                            && x >= 1280.0
+                            && x - v["length"].as_f64().unwrap_or(0.0) < 1355.0
+                    })
+                    .map(|v| v["slot"].clone())
+                    .collect();
+                assert!(occupants.len() <= 3);
+                let receiver = &sample["receiver"];
+                assert_eq!(receiver["used"], occupants.len());
+                assert_eq!(receiver["free"], 3 - occupants.len());
+                assert_eq!(
+                    receiver["open"],
+                    row["tick"].as_u64().unwrap_or(0) >= release
+                );
+                let entered: Vec<_> = occupants
+                    .iter()
+                    .filter(|slot| !previous.contains(*slot))
+                    .cloned()
+                    .collect();
+                let cleared: Vec<_> = previous
+                    .iter()
+                    .filter(|slot| !occupants.contains(*slot))
+                    .cloned()
+                    .collect();
+                assert_eq!(receiver["entered"], serde_json::json!(entered));
+                assert_eq!(receiver["cleared"], serde_json::json!(cleared));
+                previous = occupants;
+            }
+            let last = &rows.last().ok_or("Missing final frame")?["state"]["sample"];
+            assert_eq!(last["counts"]["completed"], 10);
+            for key in [
+                "identity_continuity",
+                "segment_continuity",
+                "no_jumps",
+                "safe_gap",
+            ] {
+                assert_eq!(last["summary"]["checks"][key], true);
+            }
+        }
+        assert!(spillback(bytes, "other").is_err());
+        Ok(())
+    }
 }

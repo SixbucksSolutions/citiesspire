@@ -21,6 +21,27 @@ different screen resolution, restores the normal startup behavior.
 Add `--minimized` to Rust routes, Busy merge, Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
 
+## Watch a full exit back traffic onto the bridge
+
+Run `python -B prototypes/milestones/spillback_demo.py` with Python 3.15,
+Tk and stable Rust. Compare the same ten eastbound trips on one clock.
+The narrow road shows the entire route. The cyan line marks the stretch
+enlarged directly below it.
+
+1. **First stop** shows car 0 at the lower gate. **Exit full** shows
+   three occupied spaces before anyone stops on the bridge.
+2. Choose **Peak queue**. Cars 5, 7 and 9 wait on the bridge.
+   Through traffic on L_E1 can still pass.
+3. Compare **Release** and **Space opens**. The first car needs 14
+   steps to clear the gate with its rear. **Last entry** shows car 9
+   entering the exit.
+4. **Final** compares each trip. **Check replay** reruns both cases
+   and checks all 1,135 paired turns against the saved window recording.
+
+Use **Play** to advance one checkpoint at a time or the arrow keys to
+move a single step. See the [measurement notes](../../docs/spillback.md)
+for the native command, headless comparison and limits.
+
 ## Compare Rust route decisions
 
 Run `python -B prototypes/milestones/native_route_demo.py` from the

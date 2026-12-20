@@ -1,5 +1,5 @@
 //! Canonical east-crossing records derived only from committed motion frames.
-use super::{Config, Frame, Pose};
+use super::{Config, Frame, Pose, receiver};
 use serde_json::{Value, json};
 
 pub(super) fn rounded(value: f64) -> Result<f64, String> {
@@ -97,6 +97,7 @@ pub(super) fn project(doc: &Value, cfg: &Config, frames: &[Frame]) -> Result<Vec
             .enumerate()
             .all(|(i, r)| cfg.requests[..i].iter().all(|other| other.id != r.id));
     let mut completed_slots = Vec::new();
+    let mut prior_receiver = Vec::new();
     for frame in frames {
         let rows = frame
             .vehicles
@@ -213,7 +214,12 @@ pub(super) fn project(doc: &Value, cfg: &Config, frames: &[Frame]) -> Result<Vec
             );
         }
         completed_slots.sort_unstable();
-        samples.push(json!({"step":frame.step,"vehicles":rows,"events":frame.events,"counts":counts,"completed_slots":completed_slots}));
+        let mut sample = json!({"step":frame.step,"vehicles":rows,"events":frame.events,"counts":counts,"completed_slots":completed_slots});
+        if let Some(release) = cfg.receiver_release {
+            sample["receiver"] =
+                receiver::measure(&rows, &mut prior_receiver, frame.step >= release)?;
+        }
+        samples.push(sample);
     }
     let outcomes: Vec<_> = trips.iter().map(|t| t.outcome.clone()).collect();
     let report_trips: Vec<_> = trips
@@ -243,8 +249,11 @@ pub(super) fn project(doc: &Value, cfg: &Config, frames: &[Frame]) -> Result<Vec
     final_sample["summary"] = summary;
     let mut layout = doc["body"]["paths"].clone();
     layout["gap"] = json!(cfg.gap);
-    let setup = json!({"scenario":"east_crossing","duration":end,"steps_per_tick":doc["body"]["inputs"]["steps_per_tick"],
+    let mut setup = json!({"scenario":"east_crossing","duration":end,"steps_per_tick":doc["body"]["inputs"]["steps_per_tick"],
         "inputs":{"version":1,"motion":"required merge; fixed arrivals"},"layout":layout,"demand":demand});
+    if let Some(release) = cfg.receiver_release {
+        setup["inputs"]["receiver"] = receiver::setup(release);
+    }
     Ok(samples.into_iter().enumerate().map(|(i,sample)| {
         let mut row = json!({"schema":"citiesspire.turn.v2","seed":doc["seed"],"scenario":"east_crossing",
             "event":"east_frame","tick":frames[i].step,"substep":0,"case":{},"state":{"sample":sample},"road_ids":{}});

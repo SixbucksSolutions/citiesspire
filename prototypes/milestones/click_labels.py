@@ -2,6 +2,7 @@
 
 DEMO_NAMES = {
     "SFWindow": "sf",
+    "SpillbackWindow": "spillback",
     "OaklandWindow": "oakland",
     "ClientWindow": "client",
     "TwoWayWindow": "twoway",
@@ -46,6 +47,10 @@ DEMO_NAMES = {
 DEMOS = frozenset(DEMO_NAMES.values())
 SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
+    "First stop": "stopped",
+    "Exit full": "full",
+    "Space opens": "space",
+    "Last entry": "last_entry",
     "Peak": "peak",
     "Exit 1": "exit_1",
     "Exit 2": "exit_2",
