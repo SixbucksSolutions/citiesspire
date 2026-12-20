@@ -179,6 +179,8 @@ class Trial:
         max_steps=1201,
         record_yields=False,
         lookup: LeaderLookup | None = None,
+        stop_x=None,
+        open_step=0,
     ):
         if mode not in MODES:
             raise ValueError("Unknown lane policy")
@@ -189,6 +191,8 @@ class Trial:
         self.max_steps = max_steps
         self.record_yields = record_yields
         self.lookup = lookup
+        self.stop_x = stop_x
+        self.open_step = open_step
         self.frames = []
         self.outcomes = {
             r["slot"]: {
@@ -295,6 +299,8 @@ class Trial:
                     available = min(
                         available, MERGE_END - CHANGE - car.length - car.x - GAP
                     )
+                if self.stop_x is not None and step < self.open_step:
+                    available = min(available, self.stop_x - car.x)
                 speed = min(
                     car.top,
                     car.speed + ACCEL,

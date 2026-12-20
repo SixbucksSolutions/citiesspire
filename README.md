@@ -20,6 +20,9 @@ without Python. Python remains useful for reference cases and the map.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Merge lab](prototypes/milestones/README.md#follow-a-queued-merge),
+watch a car stop between lanes behind a truck. Compare every step and
+exit using Python and Rust to find the vehicle ahead.
 In [Shore atlas](prototypes/milestones/README.md#inspect-the-bay-bridge-lanes),
 inspect five lanes each way and trace example ramps on both shores.
 Thanks to [Caltrans](CREDITS.md#bay-bridge-lane-inventory) for the public

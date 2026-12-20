@@ -759,17 +759,33 @@ field that changes and the next tick where traffic reacts. Inspect the
 
 <a id="iteration-1--map-the-lanes-and-ramps-on-both-shores"></a>
 
-## Active demo — Map the lanes and ramps on both shores
+<a id="active-demo--map-the-lanes-and-ramps-on-both-shores"></a>
 
-**#0064.** [Shore atlas](../prototypes/milestones/README.md#inspect-the-bay-bridge-lanes)
+## Accepted demo — Map the lanes and ramps on both shores
+
+**#0064 accepted.** [Shore atlas](../prototypes/milestones/README.md#inspect-the-bay-bridge-lanes)
 separates the [Caltrans evidence](shore-inventory.md) for each facility
 from estimates of which lane feeds which ramp. The bounded diagram gives
 #0065 a deck layout. Physical merges and exit behavior remain open.
 
-**Demo.** Inspect both ramps in each direction. Find the assumed San Francisco
-lane count and the three documented Oakland connector lanes. Check that
-traffic can follow the example through route and cannot turn onto a road
-passing underneath.
+Both directions had a route via D3, the third deck row in the diagram.
+All 20 checks ruled out turns to or from the lower road. The San Francisco
+ramp counts and exact attachments remain estimates. Cross-check them in
+the [shore stories](#corridor-and-ramps).
+
+<a id="iteration-3--run-a-queue-and-a-merge-in-the-same-traffic-loop"></a>
+
+<a id="iteration-2--run-a-queue-and-a-merge-in-the-same-traffic-loop"></a>
+
+<a id="iteration-1--run-a-queue-and-a-merge-in-the-same-traffic-loop"></a>
+
+## Active demo — Run a queue and a merge in the same traffic loop
+
+**#0072.** [Merge lab](../prototypes/milestones/README.md#follow-a-queued-merge)
+combines admission, following, braking and lane reservations in one
+[ordered loop](queued-merge.md). Watch a truck stop and a merging car
+hold both lanes. Check the handoff and every exit across Python and Rust
+leader searches. The native lookup (#0084) and fixtures (#0071) are accepted.
 
 ## Ready For Work
 
@@ -777,25 +793,13 @@ The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0072 · Run a queue and merge in one loop | Does a reservation survive a congested handoff between rules? |
-| P2 | #0085 · Load a case in Rust | Can the native executable reconstruct the same inputs and IDs on its own? |
-| P3 | #0069 · Catch the last legal exit or continue safely | Can a driver miss a turn without jumping lanes? |
+| P1 | #0085 · Load a case in Rust | Can the native executable reconstruct the same inputs and IDs on its own? |
+| P2 | #0069 · Catch the last legal exit or continue safely | Can a driver miss a turn without jumping lanes? |
+| P3 | #0086 · Advance the queue in Rust | Does native admission and braking reproduce each committed step? |
 
-<a id="iteration-3--run-a-queue-and-a-merge-in-the-same-traffic-loop"></a>
+<a id="iteration-2--load-a-traffic-case-and-mint-stable-ids-in-rust"></a>
 
-<a id="iteration-2--run-a-queue-and-a-merge-in-the-same-traffic-loop"></a>
-
-## Iteration 1 — Run a queue and a merge in the same traffic loop
-
-**#0072.** Connect admission, following, braking and reservations in a
-single step order. The interchangeable calculation is accepted on #0084.
-The reference fixtures from #0071 are also accepted.
-
-**Demo.** Drive a truck and car into the same queued merge under each
-implementation. Compare reservations, queues and departures step by step.
-Distinguish deliberate model changes from differences between backends.
-
-## Iteration 2 — Load a traffic case and mint stable IDs in Rust
+## Iteration 1 — Load a traffic case and mint stable IDs in Rust
 
 **#0085.** Read a portable case directly in a standalone Rust executable.
 Reuse the accepted Rust lookup (#0084) and input contract (#0071).
@@ -804,7 +808,9 @@ Reuse the accepted Rust lookup (#0084) and input contract (#0071).
 ordered request IDs and initial state against the reference, then show
 the rejection of an invalid input.
 
-## Iteration 3 — Catch the last legal exit or continue safely
+<a id="iteration-3--catch-the-last-legal-exit-or-continue-safely"></a>
+
+## Iteration 2 — Catch the last legal exit or continue safely
 
 **#0069.** Use the accepted approach (#0061). Place the exit shortly after
 the merge and change one recorded gap. Keep both lane reservations while
@@ -812,6 +818,15 @@ the driver moves between lanes.
 
 **Demo.** Watch the same driver take the exit with room to weave, then
 continue safely after missing it. Inspect braking and following distance.
+
+## Iteration 3 — Advance the queue one native step at a time
+
+**#0086.** After approval of #0085 and #0072, run queue admission,
+following, braking and discharge in the standalone Rust core.
+
+**Demo.** Follow one driver into a queue and out the far gate. Compare
+the complete stream against the reference and isolate the first differing
+field if the records diverge.
 
 ### Bay Bridge stories
 
@@ -951,7 +966,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-47 unscheduled cards remain, including 24 P1 stories in the [bridge list](#bay-bridge-stories).
+46 unscheduled cards remain, including 23 P1 stories in the [bridge list](#bay-bridge-stories).
 The other 23 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

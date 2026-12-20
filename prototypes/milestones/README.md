@@ -2,7 +2,7 @@
 
 Use Python 3.15 or newer with Tkinter for native windows. Run commands below
 from the repository root. Only the optional JavaScript example requires Node.js.
-Only Native lab and its compiled tests require a Rust toolchain.
+Native lab, Merge lab and their compiled tests require a Rust toolchain.
 
 ### Local window placement
 
@@ -18,8 +18,41 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Follow a queued merge
+
+Can a car stop partway through a merge and keep its place in both lanes?
+The [shared motion loop](../../docs/queued-merge.md) runs twice, switching
+only the leader search. Use the [Native lab prerequisites](#compare-python-and-rust).
+
+```shell
+python -B prototypes/milestones/loop_demo.py
+python -B prototypes/milestones/loop_study.py
+```
+
+Click **Play** in the top bar once per stop. The second row jumps directly
+to a checkpoint. Left and right arrows move one step, and Space toggles play.
+
+1. **Reserve** at 80. Gold car #0 starts its merge behind blue truck #1.
+   Two mint outlines show where the car reserves space.
+2. **Queue** at 158. All five vehicles are stopped. The car holds lanes
+   3 and 2. Compare both columns and watch the queue history.
+3. **Release** at 266. The stop line opened at 230. The car's rear has
+   now cleared lane 3. Only lane 2 remains occupied by that car.
+4. **Exits** at 424. Compare the truck and car departure steps.
+5. **Final** at 454. All five have exited. The lower-right totals cover
+   both complete simulations, even when the viewer is paused earlier.
+
+**Replay** returns to the beginning of the same pair. To run the models
+individually without a window, use the following commands with fresh file
+names. The Python-only command works without a Rust compiler.
+
+```shell
+python -B prototypes/milestones/loop_study.py --backend python --turns python-merge.jsonl
+python -B prototypes/milestones/loop_study.py --backend rust --turns rust-merge.jsonl
+```
 
 ## Inspect the Bay Bridge lanes
 

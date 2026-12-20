@@ -53,6 +53,7 @@ FIELDS = {
     "diamond_frame": ("sample",),
     "choice_frame": ("sample",),
     "east_frame": ("sample",),
+    "loop_frame": ("sample",),
 }
 SETUP = (
     "loads",
