@@ -1,0 +1,35 @@
+{
+  "profile_id": "sfcs13-ros8080-m-v1",
+  "profile_revision": 1,
+  "profile_date": "2026-12-20",
+  "label": "CitiesSpire SFCS13 v1 (as published 2026-12-20)",
+  "name": "City and County of San Francisco 2013 Coordinate System",
+  "abbreviation": "SFCS13",
+  "scope": "horizontal",
+  "authority_record": {
+    "jurisdiction": "City and County of San Francisco",
+    "record_of_survey": 8080,
+    "filed": "2014-04-04",
+    "document_number": "2014-J860036",
+    "book": "EE",
+    "pages": "147–157",
+    "record_url": "https://sfpublicworks.org/sites/default/files/8080_Conformed%20Copy_040414.pdf",
+    "parameter_source": "https://geodesy.noaa.gov/heightmod/2014.11CCSFNOAA-v1.pdf#page=25"
+  },
+  "reference_frame": "NAD83(2011)",
+  "coordinate_epoch": "2010.00",
+  "ellipsoid": "GRS 80",
+  "projection": {
+    "method": "Transverse Mercator",
+    "latitude_of_origin_degrees": 37.75,
+    "central_meridian_degrees": -122.45,
+    "scale_factor": 1.000007,
+    "false_easting_m": 48000,
+    "false_northing_m": 24000
+  },
+  "axes": [
+    "easting",
+    "northing"
+  ],
+  "unit": "m"
+}

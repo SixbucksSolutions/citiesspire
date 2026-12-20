@@ -1056,8 +1056,8 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-44 unscheduled cards remain, including 18 P1 stories in the [bridge list](#bay-bridge-stories).
-The other 26 are grouped below.
+45 unscheduled cards remain, including 18 P1 stories in the [bridge list](#bay-bridge-stories).
+The other 27 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
 open questions. Discuss each when it reaches the top of triage before
@@ -1085,6 +1085,7 @@ deciding whether to adopt it. #0045 remains a discussion in the backlog.
 | Run a classroom budget challenge and automatically score submitted saves (#0048) | `education` `scenarios` `replay` `budgets` `metrics` |
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
 | Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
+| Import a San Francisco map using [versioned SFCS13](adr/0005-world-elevation.md#san-francisco-horizontal-grid), verify control points and replay (#0101) | `maps` `coordinates` `gis` `replay` |
 | Explore optional procedural terrain in V3 or later | `maps` `world building` |
 | Noise exposure by land use, parks, accessibility, land value and building levels | `neighborhoods` `economy` |
 | Air, soil and water pollution, exposure and citizen health | `neighborhoods` `environment` |

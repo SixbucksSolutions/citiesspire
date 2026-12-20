@@ -6,6 +6,13 @@ does not imply sponsorship or endorsement.
 
 ## The San Francisco map
 
+The [SFCS13 profile](docs/adr/0005-world-elevation.md#san-francisco-horizontal-grid)
+for future maps uses the City and County of San Francisco's
+[Record of Survey 8080](https://sfpublicworks.org/sites/default/files/8080_Conformed%20Copy_040414.pdf)
+and the [metric parameters presented by McGee Surveying Consulting](https://geodesy.noaa.gov/heightmod/2014.11CCSFNOAA-v1.pdf#page=25).
+CitiesSpire records those parameters in its own versioned JSON definition.
+No survey files, control-point datasets or conversion grids are bundled.
+
 The [First road terrain](prototypes/milestones/first_terrain.py) is an
 original illustration using a fixed coastline and simulated hills. The
 geography is approximate. It uses no external imagery or survey data.

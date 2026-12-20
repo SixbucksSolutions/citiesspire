@@ -1,28 +1,69 @@
-# ADR-0005 · Use UTM and WGS 84 ellipsoidal height for world positions
+# ADR-0005 · Use a fixed horizontal grid per map and WGS 84 ellipsoidal height
 
 **Accepted · 2026-12-20 · Applies to georeferenced 3D positions**
 
+This amendment replaces the UTM-only choice in [the earlier decision](https://github.com/SixbucksSolutions/citiesspire/blob/0aab068dcf36f38f37cc0a549233576483d769dd/docs/adr/0005-world-elevation.md).
+Existing maps keep their declared references.
+
 ## Coordinate contract
 
-Use **WGS 84 (G2296)** as the reference frame for all three coordinates.
-Report world positions in this order, in meters.
+Each map declares a projected horizontal coordinate reference system
+(CRS) and a separate height reference. Report world positions in this
+order, in meters.
 
 | Axis | Quantity | Positive direction |
 | --- | --- | --- |
-| X | UTM easting | Grid east |
-| Y | UTM northing | Grid north |
-| Z | Signed height from the WGS 84 ellipsoid | Up along the ellipsoid normal |
+| X | Map easting | Grid east |
+| Y | Map northing | Grid north |
+| Z | Signed WGS 84 (G2296) ellipsoidal height | Up along the ellipsoid normal |
 
-Choose one UTM zone and hemisphere for each city map. San Francisco and
-the Bay Bridge use zone 10, northern hemisphere (10N). Transform incoming
-layers into the map's grid. Keep that grid fixed when a vehicle, tile or
-worker crosses a zone boundary. A client can subtract a local origin for
-drawing and must retain the transform back to world coordinates.
+Use **SFCS13** for new San Francisco maps, including the Bay Bridge
+corridor. Elsewhere the general default is WGS 84 (G2296) UTM with a
+declared zone and hemisphere. A planner can choose another supported
+local grid at map creation. Normalize axes and units on import. Keep the
+same grid across tiles, workers and both shores. A client can subtract
+a local rendering origin and must retain the inverse transform.
+
+## San Francisco horizontal grid
+
+SFCS13 stands for the **City and County of San Francisco 2013 Coordinate
+System**. The “13” identifies the year in the city's name for the grid.
+
+**CitiesSpire SFCS13 v1 (as published 2026-12-20)** is the label for map
+details and export metadata. Its [immutable definition](sfcs13-ros8080-m-v1.json)
+has ID `sfcs13-ros8080-m-v1`. The publication date and revision apply
+to the CitiesSpire definition. The city established SFCS13 in
+[Record of Survey 8080](https://sfpublicworks.org/sites/default/files/8080_Conformed%20Copy_040414.pdf),
+filed **2014-04-04**, document **2014-J860036**, Book EE of Survey Maps,
+pages 147–157. The system name, filing date and coordinate epoch have
+different meanings.
+
+| Parameter | Pinned value |
+| --- | --- |
+| Horizontal reference frame and coordinate epoch | NAD83(2011), 2010.00 |
+| Ellipsoid and projection | GRS 80, Transverse Mercator |
+| Latitude of origin and central meridian | 37.75° N, 122.45° W |
+| Central scale factor | 1.000007 |
+| False easting and false northing | 48,000 m and 24,000 m |
+
+The city designed this grid for low distortion within San Francisco.
+Measure distortion out to the Oakland approach separately. Keep source
+units explicit, especially for surveys in U.S. survey feet.
+
+## Reference frames and time
 
 NGA began using G2296 for orbit and clock products on 2024-01-07.
 That date identifies the rollout. Record the coordinate epoch separately
 to say when the positions apply. A generic WGS 84 label alone does not
 identify a realization or an epoch.
+
+For a WGS 84 latitude, longitude and ellipsoidal height input, retain
+the G2296 height at the map's chosen G2296 epoch. Use an appropriate
+datum and epoch transformation to obtain NAD83(2011) coordinates at
+2010.00 before projecting the horizontal position into SFCS13. A
+transformation can require all three coordinates. Keep its intermediate
+NAD83 height separate from world Z. The city's SFVD13 elevations use
+a distinct vertical datum and require a separate height conversion.
 
 ## Vertical coordinate
 
@@ -38,12 +79,17 @@ Changing the terrain underneath a fixed deck leaves the deck's Z alone.
 
 ## Import, display and replay
 
-- Save the realization, coordinate epoch, zone, hemisphere, source
-  reference systems and normalized coordinates with the map. Pin the
-  transformations and grid versions used on import. Record unknown
-  source metadata explicitly. Never guess an epoch for a time-dependent
-  conversion. Adopting a newer realization requires a versioned change.
-  Loading or replaying a save preserves its original frame.
+- Save the profile ID, revision, publication date and exact definition
+  with the map. Also preserve the horizontal and vertical frames, their
+  applicable epochs, source CRSs, units, conversion operations, software
+  and grid versions, grid checksums and normalized coordinates. Record
+  unknown metadata explicitly. Never guess an epoch for a time-dependent
+  conversion.
+- Treat published definitions as immutable. A changed definition gets
+  a new ID and date. The bare label “SFCS13” cannot select a revision
+  on replay. Preserve the saved definition and positions. Reproject only
+  as an explicit map revision. Convert at import and export so vehicle
+  steps stay in the map's metric coordinates.
 - A source labeled only “WGS 84” horizontally does not establish the
   height reference. Preserve unknown elevations as unknown. Require a
   declared vertical reference and known transformation before combining
@@ -61,13 +107,16 @@ Changing the terrain underneath a fixed deck leaves the deck's Z alone.
 ## Scope and check
 
 The current 2D prototypes keep their map units and discrete road levels.
-Numeric encoding and renderer axes remain open. No existing level number
-acquires a height in meters.
+The [existing peninsula raster](../../CREDITS.md#the-san-francisco-map)
+remains UTM 10N. A future SFCS13 map must transform that layer from its
+verified source CRS. Numeric encoding and renderer axes remain open.
 
-For a future projection check, project two points with the same G2296
-latitude, longitude and epoch but different heights into the same zone.
-Verify that X and Y match and both heights survive unchanged. A change of
-rendering origin must leave all three saved coordinates unchanged.
+Implementation is tracked in [#0101](../iterations.md#tagged-backlog).
+Check that the projection origin in NAD83(2011) at epoch 2010.00 maps
+to (48,000 m, 24,000 m). Verify independent, valid city control points
+away from the origin and report round-trip residuals. Change the default
+profile and rendering origin, then confirm the saved XYZ and replay bytes
+remain identical.
 
 For a future import test, place a fixed deck at Z = 12 m above terrain
 at Z = −3 m. Lower the terrain to Z = −5 m. The deck must stay at 12 m
@@ -77,6 +126,13 @@ positions.
 
 ## References
 
+- San Francisco Public Works documents the [horizontal and vertical
+  references](https://sfpublicworks.org/sites/default/files/Datum-H-V%20Simplified%20CCSF%20Version%203.9.pdf)
+  and [survey control network](https://sfpublicworks.org/services/ccsf-geodetic-network).
+  The [city filing citation](https://media.api.sf.gov/documents/Item_10_Dog_Park_Resolution.pdf#page=8)
+  identifies the recorder's document. [McGee Surveying Consulting's
+  presentation hosted by NOAA](https://geodesy.noaa.gov/heightmod/2014.11CCSFNOAA-v1.pdf#page=25)
+  gives the metric projection parameters.
 - [NGA's G2296 announcement](https://earth-info.nga.mil/index.php?action=gnss&dir=gnss)
   dates the change to its orbit and clock products.
 - [USGS on UTM coordinates](https://www.usgs.gov/faqs/how-are-utm-coordinates-measured-usgs-topographic-maps)
