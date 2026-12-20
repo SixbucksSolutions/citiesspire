@@ -1180,17 +1180,20 @@ from a particular driver's intended path. These probes keep fixed lanes.
 <a id="iteration-2--compare-long-replays-without-retaining-every-frame"></a>
 <a id="iteration-1--compare-long-replays-without-retaining-every-frame"></a>
 
-## Active demo — Compare long replays without retaining every frame
+<a id="active-demo--compare-long-replays-without-retaining-every-frame"></a>
+
+## Accepted demo — Compare long replays without retaining every frame
 
 **#0078.** [Long replay](long-replay.md) compares canonical turns
 from one and two Rust workers. At seed 42, doubling the run length
 from 7,680 to 15,360 steps changed median peak process memory from
 5.55 to 5.68 MiB. Both clean comparisons retained nine previews.
 
-**Demo.** [Delay one gate command](../prototypes/milestones/README.md#compare-long-replays).
-Inspect the first different turn, the queue and the affected vehicles.
-The native restore experiment stays on #0093. Deferred recording and
-separate game-loop timing remain on #0115.
+Terry approved #0078. [Delaying one gate command](../prototypes/milestones/README.md#compare-long-replays)
+reproduced the first difference at step 15,110 with five affected
+vehicles. After Restore, all 15,360 steps and nine saved snapshots
+matched. Keep the linear scan for the MVP. Native restore stays on
+#0093 and deferred trace writing on #0115.
 
 ## Ready For Work
 
