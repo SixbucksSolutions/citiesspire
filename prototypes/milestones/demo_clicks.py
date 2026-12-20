@@ -8,6 +8,7 @@ from click_trace import ClickLog
 _OWNERS = {
     "intake": "p",
     "loop": "p",
+    "weave": "p",
     "shore": "p",
     "fixtures": "p",
     "native": "p",
@@ -140,6 +141,8 @@ def _snapshot(app, demo, initial_run):
     if demo == "east":
         state.update(owner.payload()["east"])
         state.update(owner.proof)
+    if demo == "weave":
+        state = owner.payload()["weave"]
     if demo == "loop":
         state = owner.payload()["loop"]
     if demo == "native":

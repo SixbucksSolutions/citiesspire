@@ -18,8 +18,37 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Catch or miss an exit
+
+Run [Exit lab](../../docs/exit-weave.md) with Python 3.15. The second and
+third commands write a new paired recording and check it against fresh runs.
+Choose an unused path for the recording.
+
+```shell
+python -B prototypes/milestones/weave_demo.py
+python -B prototypes/milestones/weave_study.py --turns exit.jsonl
+python -B prototypes/milestones/weave_study.py --check exit.jsonl
+```
+
+Follow gold car #0. Blue truck #2 enters from the ramp one motion step
+later in the lower run. Click **Play** once per stop or jump directly
+using the second row. Space toggles playback. Use the left and right
+arrows to inspect individual motion steps.
+
+1. **Merge** at 95. Both trucks from the ramp have finished merging.
+   Check the speed traces for the car braking behind white truck #1.
+2. **Decision** at 226. Compare the gap ahead in lane 2 with the required
+   13.86 units. Only the upper car reserves both lanes.
+3. **Cutoff** at 248. The lower car has run out of space to start the
+   change. The upper car still holds both lanes.
+4. **Fork** at 345. Follow the two gold trails after the split.
+5. **Final** at 395. Both roads drain. Only the upper car reached the
+   requested exit.
+6. **Check replay** at the top right compares all 396 recorded steps
+   with a new headless simulation of both runs.
 
 ## Load a case in standalone Rust
 

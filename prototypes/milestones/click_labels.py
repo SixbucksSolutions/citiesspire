@@ -3,6 +3,7 @@
 DEMO_NAMES = {
     "IntakeWindow": "intake",
     "LoopWindow": "loop",
+    "WeaveWindow": "weave",
     "ShoreWindow": "shore",
     "FixtureWindow": "fixtures",
     "NativeWindow": "native",
@@ -38,6 +39,8 @@ LABELS = {
     "Previous requests": "previous_requests",
     "Next requests": "next_requests",
     "Reserve": "reserve",
+    "Cutoff": "cutoff",
+    "Fork": "fork",
     "Release": "release",
     "Exits": "exits",
     "SF ramp": "sf_ramp",

@@ -19,6 +19,7 @@ from loop_telemetry import safe_fields as loop_fields
 from native_telemetry import safe_fields as native_fields
 from shore_telemetry import safe_fields as shore_fields
 from trace_ids import recording_identity, trace_identity
+from weave_telemetry import safe_fields as weave_fields
 
 MAX_LINE = 1024 * 1024
 POLL_BYTES = 8 * MAX_LINE
@@ -239,6 +240,10 @@ class PlaytestReader:
         if native and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        weave = weave_fields(_mapping(row.get("weave")))
+        if weave and event == "action" and row.get("control") in ("pause", "complete"):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         loop = loop_fields(_mapping(row.get("loop")))
         if loop and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
@@ -315,6 +320,9 @@ class PlaytestReader:
             return " ".join(parts)
         if native:
             parts.extend(f"native_{key}={value}" for key, value in native.items())
+            return " ".join(parts)
+        if weave:
+            parts.extend(f"weave_{key}={value}" for key, value in weave.items())
             return " ".join(parts)
         if loop:
             parts.extend(f"loop_{key}={value}" for key, value in loop.items())

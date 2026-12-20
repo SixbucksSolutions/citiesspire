@@ -54,6 +54,7 @@ FIELDS = {
     "choice_frame": ("sample",),
     "east_frame": ("sample",),
     "loop_frame": ("sample",),
+    "weave_frame": ("sample",),
 }
 SETUP = (
     "loads",

@@ -19,6 +19,8 @@ from native_telemetry import valid_field as native_valid_field
 from shore_telemetry import KEYS as SHORE_KEYS
 from shore_telemetry import valid_field as shore_valid_field
 from trace_ids import trace_identity
+from weave_telemetry import KEYS as WEAVE_KEYS
+from weave_telemetry import valid_field as weave_valid_field
 
 SCHEMA = "citiesspire.click.v1"
 MAX_LINE = 4096
@@ -29,6 +31,7 @@ STATE_KEYS = frozenset(
         "mode",
         *EAST_KEYS,
         *LOOP_KEYS,
+        *WEAVE_KEYS,
         *NATIVE_KEYS,
         *FIXTURE_KEYS,
         *INTAKE_KEYS,
@@ -122,6 +125,8 @@ def _valid(row, session_id):
         return all(intake_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "fixtures":
         return all(fixture_valid_field(key, value) for key, value in state.items())
+    if row["demo"] == "weave":
+        return all(weave_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "loop":
         return all(loop_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "east":

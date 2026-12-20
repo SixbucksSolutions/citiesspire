@@ -181,6 +181,8 @@ class Trial:
         lookup: LeaderLookup | None = None,
         stop_x=None,
         open_step=0,
+        decision=None,
+        exit_only_lane: int | None = None,
     ):
         if mode not in MODES:
             raise ValueError("Unknown lane policy")
@@ -193,6 +195,8 @@ class Trial:
         self.lookup = lookup
         self.stop_x = stop_x
         self.open_step = open_step
+        self.decision = decision
+        self.exit_only_lane = exit_only_lane
         self.frames = []
         self.outcomes = {
             r["slot"]: {
@@ -242,7 +246,9 @@ class Trial:
                     and slot == 0
                     or (self.mode == "mixed" and car.trip["profile"]["mixed"])
                 )
-                if required:
+                if self.decision is not None:
+                    target, reason, want = self.decision(car, cars, step)
+                elif required:
                     target = 2
                     reason = "required"
                     want = car.x >= 55
@@ -311,6 +317,8 @@ class Trial:
                 braking = speed < car.speed - 0.025
                 if braking and not car.braking:
                     out["braking"] += 1
+                    if self.decision is not None:
+                        events.append({"event": "brake", "slot": car.trip["slot"]})
                 car.braking = braking
                 car.speed = speed
                 if speed == 0:
@@ -335,14 +343,21 @@ class Trial:
                     car.lane, car.target, car.last = car.target, None, step
                 if lookup is not None:
                     lookup.update(car)
-                gate = EXIT if car.trip["route"] == "exit" else self.length
+                exit_route = car.trip["route"] == "exit"
+                # An exit-only lane and the mainline each have a rear-clear
+                # destination gate. The old side-exit cases leave earlier.
+                side_exit = exit_route and self.exit_only_lane is None
+                gate = EXIT if side_exit else self.length
                 if (car.x - (car.length if self.rear_exit else 0)) >= gate and (
-                    gate != EXIT or car.lane == 2
+                    not side_exit or car.lane == 2
                 ):
-                    out["status"], out["travel"] = (
-                        "completed",
-                        step - car.trip["arrival"] + 1,
-                    )
+                    out["status"] = "completed"
+                    out["travel"] = step - car.trip["arrival"] + 1
+                    if self.exit_only_lane is not None:
+                        took_exit = car.lane == self.exit_only_lane
+                        out["branch"] = "exit" if took_exit else "through"
+                        if took_exit != exit_route:
+                            out["status"] = "missed"
                     events.append({"event": "complete", "slot": car.trip["slot"]})
                     cars.remove(car)
                     if lookup is not None:
@@ -351,7 +366,7 @@ class Trial:
                 self.outcomes[trip["slot"]]["waiting"] += 1
             queued = len(pending) + sum(c.speed == 0 for c in cars)
             peak = max(peak, queued)
-            completed = sum(o["status"] == "completed" for o in self.outcomes.values())
+            completed = sum(o["status"] != "unfinished" for o in self.outcomes.values())
             self.frames.append(
                 {
                     "step": step,

@@ -22,6 +22,9 @@ without Python. Python remains useful for reference cases and the map.
 loads the four traffic cases and regenerates IDs without a Python runtime.
 Thanks to the [Serde, BLAKE2 SIMD and UUID contributors](CREDITS.md#standalone-rust-reader).
 The desktop demos use Python 3.15 or newer with Tkinter.
+In [Exit lab](prototypes/milestones/README.md#catch-or-miss-an-exit),
+see how delaying one ramp truck by one motion step leads a driver to take
+the exit in one run and miss it in the other.
 In [Input lab](prototypes/milestones/README.md#load-a-case-in-standalone-rust),
 compare the ordered requests and initial state, then try an invalid ID.
 In [Merge lab](prototypes/milestones/README.md#follow-a-queued-merge),
