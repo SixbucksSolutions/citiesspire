@@ -5,9 +5,10 @@
 Terry authorizes **Astra** for all CitiesSpire roles previously assigned
 to Sol or Gemini Neon. This standing project rule supersedes the earlier
 model defaults and per-turn Astra approval requirement for this project.
-Use Codex agents. The effort levels below are defaults. The primary may
-choose **High** or **XHigh** (`xhigh`) for any Astra assignment as needed,
-including its own work, without further approval.
+Use Codex agents. The primary may choose **Medium** (`medium`), **High**
+(`high`) or **XHigh** (`xhigh`) for any Astra assignment, including its
+own work, without further approval. Choose the effort that best fits
+each task. The table gives starting points.
 
 | Role | Model | Effort |
 | --- | --- | --- |
