@@ -20,14 +20,14 @@ without Python. Python remains useful for reference cases and the map.
 
 **Project stage — early prototypes.** The [standalone Rust reader](docs/native-inputs.md)
 loads four traffic cases and regenerates IDs without a Python runtime.
-It also [runs the guided bridge queue](docs/native-queue.md) through
-the last vehicle's departure. The other three cases still use Python
-for motion.
+It runs the [guided bridge queue](docs/native-queue.md) and the
+[eastbound merge](docs/native-merge.md) through the last departure.
+Lane choice and diversion still use Python for motion.
 Thanks to the [Serde, BLAKE2 SIMD and UUID contributors](CREDITS.md#standalone-rust-reader).
 The desktop demos use Python 3.15 or newer with Tkinter.
-In [Rust queue](prototypes/milestones/README.md#follow-the-standalone-rust-queue),
-follow a car through a stop on the surface road, across the bridge
-and out of the queue. Check the native replay against Python.
+In [Rust merge](prototypes/milestones/README.md#compare-a-merge-in-rust-and-python),
+watch a car yield to a truck, claim room in a second lane and release
+the ramp. Compare the two engines one movement step at a time.
 In [Exit lab](prototypes/milestones/README.md#catch-or-miss-an-exit),
 see how delaying one ramp truck by one motion step leads a driver to take
 the exit in one run and miss it in the other.

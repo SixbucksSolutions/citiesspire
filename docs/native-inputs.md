@@ -136,7 +136,7 @@ and ran `/case /input --check /expected`. That mode compares bytes after
 loading and reports the first mismatch offset on standard error. Both
 builds rejected the four altered-ID files.
 
-This proves initialization for the supported cases. The separate
-[native queue](native-queue.md) runs one case through admission, movement
-and discharge. Workday demand, worker handoffs and the full standalone
+This proves initialization for the supported cases. The
+[native queue](native-queue.md) and [native merge](native-merge.md) run
+through admission, movement and discharge. Workday demand, worker handoffs and the full standalone
 engine remain [separate stories](iterations.md#standalone-rust-core).

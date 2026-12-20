@@ -2,7 +2,7 @@
 
 Use Python 3.15 or newer with Tkinter for native windows. Run commands below
 from the repository root. Only the optional JavaScript example requires Node.js.
-Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
+Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
 
 ### Local window placement
 
@@ -18,8 +18,27 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Compare a merge in Rust and Python
+
+Start with `cargo fetch --locked` on a fresh machine. Run the optional viewer
+with `python -B prototypes/milestones/native_merge_demo.py`. The
+[standalone Rust command](../../docs/native-merge.md) needs no viewer.
+
+Click **Play** in the top bar once per stop. The second row jumps directly
+to each stop. Left and right arrows step through the recorded positions.
+
+1. **Yield** at step 42. Gold car 0 and blue truck 1 overlap lengthwise
+   in separate lanes. The car cannot move over yet.
+2. **Reserve** at 63. The gap behind the car is 14.4 map units. The
+   truck needs 13.8625. Mint brackets show the car holding both lanes.
+3. **Release** at 89. Only lane 2 remains occupied by the car.
+4. **Car exit** at 460 and **Truck exit** at 853 mark rear clearance.
+5. **Final** at 938. Check ten exits and three fleet brake events.
+   Click **Check replay** at the top right to compare the saved window
+   recording with fresh runs. Expect **939 / 939 identical records**.
 
 ## Follow the standalone Rust queue
 

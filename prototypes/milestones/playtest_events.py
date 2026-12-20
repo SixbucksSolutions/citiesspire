@@ -16,6 +16,7 @@ from east_telemetry import safe_fields as east_fields
 from fixture_telemetry import safe_fields as fixture_fields
 from intake_telemetry import safe_fields as intake_fields
 from loop_telemetry import safe_fields as loop_fields
+from native_merge_telemetry import safe_fields as native_merge_fields
 from native_queue_telemetry import safe_fields as native_queue_fields
 from native_telemetry import safe_fields as native_fields
 from shore_telemetry import safe_fields as shore_fields
@@ -245,6 +246,14 @@ class PlaytestReader:
         if weave and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        native_merge = native_merge_fields(_mapping(row.get("native_merge")))
+        if (
+            native_merge
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         native_queue = native_queue_fields(_mapping(row.get("native_queue")))
         if (
             native_queue
@@ -332,6 +341,11 @@ class PlaytestReader:
             return " ".join(parts)
         if weave:
             parts.extend(f"weave_{key}={value}" for key, value in weave.items())
+            return " ".join(parts)
+        if native_merge:
+            parts.extend(
+                f"native_merge_{key}={value}" for key, value in native_merge.items()
+            )
             return " ".join(parts)
         if native_queue:
             parts.extend(

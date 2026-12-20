@@ -1,0 +1,452 @@
+//! Full precision, front-first mandatory merge integration.
+use super::{Config, Frame, Pose};
+use crate::leader::{Row, nearest_index};
+use serde_json::{Value, json};
+
+#[derive(Clone)]
+struct Body {
+    slot: usize,
+    lane: u8,
+    target: Option<u8>,
+    x: f64,
+    speed: f64,
+    start: f64,
+    braking: bool,
+}
+
+impl Body {
+    fn occupies(&self, lane: u8) -> bool {
+        self.lane == lane || self.target == Some(lane)
+    }
+
+    fn pose(&self, cfg: &Config) -> Pose {
+        let mut y = cfg.lane_y[usize::from(self.lane - 1)];
+        if let Some(target) = self.target {
+            let f = ((self.x - self.start) / cfg.change).clamp(0.0, 1.0);
+            y += (cfg.lane_y[usize::from(target - 1)] - y) * f.powi(2) * (3.0 - 2.0 * f);
+        }
+        Pose {
+            slot: self.slot,
+            lane: self.lane,
+            target: self.target,
+            x: self.x,
+            y,
+            speed: self.speed,
+        }
+    }
+}
+
+fn front_order(cars: &[Body]) -> Vec<usize> {
+    let mut order: Vec<_> = (0..cars.len()).collect();
+    order.sort_by(|&a, &b| {
+        cars[b]
+            .x
+            .partial_cmp(&cars[a].x)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(cars[a].slot.cmp(&cars[b].slot))
+    });
+    order
+}
+
+fn leader_rows(cars: &[Body]) -> Vec<Row> {
+    cars.iter()
+        .map(|c| Row {
+            x: c.x,
+            // The validated manifest contains only slots 0..9.
+            slot: i64::try_from(c.slot).unwrap_or(i64::MAX),
+            lanes: (1_u64 << c.lane) | c.target.map_or(0, |t| 1_u64 << t),
+        })
+        .collect()
+}
+
+fn room(cfg: &Config, cars: &[Body], rows: &[Row], own: usize, lane: u8) -> f64 {
+    let leader = nearest_index(rows, own, cars[own].x, 1_u64 << lane);
+    usize::try_from(leader).ok().map_or(10000.0, |i| {
+        cars[i].x - cfg.requests[cars[i].slot].length - cars[own].x - cfg.gap
+    })
+}
+
+fn safe_change(cfg: &Config, cars: &[Body], own: usize) -> bool {
+    let body = &cars[own];
+    cars.iter().enumerate().all(|(i, other)| {
+        if i == own || !other.occupies(2) {
+            return true;
+        }
+        let (clearance, speed) = if other.x >= body.x {
+            (
+                other.x - cfg.requests[other.slot].length - body.x - cfg.gap,
+                body.speed,
+            )
+        } else {
+            (
+                body.x - cfg.requests[body.slot].length - other.x - cfg.gap,
+                other.speed,
+            )
+        };
+        clearance >= speed.powi(2) / (2.0 * cfg.brake) + speed
+    })
+}
+
+fn reserve(cfg: &Config, cars: &mut [Body], yielded: &mut [bool], events: &mut Vec<Value>) {
+    for i in front_order(cars) {
+        if cars[i].target.is_some() || cars[i].lane != 3 || cars[i].x < cfg.merge_start {
+            continue;
+        }
+        let slot = cars[i].slot;
+        if safe_change(cfg, cars, i) {
+            cars[i].target = Some(2);
+            cars[i].start = cars[i].x;
+            events.push(
+                json!({"event":"start","slot":slot,"reason":"required","source":3,"target":2}),
+            );
+        } else if !yielded[slot] {
+            yielded[slot] = true;
+            events.push(json!({"event":"yield","slot":slot,"reason":"gap"}));
+        }
+    }
+}
+
+fn move_bodies(
+    cfg: &Config,
+    cars: &mut [Body],
+    events: &mut Vec<Value>,
+    braking: &mut Vec<usize>,
+) -> Vec<usize> {
+    let mut completed = Vec::new();
+    let mut rows = leader_rows(cars);
+    for i in front_order(cars) {
+        let mut available = room(cfg, cars, &rows, i, cars[i].lane);
+        if let Some(target) = cars[i].target {
+            available = available.min(room(cfg, cars, &rows, i, target));
+        }
+        let car = &mut cars[i];
+        let request = &cfg.requests[car.slot];
+        if car.lane == 3 && car.target.is_none() {
+            available =
+                available.min(cfg.merge_end - cfg.change - request.length - car.x - cfg.gap);
+        }
+        let mut speed = request
+            .top
+            .min(car.speed + cfg.accel)
+            .min((cfg.brake.powi(2) + 2.0 * cfg.brake * available.max(0.0)).sqrt() - cfg.brake);
+        if speed < cfg.epsilon {
+            speed = 0.0;
+        }
+        let is_braking = speed < car.speed - cfg.braking_delta;
+        if is_braking && !car.braking {
+            braking.push(car.slot);
+        }
+        car.braking = is_braking;
+        car.speed = speed;
+        let mut distance = speed;
+        if let Some(target) = car.target {
+            let f = (car.x - car.start) / cfg.change;
+            let peak = f.max(0.5_f64.min(f + speed / cfg.change));
+            let lateral =
+                (cfg.lane_y[usize::from(target - 1)] - cfg.lane_y[usize::from(car.lane - 1)]).abs();
+            let slope = if f < 1.0 {
+                lateral * 6.0 * peak * (1.0 - peak) / cfg.change
+            } else {
+                0.0
+            };
+            distance /= 1.0_f64.hypot(slope);
+        }
+        car.x += distance;
+        if let Some(target) = car.target
+            && car.x - request.length >= car.start + cfg.change
+        {
+            events.push(json!({"event":"finish","slot":car.slot,"reason":"required","source":car.lane,"target":target}));
+            car.lane = target;
+            car.target = None;
+        }
+        if car.x - request.length >= cfg.end {
+            events.push(json!({"event":"complete","slot":car.slot}));
+            completed.push(car.slot);
+            // Completed bodies must immediately disappear from subsequent room queries.
+            car.lane = 0;
+            car.target = None;
+        }
+        rows[i].x = car.x;
+        rows[i].lanes = if car.lane == 0 {
+            0
+        } else {
+            (1_u64 << car.lane) | car.target.map_or(0, |t| 1_u64 << t)
+        };
+    }
+    completed
+}
+
+pub(super) fn run(cfg: &Config) -> Result<Vec<Frame>, String> {
+    let mut cars: Vec<Body> = Vec::new();
+    let mut pending = Vec::new();
+    let mut yielded = vec![false; cfg.requests.len()];
+    let mut frames = Vec::new();
+    let mut completed_count = 0;
+    for step in 0..cfg.max_steps {
+        pending.extend(
+            cfg.requests
+                .iter()
+                .filter(|r| r.arrival == step)
+                .map(|r| r.slot),
+        );
+        pending.retain(|&slot| {
+            let request = &cfg.requests[slot];
+            if cars
+                .iter()
+                .all(|c| !c.occupies(request.lane) || c.x - cfg.requests[c.slot].length >= cfg.gap)
+            {
+                cars.push(Body {
+                    slot,
+                    lane: request.lane,
+                    target: None,
+                    x: 0.0,
+                    speed: 0.0,
+                    start: 0.0,
+                    braking: false,
+                });
+                false
+            } else {
+                true
+            }
+        });
+        let mut events = Vec::new();
+        let mut braking = Vec::new();
+        reserve(cfg, &mut cars, &mut yielded, &mut events);
+        let completed = move_bodies(cfg, &mut cars, &mut events, &mut braking);
+        completed_count += completed.len();
+        cars.retain(|c| c.lane != 0);
+        let mut vehicles: Vec<_> = cars.iter().map(|c| c.pose(cfg)).collect();
+        vehicles.sort_by_key(|p| p.slot);
+        frames.push(Frame {
+            step,
+            vehicles,
+            events,
+            offmap: pending.len(),
+            braking,
+        });
+        if completed_count == cfg.requests.len() {
+            return Ok(frames);
+        }
+    }
+    Err("Mandatory merge did not drain within max_steps".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::Request;
+    use super::*;
+
+    fn config() -> Config {
+        Config {
+            requests: (0..3)
+                .map(|slot| Request {
+                    slot,
+                    arrival: 0,
+                    lane: 3,
+                    length: 14.0,
+                    top: 3.5,
+                    id: format!("vehicle_{slot}"),
+                    kind: "car".into(),
+                })
+                .collect(),
+            gap: 7.0,
+            accel: 0.12,
+            brake: 0.32,
+            braking_delta: 0.025,
+            epsilon: 1e-9,
+            change: 72.0,
+            merge_start: 55.0,
+            merge_end: 350.0,
+            end: 1500.0,
+            lane_y: [0.0, 24.0, 48.0],
+            max_steps: 2401,
+        }
+    }
+
+    fn body(slot: usize, x: f64, lane: u8) -> Body {
+        Body {
+            slot,
+            lane,
+            target: None,
+            x,
+            speed: 0.0,
+            start: 0.0,
+            braking: false,
+        }
+    }
+
+    #[test]
+    fn equal_position_contenders_reserve_by_slot_and_occupy_both_lanes() {
+        let cfg = config();
+        // A single empty target space can only be reserved by one contender.
+        let mut cars = vec![body(1, 60.0, 3), body(0, 60.0, 3)];
+        let mut yielded = vec![false; 3];
+        let mut events = Vec::new();
+        reserve(&cfg, &mut cars, &mut yielded, &mut events);
+        assert_eq!(
+            events,
+            vec![
+                json!({"event":"start","slot":0,"reason":"required","source":3,"target":2}),
+                json!({"event":"yield","slot":1,"reason":"gap"})
+            ]
+        );
+        assert!(cars[1].occupies(3) && cars[1].occupies(2));
+        assert_eq!(cars[0].target, None);
+        cars.reverse();
+        assert_eq!(front_order(&cars), vec![0, 1]);
+    }
+
+    #[test]
+    fn only_one_contender_can_take_the_gap_between_two_neighbors() {
+        let mut cfg = config();
+        cfg.requests[1].kind = "truck".into();
+        cfg.requests[1].length = 24.0;
+        cfg.requests[1].top = 1.8;
+        cfg.requests[2].lane = 2;
+        let mut follower = cfg.requests[2].clone();
+        follower.slot = 3;
+        follower.id = "vehicle_3".into();
+        cfg.requests.push(follower);
+
+        // Mainline vehicles bound a 72-unit opening. Both ramp vehicles
+        // pass against those neighbors alone. The truck would have just
+        // 11 units to the car once it reserves, less than the moving margin.
+        let mut car = body(0, 120.0, 3);
+        let mut truck = body(1, 95.0, 3);
+        car.speed = 1.8;
+        truck.speed = 1.8;
+        let original = vec![truck, car, body(2, 150.0, 2), body(3, 64.0, 2)];
+        for reverse in [false, true] {
+            let mut cars = original.clone();
+            if reverse {
+                cars.reverse();
+            }
+            for (i, candidate) in cars.iter().enumerate() {
+                if candidate.lane == 3 {
+                    assert!(safe_change(&cfg, &cars, i));
+                }
+            }
+            let mut events = Vec::new();
+            reserve(&cfg, &mut cars, &mut [false; 4], &mut events);
+            assert_eq!(events.len(), 2);
+            assert_eq!(events[0]["event"], "start");
+            assert_eq!(events[0]["slot"], 0);
+            assert_eq!(events[1]["event"], "yield");
+            assert_eq!(events[1]["slot"], 1);
+            assert_eq!(cars.iter().filter(|c| c.target == Some(2)).count(), 1);
+        }
+    }
+
+    #[test]
+    fn safety_includes_exact_stopping_room_for_both_neighbors() {
+        let cfg = config();
+        let mut cars = vec![body(0, 60.0, 3), body(1, 100.0, 2), body(2, 39.0, 2)];
+        assert!(safe_change(&cfg, &cars, 0));
+        cars[2].x = 39.0_f64.next_up();
+        assert!(!safe_change(&cfg, &cars, 0));
+        cars[2].x = 0.0;
+        cars[0].speed = 2.0;
+        let threshold = 2.0_f64.powi(2) / (2.0 * cfg.brake) + 2.0;
+        cars[1].x = cars[0].x + 14.0 + cfg.gap + threshold;
+        assert!(safe_change(&cfg, &cars, 0));
+        cars[1].x = cars[1].x.next_down();
+        assert!(!safe_change(&cfg, &cars, 0));
+    }
+
+    #[test]
+    fn blocked_ramp_stops_before_end_and_yields_only_once() {
+        let cfg = config();
+        let stop = cfg.merge_end - cfg.change - 14.0 - cfg.gap;
+        let mut cars = vec![body(0, stop, 3), body(1, stop, 2)];
+        let mut yielded = vec![false; 3];
+        let mut events = Vec::new();
+        reserve(&cfg, &mut cars, &mut yielded, &mut events);
+        reserve(&cfg, &mut cars, &mut yielded, &mut events);
+        assert_eq!(events.len(), 1);
+        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new());
+        assert!(cars[0].x <= stop && cars[0].speed.abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn reservation_and_exit_release_only_after_rear_clears() {
+        let cfg = config();
+        let mut car = body(0, 72.0, 3);
+        car.target = Some(2);
+        car.start = 0.0;
+        let mut cars = vec![car];
+        let mut events = Vec::new();
+        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new());
+        assert_eq!(cars[0].target, Some(2));
+        assert!(events.is_empty());
+        cars[0].x = 86.0;
+        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new());
+        assert_eq!(cars[0].lane, 2);
+        assert_eq!(cars[0].target, None);
+        cars[0].x = cfg.end;
+        assert!(move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new()).is_empty());
+        cars[0].x = cfg.end + 14.0;
+        assert_eq!(
+            move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new()),
+            vec![0]
+        );
+    }
+}
+
+#[cfg(test)]
+mod run_tests {
+    use super::*;
+
+    #[test]
+    fn simultaneous_arrivals_wait_offmap_and_replay_in_stable_order() -> Result<(), String> {
+        let doc: Value = serde_json::from_slice(include_bytes!(
+            "../../../../prototypes/milestones/fixtures/v1/merge.json"
+        ))
+        .map_err(|e| e.to_string())?;
+        let mut cfg = Config::load(&doc)?;
+        for request in &mut cfg.requests {
+            request.arrival = 0;
+            request.lane = 3;
+        }
+        let first = run(&cfg)?;
+        let second = run(&cfg)?;
+        assert_eq!(first[0].offmap, cfg.requests.len() - 1);
+        assert_eq!(first[0].vehicles.len(), 1);
+        assert_eq!(first.len(), second.len());
+        for (a, b) in first.iter().zip(&second) {
+            assert_eq!(a.events, b.events);
+            assert_eq!(a.offmap, b.offmap);
+            assert_eq!(a.vehicles.len(), b.vehicles.len());
+            for (p, q) in a.vehicles.iter().zip(&b.vehicles) {
+                assert_eq!(p.slot, q.slot);
+                assert_eq!(p.x.to_bits(), q.x.to_bits());
+                assert_eq!(p.y.to_bits(), q.y.to_bits());
+                assert_eq!(p.speed.to_bits(), q.speed.to_bits());
+            }
+            assert!(
+                a.vehicles
+                    .windows(2)
+                    .all(|pair| pair[0].slot < pair[1].slot)
+            );
+            for p in &a.vehicles {
+                for q in &a.vehicles {
+                    if p.slot == q.slot || p.x > q.x {
+                        continue;
+                    }
+                    if p.lane == q.lane
+                        || p.target == Some(q.lane)
+                        || q.target == Some(p.lane)
+                        || (p.target.is_some() && p.target == q.target)
+                    {
+                        assert!(q.x - cfg.requests[q.slot].length - p.x >= cfg.gap - 1e-9);
+                    }
+                }
+            }
+        }
+        assert!(
+            first
+                .last()
+                .is_some_and(|f| f.vehicles.is_empty() && f.offmap == 0)
+        );
+        Ok(())
+    }
+}

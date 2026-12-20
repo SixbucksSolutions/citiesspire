@@ -3,6 +3,7 @@
 DEMO_NAMES = {
     "IntakeWindow": "intake",
     "LoopWindow": "loop",
+    "NativeMergeWindow": "native_merge",
     "NativeQueueWindow": "native_queue",
     "WeaveWindow": "weave",
     "ShoreWindow": "shore",
@@ -62,6 +63,8 @@ LABELS = {
     "Inject mismatch": "inject_mismatch",
     "Restore": "restore",
     "Benchmark": "benchmark",
+    "Car exit": "car_exit",
+    "Truck exit": "truck_exit",
     "Car #0": "car",
     "Truck #1": "truck",
     "Follow": "follow",

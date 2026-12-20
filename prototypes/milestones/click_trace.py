@@ -14,6 +14,8 @@ from intake_telemetry import KEYS as INTAKE_KEYS
 from intake_telemetry import valid_field as intake_valid_field
 from loop_telemetry import KEYS as LOOP_KEYS
 from loop_telemetry import valid_field as loop_valid_field
+from native_merge_telemetry import KEYS as NATIVE_MERGE_KEYS
+from native_merge_telemetry import valid_field as native_merge_valid_field
 from native_queue_telemetry import KEYS as NATIVE_QUEUE_KEYS
 from native_queue_telemetry import valid_field as native_queue_valid_field
 from native_telemetry import KEYS as NATIVE_KEYS
@@ -36,6 +38,7 @@ STATE_KEYS = frozenset(
         *WEAVE_KEYS,
         *NATIVE_KEYS,
         *NATIVE_QUEUE_KEYS,
+        *NATIVE_MERGE_KEYS,
         *FIXTURE_KEYS,
         *INTAKE_KEYS,
         *SHORE_KEYS,
@@ -120,6 +123,8 @@ def _valid(row, session_id):
     state = row["state"]
     if not isinstance(state, dict) or not set(state) <= STATE_KEYS:
         return False
+    if row["demo"] == "native_merge":
+        return all(native_merge_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "native_queue":
         return all(native_queue_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "native":

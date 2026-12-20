@@ -8,7 +8,7 @@ use std::io::{self, BufWriter, Read, Write};
 use std::process::ExitCode;
 use uuid::Uuid;
 
-const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
 
 fn emit(out: &mut impl Write, record: &serde_json::Value) -> Result<(), String> {
     serde_json::to_writer(&mut *out, record).map_err(|e| e.to_string())?;
@@ -74,6 +74,14 @@ fn execute() -> Result<(), String> {
         }
         [flag] if flag == "--probe" => traffic_case::merge_probe(),
         [file, flag, options @ ..] if flag == "--queue" => return queue(file, options),
+        [file, flag] if flag == "--merge" => {
+            let data = read(file, traffic_case::input::LIMIT)?;
+            let mut output = BufWriter::new(io::stdout().lock());
+            for record in traffic_case::merge::run(&data)? {
+                emit(&mut output, &record)?;
+            }
+            return output.flush().map_err(|e| e.to_string());
+        }
         // Host-only. Never attach these values to the deterministic case report.
         [flag] if flag == "--recording-ids" => serde_json::json!({
             "session_id": format!("session_{}", Uuid::now_v7()),

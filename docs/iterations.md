@@ -829,16 +829,35 @@ end at the two downstream gates. Travel after missing the exit remains open.
 
 <a id="iteration-1--advance-the-queue-one-native-step-at-a-time"></a>
 
-## Active demo — Advance the queue one native step at a time
+<a id="active-demo--advance-the-queue-one-native-step-at-a-time"></a>
 
-**#0086.** The [standalone Rust queue](native-queue.md) handles admission,
+## Accepted demo — Advance the queue one native step at a time
+
+**#0086 accepted.** The [standalone Rust queue](native-queue.md) handles admission,
 following, braking, junction grants and discharge for the accepted guided
 queue case. The [viewer](../prototypes/milestones/README.md#follow-the-standalone-rust-queue)
 follows car #233 from I-280 to the bridge gate.
 
-**Demo.** Check the 60-tick reference first. Then let the same queue
-drain without adding demand and compare the committed records through
-the last departure. Inspect the first differing field on a failed run.
+All 148 trips exited. Replay matched all 100 turns, including the 40
+turns after demand stopped. This establishes parity on the guided queue.
+Runtime at workday scale remains open.
+
+<a id="iteration-3--reserve-the-last-merge-space-in-rust"></a>
+
+<a id="iteration-2--reserve-the-last-merge-space-in-rust"></a>
+
+<a id="iteration-1--reserve-the-last-merge-space-in-rust"></a>
+
+## Active demo — Reserve the last merge space in Rust
+
+**#0087.** Does the [native merge](native-merge.md) admit the car ahead
+of the truck at exactly the same step as Python? Both engines must keep
+the ramp occupied until the rear of the car clears it.
+
+**Demo.** [Follow the two vehicles](../prototypes/milestones/README.md#compare-a-merge-in-rust-and-python).
+Compare the gap before each step with the reservation afterward, then
+compare braking, both exits and the complete recording. A separate
+contention test gives two ramp drivers room for only one merge.
 
 ## Ready For Work
 
@@ -846,26 +865,15 @@ The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0087 · Reserve the last merge space in Rust | Can only one driver claim a contested gap? |
-| P2 | #0063 · Transfer a queued vehicle between two workers | Does a lane reservation survive an ownership change? |
-| P3 | #0073 · Replay a discretionary pass | Do the driver settings and reservations survive in the shared loop? |
-
-<a id="iteration-3--reserve-the-last-merge-space-in-rust"></a>
-
-<a id="iteration-2--reserve-the-last-merge-space-in-rust"></a>
-
-## Iteration 1 — Reserve the last merge space in Rust
-
-**#0087.** After #0086 is approved, port merge reservations to the Rust
-loop. Preserve driver ordering, dual occupancy and finite storage.
-
-**Demo.** Replay the portable merge and inspect a car and truck competing
-for space. Compare reservation ownership, gaps, braking and exit records
-through the last departure.
+| P1 | #0063 · Transfer a queued vehicle between two workers | Does a lane reservation survive an ownership change? |
+| P2 | #0073 · Replay a discretionary pass | Do the driver settings and reservations survive in the shared loop? |
+| P3 | #0074 · Carry a legal diversion through the shared exit logic | Can a driver detour without losing the path already traveled? |
 
 <a id="iteration-3--transfer-a-queued-vehicle-between-two-workers"></a>
 
-## Iteration 2 — Transfer a queued vehicle between two workers
+<a id="iteration-2--transfer-a-queued-vehicle-between-two-workers"></a>
+
+## Iteration 1 — Transfer a queued vehicle between two workers
 
 **#0063.** The accepted eastbound trip (#0061) and native lookup (#0084)
 let us check one ownership change while a driver holds both lanes.
@@ -874,7 +882,9 @@ let us check one ownership change while a driver holds both lanes.
 single owner per step, identical committed bytes and matching trip totals.
 Show runtime and peak memory separately. Retain the first mismatch.
 
-## Iteration 3 — Replay a discretionary pass in the integrated engine
+<a id="iteration-3--replay-a-discretionary-pass-in-the-integrated-engine"></a>
+
+## Iteration 2 — Replay a discretionary pass in the integrated engine
 
 **#0073.** Add the optional passing policy from #0055 to the accepted
 #0072 loop. Keep driver preferences and step order in the model.
@@ -882,6 +892,15 @@ Show runtime and peak memory separately. Retain the first mismatch.
 **Demo.** Give one driver permission to pass. Compare braking, reservation
 of both lanes, release and travel time for the driver and others. Replay
 the same inputs and compare committed records across clients.
+
+## Iteration 3 — Carry a legal diversion through the shared exit logic
+
+**#0074.** Use the moving vehicles and finite exit space from #0072.
+Keep the path already traveled when a turn closes.
+
+**Demo.** Close a movement ahead of one vehicle. Follow the driver along
+a legal detour to a clear exit. Remove the alternative and distinguish
+a driver with no route from one waiting for room.
 
 ### Bay Bridge stories
 
@@ -1017,7 +1036,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-46 unscheduled cards remain, including 20 P1 stories in the [bridge list](#bay-bridge-stories).
+45 unscheduled cards remain, including 19 P1 stories in the [bridge list](#bay-bridge-stories).
 The other 26 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

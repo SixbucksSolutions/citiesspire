@@ -9,6 +9,7 @@ _OWNERS = {
     "intake": "p",
     "loop": "p",
     "native_queue": "p",
+    "native_merge": "p",
     "weave": "p",
     "shore": "p",
     "fixtures": "p",
@@ -144,6 +145,8 @@ def _snapshot(app, demo, initial_run):
         state.update(owner.proof)
     if demo == "weave":
         state = owner.payload()["weave"]
+    if demo == "native_merge":
+        state = owner.payload()["native_merge"]
     if demo == "native_queue":
         state = owner.payload()["native_queue"]
     if demo == "loop":

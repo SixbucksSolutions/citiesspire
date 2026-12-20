@@ -87,7 +87,7 @@ after ticks 1, 40, 44 and 59.
 
 This is a bounded implementation of the original schematic queue and its
 stock road milestones. It does not load arbitrary graphs or simulate the
-full Bay Bridge workday. The [native roadmap](iterations.md#standalone-rust-core)
-still includes lane reservations during a merge, routing, worker handoffs
-and scale testing. Byte equality alone establishes neither field accuracy
-nor a performance advantage.
+full Bay Bridge workday. The [native merge](native-merge.md) tests lane
+reservations on a separate corridor. Routing, worker handoffs and scale
+testing remain on the [native roadmap](iterations.md#standalone-rust-core).
+Byte equality alone establishes neither field accuracy nor a performance advantage.

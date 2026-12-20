@@ -55,7 +55,9 @@ def compare(expected, actual, *, directory=None):
                 detail = difference(total, left, right)
             except ValueError, TypeError, KeyError:
                 detail = {"field": "invalid record"}
-            first = {**(detail or {"field": "record"}), **evidence}
+            # A one-based file position need not equal the scenario's tick.
+            # Keep the fallback record number even for unreadable JSON.
+            first = {"record": total, **evidence, **(detail or {"field": "record"})}
     return {
         "passed": total > 0 and first is None,
         "matched": matched,
