@@ -44,6 +44,30 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Compare long replays
+
+Run `python -B prototypes/milestones/stream_demo.py --seed 42` from the
+repository root with stable Rust and Python 3.15 available. The window
+prepares two matched comparisons and one changed command before it opens.
+It shows the eastbound approach. Rust checks both directions.
+
+1. Start on **Short run**. Choose **Play** to inspect the stopped
+   queue. Play and the arrow keys move between saved observations.
+2. Choose **Double run**. Compare 7,680 with 15,360 turns. Both clean
+   cases retain nine preview turns. The table shows this launch's
+   measured memory and byte-check time.
+3. Choose **Delay gate**. Only the last eastbound gate changes in the
+   two-worker run. Both queues still match at step 15,109. Click
+   **Gate** to see the first differing pair at 15,110. The reference
+   starts moving and the other queue stays stopped.
+4. Choose **Check replay** to reproduce the difference. **Restore**
+   returns to the clean double run. Choose **Final** and **Check replay**
+   to verify the longer run and the saved window observations.
+
+A preview contains selected steps. The engine compares the complete turn
+stream until a mismatch or simultaneous end. See the
+[measurement and manifest guide](../../docs/long-replay.md).
+
 ## Check the bridge paths
 
 Run `python -B prototypes/milestones/coverage_demo.py --seed 42` from the

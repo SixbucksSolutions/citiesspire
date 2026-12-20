@@ -82,5 +82,5 @@ byte for byte on 939 open and 1,135 held records. The window records
 null and the view keeps its final totals. **Check replay** reruns both
 comparisons and checks the saved pairs. A test that changes the free
 space count at step 980 preserves that step as the first difference.
-This small study retains frames for seeking. Bounded comparison (#0078)
+This small study retains frames for seeking. [Bounded comparison](long-replay.md) (#0078)
 and deferring trace writes (#0115) are separate workday requirements.

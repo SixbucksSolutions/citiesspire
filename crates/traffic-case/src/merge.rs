@@ -7,6 +7,7 @@ mod receiver;
 mod records;
 mod route_records;
 mod routing;
+pub mod stream;
 use policies::Policy;
 pub use policies::{Experiment, compare_lanes};
 pub use routing::diversion;

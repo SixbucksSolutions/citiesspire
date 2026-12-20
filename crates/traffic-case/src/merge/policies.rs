@@ -49,7 +49,7 @@ impl Experiment {
         }
     }
 
-    fn config(self, seed: i64, alternative: bool) -> Result<Config, String> {
+    pub(super) fn config(self, seed: i64, alternative: bool) -> Result<Config, String> {
         let arrivals: &[(usize, u8, &str)] = match self {
             Self::Passing => &[
                 (50, 3, "car"),

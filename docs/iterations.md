@@ -1161,17 +1161,36 @@ steps matched the original recording. Keep downstream waiting in #0091.
 
 <a id="iteration-1--check-every-modeled-lane-connection-on-both-shores"></a>
 
-## Active demo — Check every modeled lane connection on both shores
+<a id="active-demo--check-every-modeled-lane-connection-on-both-shores"></a>
+
+## Accepted demo — Check every modeled lane connection on both shores
 
 **#0070.** [Path audit](corridor-coverage.md) connects both shores and
 the four short island ramps. All 37 isolated trips finished. The probes
 crossed 76 different connections. One worker and two workers matched
 for all 643 steps. Exact lane pairings remain estimates.
 
-**Demo.** [Follow a lane to its destination](../prototypes/milestones/README.md#check-the-bridge-paths).
-Switch from Essex to the Oakland approach. Try the island entries and
-exits. Remove a turn in a copy and see why the path count alone can
-hide a missing connection. Integrated traffic remains on #0091.
+Terry approved #0070. The island and shore routes finished, replay
+verified 643 steps, and the damaged copy lost the Essex path while
+keeping the same path count. Restore cleared all three injected errors.
+The route mockup distinguishes the area where lane changes are allowed
+from a particular driver's intended path. These probes keep fixed lanes.
+
+<a id="iteration-3--compare-long-replays-without-retaining-every-frame"></a>
+<a id="iteration-2--compare-long-replays-without-retaining-every-frame"></a>
+<a id="iteration-1--compare-long-replays-without-retaining-every-frame"></a>
+
+## Active demo — Compare long replays without retaining every frame
+
+**#0078.** [Long replay](long-replay.md) compares canonical turns
+from one and two Rust workers. At seed 42, doubling the run length
+from 7,680 to 15,360 steps changed median peak process memory from
+5.55 to 5.68 MiB. Both clean comparisons retained nine previews.
+
+**Demo.** [Delay one gate command](../prototypes/milestones/README.md#compare-long-replays).
+Inspect the first different turn, the queue and the affected vehicles.
+The native restore experiment stays on #0093. Deferred recording and
+separate game-loop timing remain on #0115.
 
 ## Ready For Work
 
@@ -1179,26 +1198,15 @@ The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0078 · Compare long replays without retaining every frame | Can we identify the first mismatch with bounded memory? |
-| P2 | #0092 · Transfer a live lane reservation between Rust workers | Can ownership change mid-merge without losing a reservation or changing the run? |
-| P3 | #0090 · Generate both commutes from the Rust clock | Can the native clock reproduce departure times, classes and identities for the whole day? |
-
-<a id="iteration-3--compare-long-replays-without-retaining-every-frame"></a>
-
-<a id="iteration-2--compare-long-replays-without-retaining-every-frame"></a>
-
-## Iteration 1 — Compare long replays without retaining every frame
-
-**#0078.** Stream canonical turns, keep a compact manifest and preserve
-the first differing pair with its step and vehicle IDs.
-
-**Demo.** Double the run length and report peak memory. Check one and two
-workers for exact equality. Change a recorded command and locate the
-first difference.
+| P1 | #0092 · Transfer a live lane reservation between Rust workers | Can ownership change mid-merge without losing a reservation or changing the run? |
+| P2 | #0090 · Generate both commutes from the Rust clock | Can the native clock reproduce departure times, classes and identities for the whole day? |
+| P3 | #0091 · Drive a bounded two-way corridor in Rust | Do the accepted lanes, driver rules and finite exits work together in the native engine? |
 
 <a id="iteration-3--transfer-a-live-lane-reservation-between-rust-workers"></a>
 
-## Iteration 2 — Transfer a live lane reservation between Rust workers
+<a id="iteration-2--transfer-a-live-lane-reservation-between-rust-workers"></a>
+
+## Iteration 1 — Transfer a live lane reservation between Rust workers
 
 **#0092.** Move the boundary through the accepted busy merge in Rust.
 Keep one owner per vehicle and carry every outstanding claim into the
@@ -1208,7 +1216,9 @@ next step. The boundary is one test of reassignment.
 owner, both reserved lanes, committed bytes and final trip counts.
 Report timing separately from deterministic results.
 
-## Iteration 3 — Generate both commutes from the Rust clock
+<a id="iteration-3--generate-both-commutes-from-the-rust-clock"></a>
+
+## Iteration 2 — Generate both commutes from the Rust clock
 
 **#0090.** Feed the approved #0051 demand to Rust. Generate class,
 direction, departure, vehicle and driver records as the clock advances.
@@ -1216,6 +1226,15 @@ direction, departure, vehicle and driver records as the clock advances.
 **Demo.** Stream the requests twice, changing worker assignments. Compare
 both peaks, stable IDs and all 231,000 departures against the reference.
 Check 225,040 cars and 5,960 trucks. Measure microscopic motion separately.
+
+## Iteration 3 — Drive a bounded two-way corridor in Rust
+
+**#0091.** Connect both shores, island attachments, lane decisions and
+finite exits in the native engine. Preserve the inventory's estimates.
+
+**Demo.** Follow a car and truck in opposite directions with a backed-up
+exit. Check the topology, committed steps and final trip accounting
+against the accepted small-case references.
 
 ### Bay Bridge stories
 
@@ -1350,7 +1369,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-46 unscheduled cards remain, including 8 P1 stories in the [bridge list](#bay-bridge-stories).
+45 unscheduled cards remain, including 7 P1 stories in the [bridge list](#bay-bridge-stories).
 After #0056, review language-independent messaging between workers
 and the engine (P2 #0112). Trace a car from approach to exit and
 inspect the data behind braking, acceleration, routing, worker changes

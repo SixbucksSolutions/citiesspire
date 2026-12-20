@@ -55,6 +55,7 @@ FIELDS = {
     "east_frame": ("sample",),
     "spillback_frame": ("sample",),
     "coverage_frame": ("sample",),
+    "stream_frame": ("sample",),
     "pass_frame": ("sample",),
     "diversion_frame": ("sample",),
     "client_frame": ("sample",),

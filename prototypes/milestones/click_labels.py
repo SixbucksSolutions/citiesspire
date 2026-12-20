@@ -1,6 +1,7 @@
 """Closed vocabulary for opt-in click diagnostics. Never send arbitrary UI text."""
 
 DEMO_NAMES = {
+    "StreamWindow": "stream",
     "CoverageWindow": "coverage",
     "SFWindow": "sf",
     "SpillbackWindow": "spillback",
@@ -48,6 +49,11 @@ DEMO_NAMES = {
 DEMOS = frozenset(DEMO_NAMES.values())
 SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
+    "Short run": "short_run",
+    "Double run": "double_run",
+    "Delay gate": "delay_gate",
+    "Halfway": "halfway",
+    "After": "after",
     "From SF": "from_sf",
     "From Oakland": "from_oakland",
     "YBI east exit": "ybi_east_exit",

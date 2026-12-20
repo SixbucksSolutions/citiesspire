@@ -266,13 +266,26 @@ fn route_choices(
     Ok(())
 }
 
+#[cfg(test)]
 fn move_bodies(
     cfg: &Config,
     cars: &mut [Body],
     events: &mut Vec<Value>,
     braking: &mut Vec<usize>,
     step: usize,
+    routes: Option<&mut Routing>,
+) -> Result<Vec<usize>, String> {
+    move_with_gate(cfg, cars, events, braking, step, routes, OPEN)
+}
+
+fn move_with_gate(
+    cfg: &Config,
+    cars: &mut [Body],
+    events: &mut Vec<Value>,
+    braking: &mut Vec<usize>,
+    step: usize,
     mut routes: Option<&mut Routing>,
+    open: usize,
 ) -> Result<Vec<usize>, String> {
     let mut completed = Vec::new();
     let mut rows = leader_rows(cars);
@@ -304,7 +317,7 @@ fn move_bodies(
             available =
                 available.min(cfg.merge_end - cfg.change - request.length - car.x - cfg.gap);
         }
-        if matches!(cfg.policy, Policy::Passing { .. }) && step < OPEN {
+        if matches!(cfg.policy, Policy::Passing { .. }) && step < open {
             available = available.min(f64::from(STOP_X) - car.x);
         }
         if let Some(route) = routes.as_ref() {
@@ -386,36 +399,54 @@ fn move_bodies(
     Ok(completed)
 }
 
-pub(super) fn run(cfg: &Config) -> Result<Vec<Frame>, String> {
-    simulate(cfg, None)
+/// One live approach, shared by the incremental and frame-collecting clients.
+pub(super) struct MotionState {
+    cars: Vec<Body>,
+    pending: Vec<usize>,
+    yielded: Vec<bool>,
+    pub(super) completed: usize,
 }
 
-pub(super) fn simulate(
-    cfg: &Config,
-    mut routes: Option<&mut Routing>,
-) -> Result<Vec<Frame>, String> {
-    if routes.is_some() != (cfg.policy == Policy::Diversion) {
-        return Err("Mismatched routing policy".into());
+impl MotionState {
+    pub(super) fn new(cfg: &Config) -> Self {
+        Self {
+            cars: Vec::new(),
+            pending: Vec::new(),
+            yielded: vec![false; cfg.requests.len()],
+            completed: 0,
+        }
     }
-    let mut cars: Vec<Body> = Vec::new();
-    let mut pending = Vec::new();
-    let mut yielded = vec![false; cfg.requests.len()];
-    let mut frames = Vec::new();
-    let mut completed_count = 0;
-    for step in 0..cfg.max_steps {
-        pending.extend(
+
+    pub(super) fn advance(
+        &mut self,
+        cfg: &Config,
+        step: usize,
+        open: usize,
+    ) -> Result<Frame, String> {
+        self.step(cfg, step, open, None)
+    }
+
+    fn step(
+        &mut self,
+        cfg: &Config,
+        step: usize,
+        open: usize,
+        mut routes: Option<&mut Routing>,
+    ) -> Result<Frame, String> {
+        self.pending.extend(
             cfg.requests
                 .iter()
                 .filter(|r| r.arrival == step)
                 .map(|r| r.slot),
         );
-        pending.retain(|&slot| {
+        self.pending.retain(|&slot| {
             let request = &cfg.requests[slot];
-            if cars
+            if self
+                .cars
                 .iter()
                 .all(|c| !c.occupies(request.lane) || c.x - cfg.requests[c.slot].length >= cfg.gap)
             {
-                cars.push(Body {
+                self.cars.push(Body {
                     slot,
                     lane: request.lane,
                     target: None,
@@ -436,32 +467,58 @@ pub(super) fn simulate(
         let mut events = Vec::new();
         let mut braking = Vec::new();
         let test = if let Some(route) = routes.as_deref_mut() {
-            route_choices(cfg, &mut cars, &mut yielded, &mut events, step, route)?;
+            route_choices(
+                cfg,
+                &mut self.cars,
+                &mut self.yielded,
+                &mut events,
+                step,
+                route,
+            )?;
             None
         } else {
-            reserve(cfg, &mut cars, &mut yielded, &mut events, step)
+            reserve(cfg, &mut self.cars, &mut self.yielded, &mut events, step)
         };
-        let completed = move_bodies(
+        self.completed += move_with_gate(
             cfg,
-            &mut cars,
+            &mut self.cars,
             &mut events,
             &mut braking,
             step,
-            routes.as_deref_mut(),
-        )?;
-        completed_count += completed.len();
-        cars.retain(|c| c.lane != 0);
-        let mut vehicles: Vec<_> = cars.iter().map(|c| c.pose(cfg)).collect();
+            routes,
+            open,
+        )?
+        .len();
+        self.cars.retain(|c| c.lane != 0);
+        let mut vehicles: Vec<_> = self.cars.iter().map(|c| c.pose(cfg)).collect();
         vehicles.sort_by_key(|p| p.slot);
-        frames.push(Frame {
+        Ok(Frame {
             test,
             step,
             vehicles,
             events,
-            offmap: pending.len(),
+            offmap: self.pending.len(),
             braking,
-        });
-        if completed_count == cfg.requests.len() {
+        })
+    }
+}
+
+pub(super) fn run(cfg: &Config) -> Result<Vec<Frame>, String> {
+    simulate(cfg, None)
+}
+
+pub(super) fn simulate(
+    cfg: &Config,
+    mut routes: Option<&mut Routing>,
+) -> Result<Vec<Frame>, String> {
+    if routes.is_some() != (cfg.policy == Policy::Diversion) {
+        return Err("Mismatched routing policy".into());
+    }
+    let mut state = MotionState::new(cfg);
+    let mut frames = Vec::new();
+    for step in 0..cfg.max_steps {
+        frames.push(state.step(cfg, step, OPEN, routes.as_deref_mut())?);
+        if state.completed == cfg.requests.len() {
             return Ok(frames);
         }
     }

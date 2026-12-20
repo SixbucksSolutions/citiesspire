@@ -31,6 +31,7 @@ from passing_telemetry import safe_fields as passing_fields
 from sf_telemetry import safe_fields as sf_fields
 from shore_telemetry import safe_fields as shore_fields
 from spillback_telemetry import safe_fields as spillback_fields
+from stream_telemetry import safe_fields as stream_fields
 from trace_ids import recording_identity, trace_identity
 from twoway_telemetry import safe_fields as twoway_fields
 from weave_telemetry import safe_fields as weave_fields
@@ -306,6 +307,14 @@ class PlaytestReader:
         ):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        replay_stream = stream_fields(_mapping(row.get("stream")))
+        if (
+            replay_stream
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         coverage = coverage_fields(_mapping(row.get("coverage")))
         if (
             coverage
@@ -451,6 +460,11 @@ class PlaytestReader:
             return " ".join(parts)
         if handoff:
             parts.extend(f"handoff_{key}={value}" for key, value in handoff.items())
+            return " ".join(parts)
+        if replay_stream:
+            parts.extend(
+                f"stream_{key}={value}" for key, value in replay_stream.items()
+            )
             return " ".join(parts)
         if coverage:
             parts.extend(f"coverage_{key}={value}" for key, value in coverage.items())

@@ -36,6 +36,11 @@ It includes a demonstration of how insertion order can change a winner
 even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
+In [Long replay](docs/long-replay.md), double the run length, compare
+peak memory and delay one gate opening by one step. The Rust engine checks
+every pair of turns until the first difference, then preserves that pair
+and the affected vehicle IDs.
+
 In [Path audit](docs/corridor-coverage.md), follow 37 isolated trips across
 both shores and the short Yerba Buena Island ramps. See how two wrong
 connections can cancel out in a path count. Thanks to

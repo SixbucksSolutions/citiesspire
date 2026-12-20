@@ -10,7 +10,9 @@ use std::io::{self, BufWriter, Read, Write};
 use std::process::ExitCode;
 use uuid::Uuid;
 
-const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+mod replay;
+
+const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case PLAN --stream 1|2\ntraffic-case PLAN --replay OTHER_PLAN NEW_DIRECTORY\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
 
 /// v2 uses Python's shortest decimal with scientific notation below 1e-4
 /// and two digits for small exponents. Keep the underlying f64 unchanged.
@@ -108,6 +110,10 @@ fn execute() -> Result<(), String> {
             return Ok(());
         }
         [flag] if flag == "--probe" => traffic_case::merge_probe(),
+        [file, flag, count] if flag == "--stream" => return replay::export(file, count),
+        [file, flag, other, output] if flag == "--replay" => {
+            return replay::check(file, other, output);
+        }
         [file, flag, options @ ..] if flag == "--queue" => return queue(file, options),
         [file, flag, mode] if flag == "--spillback" => {
             let data = read(file, traffic_case::input::LIMIT)?;

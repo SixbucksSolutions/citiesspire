@@ -89,5 +89,4 @@ Simulation was the largest individual stage for both implementations.
 The three recording stages together took more time than simulation.
 Total time uses its own median, so the stage medians need not sum to it.
 The Rust lookup showed no end-to-end speedup in this sample. These
-timings cannot establish the cost of a standalone Rust engine. #0078
-will test long replays with bounded memory.
+timings cannot establish the cost of a standalone Rust engine. The [long replay study](long-replay.md) checks memory in a separate native workload.

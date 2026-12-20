@@ -42,6 +42,7 @@ from sf_telemetry import valid_field as sf_valid_field
 from shore_telemetry import KEYS as SHORE_KEYS
 from shore_telemetry import valid_field as shore_valid_field
 from spillback_telemetry import valid_field as spillback_valid_field
+from stream_telemetry import valid_field as stream_valid_field
 from trace_ids import trace_identity
 from twoway_telemetry import KEYS as TWOWAY_KEYS
 from twoway_telemetry import valid_field as twoway_valid_field
@@ -152,6 +153,10 @@ def _valid(row, session_id):
     ):
         return False
     state = row["state"]
+    if row["demo"] == "stream":
+        return isinstance(state, dict) and all(
+            stream_valid_field(k, v) for k, v in state.items()
+        )
     if row["demo"] == "coverage":
         return isinstance(state, dict) and all(
             coverage_valid_field(k, v) for k, v in state.items()

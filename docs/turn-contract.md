@@ -38,6 +38,11 @@ The comparator requires a known, complete reference. It checks equality,
 not schema validity. An identical stream exits 0, a mismatch exits 1,
 and an invalid invocation or file error exits 2.
 
+For the in-process path, [Long replay](long-replay.md) checks exact,
+LF-terminated records as two native simulations commit them. That
+experiment stores the first differing pair and a bounded preview.
+The file comparator above still accepts complete recordings.
+
 ## Identity
 
 - Use an immutable creation key scoped to a world, seed and entity type.
