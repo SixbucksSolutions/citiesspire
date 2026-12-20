@@ -20,7 +20,7 @@ ranked first by self time. A repeat with the new hook disabled measured
 measured elapsed performance separately.
 
 The [Python rule](../prototypes/milestones/choice_flow.py) and the
-[Rust function](../prototypes/milestones/native_leader.rs) answer the
+[Rust function](../crates/traffic-case/src/leader.rs) answer the
 same question. Given a vehicle, the current occupants and a lane, which
 other vehicle is immediately ahead?
 
@@ -41,9 +41,10 @@ other vehicle is immediately ahead?
   translates that answer back into the existing vehicle object. No index
   or pointer becomes a simulation ID.
 
-The rest of the simulation still runs in Python. Rust is preferred for
-future native work and Go is an approved option. No third-party crates
-or precompiled binaries are part of this experiment.
+The rest of this simulation still runs in Python. The
+[Python buffer adapter](../prototypes/milestones/native_leader.rs) and
+the [standalone reader](native-inputs.md) share the safe search module.
+Native lab still builds the adapter without any third-party crates.
 
 ## What is compared
 

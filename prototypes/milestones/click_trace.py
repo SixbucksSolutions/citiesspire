@@ -10,6 +10,8 @@ from east_telemetry import KEYS as EAST_KEYS
 from east_telemetry import valid_field as east_valid_field
 from fixture_telemetry import KEYS as FIXTURE_KEYS
 from fixture_telemetry import valid_field as fixture_valid_field
+from intake_telemetry import KEYS as INTAKE_KEYS
+from intake_telemetry import valid_field as intake_valid_field
 from loop_telemetry import KEYS as LOOP_KEYS
 from loop_telemetry import valid_field as loop_valid_field
 from native_telemetry import KEYS as NATIVE_KEYS
@@ -29,6 +31,7 @@ STATE_KEYS = frozenset(
         *LOOP_KEYS,
         *NATIVE_KEYS,
         *FIXTURE_KEYS,
+        *INTAKE_KEYS,
         *SHORE_KEYS,
         *NUMBERS,
         "tick",
@@ -115,6 +118,8 @@ def _valid(row, session_id):
         return all(native_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "shore":
         return all(shore_valid_field(key, value) for key, value in state.items())
+    if row["demo"] == "intake":
+        return all(intake_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "fixtures":
         return all(fixture_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "loop":

@@ -66,14 +66,31 @@ redistributed. The project's MIT license covers our original code.
 | Truck AADT | `c3c0a4f0169585f9d9f0019972c365c078e5adc68c71007c405db1492a5d4e0b` |
 | Peak hours | `f655af6d4451fe9b65cfa890b4e7aefa51fc72ef593c63fe3d50327acfbec657` |
 
+## Standalone Rust reader
+
+The [native input reader](docs/native-inputs.md) uses unmodified
+[serde_core](https://crates.io/crates/serde_core/1.0.230) and
+[serde_json](https://crates.io/crates/serde_json/1.0.157) for JSON parsing
+and output. It uses [blake2s_simd](https://crates.io/crates/blake2s_simd/1.0.5)
+for variable-length BLAKE2s and input fingerprints. Thank you to the Serde
+and BLAKE2 SIMD authors and the maintainers of their dependencies.
+CitiesSpire defines the traffic schema and stable creation keys.
+
+See [third-party notices](THIRD_PARTY_NOTICES.txt) for upstream revisions,
+copyright holders, package checksums, license texts and the distinction
+between runtime dependencies and packages present only in the lockfile.
+Keep those notices and [LICENSE](LICENSE) with distributed executables.
+The reader also exposes them through `--notices`.
+
 ## Tools and inspiration
 
 The optional [Native lab](docs/native-leader.md) uses the local toolchain
 from the [Rust project](https://www.rust-lang.org/) and Python's standard
 `ctypes` interface. Thanks to the Rust and Python contributors. The
-[leader search](prototypes/milestones/native_leader.rs) is an original
-implementation of CitiesSpire's existing rule. No third-party crates,
-compiler, prebuilt library or vendor traffic data are bundled.
+[leader search](crates/traffic-case/src/leader.rs) is an original
+implementation of CitiesSpire's existing rule. The
+[Python adapter](prototypes/milestones/native_leader.rs) compiles that
+module directly without external crates.
 
 The prototype runs on the player's installation of [Python](https://www.python.org/)
 and uses [Tkinter and Tcl/Tk](https://docs.python.org/3/library/tkinter.html)

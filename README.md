@@ -18,8 +18,12 @@ drivers behind them? Before the first full morning peak, the
 [standalone Rust core](docs/iterations.md#standalone-rust-core) must run
 without Python. Python remains useful for reference cases and the map.
 
-**Project stage — early prototypes.** The prototypes require Python 3.15 or
-newer. The desktop demos also use Tkinter.
+**Project stage — early prototypes.** The [standalone Rust reader](docs/native-inputs.md)
+loads the four traffic cases and regenerates IDs without a Python runtime.
+Thanks to the [Serde and BLAKE2 SIMD contributors](CREDITS.md#standalone-rust-reader).
+The desktop demos use Python 3.15 or newer with Tkinter.
+In [Input lab](prototypes/milestones/README.md#load-a-case-in-standalone-rust),
+compare the ordered requests and initial state, then try an invalid ID.
 In [Merge lab](prototypes/milestones/README.md#follow-a-queued-merge),
 watch a car stop between lanes behind a truck. Compare every step and
 exit using Python and Rust to find the vehicle ahead.
@@ -164,7 +168,8 @@ change direction whenever playtesting gives us a better idea.
 
 ## Development checks
 
-Run `./lint.ps1` in PowerShell to check both the Python prototypes and
+Run `cargo fetch --locked` to cache the reviewed dependencies on a new
+checkout. Run `./lint.ps1` in PowerShell to check both the Python prototypes and
 the Rust workspace. See the [test commands and toolchain setup](prototypes/milestones/README.md#tests)
 for individual languages and replay verification.
 

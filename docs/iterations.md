@@ -779,13 +779,31 @@ the [shore stories](#corridor-and-ramps).
 
 <a id="iteration-1--run-a-queue-and-a-merge-in-the-same-traffic-loop"></a>
 
-## Active demo — Run a queue and a merge in the same traffic loop
+<a id="active-demo--run-a-queue-and-a-merge-in-the-same-traffic-loop"></a>
 
-**#0072.** [Merge lab](../prototypes/milestones/README.md#follow-a-queued-merge)
+## Accepted demo — Run a queue and a merge in the same traffic loop
+
+**#0072 accepted.** [Merge lab](../prototypes/milestones/README.md#follow-a-queued-merge)
 combines admission, following, braking and lane reservations in one
 [ordered loop](queued-merge.md). Watch a truck stop and a merging car
 hold both lanes. Check the handoff and every exit across Python and Rust
-leader searches. The native lookup (#0084) and fixtures (#0071) are accepted.
+leader searches. All five vehicles exited and all 455 steps and 5,147
+queries matched. The native lookup (#0084) and fixtures (#0071) are accepted.
+
+<a id="iteration-2--load-a-traffic-case-and-mint-stable-ids-in-rust"></a>
+
+<a id="iteration-1--load-a-traffic-case-and-mint-stable-ids-in-rust"></a>
+
+## Active demo — Load a traffic case and mint stable IDs in Rust
+
+**#0085.** [Input lab](../prototypes/milestones/README.md#load-a-case-in-standalone-rust)
+compares the [standalone reader](native-inputs.md) with the original
+reference for all four portable inputs. The reader shares the verified
+leader calculation with Native lab. It runs independently of Python.
+
+**Demo.** Inspect 148 queue requests in manifest order and the directed
+links built at tick zero. Compare all report bytes and reject a duplicate
+vehicle ID in a private copy. Driving and discharge follow separately.
 
 ## Ready For Work
 
@@ -793,24 +811,15 @@ The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0085 · Load a case in Rust | Can the native executable reconstruct the same inputs and IDs on its own? |
-| P2 | #0069 · Catch the last legal exit or continue safely | Can a driver miss a turn without jumping lanes? |
-| P3 | #0086 · Advance the queue in Rust | Does native admission and braking reproduce each committed step? |
-
-<a id="iteration-2--load-a-traffic-case-and-mint-stable-ids-in-rust"></a>
-
-## Iteration 1 — Load a traffic case and mint stable IDs in Rust
-
-**#0085.** Read a portable case directly in a standalone Rust executable.
-Reuse the accepted Rust lookup (#0084) and input contract (#0071).
-
-**Demo.** On a machine without Python, load the queue case. Compare the
-ordered request IDs and initial state against the reference, then show
-the rejection of an invalid input.
+| P1 | #0069 · Catch the last legal exit or continue safely | Can a driver miss a turn without jumping lanes? |
+| P2 | #0086 · Advance the queue in Rust | Does native admission and braking reproduce each committed step? |
+| P3 | #0087 · Reserve the last merge space in Rust | Can only one driver claim a contested gap? |
 
 <a id="iteration-3--catch-the-last-legal-exit-or-continue-safely"></a>
 
-## Iteration 2 — Catch the last legal exit or continue safely
+<a id="iteration-2--catch-the-last-legal-exit-or-continue-safely"></a>
+
+## Iteration 1 — Catch the last legal exit or continue safely
 
 **#0069.** Use the accepted approach (#0061). Place the exit shortly after
 the merge and change one recorded gap. Keep both lane reservations while
@@ -819,14 +828,26 @@ the driver moves between lanes.
 **Demo.** Watch the same driver take the exit with room to weave, then
 continue safely after missing it. Inspect braking and following distance.
 
-## Iteration 3 — Advance the queue one native step at a time
+<a id="iteration-3--advance-the-queue-one-native-step-at-a-time"></a>
 
-**#0086.** After approval of #0085 and #0072, run queue admission,
+## Iteration 2 — Advance the queue one native step at a time
+
+**#0086.** After approval of #0085, use the accepted #0072 step order
+to run queue admission,
 following, braking and discharge in the standalone Rust core.
 
 **Demo.** Follow one driver into a queue and out the far gate. Compare
 the complete stream against the reference and isolate the first differing
 field if the records diverge.
+
+## Iteration 3 — Reserve the last merge space in Rust
+
+**#0087.** After #0086 is approved, port merge reservations to the Rust
+loop. Preserve driver ordering, dual occupancy and finite storage.
+
+**Demo.** Replay the portable merge and inspect a car and truck competing
+for space. Compare reservation ownership, gaps, braking and exit records
+through the last departure.
 
 ### Bay Bridge stories
 
@@ -966,7 +987,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-47 unscheduled cards remain, including 23 P1 stories in the [bridge list](#bay-bridge-stories).
+46 unscheduled cards remain, including 22 P1 stories in the [bridge list](#bay-bridge-stories).
 The other 24 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

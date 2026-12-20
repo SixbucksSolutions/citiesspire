@@ -2,7 +2,7 @@
 
 Use Python 3.15 or newer with Tkinter for native windows. Run commands below
 from the repository root. Only the optional JavaScript example requires Node.js.
-Native lab, Merge lab and their compiled tests require a Rust toolchain.
+Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
 
 ### Local window placement
 
@@ -18,8 +18,30 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Load a case in standalone Rust
+
+Use [the native reader](../../docs/native-inputs.md) directly or inspect
+its output in the optional desktop viewer. On a fresh checkout, first
+populate Cargo's local cache.
+
+```shell
+cargo fetch --locked
+cargo build --release --frozen -p traffic-case
+python -B prototypes/milestones/intake_study.py
+python -B prototypes/milestones/intake_demo.py
+```
+
+1. Start on **Queue**. The 148 requests include future departures.
+   The first vehicle is a truck in slot 5, due at tick 1.
+2. Click **Check IDs** above the right panel. Compare every ordered ID,
+   the tick-zero state and all 30,440 bytes with the Python reference.
+3. Click **Bad input** beside it. Rust should refuse a private copy in
+   which two different requests share one ID. **Restore** resets the view.
+4. Select **Merge**, **Lane choice** or **Diversion** to inspect another
+   model. **Next requests** and **Previous requests** page through the list.
 
 ## Follow a queued merge
 
@@ -1712,7 +1734,8 @@ Use [rustup](https://rust-lang.github.io/rustup/basics.html) to install
 or update the stable toolchain. The [project toolchain](../../rust-toolchain.toml)
 selects stable with Clippy and rustfmt. Run `rustup update stable` to
 advance an existing installation and `rustup check` to check for updates.
-The checks themselves don't run an updater.
+The checks themselves don't run an updater. Use `cargo fetch --locked`
+once per fresh cache or lockfile change before the frozen checks.
 
 ```shell
 cargo fmt --all --check

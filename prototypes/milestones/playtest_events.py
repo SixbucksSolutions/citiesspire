@@ -14,6 +14,7 @@ from choice_telemetry import safe_fields
 from click_trace import ClickReader
 from east_telemetry import safe_fields as east_fields
 from fixture_telemetry import safe_fields as fixture_fields
+from intake_telemetry import safe_fields as intake_fields
 from loop_telemetry import safe_fields as loop_fields
 from native_telemetry import safe_fields as native_fields
 from shore_telemetry import safe_fields as shore_fields
@@ -222,6 +223,10 @@ class PlaytestReader:
         if shore and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        intake = intake_fields(_mapping(row.get("intake")))
+        if intake and event == "action" and row.get("control") in ("pause", "complete"):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         fixtures = fixture_fields(_mapping(row.get("fixtures")))
         if (
             fixtures
@@ -303,6 +308,8 @@ class PlaytestReader:
         if shore:
             parts.extend(f"shore_{key}={value}" for key, value in shore.items())
             return " ".join(parts)
+        if intake:
+            parts.extend(f"intake_{key}={value}" for key, value in intake.items())
         if fixtures:
             parts.extend(f"fixtures_{key}={value}" for key, value in fixtures.items())
             return " ".join(parts)
