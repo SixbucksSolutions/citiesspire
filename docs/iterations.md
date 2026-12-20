@@ -946,9 +946,11 @@ Rust policy remains on #0088.
 
 <a id="iteration-1--carry-a-legal-diversion-through-the-shared-exit-logic"></a>
 
-## Active demo — Carry a legal diversion through the shared exit logic
+<a id="active-demo--carry-a-legal-diversion-through-the-shared-exit-logic"></a>
 
-**#0074.** The [moving diversion](integrated-diversion.md) connects two
+## Accepted demo — Carry a legal diversion through the shared exit logic
+
+**#0074 accepted.** The [moving diversion](integrated-diversion.md) connects two
 fixture requests to the #0072 motion loop and finite exit. Driver 60
 keeps the roads already traveled when the planned turn closes.
 
@@ -956,28 +958,46 @@ keeps the roads already traveled when the planned turn closes.
 a legal detour to a clear exit. Remove the alternative and distinguish
 a driver with no route from one waiting for room.
 
+Terry verified all 573 detour records and 563 records with both turns
+closed. Only driver 60 lost the route. Truck 38 waited and finished.
+Standalone Rust routing remains on #0089.
+
+<a id="iteration-3--drive-the-westbound-return-across-the-same-corridor"></a>
+
+<a id="iteration-2--drive-the-westbound-return-across-the-same-corridor"></a>
+
+<a id="iteration-1--drive-the-westbound-return-across-the-same-corridor"></a>
+
+## Active demo — Drive the westbound return across the same corridor
+
+**#0065.** The [two-way corridor](two-way-bridge.md) connects the #0061
+motion model to all ten through lanes inventoried in #0064. The eight
+estimated ramp attachments are visible. Driving those ramps remains
+on #0066 and #0067.
+
+**Demo.** [Follow truck 101](../prototypes/milestones/README.md#follow-a-westbound-truck)
+to San Francisco. Inspect both trucks' reservations while passing, then
+watch a queue form in one direction. Verify the 24 assignments and exits.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0065 · Drive the westbound return across the same corridor | Can both directions carry traffic without sharing queues or reservations? |
+| P1 | #0075 · Check the integrated replay through both clients | Do the clients agree at every step and where does the engine spend its time? |
 | P2 | #0076 · Move a worker boundary through a busy merge | Does changing the split preserve the reservation and the result? |
 | P3 | #0088 · Run lane changes and weaving in Rust | Can Rust reproduce both a voluntary pass and a missed exit? |
 
-<a id="iteration-3--drive-the-westbound-return-across-the-same-corridor"></a>
+## Iteration 1 — Check the integrated replay through both clients
 
-<a id="iteration-2--drive-the-westbound-return-across-the-same-corridor"></a>
+**#0075.** Run the reference cases in 2D and headlessly with the same
+commands, portable events and interchangeable calculation backend.
+Keep presentation and host clocks outside committed state.
 
-## Iteration 1 — Drive the westbound return across the same corridor
-
-**#0065.** Add the opposite carriageway to #0061. Use all through lanes
-from #0064 and expose connections for the two shores.
-
-**Demo.** Run cars and freight in both directions. Follow one westbound
-truck to the receiving road, account for every request and replay the
-assignments. Check that queues and lane reservations stay directional.
+**Demo.** Pause, change speed and move the camera. Compare IDs and
+committed turns. Identify the first differing tick and field after an
+injected error. Profile the slowest stage and compare costs at equal fidelity.
 
 <a id="iteration-3--move-a-worker-boundary-through-a-busy-merge"></a>
 
@@ -1132,7 +1152,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-49 unscheduled cards remain, including 16 P1 stories in the [bridge list](#bay-bridge-stories).
+48 unscheduled cards remain, including 15 P1 stories in the [bridge list](#bay-bridge-stories).
 After MVP, compare the surveyed open source traffic engines with our
 MVP to identify gaps in Cities: Skylines 1 feature coverage (P2 #0110).
 The other 32 are grouped below.

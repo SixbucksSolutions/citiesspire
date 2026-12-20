@@ -55,6 +55,7 @@ FIELDS = {
     "east_frame": ("sample",),
     "pass_frame": ("sample",),
     "diversion_frame": ("sample",),
+    "twoway_frame": ("sample",),
     "loop_frame": ("sample",),
     "weave_frame": ("sample",),
 }

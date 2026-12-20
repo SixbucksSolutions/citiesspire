@@ -24,6 +24,7 @@ from native_telemetry import safe_fields as native_fields
 from passing_telemetry import safe_fields as passing_fields
 from shore_telemetry import safe_fields as shore_fields
 from trace_ids import recording_identity, trace_identity
+from twoway_telemetry import safe_fields as twoway_fields
 from weave_telemetry import safe_fields as weave_fields
 
 MAX_LINE = 1024 * 1024
@@ -249,6 +250,10 @@ class PlaytestReader:
         if weave and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        twoway = twoway_fields(_mapping(row.get("twoway")))
+        if twoway and event == "action" and row.get("control") in ("pause", "complete"):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         diversion = diversion_fields(_mapping(row.get("diversion")))
         if (
             diversion
@@ -369,6 +374,8 @@ class PlaytestReader:
         if weave:
             parts.extend(f"weave_{key}={value}" for key, value in weave.items())
             return " ".join(parts)
+        if twoway:
+            parts.extend(f"twoway_{key}={value}" for key, value in twoway.items())
         if diversion:
             parts.extend(f"diversion_{key}={value}" for key, value in diversion.items())
         if passing:

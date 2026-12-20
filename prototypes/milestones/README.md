@@ -2,7 +2,7 @@
 
 Use Python 3.15 or newer with Tkinter for native windows. Run commands below
 from the repository root. Only the optional JavaScript example requires Node.js.
-Diversion, Passing, Handoff, Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
+Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
 
 ### Local window placement
 
@@ -18,8 +18,27 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Follow a westbound truck
+
+Run `python -B prototypes/milestones/twoway_demo.py --seed 42`.
+**West truck** selects truck 101, traveling from Oakland to San Francisco.
+The top map shows all ten through lanes. The detail below follows the
+selected truck. Use **Play** to advance one stop at a time.
+
+1. **Deck** shows the truck's front entering the bridge.
+2. At **Claim** and **Crossing**, watch both trucks move from D4 to D3.
+   Switch to **East truck** and back to **West truck**. Both hold the
+   same lane numbers on separate decks at the same instant.
+3. At **Receiving**, west truck 101 reaches the San Francisco side.
+   **Queue** shows all 12 westbound vehicles waiting and none waiting
+   eastbound. **Release** opens the gate.
+4. **Final** shows all 24 trips finished. Choose **Check replay** to
+   verify 978 records in the saved run.
+
+[Corridor assumptions, independent gate test and headless commands](../../docs/two-way-bridge.md)
 
 ## Follow a driver around a closed turn
 

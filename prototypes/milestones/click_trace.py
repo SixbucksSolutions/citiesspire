@@ -29,6 +29,8 @@ from passing_telemetry import valid_field as passing_valid_field
 from shore_telemetry import KEYS as SHORE_KEYS
 from shore_telemetry import valid_field as shore_valid_field
 from trace_ids import trace_identity
+from twoway_telemetry import KEYS as TWOWAY_KEYS
+from twoway_telemetry import valid_field as twoway_valid_field
 from weave_telemetry import KEYS as WEAVE_KEYS
 from weave_telemetry import valid_field as weave_valid_field
 
@@ -48,6 +50,7 @@ STATE_KEYS = frozenset(
         *HANDOFF_KEYS,
         *PASSING_KEYS,
         *DIVERSION_KEYS,
+        *TWOWAY_KEYS,
         *FIXTURE_KEYS,
         *INTAKE_KEYS,
         *SHORE_KEYS,
@@ -132,6 +135,8 @@ def _valid(row, session_id):
     state = row["state"]
     if not isinstance(state, dict) or not set(state) <= STATE_KEYS:
         return False
+    if row["demo"] == "twoway":
+        return all(twoway_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "diversion":
         return all(diversion_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "passing":

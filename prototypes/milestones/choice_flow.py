@@ -14,7 +14,8 @@ from sim_identity import creation
 
 STEPS = 12
 LENGTH, MERGE_END, EXIT, GAP = 820, 350, 650, 7.0
-LANES = {1: 0, 2: 24, 3: 48}
+LANE_SPACING = 24
+LANES = {lane: (lane - 1) * LANE_SPACING for lane in (1, 2, 3)}
 MODES = ("required", "solo", "mixed", "all")
 CHANGE = 72.0
 BRAKE = 0.32
@@ -86,9 +87,14 @@ class Body:
 
     def row(self):
         fraction = min(1.0, max(0.0, (self.x - self.start) / CHANGE))
-        y = float(LANES[self.lane])
+        y = float((self.lane - 1) * LANE_SPACING)
         if self.target is not None:
-            y += (LANES[self.target] - y) * fraction**2 * (3 - 2 * fraction)
+            y += (
+                (self.target - self.lane)
+                * LANE_SPACING
+                * fraction**2
+                * (3 - 2 * fraction)
+            )
         return {
             "slot": self.trip["slot"],
             "id": self.trip["id"],
@@ -210,6 +216,7 @@ class Trial:
         optional_horizon=EXIT,
         record_brakes=False,
         routing: RouteControl | None = None,
+        merge_ramp=True,
     ):
         if mode not in MODES:
             raise ValueError("Unknown lane policy")
@@ -224,6 +231,11 @@ class Trial:
         self.optional_horizon = optional_horizon
         self.record_brakes = record_brakes
         self.routing = routing
+        # The original ramp ends in lane 3. A through deck supplies its own
+        # steering policy and has no such stop line.
+        if not merge_ramp and decision is None:
+            raise ValueError("A through deck requires a lane policy")
+        self.merge_ramp = merge_ramp
         self.stop_x = stop_x
         self.open_step = open_step
         self.decision = decision
@@ -278,7 +290,7 @@ class Trial:
                     return
                 if car.target is not None:
                     return
-                required = car.lane == 3
+                required = self.merge_ramp and car.lane == 3
                 allowed = (
                     self.mode == "all"
                     or self.mode == "solo"
@@ -357,7 +369,7 @@ class Trial:
                 available = min(room(car, cars, lane, lookup) for lane in car.lanes)
                 if self.routing is not None:
                     available = min(available, self.routing.limit(car) - car.x)
-                if car.lane == 3 and car.target is None:
+                if self.merge_ramp and car.lane == 3 and car.target is None:
                     available = min(
                         available, MERGE_END - CHANGE - car.length - car.x - GAP
                     )
@@ -383,7 +395,11 @@ class Trial:
                 if car.target is not None:
                     f = (car.x - car.start) / CHANGE
                     peak_f = max(f, min(0.5, f + speed / CHANGE))
-                    slope = 24 * 6 * peak_f * (1 - peak_f) / CHANGE if f < 1 else 0
+                    slope = (
+                        LANE_SPACING * 6 * peak_f * (1 - peak_f) / CHANGE
+                        if f < 1
+                        else 0
+                    )
                     distance /= hypot(1, slope)
                 car.x += distance
                 if car.target is not None and car.x - car.length >= car.start + CHANGE:
