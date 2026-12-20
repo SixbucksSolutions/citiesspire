@@ -152,13 +152,17 @@ wall-clock pacing. Use Space for pause and resume, with keys 1, 2 and 3
 for 1×, 2× and 4×. Show both the requested and achieved rates, run every
 tick in sequence and speed back up as work subsides.
 
-## World elevation
+<a id="world-elevation"></a>
+
+## World coordinates
 
 For georeferenced 3D positions, [ADR-0005](adr/0005-world-elevation.md)
-defines Z as signed meters above or below the WGS 84 ellipsoid. Preserve
-the map's reference frame across replay. Derive ground clearance and
-sea-level elevations separately. Existing schematic road levels describe
-grade separation without specifying physical heights.
+uses WGS 84 (G2296). X and Y are UTM easting and northing. Z is signed
+height from the WGS 84 ellipsoid. All three use meters. Keep the map's
+zone, hemisphere and coordinate epoch fixed through replay. The Bay
+Bridge uses 10N. Derive sea-level estimates with EGM2008 by default.
+Existing schematic road levels describe grade separation without
+specifying physical heights.
 
 ## Road segments and lanes
 
