@@ -152,6 +152,14 @@ wall-clock pacing. Use Space for pause and resume, with keys 1, 2 and 3
 for 1×, 2× and 4×. Show both the requested and achieved rates, run every
 tick in sequence and speed back up as work subsides.
 
+## World elevation
+
+For georeferenced 3D positions, [ADR-0005](adr/0005-world-elevation.md)
+defines Z as signed meters above or below the WGS 84 ellipsoid. Preserve
+the map's reference frame across replay. Derive ground clearance and
+sea-level elevations separately. Existing schematic road levels describe
+grade separation without specifying physical heights.
+
 ## Road segments and lanes
 
 **Candidate design.** Let an editor work with a road segment as a unit
