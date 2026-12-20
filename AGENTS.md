@@ -1,5 +1,35 @@
 # CitiesSpire agent instructions
 
+## Worker models
+
+Terry's standing order for CitiesSpire supersedes the global Sol 6.1
+delegation rule. Whenever a task would use `gpt-6.1-sol`, invoke Gemini 4
+Neon through `agy` at the **same reasoning effort**. This applies to every
+delegated role, including implementation, planning and independent review.
+The Codex primary keeps coordination, integration, verification, Git,
+board updates and demo handoff. Other model assignments stay unchanged.
+
+| Assigned effort | Explicit CLI arguments |
+| --- | --- |
+| Medium | `--model gemini-4-neon-medium --effort medium` |
+| High | `--model gemini-4-neon-high --effort high` |
+
+Keep the existing task-based effort rules. For any other assigned Sol
+effort, check `agy models` for the matching Neon variant and pass the same
+`--effort`. Report an unavailable pairing without silently switching models
+or effort. Use names such as `Neon Medium 0090 Native Demand` and record
+the exact model and effort in the current plan. Preserve historical
+assignments and review evidence.
+
+Run `agy` from the project root or the worker's assigned worktree. If it
+is absent from PATH on Windows, use `$env:LOCALAPPDATA\agy\bin\agy.exe`.
+Pass a scoped `--prompt` with the ticket, authorized files, checks and
+handoff criteria. Count each session as a direct worker and instruct it
+to work without further delegation. Use `--mode accept-edits` for edits and a
+fresh `--mode plan` session for independent review. Give reviewers the
+scope and evidence without resuming the author's conversation. Verify
+the actual diff and checks before handoff.
+
 ## Development focus
 
 Prioritize real-world planning utility in the [simulation engine](docs/simulation.md#planning-engine-and-game).
