@@ -49,6 +49,13 @@ redistributed. The project's MIT license covers our original code.
 
 ## Tools and inspiration
 
+The optional [Native lab](docs/native-leader.md) uses the local toolchain
+from the [Rust project](https://www.rust-lang.org/) and Python's standard
+`ctypes` interface. Thanks to the Rust and Python contributors. The
+[leader search](prototypes/milestones/native_leader.rs) is an original
+implementation of CitiesSpire's existing rule. No third-party crates,
+compiler, prebuilt library or vendor traffic data are bundled.
+
 The prototype runs on the player's installation of [Python](https://www.python.org/)
 and uses [Tkinter and Tcl/Tk](https://docs.python.org/3/library/tkinter.html)
 for the overhead view. We distribute the map image and Python source without

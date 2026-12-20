@@ -2,6 +2,7 @@
 
 Use Python 3.15 or newer with Tkinter for native windows. Run commands below
 from the repository root. Only the optional JavaScript example requires Node.js.
+Only Native lab and its compiled tests require a Rust toolchain.
 
 ### Local window placement
 
@@ -17,8 +18,36 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Compare Python and Rust
+
+Native lab needs `rustc` on PATH with Rust 2024 edition support and a
+working linker. The tested Windows target is x86-64 MSVC. Python compiles
+the repository's Rust source in a temporary directory on first use.
+No Cargo downloads are required. Use the explicit Python command to run
+the original reference without a compiler.
+
+```shell
+python -B prototypes/milestones/native_demo.py --seed 42
+python -B prototypes/milestones/native_lab.py --seed 42 --profile
+python -B prototypes/milestones/native_lab.py --seed 42 --backend python
+python -B prototypes/milestones/native_lab.py --seed 42 --backend rust
+python -B prototypes/milestones/native_lab.py --seed 42 --inject --benchmark 10
+```
+
+1. Start on **Behind truck** and switch between **Python** and **Rust**.
+   The screen shows inputs at the instant the lookup ran. Both backends
+   ran at startup with the same seed. The buttons select recorded calls.
+2. Choose **Two lanes**. Driver #0 holds two lanes during the pass.
+   This query looks in lane 1. **Open lane** shows a lookup with no leader.
+3. **Compare** shows agreement across all four driving policies.
+   **Inject mismatch** changes one coordinate in a private copy. Inspect
+   the step, field and values. **Restore** returns to the untouched results.
+4. **Benchmark** runs four alternating pairs after warm-up. The CLI can
+   run more pairs. Measurements exclude building, drawing and JSON checks.
+   See [the measured result and method](../../docs/native-leader.md).
 
 ## Follow the eastbound crossing
 

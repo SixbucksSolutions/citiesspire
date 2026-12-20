@@ -82,8 +82,9 @@ household receives a vehicle.
 **Can a third party add support for a new language without changing the
 engine?** That is the design test for [#0049](iterations.md#active-demo--replace-a-traffic-rule-and-observe-events-from-another-language).
 It applies to an individual rule, a whole model and event callbacks.
-The Python examples below are prototypes. The engine language, transport,
-packaging and runtime remain open.
+The Python examples below are prototypes. The [preferred Rust implementation](simulation.md#traffic-engine-priority)
+does not constrain an extension's language. Transport, packaging and
+runtime remain open.
 
 The public contract should describe the data and behavior in terms a
 developer can implement in any language. Publish versioned field definitions,

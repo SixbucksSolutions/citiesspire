@@ -17,8 +17,8 @@ real-world validation is missing.
 Treat [language-independent extensibility](docs/modding.md#language-independent-extensions)
 as a first-class engine goal. Describe extension points using portable data,
 units and behavior. Separate read-only callbacks from decisions that affect
-simulation state. Keep the choice of engine language, bindings and transport
-open. Python examples describe prototypes.
+simulation state. Keep bindings and transports independent of the native
+language. Python examples describe prototypes.
 
 Until Terry explicitly changes direction, focus implementation and queue
 selection on the traffic simulator. Prioritize driver behavior, road networks,
@@ -48,6 +48,15 @@ Ensure archived epics do not block live work. Keep #0001 and #0056 as
 standing trackers.
 
 ## Temporary Python prototypes
+
+Rust is the preferred native implementation language. Terry approves
+Rust and Go without another language decision. Discuss a different native
+engine language with Terry before choosing it. Keep public extension
+contracts language-independent and preserve the Python comparison path.
+When changing the Rust leader lookup, run the local compiled tests,
+`rustfmt --edition 2024 --check prototypes/milestones/native_leader.rs`
+and the [native replay comparison](docs/native-leader.md). Keep generated
+libraries out of source control.
 
 Python 3.15 is the minimum. Test the prototypes on Python 3.15 only.
 From the repository root run `ruff check .`, `ruff format --check .`,

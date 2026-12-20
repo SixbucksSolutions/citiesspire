@@ -85,6 +85,12 @@ tests how finite receiving space changes the queue on the bridge itself.
 
 ## Traffic engine priority
 
+[Native lab](native-leader.md) moves one measured calculation into Rust.
+Rust is the preferred direction for native engine work. Go remains an
+approved option. The extension interface remains independent of both.
+Scheduling a calculation on a particular thread or worker cannot determine
+a simulated driver's identity, order or behavior.
+
 The [mid-term benchmark](iterations.md#bay-bridge-workday-at-full-resolution)
 is a complete Bay Bridge workday with microscopic vehicle movement on
 both approaches, across the bridge and through the exits. Use the
@@ -487,7 +493,9 @@ created by roads reopening outside a driver's current route.
 
 Use a straightforward search as a reference when comparing routing algorithms.
 Measure query cost, rebuilding after road edits, updating travel times and
-route quality. Engine, language, scheduler and routing algorithm remain open.
+route quality. Apply the [native language guidance](#traffic-engine-priority)
+when implementing the comparison. The scheduler and routing algorithm
+remain open.
 
 ## When to use another machine
 

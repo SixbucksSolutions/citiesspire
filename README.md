@@ -18,6 +18,11 @@ drivers behind them?
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Native lab](prototypes/milestones/README.md#compare-python-and-rust),
+inspect the exact traffic that Python and Rust see when a driver looks for
+the vehicle ahead. Try a mismatch in a copy and time both implementations.
+This optional experiment builds one Rust function locally. See the
+[results and limits](docs/native-leader.md).
 In [Eastbound](prototypes/milestones/README.md#follow-the-eastbound-crossing),
 watch a car merge beside a truck. Look away from the bridge, return to the
 same trip and compare every recorded step with an independent headless run.

@@ -649,7 +649,7 @@ earlier, one lost 0.75 ticks and 18 saw no change. With all eligible
 drivers free to switch, the 28 trips saved 54.67 vehicle-ticks in total
 but seven took longer. Braking episodes rose from 28 to 47.
 
-Keep the solo comparison as a reference for #0059. The driver occupied
+Keep the solo comparison as a reference for #0062 and #0073. The driver occupied
 both lanes during the maneuver. A full crossing, repeated maneuvers and
 larger traffic volumes remain separate tests.
 
@@ -676,7 +676,15 @@ remain open in the [bridge stories](#bay-bridge-stories).
 
 <a id="iteration-1--trace-one-cross-bay-trip"></a>
 
-## Active demo — Trace one eastbound car and truck
+<a id="active-demo--trace-one-eastbound-car-and-truck"></a>
+
+## Accepted demo — Trace one eastbound car and truck
+
+**Accepted.** The live seed 42 run finished all ten trips. All 939
+committed step records matched a fresh headless run after looking away
+and switching vehicles. Keep this crossing as a small continuity case for
+the worker handoff. The synthetic lanes remain a separate test from the
+shore inventory.
 
 **#0061.** [Follow the car from the feeder to the far shore](../prototypes/milestones/README.md#follow-the-eastbound-crossing).
 Watch it reject an unsafe gap next to a truck and occupy both lanes during
@@ -688,35 +696,48 @@ single synthetic eastbound corridor, fixed requests and two through lanes.
 The blocked-exit comparison belongs to #0068. The opposite direction and
 real lane inventory have their own stories.
 
+<a id="iteration-2--verify-one-native-traffic-calculation"></a>
+
+<a id="iteration-3--check-the-first-native-traffic-component"></a>
+
+<a id="iteration-1--verify-one-native-traffic-calculation"></a>
+
+## Active demo — Verify one native traffic calculation
+
+**#0062.** The [leader lookup](native-leader.md) was the largest
+individual cost in the Python profile. The Rust implementation receives
+the current positions and lane reservations at each call.
+
+1. Inspect which vehicle driver #0 follows in the original and native
+   runs. Check a lane change and a clear lane.
+2. Compare every lookup and every committed step from the four policies.
+   Introduce a single wrong position in a private copy and locate it.
+3. Measure the whole simulation cost in alternating pairs. Keep timing
+   data out of the replay and account for the cost of crossing languages.
+
+The accepted lane-choice case #0055 supplies the reference. The
+[demo instructions](../prototypes/milestones/README.md#compare-python-and-rust)
+include the separate backend commands.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0062 · Verify one native traffic calculation | Can a measured part of the model move to compiled code without changing decisions? |
-| P2 | #0071 · Export portable reference cases | Can another client reproduce all four small cases from recorded inputs? |
-| P3 | #0064 · Map lanes on both shores | Which physical connections are verified and where are we estimating? |
+| P1 | #0071 · Export portable reference cases | Can another client reproduce four small cases from recorded inputs? |
+| P2 | #0064 · Map lanes on both shores | Which physical connections are verified and where are we estimating? |
+| P3 | #0072 · Run a queue and merge in one loop | Does a reservation survive a congested handoff between rules? |
 
-<a id="iteration-2--verify-one-native-traffic-calculation"></a>
+<a id="iteration-2--export-portable-traffic-reference-cases"></a>
 
-<a id="iteration-3--check-the-first-native-traffic-component"></a>
-
-## Iteration 1 — Verify one native traffic calculation
-
-**#0062.** Profile the accepted #0055 replay. Choose one costly calculation
-and implement only that calculation in a compiled language. Record the choice,
-units, rounding and toolchain. Keep the Python reference available.
-
-**Demo.** Switch implementations on the same seed. Show step outputs and
-committed turns matching, report comparable cost on the same machine and
-expose a deliberate mismatch in a test copy.
-
-## Iteration 2 — Export portable traffic reference cases
+## Iteration 1 — Export portable traffic reference cases
 
 **#0071.** Package small cases from the accepted queue, merge, lane-choice and
 diversion demos. Record seed, stable creation keys, units, legal paths,
-substep order and versioned inputs without host metadata.
+substep order and versioned inputs without host metadata. Evaluate
+[scaled integers](native-leader.md#what-is-compared) where a quantity has
+a defined resolution. Preserve evidence below the display precision.
 
 **Demo.** Load the four cases headlessly from their portable inputs. Reproduce
 each reference record stream twice and point to the first differing field
@@ -724,7 +745,9 @@ after changing one input in a test copy.
 
 <a id="iteration-2--connect-both-bay-bridge-approaches"></a>
 
-## Iteration 3 — Map the lanes and ramps on both shores
+<a id="iteration-3--map-the-lanes-and-ramps-on-both-shores"></a>
+
+## Iteration 2 — Map the lanes and ramps on both shores
 
 **#0064.** Bound the modeled corridor at named gateways. Record the lane
 sources, permitted uses, versions and assumptions for each shore. Mark
@@ -735,12 +758,22 @@ as sourced, estimated or absent.
 and show where it leads, its source and any gap. A grade separation alone must
 create no route.
 
+## Iteration 3 — Run a queue and a merge in the same traffic loop
+
+**#0072.** Connect admission, following, braking and reservations in a
+single step order. Use the interchangeable calculation from #0062 with
+the reference fixtures from #0071. Both prerequisites must be accepted.
+
+**Demo.** Drive a truck and car into the same queued merge under each
+implementation. Compare reservations, queues and departures step by step.
+Distinguish deliberate model changes from differences between backends.
+
 ### Bay Bridge stories
 
 These are one-turn experiments. Only the three above are on deck. The
 prerequisite column describes dependencies rather than a delivery schedule.
-The native comparison builds on the accepted lane study. No language is
-selected yet.
+The native comparison uses Rust. Go is also approved. Discuss other
+implementation languages with Terry before choosing one.
 
 <a id="iteration-3--check-one-worker-handoff-on-the-approach"></a>
 
@@ -831,7 +864,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-38 unscheduled cards remain, including 17 P1 stories in the [bridge list](#bay-bridge-stories).
+37 unscheduled cards remain, including 16 P1 stories in the [bridge list](#bay-bridge-stories).
 The other 21 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

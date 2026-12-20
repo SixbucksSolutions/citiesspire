@@ -13,6 +13,7 @@ from typing import TypeGuard
 from choice_telemetry import safe_fields
 from click_trace import ClickReader
 from east_telemetry import safe_fields as east_fields
+from native_telemetry import safe_fields as native_fields
 from trace_ids import recording_identity, trace_identity
 
 MAX_LINE = 1024 * 1024
@@ -214,6 +215,10 @@ class PlaytestReader:
             "day",
         )
         status = None
+        native = native_fields(_mapping(row.get("native_lab")))
+        if native and event == "action" and row.get("control") in ("pause", "complete"):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         east = east_fields(_mapping(row.get("east")))
         if east and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
@@ -276,6 +281,9 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        if native:
+            parts.extend(f"native_{key}={value}" for key, value in native.items())
+            return " ".join(parts)
         if east:
             parts.extend(f"east_{key}={value}" for key, value in east.items())
             return " ".join(parts)

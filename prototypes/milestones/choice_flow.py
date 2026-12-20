@@ -7,6 +7,7 @@ Lateral motion spends the same distance budget as forward motion (junction #0038
 from dataclasses import dataclass
 from math import hypot, sqrt
 from random import Random
+from typing import Protocol
 
 from sim_identity import creation
 
@@ -113,8 +114,38 @@ def ahead(body, cars, lane):
     )
 
 
-def room(body, cars, lane):
-    leader = ahead(body, cars, lane)
+class LeaderLookup(Protocol):
+    """Read-only leader queries with explicit notifications of world changes."""
+
+    def begin_step(self, step: int, cars: list[Body]) -> None: ...
+
+    def update(self, body: Body) -> None: ...
+
+    def remove(self, body: Body) -> None: ...
+
+    def find(self, body: Body, cars: list[Body], lane: int) -> Body | None: ...
+
+
+class PythonLookup:
+    """Reference lookup; mutations need no index maintenance."""
+
+    def begin_step(self, step: int, cars: list[Body]) -> None:
+        pass
+
+    def update(self, body: Body) -> None:
+        pass
+
+    def remove(self, body: Body) -> None:
+        pass
+
+    def find(self, body: Body, cars: list[Body], lane: int) -> Body | None:
+        return ahead(body, cars, lane)
+
+
+def room(body, cars, lane, lookup: LeaderLookup | None = None):
+    leader = (
+        ahead(body, cars, lane) if lookup is None else lookup.find(body, cars, lane)
+    )
     return 10000.0 if leader is None else leader.x - leader.length - body.x - GAP
 
 
@@ -147,6 +178,7 @@ class Trial:
         rear_exit=False,
         max_steps=1201,
         record_yields=False,
+        lookup: LeaderLookup | None = None,
     ):
         if mode not in MODES:
             raise ValueError("Unknown lane policy")
@@ -156,6 +188,7 @@ class Trial:
         self.rear_exit = rear_exit
         self.max_steps = max_steps
         self.record_yields = record_yields
+        self.lookup = lookup
         self.frames = []
         self.outcomes = {
             r["slot"]: {
@@ -177,6 +210,8 @@ class Trial:
         return self.frames[min(self.end, max(0, int(step)))]
 
     def _simulate(self):
+        lookup = self.lookup
+        find = ahead if lookup is None else lookup.find
         cars = []
         pending = []
         peak = 0
@@ -189,6 +224,8 @@ class Trial:
                 if all(lane not in c.lanes or c.x - c.length >= GAP for c in cars):
                     cars.append(Body(trip, lane))
                     pending.remove(trip)
+            if lookup is not None:
+                lookup.begin_step(step, cars)
             # Stable front-first decision order makes simultaneous reservations explicit.
             for car in sorted(cars, key=lambda c: (-c.x, c.trip["slot"])):
                 slot = car.trip["slot"]
@@ -208,8 +245,8 @@ class Trial:
                 else:
                     target = 3 - car.lane
                     reason = "optional"
-                    leader = ahead(car, cars, car.lane)
-                    target_leader = ahead(car, cars, target)
+                    leader = find(car, cars, car.lane)
+                    target_leader = find(car, cars, target)
                     target_top = (
                         car.top
                         if target_leader is None
@@ -231,10 +268,13 @@ class Trial:
                         and car.delayed >= profile["patience"]
                         and predicted >= profile["threshold"]
                         and step - car.last >= profile["cooldown"]
-                        and room(car, cars, target) > room(car, cars, car.lane) + 20
+                        and room(car, cars, target, lookup)
+                        > room(car, cars, car.lane, lookup) + 20
                     )
                 if want and safe_change(car, cars, target):
                     car.target, car.start, car.reason = target, car.x, reason
+                    if lookup is not None:
+                        lookup.update(car)
                     self.outcomes[slot][reason] += 1
                     events.append(
                         {
@@ -250,7 +290,7 @@ class Trial:
                     events.append({"event": "yield", "slot": slot, "reason": "gap"})
             for car in sorted(cars, key=lambda c: (-c.x, c.trip["slot"])):
                 out = self.outcomes[car.trip["slot"]]
-                available = min(room(car, cars, lane) for lane in car.lanes)
+                available = min(room(car, cars, lane, lookup) for lane in car.lanes)
                 if car.lane == 3 and car.target is None:
                     available = min(
                         available, MERGE_END - CHANGE - car.length - car.x - GAP
@@ -287,6 +327,8 @@ class Trial:
                         }
                     )
                     car.lane, car.target, car.last = car.target, None, step
+                if lookup is not None:
+                    lookup.update(car)
                 gate = EXIT if car.trip["route"] == "exit" else self.length
                 if (car.x - (car.length if self.rear_exit else 0)) >= gate and (
                     gate != EXIT or car.lane == 2
@@ -297,6 +339,8 @@ class Trial:
                     )
                     events.append({"event": "complete", "slot": car.trip["slot"]})
                     cars.remove(car)
+                    if lookup is not None:
+                        lookup.remove(car)
             for trip in pending:
                 self.outcomes[trip["slot"]]["waiting"] += 1
             queued = len(pending) + sum(c.speed == 0 for c in cars)
