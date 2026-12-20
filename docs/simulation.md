@@ -491,6 +491,51 @@ byte-identical turns with analysis disconnected. Check Windows deployment,
 extension compatibility, [edition-specific features](https://www.tigerdata.com/docs/get-started/choose-your-path/timescaledb-editions)
 and redistribution terms before adopting or shipping anything.
 
+### Columnar observations for planners
+
+The [#0103 study](studies/0103-results.md) split Rust keys, motion and
+driver profiles into [separate vectors](../crates/state-study/src/plain.rs).
+At 65,536 active rows the position sweep took 12.8 ms with columns and
+15.6 ms with records. The bulk traffic comparison went the other way,
+389 ms versus 344 ms. These are medians for separate 200-step workloads.
+The experiment did not benchmark a columnar analytics engine.
+
+Keep [live storage decisions](iterations.md#when-to-reconsider-an-ecs)
+separate from how planners receive data. A useful first experiment would
+publish completed trips in bounded batches after commit. Include the run
+and branch, stable trip ID, request and exit steps, vehicle class, lane
+changes and delay with explicit units. Report unfinished and unserved
+trips at the cutoff so a slow trip cannot disappear from the comparison.
+
+| Need | Candidates to compare |
+| --- | --- |
+| Typed, cross-language batches | [Apache Arrow in Rust](https://arrow.apache.org/rust/arrow/index.html). Its [columnar format](https://arrow.apache.org/docs/format/Columnar.html) favors scans. Count conversion, copying and any buffers retained by readers. |
+| Interactive exploration | [Polars](https://docs.pola.rs/) for dataframes or [DataFusion](https://datafusion.apache.org/) for embedded Rust SQL over Arrow batches. |
+| Repeated analysis of saved runs | [Parquet](https://arrow.apache.org/rust/parquet/index.html) for columnar files and [DuckDB](https://duckdb.org/faq) as an embedded query option. |
+
+For example, compare the median and p95 delay of trucks by departure
+window and whether they changed lanes. This describes an association.
+Use matched counterfactual runs to test the effect of passing. Measure
+export overhead, query latency, buffer memory and lag with normal, slow
+and disconnected readers. Require identical committed turns in all cases.
+No analytics dependency or service is required by the simulator.
+
+**Recording experiment (#0106).** Compare [binary Avro](https://avro.apache.org/docs/1.12.0/specification/)
+with the current JSONL writer using the same typed turns. Separate the
+cost of building a turn from encoding and durable writes. Decode back
+to the [canonical turn bytes](turn-contract.md) to test fidelity. An
+Avro container includes framing such as sync markers, so comparing whole
+container files would answer a different question. Measure conversion to
+Parquet separately, then compare the same selective query on both formats
+with [Trino](https://trino.io/docs/current/connector/hive.html).
+
+Optionally query the same Parquet files through an [Iceberg table](https://iceberg.apache.org/docs/latest/performance/)
+at a fixed snapshot. Iceberg can prune entire files during planning.
+[Parquet page indexes](https://parquet.apache.org/docs/file-format/pageindex/)
+can help readers skip data within a file. Hold file layout, query and
+cache conditions constant. Compare planning time, files opened, bytes
+read and results. Neither tool belongs on the simulation's update path.
+
 ## What to measure
 
 The city size is an architectural target. The other figures below are proposed

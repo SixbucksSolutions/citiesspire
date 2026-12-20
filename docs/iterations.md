@@ -27,6 +27,27 @@ Keep accidents out of the MVP. Drivers must avoid collisions. A blocked lane
 or exit is an input to a traffic experiment. Crash generation, reporting
 and response remain separate ideas for later.
 
+## When to reconsider an ECS
+
+Keep **#0104** In Progress alongside #0001 and #0056, outside the demo
+queue. At each demo and refill, check whether evidence has changed for a
+particular population. Record material findings on #0104 with the affected
+workload, measured cost and next comparison. Keep the current design when
+there is no new evidence.
+
+Watch for repeated joins, component lifecycle code, changes that spread
+across unrelated systems, or a missed tick, memory or recovery budget.
+Separate time spent finding neighbors from time spent accessing records.
+At #0091, compare records and bulk hecs with changing lane relationships,
+transfers, contention and index maintenance. Include engineering effort.
+
+One population can move first. For example, residents could benefit from
+flexible component queries while traffic keeps its lane queues. Identify
+one writer per fact, measure the cost of publishing views, and show a
+reversible migration with stable IDs and byte-identical replay. Bring
+the recommendation to Terry before changing authoritative storage.
+The [accepted decision](adr/0006-live-traffic-state.md) still applies.
+
 ## Bay Bridge workday at full resolution
 
 Keep **#0056** in the **In Progress** lane at P1 alongside the rolling plan.
@@ -1071,8 +1092,8 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-45 unscheduled cards remain, including 18 P1 stories in the [bridge list](#bay-bridge-stories).
-The other 27 are grouped below.
+47 unscheduled cards remain, including 18 P1 stories in the [bridge list](#bay-bridge-stories).
+The other 29 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
 open questions. Discuss each when it reaches the top of triage before
@@ -1080,6 +1101,7 @@ deciding whether to adopt it. #0045 remains a discussion in the backlog.
 
 | Feature | Possible groupings |
 | --- | --- |
+| Compare binary Avro and JSONL for [committed turn recording](turn-contract.md), including recovery, exact replay and the cost of converting to Parquet for Trino (#0106) | `traffic` `performance` `serialization` `replay` `analytics` |
 | [Compare binary UUIDs with prefixed strings](#memory-on-planning-workstations) while preserving readable IDs and exact replay (#0099) | `rust` `identity` `memory` `performance` `replay` |
 | [Measure city capacity on lower-memory planning workstations](#memory-on-planning-workstations), including the viewer and save/restore (#0100) | `planning` `memory` `performance` `scaling` `replay` |
 | If profiling shows [leader search](native-leader.md) limits throughput, compare the scan with binary search and maintained neighbors per lane. Include update cost, memory and exact replay (#0097) | `traffic` `performance` `rust` `lanes` `determinism` |
@@ -1101,6 +1123,7 @@ deciding whether to adopt it. #0045 remains a discussion in the backlog.
 | Add population and infrastructure achievements through rule packs | `regional` `modding` |
 | Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
 | Import a San Francisco map using [versioned SFCS13](adr/0005-world-elevation.md#san-francisco-horizontal-grid), verify control points and replay (#0101) | `maps` `coordinates` `gis` `replay` |
+| Project Windmills (#0105, P5). After MVP, consider a separate Rust ECS repository only if [#0104](#when-to-reconsider-an-ecs) demonstrates a gap that maintained options cannot reasonably close. A separate decision is required. | `post-mvp` `architecture` `ecs` `rust` `research` |
 | Explore optional procedural terrain in V3 or later | `maps` `world building` |
 | Noise exposure by land use, parks, accessibility, land value and building levels | `neighborhoods` `economy` |
 | Air, soil and water pollution, exposure and citizen health | `neighborhoods` `environment` |
