@@ -428,9 +428,10 @@ Separate exposure from its effect on value so health can use the same fields.
 
 ## Storage candidates for later
 
-**Open investigation.** Could one PostgreSQL database cover the planning
-tools? Keep the prototype in memory. No database, extension or service is
-required to play or replay a scenario.
+**Open investigation.** Could PostgreSQL alone cover the planning tools?
+Where would an embedded store or a shared cache earn its cost? Keep the
+prototype in memory. No database, extension or service is required to
+play or replay a scenario.
 
 Let clients ask domain questions through a data layer. Route a driver's
 next turn through the in-memory lane graph and use a local spatial index
@@ -444,7 +445,14 @@ change the next turn.
 | Spatial analysis | [PostGIS distance queries](https://postgis.net/docs/ST_DWithin.html) for nearby structures and geometry intersections for widening footprints. |
 | Traffic history | Compare [native range partitions](https://www.postgresql.org/docs/current/ddl-partitioning.html) with [TimescaleDB](https://www.tigerdata.com/docs/learn/continuous-aggregates) for segment speeds, queues and travel times. Test [spatial and time-series queries together](https://www.tigerdata.com/docs/learn/tutorials/analyze-transport-data). |
 | Background jobs | Try a durable job table with [SKIP LOCKED](https://www.postgresql.org/docs/current/sql-select.html), leases and retry-safe writes. Treat [NOTIFY](https://www.postgresql.org/docs/current/sql-notify.html) as a wake-up hint. |
-| Optional Redis | Measure whether a rebuildable cache or [Streams consumer groups](https://redis.io/docs/latest/develop/data-types/streams/) help concurrent observers enough to justify another service. |
+| Local entity storage | Compare two embedded Rust key-value stores for loading inactive records and saving changed entities. [Fjall](https://docs.rs/fjall/latest/fjall/) uses an LSM tree like [RocksDB](https://rocksdb.org/). [redb](https://github.com/cberner/redb) uses copy-on-write B+ trees. |
+| Shared caching and event delivery | Try [Redis](https://redis.io/docs/latest/develop/data-types/streams/) and [Valkey](https://valkey.io/topics/streams-intro/) separately. Would a rebuildable cache or stream consumer groups help concurrent observers enough to justify another service? |
+
+Use the [workstation memory study](iterations.md#memory-on-planning-workstations)
+to compare cold and warm reads at the same city size. Count database and
+OS cache memory alongside engine memory. Measure reload stalls and
+save/restore time. For a shared service, also measure round trips and
+replay the same inputs with the service disconnected.
 
 Keep independent runs and save branches separate in the analysis store.
 Within each, use simulation tick, substep and stable entity ID. Show the
