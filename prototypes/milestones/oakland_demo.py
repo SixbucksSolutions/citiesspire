@@ -41,13 +41,14 @@ class OaklandWindow(ComparisonWindow):
         self.p.audit(fault)
         self.draw()
 
-    def line(self, points, color, width, *, arrow=False):
+    def line(self, points, color, width, *, arrow=False, dashed=False):
         coordinates = [self.px(v) for point in points for v in project(point)]
         item = self.view.create_line(
             *coordinates,
             fill=color,
             width=self.px(width),
             smooth=False,
+            dash=(self.px(7), self.px(5)) if dashed else (),
             arrowshape=(self.px(5), self.px(7), self.px(2)),
         )
         if arrow:
@@ -89,8 +90,8 @@ class OaklandWindow(ComparisonWindow):
         self.box(24, 269, 898, 365, NAVY)
         self.text(
             44,
-            293,
-            "East 5 → 8 → 6 lanes · West 20 → 16 → 5 lanes · Estimated pairings",
+            465,
+            "Westbound   20 → 16 → 5 lanes      ·      Eastbound   5 → 8 → 6 lanes",
             16,
             PAPER,
             True,

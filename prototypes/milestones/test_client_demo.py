@@ -86,6 +86,16 @@ class ClientDemoTests(unittest.TestCase):
             self.assertTrue(any("stable vehicle IDs" in label for label in labels))
             self.assertNotIn("D3", labels)
 
+    def test_west_group_is_above_east_without_renumbering(self):
+        app = self.app()
+        app.draw()
+        labels = {
+            c.kwargs["text"]: c.args[1] for c in app.view.create_text.call_args_list
+        }
+        self.assertLess(labels["L_W1"], labels["L_E1"])
+        self.assertLess(labels["L_W1"], labels["L_W5"])
+        self.assertLess(labels["L_E1"], labels["L_E5"])
+
     def test_each_case_draws_with_both_cameras(self):
         app = self.app()
         for case in ("merge", "pass", "detour", "isolated", "bridge"):

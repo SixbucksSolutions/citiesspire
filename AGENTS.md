@@ -165,6 +165,14 @@ completion. Keep the public backlog and private plan in sync with the board.
 
 ## Live playtests
 
+Keep close parallel lanes for roads that share pavement. Where paths
+separate, draw the ramp peeling away at the split and leveling out.
+Show the join where a ramp merges. Keep these cues visible during playback
+and align vehicles, reservations and highlights with the same projection.
+Use a visible gap or barrier between independent parallel roads. Mark
+schematic crossings separately from real connections. Keep lane permissions
+and traffic decisions in the engine.
+
 Use cyan (`replay_demo.CYAN`) for lane reservation highlights in new
 demos. Match the on-screen legend and walkthrough to the actual color.
 Reserve “mint” for creating IDs in demo text and playtest guidance.

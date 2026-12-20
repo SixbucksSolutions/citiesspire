@@ -11,6 +11,7 @@ from comparison_window import GOLD, WASH, ComparisonWindow
 from fixture_format import LIMIT
 from replay_demo import INK, MINT, NAVY, PAPER
 from report_canvas import SLATE, TEAL
+from route_view import ROAD, ribbon, route_y
 
 STOPS = (
     ("start", "Run start"),
@@ -164,7 +165,8 @@ class ClientWindow(ComparisonWindow):
             False,
             "e",
         )
-        directions = ("east", "west") if scene["case"] == "bridge" else ("east",)
+        directions = ("west", "east") if scene["case"] == "bridge" else ("east",)
+        branch = scene["case"] in ("detour", "isolated")
         for index, direction in enumerate(directions):
             top = 308 + index * 126
             self.text(
@@ -187,7 +189,37 @@ class ClientWindow(ComparisonWindow):
                     continue
                 road_start = max(110, project(0))
                 if road_end > road_start:
-                    self.box(road_start, yy - 7, road_end - road_start, 14, SLATE)
+                    if branch:
+                        start = max(0, left)
+                        finish = min(end, left + span)
+                        ribbon(
+                            self,
+                            project,
+                            start,
+                            finish,
+                            (lane - 1) * 24,
+                            top,
+                            18,
+                            7,
+                            ROAD,
+                        )
+                    else:
+                        self.box(road_start, yy - 7, road_end - road_start, 14, ROAD)
+                        if (
+                            lane == 3
+                            and scene["case"] in ("merge", "pass")
+                            and 110 <= project(end) <= 850
+                        ):
+                            self.box(project(end), yy - 9, 3, 18, PAPER)
+                            self.text(
+                                project(end),
+                                yy + 22,
+                                "Lane ends",
+                                12,
+                                PAPER,
+                                True,
+                                "center",
+                            )
                 label = f"L_{'E' if direction == 'east' else 'W'}{lane}"
                 self.text(48, yy, label, 12, PAPER, True)
             for row in scene["vehicles"]:
@@ -199,9 +231,26 @@ class ClientWindow(ComparisonWindow):
                 if x + width < 110 or x > 850:
                     continue
                 x1, x2 = max(110, x), min(850, x + width)
-                yy = top + row["y"] / 24 * 18
+                yy = (
+                    route_y(row["station"] - row["length"] / 2, row["y"], top, 18)
+                    if branch
+                    else top + row["y"] / 24 * 18
+                )
                 selected = row["slot"] == scene["focus_slot"]
-                self.box(x1, yy - 5, x2 - x1, 10, GOLD if selected else MINT)
+                if branch:
+                    ribbon(
+                        self,
+                        project,
+                        max(left, row["station"] - row["length"]),
+                        min(left + span, row["station"]),
+                        row["y"],
+                        top,
+                        18,
+                        5,
+                        GOLD if selected else MINT,
+                    )
+                else:
+                    self.box(x1, yy - 5, x2 - x1, 10, GOLD if selected else MINT)
             gate = scene.get("gate")
             if (
                 gate is not None
@@ -209,11 +258,28 @@ class ClientWindow(ComparisonWindow):
                 and 110 <= project(gate) <= 850
             ):
                 self.box(project(gate), top - 10, 3, scene["lanes"] * 18, GOLD)
-        if scene["case"] in ("detour", "isolated"):
+        if branch:
+            for station, label, lateral in (
+                (290, "Freeway", 0),
+                (290, "Surface", 24),
+                (500, "Rejoin", 0),
+            ):
+                xx = project(station)
+                if 140 <= xx <= 820:
+                    self.text(
+                        xx,
+                        route_y(station, lateral, 308, 18) - 18,
+                        label,
+                        12,
+                        PAPER,
+                        True,
+                        "center",
+                    )
             marker = project(230)
             if 110 <= marker <= 850:
                 for lane in range(scene["closed"]):
-                    self.box(marker, 300 + lane * 18, 4, 16, "#ffab98")
+                    yy = route_y(230, lane * 24, 308, 18)
+                    self.box(marker, yy - 8, 4, 16, "#ffab98")
             self.text(
                 44,
                 446,

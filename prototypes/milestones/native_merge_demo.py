@@ -7,7 +7,7 @@ from comparison_window import GOLD, WASH, ComparisonWindow, H, W
 from native_merge_map import CAR, TRUCK, camera, overview, road
 from native_merge_playback import Playback
 from native_merge_study import Study
-from replay_demo import INK, MINT, NAVY, PAPER
+from replay_demo import CYAN, INK, MINT, NAVY, PAPER
 from report_canvas import SLATE, TEAL
 
 LEFT = 813
@@ -80,7 +80,7 @@ class NativeMergeWindow(ComparisonWindow):
         for x, color, name in (
             (44, CAR, "Car 0"),
             (176, TRUCK, "Truck 1"),
-            (318, MINT, "Lane held"),
+            (318, CYAN, "Lane held"),
             (505, PAPER, "Other traffic"),
         ):
             self.box(x, 168, 22, 13, color)

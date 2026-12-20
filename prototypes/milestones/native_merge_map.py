@@ -2,7 +2,7 @@
 
 from east_flow import DECK_END, DECK_START, LENGTH, MERGE_END
 from native_merge_study import body
-from replay_demo import INK, MINT, NAVY, PAPER
+from replay_demo import CYAN, INK, MINT, NAVY, PAPER
 from report_canvas import SLATE, SOFT, TEAL
 
 CAR = "#ffcf69"
@@ -58,8 +58,10 @@ def road(view, sample, top, origin, title):
         )
     view.box(START, y, END - START, 88, ASPHALT)
     strip(START, px(MERGE_END), y + 88, 44, ASPHALT)
-    if px(MERGE_END) < END - 148:
-        t(END - 14, y + 110, "Ramp ended", 14, INK, True, "e")
+    if START + 10 < px(MERGE_END) < END - 10:
+        strip(px(MERGE_END) - 2, px(MERGE_END) + 1, y + 88, 44, PAPER)
+    if px(MERGE_END) < END - 200:
+        t(END - 14, y + 110, "Ramp ends · merge into 2", 14, INK, True, "e")
     for i in range(int(origin // 18), int((origin + SPAN) // 18) + 1):
         left = px(i * 18)
         strip(left, left + 18, y + 43, 2, "#aec6c9")
@@ -74,9 +76,9 @@ def road(view, sample, top, origin, title):
             for lane in v["lanes"]:
                 row = y + (lane - 1) * 44 + 22
                 for offset in (-17, 14):
-                    strip(left - 5, right + 5, row + offset, 3, MINT)
+                    strip(left - 5, right + 5, row + offset, 3, CYAN)
                 for edge in (left - 5, right + 2):
-                    strip(edge, edge + 3, row - 17, 34, MINT)
+                    strip(edge, edge + 3, row - 17, 34, CYAN)
         color = {0: CAR, 1: TRUCK}.get(v["slot"], PAPER)
         strip(left, right, cy - 10, 20, color)
         strip(right - 9, right - 5, cy - 8, 16, NAVY)

@@ -10,6 +10,7 @@ from native_route_playback import Playback
 from native_route_study import Study
 from replay_demo import CYAN, INK, NAVY, PAPER
 from report_canvas import SLATE, TEAL
+from route_view import ROAD, ribbon, route_y
 
 LABELS = {
     "report": "Report",
@@ -157,11 +158,9 @@ class NativeRouteWindow(ComparisonWindow):
             y = 319 + lane * 55
             self.text(38, y, label, 14, PAPER, True)
             end = RECEIVER if lane else LENGTH
-            self.box(station(0), y - 23, station(end) - station(0), 46, "#294756")
+            ribbon(self, station, 0, end, lane * 24, 319, 55, 23, ROAD)
         for position in (APPROACH, FORK, RETURN, RECEIVER):
-            self.box(
-                station(position), 292, 1, 109 if position < RECEIVER else 54, PAPER
-            )
+            self.box(station(position), 296, 1, 15, PAPER)
         for pos, title in (
             (18, "US-101"),
             (132, "Junction"),
@@ -171,9 +170,9 @@ class NativeRouteWindow(ComparisonWindow):
             (600, "Exit"),
         ):
             self.text(station(pos), 269, title, 14, PAPER, True, "center")
-        self.text(station(290), 423, "Surface detour", 15, PAPER, True, "center")
+        self.text(station(290), 451, "Surface detour", 15, PAPER, True, "center")
         for lane in range(sample["closed"]):
-            yy = 319 + lane * 55
+            yy = route_y(FORK, lane * 24, 319, 55)
             self.box(station(FORK), yy - 21, 6, 42, CORAL)
             self.text(station(FORK) - 11, yy, "×", 18, PAPER, True, "center")
         gate = sample["gate_open"]
@@ -190,24 +189,36 @@ class NativeRouteWindow(ComparisonWindow):
         self.box(station(LENGTH), 293, 3, 53, PAPER)
         for row in sample["vehicles"]:
             x = station(row["x"])
-            # Preserve vehicle length and the visible clearance at the gate.
-            width = x - station(row["x"] - row["length"])
-            y = 319 + row["y"] * 55 / 24
+            rear = row["x"] - row["length"]
+            y = route_y(row["x"] - row["length"] / 2, row["y"], 319, 55)
             if row["target"] is not None:
                 for lane in row["lanes"]:
-                    cy = 319 + (lane - 1) * 55
-                    self.view.create_rectangle(
-                        self.px(x - width - 3),
-                        self.px(cy - 20),
-                        self.px(x + 3),
-                        self.px(cy + 20),
+                    ribbon(
+                        self,
+                        station,
+                        rear - 2,
+                        row["x"] + 2,
+                        (lane - 1) * 24,
+                        319,
+                        55,
+                        20,
+                        "",
                         outline=CYAN,
-                        width=self.px(3),
                     )
-            self.box(
-                x - width, y - 13, width, 26, GOLD if row["slot"] == 60 else "#a9dfff"
+            ribbon(
+                self,
+                station,
+                rear,
+                row["x"],
+                row["y"],
+                319,
+                55,
+                13,
+                GOLD if row["slot"] == 60 else "#a9dfff",
             )
-            self.text(x - width / 2, y, str(row["slot"]), 12, NAVY, True, "center")
+            self.text(
+                (x + station(rear)) / 2, y, str(row["slot"]), 12, NAVY, True, "center"
+            )
         report = (
             ("Warning received" if sample["informed"] else "No warning yet")
             if self.study.mode != "original"

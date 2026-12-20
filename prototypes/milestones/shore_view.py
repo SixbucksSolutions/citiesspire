@@ -162,7 +162,9 @@ def draw_map(app, selected, project, *, oakland):
         path = row["points"][1:] if ".deck." in row["source"] else row["points"][:-1]
         app.line(path, ROAD, 9)
         active = row["index"] == selected["index"]
-        app.line(path, GOLD if active else BLUE, 5 if active else 2, arrow=True)
+        app.line(
+            path, GOLD if active else BLUE, 5 if active else 2, arrow=True, dashed=True
+        )
     for row in direct:
         app.line(row["points"], ROAD, 9)
         app.line(row["points"], MINT, 2, arrow=True)
@@ -172,22 +174,29 @@ def draw_map(app, selected, project, *, oakland):
     ramp_labels(app, project, oakland)
     seam = 1280 if oakland else 380
     x, mid = project((seam, 204))
-    if branch(selected):
-        join = (
-            selected["points"][-2]
-            if ".ramp." in selected["source"]
-            else selected["points"][1]
-        )
+    # Only authored ramp endpoints get nodes. Crossings elsewhere never join.
+    for ramp in ramps:
+        join = ramp["points"][-2] if ".ramp." in ramp["source"] else ramp["points"][1]
         cx, cy = project(join)
+        active = ramp["index"] == selected["index"]
         app.view.create_oval(
-            app.px(cx - 7),
-            app.px(cy - 7),
-            app.px(cx + 7),
-            app.px(cy + 7),
-            fill=GOLD,
+            app.px(cx - 5),
+            app.px(cy - 5),
+            app.px(cx + 5),
+            app.px(cy + 5),
+            fill=GOLD if active else BLUE,
             outline=NAVY,
-            width=app.px(2),
+            width=max(1, app.px(2)),
         )
+    app.text(
+        900,
+        253,
+        "Dashed ramps join only at the dots.",
+        13,
+        PAPER,
+        False,
+        "e",
+    )
     app.text(x, mid, "↑  Deck edge  ↓", 13, PAPER, True, "center")
     for row in app.study.sample(app.p.step)["vehicles"]:
         color = GOLD if row["direction"] == "east" else BLUE

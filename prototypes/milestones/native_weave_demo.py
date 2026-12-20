@@ -186,6 +186,19 @@ class NativeWeaveWindow(ComparisonWindow):
                     True,
                     "center",
                 )
+        merge_x, merge_y = point(merge, 48)
+        if LEFT + 10 < merge_x < RIGHT - 10:
+            line([(merge_x, merge_y - 14), (merge_x, merge_y + 14)], PAPER, 3)
+        if merge_x > LEFT:
+            self.text(
+                merge_x - 6 if weave else RIGHT - 12,
+                y + 112,
+                "Ramp 3 merges into 2",
+                13,
+                INK,
+                True,
+                "e",
+            )
         markers = (
             ((layout.get("last_start"), "Last start"), (layout.get("fork"), "Fork"))
             if weave

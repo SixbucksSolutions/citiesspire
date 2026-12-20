@@ -57,6 +57,21 @@ class TwoWayDemoTests(unittest.TestCase):
             with self.subTest(foreground=foreground, background=background):
                 self.assertGreaterEqual((light + 0.05) / (dark + 0.05), 7)
 
+    def test_overview_west_group_is_above_east_without_mirroring(self):
+        app = TwoWayWindow.__new__(TwoWayWindow)
+        app.text = Mock()
+        app.box = Mock()
+        app.attachments = ()
+        app.p = SimpleNamespace(direction="west")
+        app.overview({"west_open": False, "vehicles": []}, {"slot": 101})
+        headings = {
+            call.args[2]: call.args[1]
+            for call in app.text.call_args_list
+            if call.args[2] in ("WEST ← San Francisco", "EAST → Oakland")
+        }
+        self.assertLess(headings["WEST ← San Francisco"], headings["EAST → Oakland"])
+        self.assertLess(station(0), station(1500))
+
     def test_follow_pauses_at_same_step_without_restarting(self):
         app = TwoWayWindow.__new__(TwoWayWindow)
         app.cancel = Mock()
@@ -156,7 +171,11 @@ class TwoWayDemoTests(unittest.TestCase):
                     for _, label in STOPS:
                         self.assertIn(label, texts)
                     for lane in range(1, 6):
-                        self.assertEqual(texts.count(f"D{lane}"), 3)
+                        for side in ("west", "east"):
+                            self.assertEqual(
+                                texts.count(f"L_{side[0].upper()}{lane}"),
+                                2 if side == direction else 1,
+                            )
                     for label in (
                         "East completed",
                         "West completed",

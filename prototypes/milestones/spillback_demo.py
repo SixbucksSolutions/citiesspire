@@ -2,8 +2,10 @@
 
 import argparse
 import tkinter as tk
+from math import hypot
 
 from comparison_window import GOLD, WASH, ComparisonWindow
+from lane_diagram import ramp_offset
 from native_case_playback import NativePlayback
 from replay_demo import CYAN, INK, NAVY, PAPER
 from report_canvas import SLATE, TEAL
@@ -16,6 +18,12 @@ SALMON = "#ffab91"
 BLUE = "#ade2ff"
 DETAIL_START = 1160
 DETAIL_END = 1525
+BEND_LENGTH = 50  # Diagram only, in map units. Keep the gate on the straight.
+
+
+def ramp_drop(station, split, height):
+    """Draw the exit downstream of the split without changing road distance."""
+    return ramp_offset(station, split, BEND_LENGTH, height)
 
 
 class Playback(NativePlayback):
@@ -114,32 +122,35 @@ class SpillbackWindow(ComparisonWindow):
             True,
             "e",
         )
-        # The small overview preserves both through lanes and the approach ramp.
-        # The fixed bracket identifies exactly which part is enlarged below.
+        # Keep the same split and station coordinates in both views.
         scale = 766 / DETAIL_END
-        left = 128
-        y = top + 55
-        for lane, length in enumerate(
-            (layout["length"], layout["length"], layout["merge_end"])
-        ):
-            self.box(left, y + lane * 10, length * scale, 8, ROAD)
+        split = self.study.config["inputs"]["receiver"]["start"]
+        left, y = 128, top + 40
         self.text(44, y + 9, "Route  →", 14, PAPER, True)
-        self.box(left + layout["deck_start"] * scale, y - 4, 2, 25, PAPER)
-        self.box(left + layout["deck_end"] * scale, y - 4, 2, 25, PAPER)
+        self.box(left, y, layout["length"] * scale, 8, ROAD)
+        self.box(left, y + 20, layout["merge_end"] * scale, 8, ROAD)
+        self.ribbon(left, y + 14, scale, 0, layout["length"], split, 10, 8, ROAD)
+        for edge in (layout["deck_start"], split):
+            self.box(left + edge * scale, y - 2, 2, 22, PAPER)
         self.box(
             left + DETAIL_START * scale,
-            y + 24,
+            y + 31,
             (DETAIL_END - DETAIL_START) * scale,
             3,
             CYAN,
         )
         for v in row["vehicles"]:
-            self.box(
-                left + (v["x"] - v["length"]) * scale,
-                y + v["y"] * 10 / 24,
-                v["length"] * scale,
+            self.ribbon(
+                left,
+                y + 4 + v["y"] * 10 / 24,
+                scale,
+                v["x"] - v["length"],
+                v["x"],
+                split,
+                10 if v["lane"] == 2 else 0,
                 8,
                 color(v),
+                body=True,
             )
         self.detail(top, row)
         self.text(
@@ -158,38 +169,108 @@ class SpillbackWindow(ComparisonWindow):
             "e",
         )
 
-    def detail(self, top, row):
-        def x(station):
-            return 128 + (station - DETAIL_START) * 766 / (DETAIL_END - DETAIL_START)
+    def ribbon(
+        self, origin, y, scale, start, end, split, drop, width, fill, *, body=False
+    ):
+        """Draw a strip of road or a body along the same projected centerline."""
+        if not drop or end <= split or start >= split + BEND_LENGTH:
+            cy = y + ramp_drop(start, split, drop)
+            self.box(
+                origin + start * scale,
+                cy - width / 2,
+                (end - start) * scale,
+                width,
+                fill,
+            )
+            return
+        if body:
+            # A truck spans the bend as one rigid body. Keep each bumper
+            # centered on its own projected station.
+            x0, x1 = origin + start * scale, origin + end * scale
+            y0, y1 = y + ramp_drop(start, split, drop), y + ramp_drop(end, split, drop)
+            ratio = width / (2 * hypot(x1 - x0, y1 - y0))
+            dx, dy = (y0 - y1) * ratio, (x1 - x0) * ratio
+            corners = (
+                x0 - dx,
+                y0 - dy,
+                x1 - dx,
+                y1 - dy,
+                x1 + dx,
+                y1 + dy,
+                x0 + dx,
+                y0 + dy,
+            )
+            self.view.create_polygon(
+                *(self.px(c) for c in corners), fill=fill, outline=""
+            )
+            return
+        stations = [
+            start,
+            *(s for s in range(split, split + BEND_LENGTH + 1, 2) if start < s < end),
+            end,
+        ]
+        points = []
+        for sign, path in ((-1, stations), (1, reversed(stations))):
+            for s in path:
+                cy = y + ramp_drop(s, split, drop)
+                points.extend(
+                    (self.px(origin + s * scale), self.px(cy + sign * width / 2))
+                )
+        self.view.create_polygon(*points, fill=fill, outline="")
 
+    def detail(self, top, row):
+        scale = 766 / (DETAIL_END - DETAIL_START)
+        origin = 128 - DETAIL_START * scale
         pocket = self.study.config["inputs"]["receiver"]
-        a, b = x(pocket["start"]), x(pocket["gate"])
-        y = top + 132
-        self.text(128, y - 27, "Deck edge", 14, PAPER, True)
-        self.text((a + b) / 2, y - 27, "Exit storage", 14, CYAN, True, "center")
-        self.text(898, y - 27, "To Oakland →", 14, PAPER, True, "e")
-        for index, label in enumerate(("L_E1 →", "L_E2 →")):
-            cy = y + 40 * index
-            self.text(44, cy, label, 15, PAPER, True)
-            self.box(128, cy - 18, x(1500) - 128, 36, ROAD)
-        self.box(a, y + 22, b - a, 36, POCKET)
-        self.box(a - 1, y - 20, 2, 80, PAPER)
-        self.box(x(1500), y - 20, 2, 80, PAPER)
+        split, gate = pocket["start"], pocket["gate"]
+        end = self.study.config["layout"]["length"]
+        a, b = origin + split * scale, origin + gate * scale
+        through, exit_lane, drop = top + 110, top + 146, 40
+        self.text(128, top + 82, "Bridge deck", 14, PAPER, True)
+        self.text(a, top + 82, "Ramp split", 14, GOLD, True, "center")
+        self.text(898, top + 82, "Through to Oakland →", 14, PAPER, True, "e")
+        self.text(44, through, "L_E1 →", 15, PAPER, True)
+        self.text(44, exit_lane, "L_E2 →", 15, PAPER, True)
+        self.box(128, through - 16, (end - DETAIL_START) * scale, 32, ROAD)
+        for start, stop, tint in (
+            (DETAIL_START, split, ROAD),
+            (split, gate, POCKET),
+            (gate, end, ROAD),
+        ):
+            self.ribbon(origin, exit_lane, scale, start, stop, split, drop, 32, tint)
+        self.box(a - 1, through - 18, 2, 72, GOLD)
+        for cy in (through, exit_lane + drop):
+            self.box(origin + end * scale, cy - 18, 2, 36, PAPER)
+        self.text(b - 5, top + 143, "Exit storage", 14, CYAN, True, "e")
+        self.text(898, top + 146, "Oakland exit ramp →", 14, PAPER, True, "e")
         if row["receiver"]["open"]:
-            for offset in (17, 58):
-                self.box(b - 2, y + offset, 4, 5, CYAN)
+            for offset in (-21, 16):
+                self.box(b - 2, exit_lane + drop + offset, 4, 5, CYAN)
         else:
-            self.box(b, y + 19, 5, 42, SALMON)
+            self.box(b, exit_lane + drop - 19, 5, 38, SALMON)
         for v in row["vehicles"]:
-            if v["x"] <= DETAIL_START:
+            front = v["x"]
+            if front <= DETAIL_START:
                 continue
-            front = x(v["x"])
-            rear = x(max(DETAIL_START, v["x"] - v["length"]))
-            cy = y + (v["lane"] - 1) * 40
-            self.box(rear, cy - 13, front - rear, 26, color(v))
-            if front - rear > 19:
+            rear = max(DETAIL_START, front - v["length"])
+            on_exit = v["lane"] == 2
+            y = exit_lane if on_exit else through
+            height = drop if on_exit else 0
+            self.ribbon(
+                origin, y, scale, rear, front, split, height, 22, color(v), body=True
+            )
+            if (front - rear) * scale > 19:
+                center = (front + rear) / 2
                 self.text(
-                    (front + rear) / 2, cy, str(v["slot"]), 14, NAVY, True, "center"
+                    origin + center * scale,
+                    y
+                    + (ramp_drop(rear, split, height) + ramp_drop(front, split, height))
+                    / 2,
+                    str(v["slot"]),
+                    14,
+                    NAVY,
+                    True,
+                    "center",
                 )
 
     def sidebar(self):
@@ -300,7 +381,7 @@ class SpillbackWindow(ComparisonWindow):
         self.text(
             44,
             780,
-            "The gate controls discharge. A vehicle needs a free space at the start of a step to enter.",
+            "At the gold line L_E2 becomes the exit ramp. The gate farther down controls when traffic leaves.",
             16,
             SLATE,
         )

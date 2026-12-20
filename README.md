@@ -60,7 +60,7 @@ In [Replay lab](prototypes/milestones/README.md#check-the-integrated-replay),
 change speed and camera, verify the saved turns across five cases and
 locate an altered lane reservation in a private test copy.
 In [Two-way](prototypes/milestones/README.md#follow-a-westbound-truck),
-watch two trucks pass while each holds D3 and D4. Check which vehicles
+watch two trucks pass while each holds lanes 3 and 4 on its own deck. Check which vehicles
 stop when a gate closes on the San Francisco side.
 In [Diversion](prototypes/milestones/README.md#follow-a-driver-around-a-closed-turn),
 close a turn after a driver sets out. Follow the surface detour to the

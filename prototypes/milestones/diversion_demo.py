@@ -8,6 +8,7 @@ from diversion_playback import Playback
 from diversion_study import Study
 from replay_demo import INK, MINT, NAVY, PAPER
 from report_canvas import SLATE, SOFT, TEAL
+from route_view import ROAD, ribbon, route_y
 
 CORAL = "#ffab98"
 STOPS = (
@@ -169,13 +170,12 @@ class DiversionWindow(ComparisonWindow):
         )
         self.box(24, 193, 898, 317, NAVY)
         self.text(44, 254, kinds or "No vehicles on the road", 14, PAPER)
-        # Parallel branch lanes expose reservations and physical lateral motion.
-        self.box(station(0), 302, station(500) - station(0), 94, "#294756")
-        self.box(station(500), 302, station(600) - station(500), 44, "#294756")
-        for pos in range(0, 490, 20):
+        ribbon(self, station, 0, 600, 0, 324, 50, 22, ROAD)
+        ribbon(self, station, 0, 500, 24, 324, 50, 22, ROAD)
+        for pos in range(0, 230, 20):
             self.box(station(pos), 347, 15, 2, PAPER)
         for pos in (30, 230, 350, 500):
-            self.box(station(pos), 296, 1, 106 if pos < 500 else 56, MINT)
+            self.box(station(pos), 296, 1, 12, PAPER)
         for pos, title in (
             (12, "Approach"),
             (130, "Junction"),
@@ -185,10 +185,10 @@ class DiversionWindow(ComparisonWindow):
         ):
             self.text(station(pos), 227, title, 14, PAPER, True, "center")
         self.text(station(290), 280, "Direct freeway", 16, PAPER, True, "center")
-        self.text(station(290), 425, "Surface detour", 16, PAPER, True, "center")
+        self.text(station(290), 451, "Surface detour", 16, PAPER, True, "center")
         closed = sample["closed"]
         for lane in range(closed):
-            yy = 324 + lane * 50
+            yy = route_y(232, lane * 24, 324, 50)
             self.box(station(232), yy - 18, 8, 36, CORAL)
             self.text(station(220), yy, "×", 25, "#ffddd4", True, "center")
         gate = sample["gate_open"]
@@ -206,12 +206,32 @@ class DiversionWindow(ComparisonWindow):
         self.text(station(600), 280, "Exit", 15, PAPER, True, "center")
         for row in sample["vehicles"]:
             xx = station(row["x"])
-            yy = 324 + row["y"] / 24 * 50
-            width = max(29, row["length"] * 1.30)
+            yy = route_y(row["x"] - row["length"] / 2, row["y"], 324, 50)
+            width = row["length"] * 1.30
             focus = row["slot"] == 60
             if focus:
-                self.box(xx - width - 4, yy - 18, width + 8, 36, PAPER)
-            self.box(xx - width, yy - 14, width, 28, GOLD if focus else "#a9dfff")
+                ribbon(
+                    self,
+                    station,
+                    row["x"] - row["length"] - 3,
+                    row["x"] + 3,
+                    row["y"],
+                    324,
+                    50,
+                    18,
+                    PAPER,
+                )
+            ribbon(
+                self,
+                station,
+                row["x"] - row["length"],
+                row["x"],
+                row["y"],
+                324,
+                50,
+                14,
+                GOLD if focus else "#a9dfff",
+            )
             self.text(xx - width / 2, yy, str(row["slot"]), 14, NAVY, True, "center")
         self.text(
             44,

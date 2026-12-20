@@ -23,8 +23,10 @@ CORAL = "#ffab98"
 
 
 def project(point):
-    """Keep SF on the left and preserve the engine's schematic alignment."""
-    return 221 + point[0] * 0.405, 290 + point[1] * 0.67
+    """Swap whole direction groups; preserve each group's lane and shore order."""
+    x, y = point
+    offset = 160 if y < 204 else (-160 if y > 204 else 0)
+    return 221 + x * 0.405, 290 + y * 0.67 + offset
 
 
 class SFWindow(ComparisonWindow):
@@ -41,13 +43,14 @@ class SFWindow(ComparisonWindow):
         self.p.audit(fault)
         self.draw()
 
-    def line(self, points, color, width, *, arrow=False):
+    def line(self, points, color, width, *, arrow=False, dashed=False):
         coordinates = [self.px(v) for point in points for v in project(point)]
         item = self.view.create_line(
             *coordinates,
             fill=color,
             width=self.px(width),
             smooth=False,
+            dash=(self.px(7), self.px(5)) if dashed else (),
             arrowshape=(self.px(12), self.px(15), self.px(5)),
         )
         if arrow:

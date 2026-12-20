@@ -6,7 +6,7 @@ from math import atan2, cos, sin
 
 from demo_window import fit_demo
 from playtest_watch import start_for_window
-from replay_demo import INK, MINT, NAVY, PAPER
+from replay_demo import CYAN, INK, MINT, NAVY, PAPER
 from report_canvas import SLATE, SOFT, TEAL, ReportCanvas
 from weave_flow import FORK, LENGTH, MERGE_END
 from weave_playback import Playback
@@ -36,16 +36,24 @@ SCALE = 1.04
 
 
 def project(distance, lateral):
-    """Split lane 2 along an arc, keeping its distance measured along the road."""
-    extra = distance - FORK
-    if lateral != 24 or extra <= 0:
-        return ORIGIN + SCALE * distance, SCALE * lateral
-    radius = 145
-    angle = min(extra / radius, 0.47)
-    straight = max(0, extra - radius * angle)
+    """Schematic exit curves away, then continues parallel to the through road."""
+    extra = max(0, distance - FORK)
+    radius, bend = 140, 0.6
+    half = radius * bend
+    if extra <= half:
+        angle = extra / radius
+        dx, dy = radius * sin(angle), radius * (1 - cos(angle))
+    elif extra <= 2 * half:
+        angle = bend - (extra - half) / radius
+        dx = radius * (2 * sin(bend) - sin(angle))
+        dy = radius * (1 - 2 * cos(bend) + cos(angle))
+    else:
+        dx = 2 * radius * sin(bend) + extra - 2 * half
+        dy = 2 * radius * (1 - cos(bend))
+    weight = max(0, min(1, lateral / 24))
     return (
-        ORIGIN + SCALE * (FORK + radius * sin(angle) + straight * cos(angle)),
-        SCALE * (24 + radius * (1 - cos(angle)) + straight * sin(angle)),
+        ORIGIN + SCALE * (distance + weight * (dx - extra)),
+        SCALE * (lateral + weight * dy),
     )
 
 
@@ -348,8 +356,9 @@ class WeaveWindow(ReportCanvas):
 
         if v["target"] is not None:
             for lane in v["lanes"]:
-                ry = y + (lane - 1) * 24 * SCALE
-                self.box(cx - length / 2 - 2, ry - 9, length + 4, 18, MINT)
+                _, lateral = project(center, (lane - 1) * 24)
+                ry = y + lateral
+                self.box(cx - length / 2 - 2, ry - 9, length + 4, 18, CYAN)
                 self.box(cx - length / 2, ry - 7, length, 14, ROAD)
         fill = (GOLD, PAPER, BLUE)[v["slot"]]
         half = length / 2
@@ -497,7 +506,7 @@ class WeaveWindow(ReportCanvas):
             )
         elif step < h["cutoff"]:
             text = (
-                "Above, mint outlines reserve two lanes. Below, the gap is too short."
+                "Above, cyan outlines reserve two lanes. Below, the gap is too short."
             )
         elif step < h["fork"]:
             text = "The last start point has passed. The lower car must stay in lane 1."

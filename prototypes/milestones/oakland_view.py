@@ -26,7 +26,7 @@ def interpolate(x, values):
     return values[-1][1]
 
 
-def project(point):
+def _station_project(point):
     """Spread each station independently while preserving ordered lane bundles."""
     x, y = point
     px = interpolate(x, STATIONS)
@@ -57,13 +57,19 @@ def project(point):
     return px, top + y * scale
 
 
+def project(point):
+    """Move whole direction bundles without reversing lane order or stationing."""
+    x, y = _station_project(point)
+    return x, y + (170 if point[1] < 228 else -170)
+
+
 def bracket(app, x, top, bottom, *, left=False):
     tip = x + 9 if left else x - 9
     guide(app, [(tip, top), (x, top), (x, bottom), (tip, bottom)], PAPER, 2)
 
 
 def labels(app):
-    for east, base, center in ((True, 72, 385), (False, 240, 533)):
+    for east, base, center in ((True, 72, 555), (False, 240, 363)):
         name = "E" if east else "W"
         bracket(app, 139, center - 49, center + 49, left=True)
         app.text(80, center - 35, "FROM" if east else "TO", 13, MINT, True, "center")
@@ -83,25 +89,26 @@ def labels(app):
     ):
         _, top = project((2150, base))
         _, bottom = project((2150, base + (count - 1) * 24))
-        mid = {0: 346, 96: 392, 192: 438}.get(base, (top + bottom) / 2)
+        label_centers = {0: 516, 96: 562, 192: 608}
+        mid = label_centers[base] if base in label_centers else (top + bottom) / 2
         bracket(app, 754, top - 3, bottom + 3)
         guide(app, [(754, (top + bottom) / 2), (766, mid)], PAPER, 2)
         shield(app, 792, mid, number)
         app.text(824, mid - 10, verb, 12, MINT, True)
         app.text(824, mid + 10, destination, 13, PAPER, True)
     for x, label in ((280, "5 DECK"), (445, "8 LANES"), (555, "6 + 2 I-880")):
-        app.text(x, 326, label, 12, PAPER, True, "center")
+        app.text(x, 496, label, 12, PAPER, True, "center")
     for x, label in ((280, "5 DECK"), (445, "16 METER"), (555, "20 TOLL")):
-        app.text(x, 464, label, 12, PAPER, True, "center")
-    guide(app, [(575, 491), (590, 501)], PAPER)
-    app.text(595, 501, "I-880 / W Grand", 12, PAPER, True)
-    guide(app, [(575, 598), (589, 607)], PAPER)
-    app.text(595, 607, "I-880 · HOV", 12, PAPER, True)
+        app.text(x, 294, label, 12, PAPER, True, "center")
+    guide(app, [(575, 321), (606, 294)], PAPER)
+    app.text(611, 294, "I-880 / W Grand", 12, PAPER, True)
+    guide(app, [(575, 428), (589, 437)], PAPER)
+    app.text(595, 437, "I-880 · HOV", 12, PAPER, True)
 
 
 def draw_map(app, selected):
-    app.box(330, 334, 245, 103, FAN)
-    app.box(330, 475, 245, 128, FAN)
+    app.box(330, 504, 245, 103, FAN)
+    app.box(330, 305, 245, 128, FAN)
     for row in app.study.routes:
         app.line(row["points"], ROAD, 3)
     for row in app.study.routes:
@@ -110,16 +117,25 @@ def draw_map(app, selected):
             if row["road"].startswith("I-880")
             else (MINT if row["road"] == "I-80" else BLUE)
         )
-        app.line(row["points"], color, 1, arrow=True)
+        app.line(row["points"], color, 1, arrow=True, dashed=True)
     for row in app.study.routes:
         if row["bypass_path"]:
             start = next(i for i, (x, _) in enumerate(row["points"]) if x <= 2050)
-            app.line(row["points"][start:-1], "#daa6ff", 3)
+            app.line(row["points"][start:-1], "#daa6ff", 3, dashed=True)
     for index in selected["routes"]:
-        app.line(app.study.routes[index]["points"], GOLD, 2, arrow=True)
+        app.line(app.study.routes[index]["points"], GOLD, 2, arrow=True, dashed=True)
     labels(app)
-    app.text(280, 439, "EAST →", 12, PAPER, True, "center")
-    app.text(280, 612, "← WEST", 12, PAPER, True, "center")
+    app.text(
+        900,
+        466,
+        "Dashed paths are estimates. Crossings do not connect.",
+        13,
+        PAPER,
+        False,
+        "e",
+    )
+    app.text(280, 609, "EAST →", 12, PAPER, True, "center")
+    app.text(280, 442, "← WEST", 12, PAPER, True, "center")
     for row in app.study.sample(app.p.step)["vehicles"]:
         color = GOLD if row["direction"] == "east" else BLUE
         width = 5 if row["kind"] == "truck" else 3

@@ -13,6 +13,11 @@ merge, speed limits and geometry. L_E1 continues through. L_E2 feeds a
 short receiving road at the Oakland end. Run A always allows discharge.
 Run B holds it until movement step 980. Only the release command changes.
 
+In both panels, the gold line marks the split just ahead of car 5 at
+peak queue. L_E2 bends away and levels out before the gate. The drawing
+keeps the same stations for both bumpers. It adds no distance to a
+trip and gives the queued drivers no new lane-change options.
+
 | Step | Observation in B |
 | ---: | --- |
 | 424 | Car 0 stops at the gate. Two spaces remain. |

@@ -4,7 +4,7 @@ import argparse
 import tkinter as tk
 
 from comparison_window import GOLD, WASH, ComparisonWindow
-from replay_demo import INK, MINT, NAVY, PAPER
+from replay_demo import CYAN, INK, MINT, NAVY, PAPER
 from report_canvas import SLATE
 from twoway_playback import Playback
 from twoway_study import Study
@@ -62,15 +62,15 @@ def message(payload):
         ),
         "deck": (
             "West truck #101 reaches the five-lane deck.",
-            "D1–D5 label each direction separately. Opposing traffic uses its own deck.",
+            "L_W1–5 run west above the eastbound lanes L_E1–5.",
         ),
         "claim": (
-            "Both trucks start moving from D4 to D3.",
-            "Each truck holds two lanes until its rear clears D4. The outlines show the held lanes.",
+            "Both trucks start moving from lane 4 to lane 3.",
+            "Each truck holds two lanes until its rear clears lane 4. The outlines show the held lanes.",
         ),
         "crossing": (
             "The trucks pass each other mid-change.",
-            "Choose the other truck above. Each holds D3 and D4 on its own deck.",
+            "Choose the other truck above. Each holds lanes 3 and 4 on its own deck.",
         ),
         "receiving": (
             "West truck #101 reaches the SF receiving road.",
@@ -182,15 +182,17 @@ class TwoWayWindow(ComparisonWindow):
             14,
             PAPER,
         )
-        for direction, top in (("east", 268), ("west", 394)):
+        for direction, top in (("west", 268), ("east", 394)):
             label = "EAST → Oakland" if direction == "east" else "WEST ← San Francisco"
             self.text(44, top - 20, label, 14, MINT, True)
             for lane in range(1, 6):
                 yy = top + (lane - 1) * 18
                 self.box(station(0), yy - 7, station(1500) - station(0), 14, ROAD)
-                self.text(68, yy, f"D{lane}", 12, PAPER, True, "center")
+                self.text(
+                    64, yy, f"L_{direction[0].upper()}{lane}", 12, PAPER, True, "center"
+                )
             for edge in (380, 1280):
-                self.box(station(edge), top - 10, 2, 92, MINT)
+                self.box(station(edge), top - 10, 2, 92, CYAN)
             if direction == "west":
                 self.box(
                     station(240),
@@ -218,7 +220,7 @@ class TwoWayWindow(ComparisonWindow):
         self.text(
             44,
             484,
-            "Pink marks ramp connections. Mint marks deck edges. The selected truck is gold.",
+            "Pink marks ramp connections. Cyan marks deck edges. The selected truck is gold.",
             14,
             PAPER,
         )
@@ -246,8 +248,16 @@ class TwoWayWindow(ComparisonWindow):
         lanes = held_lanes(payload["held"])
         for lane in range(1, 6):
             yy = 588 + (lane - 1) * 19
-            self.text(68, yy, f"D{lane}", 12, PAPER, True, "center")
-            self.box(92, yy - 7, 475, 14, MINT if lane in lanes else ROAD)
+            self.text(
+                64,
+                yy,
+                f"L_{self.p.direction[0].upper()}{lane}",
+                12,
+                PAPER,
+                True,
+                "center",
+            )
+            self.box(92, yy - 7, 475, 14, CYAN if lane in lanes else ROAD)
             self.box(94, yy - 5, 471, 10, ROAD)
         if selected is not None:
             center = selected["station"]
@@ -270,7 +280,11 @@ class TwoWayWindow(ComparisonWindow):
         self.text(
             598,
             592,
-            "Held lanes · " + (", ".join(f"D{n}" for n in lanes) or "none"),
+            "Held lanes · "
+            + (
+                ", ".join(f"L_{self.p.direction[0].upper()}{n}" for n in lanes)
+                or "none"
+            ),
             16,
             PAPER,
             True,

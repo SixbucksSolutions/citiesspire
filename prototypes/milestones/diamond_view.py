@@ -6,6 +6,8 @@ Coordinates are presentation data only; the network decides every legal turn.
 import math
 from itertools import pairwise
 
+from diamond_network import STOCK
+
 PAPER, INK, MUTED = "#fcfbf6", "#153942", "#506970"
 ROAD, LAND, TEAL = "#29434c", "#e9eddf", "#007a70"
 GOLD, CYAN, RED = "#e2b34d", "#25e1e5", "#b84022"
@@ -13,17 +15,17 @@ type Point = tuple[float, float]
 
 GEOMETRY: dict[str, tuple[Point, ...]] = {
     "eb_inner": ((48, 346), (222, 346)),
-    "eb_outer": ((48, 370), (222, 370)),
+    "eb_outer": ((48, 370), (148, 370), (190, 380), (222, 394)),
     "eb_main": ((238, 346), (612, 346)),
     "eb_out": ((636, 346), (802, 346)),
     "wb_inner": ((802, 322), (636, 322)),
-    "wb_outer": ((802, 298), (636, 298)),
+    "wb_outer": ((802, 298), (702, 298), (668, 288), (636, 274)),
     "wb_main": ((612, 322), (238, 322)),
     "wb_out": ((222, 322), (48, 322)),
-    "eb_off": ((238, 370), (278, 390), (346, 434), (398, 454)),
-    "eb_on": ((452, 454), (508, 432), (568, 386), (612, 358)),
-    "wb_off": ((612, 298), (568, 276), (508, 234), (452, 214)),
-    "wb_on": ((398, 214), (346, 236), (278, 278), (238, 310)),
+    "eb_off": ((238, 394), (278, 410), (346, 434), (398, 454)),
+    "eb_on": ((452, 454), (508, 432), (568, 386), (612, 370)),
+    "wb_off": ((612, 274), (568, 254), (508, 234), (452, 214)),
+    "wb_on": ((398, 214), (346, 236), (278, 278), (238, 298)),
     "n_in": ((414, 158), (414, 198)),
     "n_out": ((438, 198), (438, 158)),
     "s_in": ((438, 544), (438, 470)),
@@ -31,7 +33,7 @@ GEOMETRY: dict[str, tuple[Point, ...]] = {
     "ab": ((414, 230), (414, 438)),
     "ba": ((438, 438), (438, 230)),
     "next_exit": (
-        (636, 358),
+        (684, 382),
         (746, 408),
         (792, 422),
         (818, 390),
@@ -65,6 +67,10 @@ def point_on(points: tuple[Point, ...], progress: float) -> Point:
 def connector(first: str, second: str) -> tuple[Point, ...]:
     """Join the exact directed lane ends through their shared terminal."""
     start, end = GEOMETRY[first][-1], GEOMETRY[second][0]
+    if (first, second) == ("eb_main", "next_exit"):
+        # The downstream exit diverges after the on-ramp joins. Routing its
+        # diagonal across the on-ramp would invent an extra crossing.
+        return start, (636, 346), (656, 346), end
     if first in SURFACE or second in SURFACE:
         center = (426, 214 if min(start[1], end[1]) < 250 else 454)
         return tuple(
@@ -131,6 +137,18 @@ class DiamondView:
             arrowshape=tuple(v * self.scale for v in (6, 7, 3)),
         )
 
+    def _connections(self, available, *, surface):
+        """Paint only legal transitions, using the same paths as moving bodies."""
+        for first, targets in STOCK.network().moves.items():
+            for second in targets:
+                if first not in available or second not in available:
+                    continue
+                if (first in SURFACE or second in SURFACE) != surface:
+                    continue
+                points = connector(first, second)
+                self._line(points, PAPER, 22)
+                self._line(points, ROAD, 18)
+
     def _route(self, route, keys):
         for index, key in enumerate(route):
             if key not in keys:
@@ -179,11 +197,12 @@ class DiamondView:
                 self._road(key)
         for y in (214, 454):
             self._shape("rectangle", (398, y - 16, 452, y + 16), fill=ROAD, outline="")
+        self._connections(available, surface=True)
         self._route(route, lower)
-        self._vehicles(None if preview else frame, slot, lower)
+        self._vehicles(None if preview else frame, slot, SURFACE)
         # A shadow and edge rails establish an elevated deck above the avenue.
-        self._line(((194, 337), (658, 337)), "#b9c6b4", 88)
-        self._line(((194, 334), (658, 334)), PAPER, 84)
+        self._line(((366, 337), (486, 337)), "#b9c6b4", 88)
+        self._line(((366, 334), (486, 334)), PAPER, 84)
         # Continuous through lanes include the short split/merge connectors.
         for y in (322, 346):
             self._line(((48, y), (802, y)), PAPER, 22)
@@ -191,11 +210,13 @@ class DiamondView:
         for key in GEOMETRY:
             if key in DECK:
                 self._road(key)
-        for y in (286, 382):
-            self._line(((195, y), (656, y)), MUTED, 2)
+        self._connections(available, surface=False)
+        for y in (292, 376):
+            self._line(((366, y), (486, y)), MUTED, 2)
         self._line(((48, 334), (802, 334)), "#b8c9c0", 1, dash=(5, 5))
         self._route(route, DECK)
-        self._vehicles(None if preview else frame, slot, DECK)
+        # Ramp vehicles stay above the connector paint as they join the deck.
+        self._vehicles(None if preview else frame, slot, available - SURFACE)
         if not missing:
             self._text(225, 440, "EB OFF", 10)
         if missing:
@@ -212,7 +233,7 @@ class DiamondView:
             self._line(((x - 5, y + 5), (x + 5, y - 5)), RED, 2)
             self._text(224, 463, "EB EXIT REMOVED", 10, RED)
         for terminal, y in (("A", 214), ("B", 454)):
-            self._text(478, y, terminal, 12, INK)
+            self._text(470, y - 18 if terminal == "A" else y + 18, terminal, 12, INK)
             phase = (
                 frame["green"][terminal] if frame is not None and not preview else None
             )

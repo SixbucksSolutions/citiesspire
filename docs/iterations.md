@@ -1153,6 +1153,10 @@ on the deck. All ten trips finished in both runs. The held gate added
 Compare the gate opening with the first rear clearance. Then check the
 per-driver ledger and replay. The native two-way corridor stays on #0091.
 
+The [lane diagram update](../prototypes/milestones/README.md#reading-lane-diagrams)
+(#0116) distinguishes forks, merging lanes and crossings in existing
+viewers. It leaves the traffic rules and the three upcoming demos unchanged.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.

@@ -7,7 +7,7 @@ from busy_flow import ORIGINAL
 from busy_playback import Playback
 from busy_study import Study
 from comparison_window import GOLD, WASH, ComparisonWindow
-from replay_demo import INK, MINT, NAVY, PAPER
+from replay_demo import CYAN, INK, MINT, NAVY, PAPER
 from report_canvas import SLATE, TEAL
 
 TABS = (
@@ -77,7 +77,7 @@ class BusyWindow(ComparisonWindow):
         self.text(
             24,
             188,
-            "Gold = car 0    ·    Letter = owner    ·    Mint outline = reserved lanes",
+            "Gold = car 0    ·    Letter = owner    ·    Cyan outline = reserved lanes",
             15,
             SLATE,
         )
@@ -121,6 +121,8 @@ class BusyWindow(ComparisonWindow):
                 self.box(
                     road_x(boundary), row_y, road_x(end) - road_x(boundary), 42, ZONE_B
                 )
+        self.box(road_x(350) - 2, y + 86, 3, 42, NAVY)
+        self.text(road_x(350) + 12, y + 107, "Ramp ends · merge into 2", 14, INK, True)
         self.box(road_x(boundary) - 1, y - 3, 2, 135 if boundary < 350 else 92, NAVY)
         for row in self.study.vehicles(step, shifted=shifted):
             front = road_x(row["x"])
@@ -130,7 +132,7 @@ class BusyWindow(ComparisonWindow):
                 for lane in row["lanes"]:
                     cy = y + 21 + (lane - 1) * 43
                     self.box(front - width - 2, cy - 15, width + 4, 30, TEAL)
-                    self.box(front - width, cy - 12, width, 24, MINT)
+                    self.box(front - width, cy - 12, width, 24, CYAN)
             self.box(
                 front - width,
                 center - 10,

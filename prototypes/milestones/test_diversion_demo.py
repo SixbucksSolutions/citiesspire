@@ -5,9 +5,33 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 from diversion_demo import DiversionWindow, message
+from route_view import ribbon, route_pitch, route_y
 
 
 class DiversionDemoTests(unittest.TestCase):
+    def test_branch_separates_only_after_fork_and_converges_at_receiver(self):
+        for pitch in (18, 50, 55):
+            self.assertEqual(route_pitch(180, pitch), pitch)
+            self.assertEqual(route_pitch(230, pitch), pitch)
+            self.assertGreater(route_pitch(290, pitch), pitch + 40)
+            self.assertEqual(route_pitch(350, pitch), pitch + 45)
+            self.assertGreater(route_pitch(420, pitch), 0)
+            self.assertEqual(route_pitch(500, pitch), 0)
+            self.assertEqual(route_y(500, 24, 324, pitch), 324)
+            self.assertEqual(
+                route_y(290, 12, 324, pitch),
+                (route_y(290, 0, 324, pitch) + route_y(290, 24, 324, pitch)) / 2,
+            )
+
+    def test_ribbon_tracks_front_and_rear_across_geometry_break(self):
+        app = SimpleNamespace(view=Mock(), px=lambda x: x)
+        ribbon(app, lambda x: x, 220, 280, 24, 324, 50, 14, "gold")
+        coords = app.view.create_polygon.call_args.args
+        self.assertEqual(coords[:2], (220, route_y(220, 24, 324, 50) - 14))
+        self.assertIn(230, coords)
+        self.assertIn(route_y(265, 24, 324, 50) - 14, coords)
+        self.assertEqual(coords[-2:], (220, route_y(220, 24, 324, 50) + 14))
+
     def test_no_route_and_capacity_wait_have_distinct_explanations(self):
         no_route = message({"phase": "fork", "route": "none", "closed": 2})
         wait = message({"phase": "waiting", "route": "surface", "closed": 1})

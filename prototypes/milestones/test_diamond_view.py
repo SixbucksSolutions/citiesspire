@@ -1,8 +1,10 @@
 """Display-free geometry checks for directed diamond vehicle playback."""
 
 import unittest
+from unittest.mock import Mock
 
-from diamond_view import GEOMETRY, connector, point_on, vehicle_point
+from diamond_network import STOCK
+from diamond_view import GEOMETRY, DiamondView, connector, point_on, vehicle_point
 
 
 class DiamondGeometryTests(unittest.TestCase):
@@ -36,6 +38,62 @@ class DiamondGeometryTests(unittest.TestCase):
             self.assertLess(GEOMETRY[key][0][0], GEOMETRY[key][-1][0])
         for key in ("wb_inner", "wb_outer", "wb_main", "wb_out"):
             self.assertGreater(GEOMETRY[key][0][0], GEOMETRY[key][-1][0])
+
+    def test_exit_lanes_diverge_before_their_ramps(self):
+        # Dedicated exit lanes cannot look like continuing through lanes.
+        for outer, inner in (("eb_outer", "eb_inner"), ("wb_outer", "wb_inner")):
+            start_gap = abs(GEOMETRY[outer][0][1] - GEOMETRY[inner][0][1])
+            end_gap = abs(GEOMETRY[outer][-1][1] - GEOMETRY[inner][-1][1])
+            self.assertGreaterEqual(end_gap, start_gap + 24)
+
+    def test_every_legal_transition_is_painted_and_missing_ramp_is_excluded(self):
+        class Canvas:
+            def __init__(self):
+                self.lines = []
+
+            def create_line(self, *coords, **_options):
+                self.lines.append(coords)
+
+        for missing in (None, "eb_off"):
+            canvas = Canvas()
+            view = DiamondView(canvas, 1)
+            available = set(GEOMETRY) - {missing}
+            view._connections(available, surface=True)
+            view._connections(available, surface=False)
+            for first, targets in STOCK.network().moves.items():
+                for second in targets:
+                    coords = tuple(
+                        v for point in connector(first, second) for v in point
+                    )
+                    if first in available and second in available:
+                        self.assertIn(coords, canvas.lines)
+                    else:
+                        self.assertNotIn(coords, canvas.lines)
+
+    def test_ramp_vehicles_are_visible_above_their_join(self):
+        for ramp, target in (("eb_on", "eb_out"), ("wb_on", "wb_out")):
+            canvas = Mock()
+            frame = {
+                "vehicles": [
+                    {
+                        "slot": 0,
+                        "link": ramp,
+                        "next": target,
+                        "crossing": True,
+                        "progress": 0.5,
+                    }
+                ],
+                "green": {"A": "surface", "B": "surface"},
+            }
+            DiamondView(canvas, 1).draw(STOCK, frame, (ramp, target), 0)
+            body = next(
+                i
+                for i, call in enumerate(canvas.mock_calls)
+                if call[0] == "create_oval" and call.kwargs.get("outline") == "#25e1e5"
+            )
+            self.assertFalse(
+                any(call[0] == "create_line" for call in canvas.mock_calls[body + 1 :])
+            )
 
     def test_map_bounds(self):
         for points in GEOMETRY.values():

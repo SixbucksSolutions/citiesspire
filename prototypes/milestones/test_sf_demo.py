@@ -53,7 +53,30 @@ class SFDemoTests(unittest.TestCase):
     def test_projection_preserves_shore_and_deck_order(self):
         self.assertLess(project((0, 0))[0], project((380, 0))[0])
         self.assertLess(project((380, 0))[0], project((1280, 0))[0])
-        self.assertLess(project((0, 72))[1], project((0, 240))[1])
+        self.assertLess(project((0, 240))[1], project((0, 72))[1])
+        for base in (72, 240):
+            self.assertLess(project((0, base))[1], project((0, base + 24))[1])
+
+    def test_unselected_ramps_keep_dashes_and_authored_join_markers(self):
+        app = SFWindow.__new__(SFWindow)
+        app.view = Mock()
+        app.study = Study()
+        app.p = SimpleNamespace(step=0)
+        app.scale = 1
+        app.line = Mock()
+        for selected in app.study.connections:
+            app.view.reset_mock()
+            app.line.reset_mock()
+            app.map(selected)
+            ramp_lines = [
+                call for call in app.line.call_args_list if call.kwargs.get("dashed")
+            ]
+            self.assertEqual(len(ramp_lines), 2)
+            # Both joins persist even while a through connection is selected.
+            self.assertEqual(
+                app.view.create_oval.call_count,
+                2 + len(app.study.sample(0)["vehicles"]),
+            )
 
     def test_lane_label_spacing_is_independent_of_road_pitch(self):
         app = SFWindow.__new__(SFWindow)

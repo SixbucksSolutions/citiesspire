@@ -12,7 +12,7 @@ from click_trace import ClickLog, ClickReader
 from demo_clicks import _label, _snapshot
 from playtest_events import PlaytestReader
 from sim_identity import json_bytes
-from spillback_demo import Playback, SpillbackWindow
+from spillback_demo import BEND_LENGTH, Playback, SpillbackWindow, ramp_drop
 from spillback_study import Study, pair_setup
 from spillback_telemetry import LABELS, safe_fields
 from turn_export import records
@@ -128,6 +128,26 @@ class SpillbackTests(unittest.TestCase):
             )
             self.assertTrue(Path(mismatch["first"]["evidence"]).exists())
 
+    def test_exit_separates_after_car_five_before_the_gate(self):
+        pocket = self.study.config["inputs"]["receiver"]
+        split = pocket["start"]
+        peak = self.study.at("held", self.study.holds["peak_queue"])
+        fronts = {v["slot"]: v["x"] for v in peak["vehicles"]}
+        self.assertLess(fronts[5], split)
+        for drop in (10, 40):
+
+            def offset(station, drop=drop):
+                return ramp_drop(station, split, drop)
+
+            self.assertEqual(offset(fronts[5]), 0)
+            self.assertEqual(offset(split), 0)
+            self.assertGreater(offset(fronts[3]), 0)
+            self.assertLess(offset(fronts[3]), offset(fronts[1]))
+            self.assertEqual(offset(split + BEND_LENGTH), drop)
+            self.assertEqual(offset(pocket["gate"]), drop)
+            self.assertEqual(offset(fronts[0]), drop)
+            self.assertEqual(offset(self.study.config["layout"]["length"]), drop)
+
     def test_checkpoint_labels_and_scoped_clicks(self):
         with tempfile.TemporaryDirectory() as folder:
             app = SpillbackWindow.__new__(SpillbackWindow)
@@ -150,6 +170,16 @@ class SpillbackTests(unittest.TestCase):
                         c.kwargs["text"] for c in app.view.create_text.call_args_list
                     ]
                     self.assertIn(LABELS[phase], labels)
+                    if not p.complete:
+                        for label in (
+                            "Ramp split",
+                            "Oakland exit ramp →",
+                            "Through to Oakland →",
+                        ):
+                            self.assertEqual(labels.count(label), 2)
+                        # Both the overview and detail must keep the split
+                        # visible in both panels, even on an empty road.
+                        self.assertGreaterEqual(app.view.create_polygon.call_count, 4)
                     self.assertIn(
                         "Final trip ledger" if p.complete else "Exit storage", labels
                     )

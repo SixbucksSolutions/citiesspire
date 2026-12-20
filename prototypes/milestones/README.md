@@ -21,12 +21,37 @@ different screen resolution, restores the normal startup behavior.
 Add `--minimized` to Rust routes, Busy merge, Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
 
+## Reading lane diagrams
+
+Follow the pavement through a split. A ramp curves away from the
+through lanes and stays separate until a drawn join. The end of a
+parallel acceleration lane marks where a merge must be complete.
+The diagram shows the network. A driver still needs a legal movement
+and a safe gap to change lanes.
+
+- **Exit spillback, Exit lab and Rust weave** keep the split visible
+  before a driver reaches it. The ramp levels out downstream.
+- **Diversion, Rust routes and Replay lab** show the freeway and
+  surface detour separating and then converging at the receiving road.
+- **SF ramps** uses dots for the actual modeled joins. **Oakland**
+  uses dashed lines for estimated paths. A crossing alone gives no
+  access to the other road.
+- **Two-way** shows westbound above eastbound. The pink markers are
+  attachment locations. This through-traffic study has no ramp trips.
+- **Diamond** draws the permitted connectors. The surface avenue
+  passes beneath the freeway between the two signalized junctions.
+
+These shapes are schematic. The distances and steps in recordings
+come from the simulation.
+
 ## Watch a full exit back traffic onto the bridge
 
 Run `python -B prototypes/milestones/spillback_demo.py` with Python 3.15,
 Tk and stable Rust. Compare the same ten eastbound trips on one clock.
 The narrow road shows the entire route. The cyan line marks the stretch
-enlarged directly below it.
+enlarged directly below it. At the gold line L_E2 curves away from
+L_E1. The gate is farther along the exit ramp. This bend is schematic.
+The demonstration keeps the assigned paths fixed on the deck.
 
 1. **First stop** shows car 0 at the lower gate. **Exit full** shows
    three occupied spaces before anyone stops on the bridge.
@@ -116,7 +141,7 @@ Run `python -B prototypes/milestones/busy_demo.py` with Python 3.15 and
 Rust on PATH. The window shows the same eastbound rush twice. The upper
 road keeps the worker split fixed. The lower road moves it upstream.
 Letters show who owns each vehicle at the end of a step. The gold car
-is the focus. Mint marks both lanes held during a change.
+is the focus. Cyan marks both lanes held during a change.
 
 Use **Play** in the top bar to advance one stop at a time. The second row
 jumps directly to a stop. For the short version choose **Before**, then
@@ -215,7 +240,8 @@ The top map shows all ten through lanes. The detail below follows the
 selected truck. Use **Play** to advance one stop at a time.
 
 1. **Deck** shows the truck's front entering the bridge.
-2. At **Claim** and **Crossing**, watch both trucks move from D4 to D3.
+2. At **Claim** and **Crossing**, watch the west truck move from L_W4
+   to L_W3 and the east truck move from L_E4 to L_E3.
    Switch to **East truck** and back to **West truck**. Both hold the
    same lane numbers on separate decks at the same instant.
 3. At **Receiving**, west truck 101 reaches the San Francisco side.
@@ -254,7 +280,7 @@ The right panel separates live traffic from the full-run results.
    shows the same stopped merge in both runs. **Merged** at 266 frees
    the ramp. **Before** at 305 shows the last identical positions.
 3. **Claim** at 306 starts the optional move. **Both lanes** at 329
-   shows the mint brackets in lanes 2 and 1. **Release** at 353 frees
+   shows the cyan brackets in lanes 2 and 1. **Release** at 353 frees
    lane 2 before car 0 draws ahead of the truck.
 4. **Braking** at 367 marks the first extra brake event. **Alongside**
    at 381 shows the passing car's front just ahead of the truck.
@@ -308,7 +334,7 @@ to each stop. Left and right arrows step through the recorded positions.
 1. **Yield** at step 42. Gold car 0 and blue truck 1 overlap lengthwise
    in separate lanes. The car cannot move over yet.
 2. **Reserve** at 63. The gap behind the car is 14.4 map units. The
-   truck needs 13.8625. Mint brackets show the car holding both lanes.
+   truck needs 13.8625. Cyan brackets show the car holding both lanes.
 3. **Release** at 89. Only lane 2 remains occupied by the car.
 4. **Car exit** at 460 and **Truck exit** at 853 mark rear clearance.
 5. **Final** at 938. Check ten exits and three fleet brake events.
@@ -408,7 +434,7 @@ Click **Play** in the top bar once per stop. The second row jumps directly
 to a checkpoint. Left and right arrows move one step, and Space toggles play.
 
 1. **Reserve** at 80. Gold car #0 starts its merge behind blue truck #1.
-   Two mint outlines show where the car reserves space.
+   Two cyan outlines show where the car reserves space.
 2. **Queue** at 158. All five vehicles are stopped. The car holds lanes
    3 and 2. Compare both columns and watch the queue history.
 3. **Release** at 266. The stop line opened at 230. The car's rear has

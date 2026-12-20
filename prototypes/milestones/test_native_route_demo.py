@@ -95,7 +95,7 @@ class NativeRouteDemoTests(unittest.TestCase):
             self.assertIn(label, texts)
         reservations = [
             c
-            for c in cast(Mock, app.view).create_rectangle.call_args_list
+            for c in cast(Mock, app.view).create_polygon.call_args_list
             if c.kwargs.get("outline") == CYAN
         ]
         self.assertEqual(len(reservations), 2)

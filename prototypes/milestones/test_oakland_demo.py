@@ -63,7 +63,9 @@ class OaklandDemoTests(unittest.TestCase):
     def test_projection_preserves_shore_and_deck_order(self):
         self.assertLess(project((380, 0))[0], project((1280, 0))[0])
         self.assertLess(project((1280, 0))[0], project((1500, 0))[0])
-        self.assertLess(project((0, 72))[1], project((0, 240))[1])
+        self.assertLess(project((0, 240))[1], project((0, 72))[1])
+        for base in (72, 240):
+            self.assertLess(project((380, base))[1], project((380, base + 24))[1])
 
     def test_lane_label_spacing_is_independent_of_road_pitch(self):
         app = OaklandWindow.__new__(OaklandWindow)
@@ -192,12 +194,12 @@ class OaklandDemoTests(unittest.TestCase):
         for x, low, count in ((1500, 336, 16), (1750, 288, 20)):
             points = [project((x, low + i * 24)) for i in range(count)]
             self.assertEqual(len(set(points)), count)
-            self.assertTrue(all(475 <= y <= 603 for _, y in points))
+            self.assertTrue(all(305 <= y <= 433 for _, y in points))
             self.assertGreater(min(b[1] - a[1] for a, b in pairwise(points)), 6)
         for x, count in ((1500, 8), (1750, 6)):
             points = [project((x, i * 24)) for i in range(count)]
             self.assertEqual(len(set(points)), count)
-            self.assertTrue(all(334 <= y <= 437 for _, y in points))
+            self.assertTrue(all(504 <= y <= 607 for _, y in points))
 
     def test_i580_is_below_i80_on_both_approaches(self):
         study = Study()

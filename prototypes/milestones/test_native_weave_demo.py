@@ -9,6 +9,8 @@ from choice_flow import PythonLookup
 from native_weave_demo import ROAD, NativeWeaveWindow
 from passing_study import Pair
 from replay_demo import CYAN
+from weave_demo import SCALE, project
+from weave_flow import FORK, LENGTH
 from weave_study import Study as WeaveStudy
 
 
@@ -54,6 +56,18 @@ class NativeWeaveDemoTests(unittest.TestCase):
             current=source.sample(0),
         )
         return window
+
+    def test_exit_branches_then_levels_continuously(self):
+        before = project(FORK - 1, 24)
+        split = project(FORK, 24)
+        after = project(FORK + 1, 24)
+        self.assertAlmostEqual(split[0] - before[0], SCALE)
+        self.assertAlmostEqual(after[0] - split[0], SCALE, places=4)
+        self.assertEqual(before[1], split[1])
+        self.assertGreater(after[1], split[1])
+        self.assertEqual(project(LENGTH - 1, 24)[1], project(LENGTH, 24)[1])
+        self.assertEqual(project(LENGTH, 0)[1], 0)
+        self.assertAlmostEqual(project(LENGTH, 12)[1], project(LENGTH, 24)[1] / 2)
 
     def test_both_cases_draw_at_every_step_without_a_window(self):
         for case in ("pass", "weave"):

@@ -9,7 +9,7 @@ from handoff_playback import Playback
 from handoff_study import Study
 from handoff_workers import BOUNDARY
 from loop_flow import LENGTH, OPEN_STEP, STOP_X
-from replay_demo import INK, MINT, NAVY, PAPER
+from replay_demo import CYAN, INK, MINT, NAVY, PAPER
 from report_canvas import SLATE, SOFT, TEAL
 
 LEFT = 813
@@ -105,7 +105,7 @@ class HandoffWindow(ComparisonWindow):
         for xx, color, title in (
             (40, GOLD, "Car 0"),
             (169, TRUCK, "Truck"),
-            (300, MINT, "Lane held"),
+            (300, CYAN, "Lane held"),
             (478, PAPER, "Letter = owner"),
         ):
             self.box(xx, 165, 21, 12, color)
@@ -137,6 +137,9 @@ class HandoffWindow(ComparisonWindow):
                 self.box(x(BOUNDARY), y + i * 49, x(end) - x(BOUNDARY), 49, B_COLOR)
         for xx in range(92, int(x(MERGE_END)) - 16, 34):
             self.box(xx, y + 48, 16, 2, "#acc3c6")
+        self.box(x(MERGE_END) - 2, y + 49, 3, 49, GOLD)
+        t(x(MERGE_END) + 10, y + 65, "Ramp ends", 14, INK, True)
+        t(x(MERGE_END) + 10, y + 84, "Merge into 2", 14, INK, True)
         self.box(x(STOP_X), y, 4, 98, "#ff9890" if closed else MINT)
         self.box(x(LENGTH), y, 3, 49, TEAL)
         if split:
@@ -150,7 +153,7 @@ class HandoffWindow(ComparisonWindow):
                 for lane in v["lanes"]:
                     row = y + 24 + (lane - 2) * 49
                     for delta in (-17, 14):
-                        self.box(left - 2, row + delta, width + 4, 3, MINT)
+                        self.box(left - 2, row + delta, width + 4, 3, CYAN)
             color = {0: GOLD, 1: TRUCK}.get(v["slot"], PAPER)
             self.box(left, middle - 11, width, 22, color)
             self.box(front - 3, middle - 9, 2, 18, NAVY)

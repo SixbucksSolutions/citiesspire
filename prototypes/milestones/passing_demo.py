@@ -8,7 +8,7 @@ from comparison_window import GOLD, WASH, ComparisonWindow, H, W
 from loop_flow import LENGTH, OPEN_STEP, STOP_X
 from passing_playback import Playback
 from passing_study import Study, vehicle
-from replay_demo import INK, MINT, NAVY, PAPER
+from replay_demo import CYAN, INK, MINT, NAVY, PAPER
 from report_canvas import SLATE, SOFT, TEAL
 
 LEFT = 813
@@ -93,7 +93,7 @@ def message(study, step):
         ),
         "dual": (
             "One car occupies two lanes.",
-            "The mint brackets mark both reservations as the car moves across.",
+            "The cyan brackets mark both reservations as the car moves across.",
         ),
         "release": (
             "The rear clears lane 2.",
@@ -173,7 +173,7 @@ class PassingWindow(ComparisonWindow):
         for xx, color, title in (
             (40, CAR, "Car 0"),
             (166, TRUCK, "Truck 1"),
-            (305, MINT, "Lane held"),
+            (305, CYAN, "Lane held"),
             (465, CORAL, "Brake start"),
             (637, PAPER, "Followers"),
         ):
@@ -212,6 +212,9 @@ class PassingWindow(ComparisonWindow):
             if i:
                 for xx in range(92, int(x(end)) - 15, 32):
                     self.box(xx, y + i * h - 1, 17, 2, "#afc7cf")
+        self.box(x(MERGE_END) - 2, y + h * 2, 3, h, GOLD)
+        t(x(MERGE_END) + 10, y + 98, "Ramp ends", 14, INK, True)
+        t(x(MERGE_END) + 10, y + 117, "Merge into 2", 14, INK, True)
         self.box(x(LENGTH), y, 3, h * 2, TEAL)
         self.box(x(STOP_X), y, 3, h * 3, CORAL if closed else MINT)
         starts = (
@@ -227,7 +230,7 @@ class PassingWindow(ComparisonWindow):
                 for lane in v["lanes"]:
                     center = y + (lane - 0.5) * h
                     for delta in (-17, 14):
-                        self.box(left - 2, center + delta, width + 4, 3, MINT)
+                        self.box(left - 2, center + delta, width + 4, 3, CYAN)
             color = {0: CAR, 1: TRUCK}.get(v["slot"], PAPER)
             if v["slot"] in starts:
                 self.box(left - 3, cy - 14, width + 6, 28, CORAL)

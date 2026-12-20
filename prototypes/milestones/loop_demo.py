@@ -10,7 +10,7 @@ from loop_flow import LENGTH, OPEN_STEP, STEPS, STOP_X
 from loop_playback import Playback
 from loop_study import Study
 from playtest_watch import start_for_window
-from replay_demo import INK, MINT, NAVY, PAPER
+from replay_demo import CYAN, INK, MINT, NAVY, PAPER
 from report_canvas import SLATE, SOFT, TEAL, ReportCanvas
 
 W, H, PANEL = 1320, 874, 830
@@ -128,7 +128,7 @@ class LoopWindow(ReportCanvas):
             (152, BLUE, "Truck #1"),
             (304, PAPER, "Other cars"),
             (463, CORAL, "Stopped"),
-            (609, MINT, "Holds both lanes"),
+            (609, CYAN, "Holds both lanes"),
         ):
             self.box(x, 539, 25, 16, NAVY)
             self.box(x + 2, 541, 21, 12, color)
@@ -226,6 +226,7 @@ class LoopWindow(ReportCanvas):
         self.box(stop - 1, top, 3, 94, CORAL if closed else MINT)
         self.box(end, top, 2, 47, PAPER)
         self.box(taper - 2, top + 47, 3, 47, GOLD)
+        self.text(taper + 10, top + 70, "Merge into 2", 14, INK, True)
         self.text(39, top + 23, "2", 15, PAPER, True, "center")
         self.text(39, top + 70, "3", 15, PAPER, True, "center")
         for vehicle in frame["vehicles"]:
@@ -235,7 +236,7 @@ class LoopWindow(ReportCanvas):
             length = front - rear
             if len(vehicle["lanes"]) == 2:
                 for center in (top + 23, top + 70):
-                    self.box(rear - 2, center - 11, length + 4, 22, MINT)
+                    self.box(rear - 2, center - 11, length + 4, 22, CYAN)
                     self.box(rear, center - 9, length, 18, ROAD)
             color = (
                 GOLD
