@@ -1090,8 +1090,8 @@ owners together. Two are using two lanes apiece.
 
 **Demo.** [Follow car 0](../prototypes/milestones/README.md#move-a-boundary-through-a-busy-merge).
 Compare the two splits at the same step. Check reservations, IDs,
-turns and worst full tick cost. Native transfer and parallel scaling
-remain on #0092 and #0077.
+turns and worst full tick cost. The [Rust handoff](native-handoff.md) repeats
+the transfer on native workers. Scaling stays on #0077.
 
 Terry verified all 764 saved records. All 30 trips finished and the
 two simultaneous lane reservations survived the handoff. Rebalancing
@@ -1199,17 +1199,20 @@ matched. Keep the linear scan for the MVP. Native restore stays on
 <a id="iteration-2--transfer-a-live-lane-reservation-between-rust-workers"></a>
 <a id="iteration-1--transfer-a-live-lane-reservation-between-rust-workers"></a>
 
-## Active demo — Transfer a live lane reservation between Rust workers
+<a id="active-demo--transfer-a-live-lane-reservation-between-rust-workers"></a>
+
+## Accepted demo — Transfer a live lane reservation between Rust workers
 
 **#0092.** In [Rust handoff](native-handoff.md), nine vehicles change
 owners at step 239. Two keep both lane claims through the transfer.
 All 30 trips finish and 764 committed turns match across one worker,
-two fixed workers and two with a moving boundary.
+two workers with a fixed boundary and two with a moving boundary.
 
-**Demo.** [Compare steps 238–240](../prototypes/milestones/README.md#follow-a-handoff-in-rust).
-Drop a claim from a copy and check the reported car and step. Restore
-and verify the saved run. Ordered dispatch costs more here than one
-worker. Measuring parallel scaling stays on #0077.
+Terry approved #0092 after [checking the handoff](../prototypes/milestones/README.md#follow-a-handoff-in-rust).
+Worker A moved car 0 at step 239. Worker B took over at commit and
+moved it at step 240 with both lanes still reserved. The saved replay
+matched all 764 turns. The workers ran their batches in order. One
+worker was fastest in this case. Parallel scaling remains on #0077.
 
 ## Ready For Work
 
