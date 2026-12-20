@@ -867,12 +867,14 @@ contention test gives two ramp drivers room for only one merge.
 
 <a id="iteration-1--transfer-a-queued-vehicle-between-two-workers"></a>
 
-## Active demo — Transfer a queued vehicle between two workers
+<a id="active-demo--transfer-a-queued-vehicle-between-two-workers"></a>
 
-**#0063.** Can a second worker take over a vehicle without dropping
-its lane reservation or moving it twice? The accepted eastbound trip
-(#0061) and native lookup (#0084) established the reference behavior.
-Use the stopped queue from #0072 to test a fixed boundary.
+## Accepted demo — Transfer a queued vehicle between two workers
+
+**#0063 accepted.** All five vehicles crossed the fixed worker boundary
+once. At step 241, A moved car 0 and B took ownership. B moved it at
+242 with both lanes still reserved. Live replay matched all 455 records.
+The workers took turns updating the queue. Parallel scaling remains open.
 
 **Demo.** [Follow car 0](../prototypes/milestones/README.md#follow-a-car-between-workers)
 at steps 240–242. Compare ownership, the two held lanes, committed bytes
