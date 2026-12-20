@@ -6,6 +6,7 @@ from click_labels import ACTIONS, DEMO_NAMES, LABELS
 from click_trace import ClickLog
 
 _OWNERS = {
+    "native_restore": "p",
     "native_corridor": "p",
     "native_demand": "p",
     "native_handoff": "p",
@@ -183,6 +184,7 @@ def _snapshot(app, demo, initial_run):
         "coverage",
         "stream",
         "native_handoff",
+        "native_restore",
         "native_corridor",
         "native_demand",
     ):

@@ -44,6 +44,28 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Resume the native corridor
+
+With Python 3.15 and stable Rust, run
+`python -B prototypes/milestones/native_restore_demo.py`.
+Rust builds both branches in separate processes before the viewer opens.
+
+1. **Checkpoint** starts at 418. Truck 101 is moving between two lanes
+   while straddling a section boundary. Choose **Play** to see the
+   first restored step at 419. The truck retains four claims.
+2. Continue to **Clear W4** at 458. The rear clears W4 and only W3
+   remains. **Before** shows the last matching step before the gate.
+3. Choose **Gate** and **Delay gate** to compare step 980. The preview
+   shows the first mismatch. **Restore** returns to the saved command
+   at the same step.
+4. Choose **Final**, then **Check replay**. Expect 26 completed trips
+   and 716 matching steps after the checkpoint.
+
+The saved turns and sibling `.checkpoint.json` stay together. Use
+`python -B prototypes/milestones/native_restore_study.py --check PATH`
+with the turns file. See [the standalone Rust commands](../../docs/native-restore.md)
+for the native check and the first differing pair.
+
 ## Drive the native corridor
 
 Run `python -B prototypes/milestones/native_corridor_demo.py` with

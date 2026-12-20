@@ -1257,37 +1257,55 @@ independent traffic histories on a common clock. Running the full
 [storage recheck](native-corridor.md#storage-recheck) supports keeping
 compact rows for this workload.
 
+<a id="iteration-3--restore-and-compare-a-rust-run-without-python"></a>
+<a id="iteration-2--restore-and-compare-a-rust-run-without-python"></a>
+<a id="iteration-1--restore-and-compare-a-rust-run-without-python"></a>
+
+## Active demo — Restore and compare a Rust run without Python
+
+**#0093.** [Rust restore](native-restore.md) stops the corridor at
+step 418 while truck 101 holds four sections. A new process resumes
+at 419. All 716 later records match uninterrupted execution.
+
+**Demo.** [Delay one release](../prototypes/milestones/README.md#resume-the-native-corridor).
+The first difference occurs at step 980. Compare the stopped cars and
+the speed of car 0. Restore the original command and verify the save.
+
 ## Ready For Work
 
-The titles give pickup order. All three stories inherit P1 from #0056.
+All three stories inherit P1 from #0056. The titles give pickup order.
+#0094 requires Terry’s approval of #0093 before work begins.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0093 · Restore and compare a Rust run without Python | Does a fresh process preserve a lane change and detect a changed command? |
-| P2 | #0077 · Measure scaling across available CPU cores | When does adding workers stop helping at matched fidelity? |
+| P1 | #0077 · Measure scaling across available CPU cores | When does adding workers stop helping at matched fidelity? |
+| P2 | #0094 · Prove the simulation core runs without Python | Can the release binary handle the bounded commute, restore and replay on a clean host? |
 | P3 | #0115 · Keep pre-step JSON trace writes off the simulation clock | Can recording lag without distorting tick measurements or losing records? |
 
-<a id="iteration-3--restore-and-compare-a-rust-run-without-python"></a>
-<a id="iteration-2--restore-and-compare-a-rust-run-without-python"></a>
+<a id="iteration-2--measure-scaling-across-available-cpu-cores"></a>
 
-## Iteration 1 — Restore and compare a Rust run without Python
-
-**#0093.** Restore pending decisions, commands and stable IDs in a
-fresh Rust process. Keep host timing and viewport data separate.
-
-**Demo.** Save during a lane change. Compare every resumed turn with
-the uninterrupted run. Change one command and locate the first
-differing record.
-
-## Iteration 2 — Measure scaling across available CPU cores
+## Iteration 1 — Measure scaling across available CPU cores
 
 **#0077.** Compare connected networks of increasing size. Hold
 requests and fidelity fixed within each comparison. Measure native
 workers and client overhead separately.
 
+On the i7-13700H, record core placement where available. If pinning
+workers, separate performance-core and efficiency-core runs and
+include an unpinned baseline. A slower worker can reflect placement.
+
 **Demo.** Plot throughput, simulated time per wall second, worst tick
 and peak memory against worker count. Identify the first replay
 difference or the point at which adding workers stops helping.
+
+## Iteration 2 — Prove the simulation core runs without Python
+
+**#0094.** Exercise the complete bounded corridor in a clean environment
+without a Python runtime, bindings or service.
+
+**Demo.** Compare one and two workers and restored and uninterrupted
+JSON. Show the same trip in 2D. Report native time, memory and hardware
+separately. Investigate any mismatch before the morning peak.
 
 ## Iteration 3 — Keep pre-step JSON trace writes off the simulation clock
 
@@ -1432,7 +1450,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-42 unscheduled cards remain, including 4 P1 stories in the [bridge list](#bay-bridge-stories).
+41 unscheduled cards remain, including 3 P1 stories in the [bridge list](#bay-bridge-stories).
 After #0056, review language-independent messaging between workers
 and the engine (P2 #0112). Trace a car from approach to exit and
 inspect the data behind braking, acceleration, routing, worker changes

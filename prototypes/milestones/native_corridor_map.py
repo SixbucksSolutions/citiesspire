@@ -108,7 +108,7 @@ def point(v, layout, trip, distance):
     return x, track(x, "east", v["lane"] + 1)
 
 
-def draw(app, sample):
+def draw(app, sample, *, east_release=980):
     """Draw active paths only. Independent receivers separate at both shores."""
     frame = app.study
     layout = frame.configs[frame.mode]["layout"]
@@ -257,7 +257,7 @@ def draw(app, sample):
     app.text(
         1274,
         562,
-        "Oakland E3    " + ("Open" if r["open"] else "Closed to 980"),
+        "Oakland E3    " + ("Open" if r["open"] else f"Closed to {east_release}"),
         14,
         CYAN if r["open"] else STOPPED,
         True,

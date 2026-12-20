@@ -1,6 +1,7 @@
 //! A bounded composition of #0065, #0068 and disjoint #0070 paths.
 //! The two directions have no shared conflict. Commit by step, then slot.
 mod network;
+pub mod recovery;
 use super::{Config, Request, motion, number, policies::STEPS, records::rounded, west};
 use crate::identity::entity_id;
 use network::Network;
@@ -19,12 +20,33 @@ fn array(v: &Value) -> Result<&[Value], String> {
         .ok_or_else(|| "Missing corridor array".into())
 }
 
+struct Stream {
+    cfg: Config,
+    state: motion::MotionState,
+}
+
+impl Stream {
+    fn new(cfg: Config) -> Self {
+        Self {
+            state: motion::MotionState::new(&cfg),
+            cfg,
+        }
+    }
+
+    fn advance(&mut self, step: usize, open: usize) -> Result<Option<super::Frame>, String> {
+        if self.state.completed == self.cfg.requests.len() {
+            return Ok(None);
+        }
+        self.state.advance(&self.cfg, step, open).map(Some)
+    }
+}
+
 struct Local {
     slot: usize,
     id: String,
     route: usize,
     ends: Vec<f64>,
-    frames: Vec<super::Frame>,
+    stream: Stream,
 }
 
 impl Local {
@@ -44,30 +66,33 @@ impl Local {
             id: id.clone(),
         }];
         cfg.end = *ends.last().ok_or("Empty local path")?;
-        let frames = motion::run(&cfg)?;
         Ok(Self {
             slot,
             id,
             route,
             ends,
-            frames,
+            stream: Stream::new(cfg),
         })
     }
 
+    fn vehicle(&self, net: &Network, pose: &super::Pose) -> Result<Value, String> {
+        let mut row = json!({"id":self.id,"slot":self.slot,"kind":"car",
+            "lane":1,"lanes":[1],"target":null,"x":rounded(pose.x)?,"y":0.0,
+            "speed":rounded(pose.speed)?,"stopped":pose.speed<=0.0,"length":14.0});
+        locate(net, &mut row, "east", &[self.route], &self.ends)?;
+        Ok(row)
+    }
+
     fn append(
-        &self,
+        &mut self,
         net: &Network,
         step: usize,
         rows: &mut Vec<Value>,
         events: &mut Vec<Value>,
     ) -> Result<(), String> {
-        if let Some(frame) = self.frames.get(step) {
+        if let Some(frame) = self.stream.advance(step, 0)? {
             if let Some(pose) = frame.vehicles.first() {
-                let mut row = json!({"id":self.id,"slot":self.slot,"kind":"car",
-                    "lane":1,"lanes":[1],"target":null,"x":rounded(pose.x)?,"y":0.0,
-                    "speed":rounded(pose.speed)?,"stopped":pose.speed<=0.0,"length":14.0});
-                locate(net, &mut row, "east", &[self.route], &self.ends)?;
-                rows.push(row);
+                rows.push(self.vehicle(net, pose)?);
             } else {
                 events.push(json!({"slot":self.slot,"event":"complete"}));
             }
@@ -257,6 +282,88 @@ impl Ledger {
     }
 }
 
+/// Own the section claims, local links and trip accounts at the last commit.
+/// No region or lane retains an observation history for recovery.
+struct Crossing {
+    net: Network,
+    local: Vec<Local>,
+    trips: Vec<Value>,
+    ledger: Ledger,
+}
+
+impl Crossing {
+    fn new(net: Network, doc: &Value) -> Result<Self, String> {
+        let local = (0..net.local.len())
+            .map(|i| Local::new(&net, i, doc))
+            .collect::<Result<Vec<_>, _>>()?;
+        let trips = manifest(&net, doc, &local)?;
+        Ok(Self {
+            net,
+            local,
+            trips,
+            ledger: Ledger::new(),
+        })
+    }
+
+    fn commit(
+        &mut self,
+        step: usize,
+        east: Option<&Value>,
+        westbound: Option<&Value>,
+    ) -> Result<Value, String> {
+        let Self {
+            net,
+            local,
+            trips,
+            ledger,
+        } = self;
+        let mut rows = Vec::new();
+        let mut events = Vec::new();
+        let mut offmap = 0;
+        let mut receiver = json!({"free":3,"used":0,"deck_queue":0,"leader":null,"open":true,"entered":[],"cleared":[]});
+        if let Some(f) = east {
+            offmap += number(&f["counts"]["offmap"])?;
+            receiver = f["receiver"].clone();
+            events.extend_from_slice(array(&f["events"])?);
+            for body in array(&f["vehicles"])? {
+                let mut row = body.clone();
+                for key in [
+                    "lane_id",
+                    "lane_ids",
+                    "segment",
+                    "segments",
+                    "segment_id",
+                    "segment_ids",
+                ] {
+                    row.as_object_mut().ok_or("Missing east body")?.remove(key);
+                }
+                locate(net, &mut row, "east", &net.east, &EAST_ENDS)?;
+                rows.push(row);
+            }
+        }
+        for extra in local {
+            extra.append(net, step, &mut rows, &mut events)?
+        }
+        if let Some(f) = westbound {
+            offmap += number(&f["offmap"])?;
+            events.extend_from_slice(array(&f["events"])?);
+            for body in array(&f["vehicles"])? {
+                let mut row = body.clone();
+                locate(net, &mut row, "west", &net.west, &WEST_ENDS)?;
+                rows.push(row);
+            }
+        }
+        let mut sample = json!({"step":step,"substep":step%STEPS,"vehicles":rows,"events":events,
+            "west_open":step>=WEST_OPEN,"receiver":receiver});
+        ledger.account(trips, &mut sample, offmap)?;
+        Ok(
+            json!({"schema":"citiesspire.turn.v2","scenario":"native_corridor","seed":42,
+            "event":"native_corridor_frame","tick":step,"substep":step%STEPS,"case":{},"road_ids":{},
+            "state":{"sample":sample}}),
+        )
+    }
+}
+
 /// The additional trips only occupy paths disjoint from the two reference
 /// streams and each other. Both worker schedules commit in the same order.
 pub fn run(mode: &str, workers: usize) -> Result<Vec<Value>, String> {
@@ -277,58 +384,19 @@ pub fn run(mode: &str, workers: usize) -> Result<Vec<Value>, String> {
         })?
     };
     let doc = crate::input::parse(MERGE)?;
-    let local = (0..net.local.len())
-        .map(|i| Local::new(&net, i, &doc))
-        .collect::<Result<Vec<_>, _>>()?;
-    let trips = manifest(&net, &doc, &local)?;
+    let mut crossing = Crossing::new(net, &doc)?;
     let duration = east.len().max(westbound.len()) - 1;
     let mut turns = Vec::new();
-    let mut ledger = Ledger::new();
     for step in 0..=duration {
-        let mut rows = Vec::new();
-        let mut events = Vec::new();
-        let mut offmap = 0;
-        let mut receiver = json!({"free":3,"used":0,"deck_queue":0,"leader":null,"open":true,"entered":[],"cleared":[]});
-        if let Some(turn) = east.get(step) {
-            let f = &turn["state"]["sample"];
-            offmap += number(&f["counts"]["offmap"])?;
-            receiver = f["receiver"].clone();
-            events.extend_from_slice(array(&f["events"])?);
-            for body in array(&f["vehicles"])? {
-                let mut row = body.clone();
-                for key in [
-                    "lane_id",
-                    "lane_ids",
-                    "segment",
-                    "segments",
-                    "segment_id",
-                    "segment_ids",
-                ] {
-                    row.as_object_mut().ok_or("Missing east body")?.remove(key);
-                }
-                locate(&net, &mut row, "east", &net.east, &EAST_ENDS)?;
-                rows.push(row);
-            }
-        }
-        for extra in &local {
-            extra.append(&net, step, &mut rows, &mut events)?
-        }
-        if let Some(f) = westbound.get(step) {
-            offmap += number(&f["offmap"])?;
-            events.extend_from_slice(array(&f["events"])?);
-            for body in array(&f["vehicles"])? {
-                let mut row = body.clone();
-                locate(&net, &mut row, "west", &net.west, &WEST_ENDS)?;
-                rows.push(row);
-            }
-        }
-        let mut sample = json!({"step":step,"substep":step%STEPS,"vehicles":rows,"events":events,
-            "west_open":step>=WEST_OPEN,"receiver":receiver});
-        ledger.account(&trips, &mut sample, offmap)?;
-        turns.push(json!({"schema":"citiesspire.turn.v2","scenario":"native_corridor","seed":42,
-            "event":"native_corridor_frame","tick":step,"substep":step%STEPS,"case":{},"road_ids":{},
-            "state":{"sample":sample}}));
+        turns.push(crossing.commit(
+            step,
+            east.get(step).map(|t| &t["state"]["sample"]),
+            westbound.get(step),
+        )?);
     }
+    let Crossing {
+        net, trips, ledger, ..
+    } = crossing;
     if ledger.arrived.len() != trips.len() {
         return Err("Corridor did not drain".into());
     }

@@ -3,7 +3,7 @@ use super::{HELP, write_records, write_turns};
 use serde_json::{Value, json};
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
-use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
+use std::io::{self, BufWriter, Write};
 use std::path::Path;
 use traffic_case::{merge, stream_compare};
 
@@ -37,22 +37,6 @@ pub(super) fn single(policy: &OsStr, options: &[OsString]) -> Result<(), String>
         save(Path::new(path), &evidence)?;
     }
     write_records(records)
-}
-
-fn lines(path: &Path) -> Result<impl Iterator<Item = Result<Vec<u8>, String>>, String> {
-    let mut input = BufReader::new(File::open(path).map_err(|e| e.to_string())?);
-    Ok(std::iter::from_fn(move || {
-        let mut line = Vec::new();
-        match input
-            .by_ref()
-            .take(256 * 1024 + 1)
-            .read_until(b'\n', &mut line)
-        {
-            Ok(0) => None,
-            Ok(_) => Some(Ok(line)),
-            Err(e) => Some(Err(e.to_string())),
-        }
-    }))
 }
 
 fn summary(policy: &str, turns: &[Value], audit: &Value) -> Result<Value, String> {
@@ -149,8 +133,8 @@ pub(super) fn check(directory: &OsStr, options: &[OsString]) -> Result<(), Strin
         drop(out);
         if policy != "one" {
             let proof = stream_compare::compare(
-                lines(&root.join("one.jsonl"))?,
-                lines(&file)?,
+                stream_compare::lines(&root.join("one.jsonl"))?,
+                stream_compare::lines(&file)?,
                 count,
                 root,
             )?;

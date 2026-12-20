@@ -1,4 +1,5 @@
 //! Full precision, front-first merge, pass and exit weave.
+mod checkpoint;
 mod team;
 use super::policies::{
     COOLDOWN, LANE_SPACING, OPEN, PATIENCE, ROOM_GAIN, STOP_X, THRESHOLD, WEST_GATE,

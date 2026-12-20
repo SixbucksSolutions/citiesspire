@@ -30,6 +30,7 @@ from native_merge_telemetry import KEYS as NATIVE_MERGE_KEYS
 from native_merge_telemetry import valid_field as native_merge_valid_field
 from native_queue_telemetry import KEYS as NATIVE_QUEUE_KEYS
 from native_queue_telemetry import valid_field as native_queue_valid_field
+from native_restore_telemetry import valid_field as native_restore_valid_field
 from native_route_telemetry import KEYS as NATIVE_ROUTE_KEYS
 from native_route_telemetry import valid_field as native_route_valid_field
 from native_telemetry import KEYS as NATIVE_KEYS
@@ -156,6 +157,10 @@ def _valid(row, session_id):
     ):
         return False
     state = row["state"]
+    if row["demo"] == "native_restore":
+        return isinstance(state, dict) and all(
+            native_restore_valid_field(k, v) for k, v in state.items()
+        )
     if row["demo"] == "native_corridor":
         return isinstance(state, dict) and all(
             native_corridor_valid_field(k, v) for k, v in state.items()

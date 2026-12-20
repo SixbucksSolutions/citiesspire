@@ -26,7 +26,7 @@ fn lane_id(segment: &Value, lane: u8) -> Result<Value, String> {
         .ok_or_else(|| "Missing occupied lane identity".into())
 }
 
-fn vehicle(doc: &Value, cfg: &Config, pose: &Pose) -> Result<Value, String> {
+pub(super) fn vehicle(doc: &Value, cfg: &Config, pose: &Pose) -> Result<Value, String> {
     let request = cfg.requests.get(pose.slot).ok_or("Unknown pose slot")?;
     let x = rounded(pose.x)?;
     let segments = doc["body"]["paths"]["segments"]

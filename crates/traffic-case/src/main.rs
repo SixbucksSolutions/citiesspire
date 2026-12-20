@@ -12,8 +12,9 @@ use uuid::Uuid;
 
 mod handoff;
 mod replay;
+mod restore;
 
-const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case PLAN --stream 1|2\ntraffic-case PLAN --replay OTHER_PLAN NEW_DIRECTORY\ntraffic-case --corridor open|held 1|2\ntraffic-case --workday 1|2 [--seed N]\ntraffic-case --handoff one|fixed|shifted [--seed N] [--audit NEW_FILE]\ntraffic-case --handoff-check NEW_DIRECTORY [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case PLAN --stream 1|2\ntraffic-case PLAN --replay OTHER_PLAN NEW_DIRECTORY\ntraffic-case --corridor open|held 1|2\ntraffic-case --save-corridor STEP NEW_FILE\ntraffic-case --resume-corridor FILE [--delay-gate]\ntraffic-case --compare-suffix REFERENCE CANDIDATE FIRST END NEW_DIR\ntraffic-case --restore-check NEW_DIR\ntraffic-case --workday 1|2 [--seed N]\ntraffic-case --handoff one|fixed|shifted [--seed N] [--audit NEW_FILE]\ntraffic-case --handoff-check NEW_DIRECTORY [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
 
 /// v2 uses Python's shortest decimal with scientific notation below 1e-4
 /// and two digits for small exponents. Keep the underlying f64 unchanged.
@@ -39,15 +40,19 @@ fn write_records(records: Vec<serde_json::Value>) -> Result<(), String> {
     write_turns(&mut output, records)
 }
 
+fn write_turn(output: &mut impl Write, record: &serde_json::Value) -> Result<(), String> {
+    record
+        .serialize(&mut serde_json::Serializer::with_formatter(
+            &mut *output,
+            TurnFormat,
+        ))
+        .map_err(|e| e.to_string())?;
+    output.write_all(b"\n").map_err(|e| e.to_string())
+}
+
 fn write_turns(output: &mut impl Write, records: Vec<serde_json::Value>) -> Result<(), String> {
     for record in records {
-        record
-            .serialize(&mut serde_json::Serializer::with_formatter(
-                &mut *output,
-                TurnFormat,
-            ))
-            .map_err(|e| e.to_string())?;
-        output.write_all(b"\n").map_err(|e| e.to_string())?;
+        write_turn(output, &record)?;
     }
     output.flush().map_err(|e| e.to_string())
 }
@@ -105,6 +110,19 @@ fn execute() -> Result<(), String> {
         [flag] if flag == "--help" || flag == "-h" => {
             println!("{HELP}");
             return Ok(());
+        }
+        [flag, ..]
+            if matches!(
+                flag.to_str(),
+                Some(
+                    "--save-corridor"
+                        | "--resume-corridor"
+                        | "--compare-suffix"
+                        | "--restore-check"
+                )
+            ) =>
+        {
+            return restore::execute(&args);
         }
         [flag] if flag == "--notices" => {
             print!(

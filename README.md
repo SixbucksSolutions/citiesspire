@@ -37,6 +37,10 @@ even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
 
+In [Rust restore](docs/native-restore.md), save while a truck holds
+four lane sections. A fresh process finishes the crossing from the
+checkpoint. Delay one gate command to locate the first changed step.
+
 In [Rust corridor](docs/native-corridor.md), follow a westbound truck
 changing lanes for Fremont while an Oakland exit backs up onto the other
 deck. Open the exit at the same step to compare the two runs.

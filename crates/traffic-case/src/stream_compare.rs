@@ -1,6 +1,8 @@
 //! Bounded, byte-exact comparison of native canonical turn streams.
 use serde_core::Deserializer;
 use serde_json::{Value, json};
+use std::fs::File;
+use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -14,12 +16,59 @@ pub struct Timing {
 const MAX_RECORD: usize = 256 * 1024;
 const MAX_ROWS: usize = 4096 * 480;
 
-// Long replay records two directions. The handoff uses one approach.
+// Long replay records directions separately. Handoff and corridor use one list.
 const VEHICLE_PATHS: [&str; 3] = [
     "/state/sample/east/vehicles",
     "/state/sample/west/vehicles",
     "/state/sample/vehicles",
 ];
+
+/// Read native turns verbatim, including the LF. Bound the read itself so a
+/// missing line break cannot cause allocation of the rest of the recording.
+pub fn lines(path: &Path) -> Result<impl Iterator<Item = Result<Vec<u8>, String>> + use<>, String> {
+    let mut input = BufReader::new(File::open(path).map_err(|e| e.to_string())?);
+    Ok(std::iter::from_fn(move || {
+        let mut line = Vec::new();
+        match input
+            .by_ref()
+            .take(MAX_RECORD as u64 + 1)
+            .read_until(b'\n', &mut line)
+        {
+            Ok(0) => None,
+            Ok(n) if n > MAX_RECORD => Some(Err("Turn exceeds the bounded record size".into())),
+            Ok(_) => Some(Ok(line)),
+            Err(e) => Some(Err(e.to_string())),
+        }
+    }))
+}
+
+/// Compare a restored recording against ticks `start..=end` of a full native
+/// recording. Validate the skipped prefix but count only suffix records/bytes.
+pub fn compare_suffix(
+    reference: &Path,
+    candidate: &Path,
+    start: usize,
+    end: usize,
+    directory: &Path,
+) -> Result<Value, String> {
+    if start > end || end >= MAX_ROWS || !directory.is_dir() {
+        return Err("Expected a bounded tick range and existing evidence directory".into());
+    }
+    let mut full = lines(reference)?;
+    let suffix = lines(candidate)?;
+    for tick in 0..start {
+        let row = full.next().ok_or("Incomplete reference prefix")??;
+        validate(&row, tick)?;
+    }
+    compare_range(
+        full,
+        suffix,
+        start,
+        end - start + 1,
+        directory,
+        &mut Timing::default(),
+    )
+}
 
 /// Compare trusted native-generated turns, retaining the first different pair.
 /// The caller owns the existing evidence directory; files are never overwritten.
@@ -34,8 +83,8 @@ pub fn compare(
 
 /// Include the actual byte check and header validation as separate measurements.
 pub fn timed(
-    mut left: impl Iterator<Item = Result<Vec<u8>, String>>,
-    mut right: impl Iterator<Item = Result<Vec<u8>, String>>,
+    left: impl Iterator<Item = Result<Vec<u8>, String>>,
+    right: impl Iterator<Item = Result<Vec<u8>, String>>,
     expected: usize,
     directory: &Path,
     timing: &mut Timing,
@@ -45,8 +94,20 @@ pub fn timed(
             "Expected a bounded positive turn count and existing evidence directory".into(),
         );
     }
+    compare_range(left, right, 0, expected, directory, timing)
+}
+
+fn compare_range(
+    mut left: impl Iterator<Item = Result<Vec<u8>, String>>,
+    mut right: impl Iterator<Item = Result<Vec<u8>, String>>,
+    first_tick: usize,
+    expected: usize,
+    directory: &Path,
+    timing: &mut Timing,
+) -> Result<Value, String> {
     let mut bytes = 0_u64;
     for index in 0..=expected {
+        let tick = first_tick + index;
         let a = left.next().transpose()?;
         let b = right.next().transpose()?;
         if a.is_none() && b.is_none() {
@@ -65,7 +126,7 @@ pub fn timed(
             && let Some(record) = &a
         {
             let start = Instant::now();
-            validate(record, index)?;
+            validate(record, tick)?;
             timing.validation += start.elapsed();
             bytes += u64::try_from(record.len()).map_err(|e| e.to_string())?;
             continue;
@@ -85,8 +146,8 @@ pub fn timed(
                 .unwrap_or_else(|| ("bytes".into(), Value::Null, Value::Null)),
             _ => (
                 "record".into(),
-                json!(if a.is_empty() { "EOF" } else { "invalid JSON" }),
-                json!(if b.is_empty() { "EOF" } else { "invalid JSON" }),
+                record_status(&a, av.as_ref()),
+                record_status(&b, bv.as_ref()),
             ),
         };
         let ids = changed_ids(av.as_ref(), bv.as_ref());
@@ -96,7 +157,7 @@ pub fn timed(
             .position(|(x, y)| x != y)
             .unwrap_or(a.len().min(b.len()));
         let mut report = json!({"passed":false,"matched":index,"total":expected,"bytes":bytes,
-            "first":{"record":index+1,"tick":index,"substep":index%12,"field":field,
+            "first":{"record":index+1,"tick":tick,"substep":tick%12,"field":field,
                 "expected":old,"actual":new,"vehicle_ids":ids,"byte_in_record":offset}});
         if let (Some(old), Some(new)) = (&av, &bv) {
             for path in VEHICLE_PATHS {
@@ -126,12 +187,24 @@ pub fn timed(
     Err("Turn count validation failed".into())
 }
 
+fn record_status(bytes: &[u8], parsed: Option<&Value>) -> Value {
+    if bytes.is_empty() {
+        json!("EOF")
+    } else if parsed.is_some() {
+        json!("present")
+    } else {
+        json!("invalid JSON")
+    }
+}
+
 fn validate(record: &[u8], index: usize) -> Result<(), String> {
     if record.len() > MAX_RECORD
         || record.last() != Some(&b'\n')
         || record[..record.len().saturating_sub(1)].contains(&b'\n')
+        || record.contains(&b'\r')
+        || std::str::from_utf8(record).is_err()
     {
-        return Err("Invalid bounded LF turn framing".into());
+        return Err("Invalid bounded UTF-8 LF turn framing".into());
     }
     let mut parser = serde_json::Deserializer::from_slice(record);
     parser
@@ -270,6 +343,125 @@ mod tests {
     }
     fn rows(values: &[&str]) -> impl Iterator<Item = Result<Vec<u8>, String>> {
         values.iter().map(|v| Ok(v.as_bytes().to_vec()))
+    }
+
+    fn turn(tick: usize) -> String {
+        let row = json!({"schema":"citiesspire.turn.v2","tick":tick,"substep":tick%12,
+            "state":{"sample":{"vehicles":[{"id":"vehicle_a","slot":0}]}}});
+        format!("{row}\n")
+    }
+
+    #[test]
+    fn suffix_counts_only_compared_rows_and_preserves_absolute_time()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = directory();
+        let full = dir.join("full.jsonl");
+        let suffix = dir.join("suffix.jsonl");
+        let turns: Vec<_> = (0..=13).map(turn).collect();
+        let resumed = turns[11..].concat();
+        std::fs::write(&full, turns.concat())?;
+        std::fs::write(&suffix, &resumed)?;
+        let check = || compare_suffix(&full, &suffix, 11, 13, &dir);
+        assert_eq!(
+            check()?,
+            json!({"passed":true,"matched":3,"total":3,"bytes":resumed.len(),"first":null})
+        );
+
+        let changed = turns[12].replace("\"slot\":0", "\"slot\":1");
+        std::fs::write(&suffix, format!("{}{changed}broken\n", turns[11]))?;
+        let result = check()?;
+        assert_eq!(result["passed"], false);
+        assert_eq!(result["matched"], 1);
+        assert_eq!(result["total"], 3);
+        assert_eq!(result["bytes"], turns[11].len());
+        let first = &result["first"];
+        assert_eq!(first["record"], 2);
+        assert_eq!(first["tick"], 12);
+        assert_eq!(first["substep"], 0);
+        assert_eq!(first["field"], "state.sample.vehicles[0].slot");
+        assert_eq!(first["vehicle_ids"], json!(["vehicle_a"]));
+        assert_eq!(first["vehicle_field"], first["field"]);
+        assert_eq!(first["expected"], 0);
+        assert_eq!(first["actual"], 1);
+        let saved = Path::new(first["evidence"].as_str().ok_or("Missing path")?);
+        assert_eq!(
+            std::fs::read(saved.join("expected.jsonl"))?,
+            turns[12].as_bytes()
+        );
+        assert_eq!(
+            std::fs::read(saved.join("actual.jsonl"))?,
+            changed.as_bytes()
+        );
+        let summary: Value = serde_json::from_slice(&std::fs::read(saved.join("summary.json"))?)?;
+        assert_eq!(summary, result);
+        std::fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn suffix_preserves_eof_and_partial_line_evidence() -> Result<(), Box<dyn std::error::Error>> {
+        let dir = directory();
+        let full = dir.join("full.jsonl");
+        let suffix = dir.join("suffix.jsonl");
+        std::fs::write(&full, [turn(0), turn(1)].concat())?;
+        let check = || compare_suffix(&full, &suffix, 1, 1, &dir);
+        std::fs::write(&suffix, "")?;
+        let short = check()?;
+        assert_eq!(short["first"]["actual"], "EOF");
+        assert_eq!(short["first"]["expected"], "present");
+        assert_eq!(short["first"]["tick"], 1);
+        assert_eq!(short["matched"], 0);
+        std::fs::write(&suffix, [turn(1), turn(2)].concat())?;
+        let extra = check()?;
+        assert_eq!(extra["first"]["expected"], "EOF");
+        assert_eq!(extra["first"]["actual"], "present");
+        assert_eq!(extra["first"]["record"], 2);
+        assert_eq!(extra["first"]["tick"], 2);
+        assert_eq!(extra["matched"], 1);
+        assert_eq!(extra["passed"], false);
+        std::fs::write(&suffix, turn(1).trim_end())?;
+        let partial = check()?;
+        assert_eq!(partial["first"]["field"], "bytes");
+        assert_eq!(partial["first"]["byte_in_record"], turn(1).len() - 1);
+        std::fs::write(&suffix, vec![b'x'; MAX_RECORD + 1])?;
+        assert!(check().is_err());
+        std::fs::remove_dir_all(dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn suffix_rejects_bad_ranges_prefixes_and_matching_invalid_turns()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = directory();
+        let full = dir.join("full.jsonl");
+        let suffix = dir.join("suffix.jsonl");
+        let check = |start, end| compare_suffix(&full, &suffix, start, end, &dir);
+        std::fs::write(&full, [turn(0), turn(1)].concat())?;
+        std::fs::write(&suffix, turn(1))?;
+        assert!(check(2, 1).is_err());
+        assert!(check(1, usize::MAX).is_err());
+        assert!(check(1, 2).is_err());
+        assert!(compare_suffix(&full, &suffix, 1, 1, &full).is_err());
+        for prefix in [
+            turn(1),
+            turn(0).replace("\"substep\":0", "\"substep\":1"),
+            turn(0).replace("v2", "v1"),
+            turn(0).replace('\n', "\r\n"),
+            "x".repeat(MAX_RECORD + 1),
+            "broken\n".into(),
+        ] {
+            std::fs::write(&full, prefix + &turn(1))?;
+            assert!(check(1, 1).is_err());
+        }
+        std::fs::write(&full, "")?;
+        assert!(check(1, 1).is_err());
+        for bad in [turn(0), turn(1).trim_end().into(), turn(1) + &turn(2)] {
+            std::fs::write(&full, turn(0) + &bad)?;
+            std::fs::write(&suffix, &bad)?;
+            assert!(check(1, 1).is_err());
+        }
+        std::fs::remove_dir_all(dir)?;
+        Ok(())
     }
     #[test]
     fn retains_first_pair_without_clobbering() -> Result<(), String> {

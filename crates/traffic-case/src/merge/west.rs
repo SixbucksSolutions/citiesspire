@@ -29,7 +29,7 @@ pub(super) const ARRIVALS: [(usize, u8); 12] = [
     (362, 4),
 ];
 
-fn config(destination: u8) -> Result<Config, String> {
+pub(super) fn config(destination: u8) -> Result<Config, String> {
     if !matches!(destination, 3 | 5) {
         return Err("Expected a lane adjacent to the westbound truck".into());
     }
@@ -68,40 +68,46 @@ fn config(destination: u8) -> Result<Config, String> {
     })
 }
 
+pub(super) fn vehicles(cfg: &Config, poses: &[super::Pose]) -> Result<Vec<Value>, String> {
+    poses
+        .iter()
+        .map(|pose| {
+            let request = cfg
+                .requests
+                .get(pose.slot)
+                .ok_or("Unknown westbound vehicle slot")?;
+            Ok(json!({
+                "slot": WEST_SLOT_BASE + pose.slot,
+                "id": request.id,
+                "kind": request.kind,
+                "x": rounded(pose.x)?,
+                "y": rounded(pose.y)?,
+                "speed": rounded(pose.speed)?,
+                "length": request.length,
+                "lane": pose.lane,
+                "target": pose.target,
+                "lanes": occupied(pose),
+                "stopped": pose.speed <= 0.0,
+            }))
+        })
+        .collect()
+}
+pub(super) fn project(cfg: &Config, frame: super::Frame) -> Result<Value, String> {
+    let vehicles = vehicles(cfg, &frame.vehicles)?;
+    Ok(json!({
+        "vehicles": vehicles,
+        "events": frame.events,
+        "offmap": frame.offmap,
+    }))
+}
+
 pub(super) fn run(destination: u8, release: usize) -> Result<Vec<Value>, String> {
     let cfg = config(destination)?;
     let mut state = MotionState::new(&cfg);
     let mut frames = Vec::new();
     for step in 0..cfg.max_steps {
         let frame = state.advance(&cfg, step, release)?;
-        let vehicles = frame
-            .vehicles
-            .iter()
-            .map(|pose| {
-                let request = cfg
-                    .requests
-                    .get(pose.slot)
-                    .ok_or("Unknown westbound vehicle slot")?;
-                Ok(json!({
-                    "slot": WEST_SLOT_BASE + pose.slot,
-                    "id": request.id,
-                    "kind": request.kind,
-                    "x": rounded(pose.x)?,
-                    "y": rounded(pose.y)?,
-                    "speed": rounded(pose.speed)?,
-                    "length": request.length,
-                    "lane": pose.lane,
-                    "target": pose.target,
-                    "lanes": occupied(pose),
-                    "stopped": pose.speed <= 0.0,
-                }))
-            })
-            .collect::<Result<Vec<_>, String>>()?;
-        frames.push(json!({
-            "vehicles": vehicles,
-            "events": frame.events,
-            "offmap": frame.offmap,
-        }));
+        frames.push(project(&cfg, frame)?);
         if state.completed == cfg.requests.len() {
             return Ok(frames);
         }

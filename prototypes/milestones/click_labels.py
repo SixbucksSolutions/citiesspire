@@ -1,6 +1,7 @@
 """Closed vocabulary for opt-in click diagnostics. Never send arbitrary UI text."""
 
 DEMO_NAMES = {
+    "NativeRestoreWindow": "native_restore",
     "NativeCorridorWindow": "native_corridor",
     "NativeDemandWindow": "native_demand",
     "NativeHandoffWindow": "native_handoff",
@@ -52,6 +53,8 @@ DEMO_NAMES = {
 DEMOS = frozenset(DEMO_NAMES.values())
 SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
+    "Checkpoint": "checkpoint",
+    "Clear W4": "clear_w4",
     "Held exit": "held_exit",
     "Open exit": "open_exit",
     "Receiver": "receiver",

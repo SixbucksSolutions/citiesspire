@@ -26,6 +26,7 @@ from native_demand_telemetry import safe_fields as native_demand_fields
 from native_handoff_telemetry import safe_fields as native_handoff_fields
 from native_merge_telemetry import safe_fields as native_merge_fields
 from native_queue_telemetry import safe_fields as native_queue_fields
+from native_restore_telemetry import safe_fields as native_restore_fields
 from native_route_telemetry import safe_fields as native_route_fields
 from native_telemetry import safe_fields as native_fields
 from native_weave_telemetry import safe_fields as native_weave_fields
@@ -258,6 +259,14 @@ class PlaytestReader:
         if native and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        native_restore = native_restore_fields(_mapping(row.get("native_restore")))
+        if (
+            native_restore
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         native_corridor = native_corridor_fields(_mapping(row.get("native_corridor")))
         if (
             native_corridor
@@ -466,6 +475,11 @@ class PlaytestReader:
             return " ".join(parts)
         if native:
             parts.extend(f"native_{key}={value}" for key, value in native.items())
+            return " ".join(parts)
+        if native_restore:
+            parts.extend(
+                f"native_restore_{key}={value}" for key, value in native_restore.items()
+            )
             return " ".join(parts)
         if native_corridor:
             parts.extend(
