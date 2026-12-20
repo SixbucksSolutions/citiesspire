@@ -413,6 +413,10 @@ Reloading or moving work between machines must preserve the original IDs.
 The [identity helper](../prototypes/milestones/sim_identity.py) derives a
 UUID from the world, seed, entity type and immutable key. Each CitiesSpire
 UUID gets a readable prefix such as `citizen_`, `building_` or `vehicle_`.
+Use `citizen_` for the person across travel modes. Driving, riding and
+walking are roles or activities. A citizen who parks and continues on
+foot keeps the same ID. The vehicle retains its own `vehicle_` ID.
+
 Vehicles preserve the original seed-and-slot formula and version-4 bits.
 That ID may repeat in unrelated fixtures. Match trips within the same
 scenario and demand family. Include that context when combining datasets.

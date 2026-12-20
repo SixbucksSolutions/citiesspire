@@ -39,7 +39,7 @@ The desktop demos use Python 3.15 or newer with Tkinter.
 
 In [Rust demand](docs/native-demand.md), follow the two commutes
 through all 231,000 departures. Inspect a car or truck and check its
-driver and vehicle IDs against both native worker schedules.
+citizen and vehicle IDs against both native worker schedules.
 Thanks to [Caltrans, the Python contributors, rand_mt and RustCrypto](CREDITS.md#native-workday-generator)
 for the source counts and reproducible sampling tools.
 

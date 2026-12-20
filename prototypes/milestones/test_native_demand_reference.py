@@ -67,7 +67,7 @@ class NativeDemandReferenceTests(unittest.TestCase):
         expected_vehicle = schedule["west"][0].identity(42, "west")
         expected_driver = sim_identity.creation(
             42,
-            "driver",
+            "citizen",
             ("west", 0),
             created_tick=10,
             world=day_demand.WORLD,
@@ -75,8 +75,8 @@ class NativeDemandReferenceTests(unittest.TestCase):
         self.assertEqual(west_slot0["vehicle"], expected_vehicle)
         self.assertEqual(west_slot0["driver"], expected_driver)
         self.assertTrue(west_slot0["vehicle"]["id"].startswith("vehicle_"))
-        self.assertTrue(west_slot0["driver"]["id"].startswith("driver_"))
-        self.assertEqual(west_slot0["driver"]["type"], "driver")
+        self.assertTrue(west_slot0["driver"]["id"].startswith("citizen_"))
+        self.assertEqual(west_slot0["driver"]["type"], "citizen")
         self.assertEqual(west_slot0["driver"]["created_tick"], 10)
         self.assertEqual(west_slot0["driver"]["created_substep"], 0)
         self.assertNotEqual(west_slot0["vehicle"]["id"], west_slot0["driver"]["id"])

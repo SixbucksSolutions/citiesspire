@@ -51,8 +51,8 @@ from the repository root. The window opens after it compares both
 native worker schedules with the Python 3.15 reference.
 
 1. Choose **Play**. **First trips** stops at 00:05 with 263 requests.
-   Choose **Truck** and **Eastbound** to see a different driver and
-   vehicle at the same cutoff. The filters only affect the inspector.
+   Choose **Truck** and **Eastbound** to inspect the citizen and
+   vehicle IDs at the same cutoff. The filters only affect the inspector.
 2. Continue to **West peak** at 05:00. The 04:00 bar has 9,368 requests.
    **Morning** totals the six hours starting at 04:00.
 3. **East peak** stops at 14:00 after the 8,542-request hour.

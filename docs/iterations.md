@@ -1222,7 +1222,7 @@ worker was fastest in this case. Parallel scaling remains on #0077.
 
 **#0090.** [Rust demand](native-demand.md) streams 231,000 requests
 on one or two workers. Every request matches the reference, including
-the vehicle ID and an added driver identity. The workload is ready
+the vehicle ID and the ID of the citizen driving it. The workload is ready
 for the next driving experiments.
 
 **Demo.** [Inspect both peaks](../prototypes/milestones/README.md#inspect-native-departures).

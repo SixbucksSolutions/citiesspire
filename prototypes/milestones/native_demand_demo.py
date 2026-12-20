@@ -34,9 +34,7 @@ def insight(step, profile):
     if step == END:
         return "The departure day is complete. Trips may still be on the road."
     if step == STOPS["first"]:
-        return (
-            "Inspect a car or truck below. Each request creates a driver and vehicle."
-        )
+        return "Inspect a car or truck below to see the citizen driving it."
     for d in DIRECTIONS:
         h, peak = PEAK_HOURS[d]
         if step == (h + 1) * PER_HOUR:
@@ -233,7 +231,7 @@ class NativeDemandWindow(ComparisonWindow):
             self.text(
                 45,
                 759,
-                "Each vehicle and its driver keep their own ID across worker schedules.",
+                "The same citizen and vehicle IDs appear in both worker schedules.",
                 16,
                 SLATE,
             )
@@ -247,7 +245,9 @@ class NativeDemandWindow(ComparisonWindow):
             True,
         )
         for index, key in enumerate(("vehicle", "driver")):
-            self.text(45, 705 + index * 35, key.capitalize(), 16, SLATE, True)
+            self.text(
+                45, 705 + index * 35, trip[key]["type"].capitalize(), 16, SLATE, True
+            )
             self.text(145, 705 + index * 35, trip[key]["id"], 17, INK)
         self.text(
             45,

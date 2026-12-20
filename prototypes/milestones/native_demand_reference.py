@@ -17,7 +17,7 @@ def _encode(seed: int, direction: str, request: day_demand.Request) -> bytes:
         "vehicle": request.identity(seed, direction),
         "driver": sim_identity.creation(
             seed,
-            "driver",
+            "citizen",
             (direction, request.slot),
             created_tick=request.second,
             world=day_demand.WORLD,

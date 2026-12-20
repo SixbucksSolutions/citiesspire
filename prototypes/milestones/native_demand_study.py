@@ -11,13 +11,13 @@ from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
 
-from day_demand import AADT, DAY, DIRECTIONS, TRUCK_AADT, profile
+from day_demand import AADT, DAY, DIRECTIONS, TRUCK_AADT, WORLD, profile
 from intake_study import WINDOW, build
 from native_demand_reference import reference
 from native_queue_study import compare
 from run_trace import default_directory
 from scaling_study import save_mismatch
-from sim_identity import json_bytes
+from sim_identity import creation, json_bytes
 from trace_ids import SCHEMA, new_run_id, new_session_id
 from turn_export import TurnStream
 
@@ -93,7 +93,7 @@ def checked(expected, one, two, directory):
         yield first
 
 
-def snapshots(lines):
+def snapshots(lines, *, legacy_seed=None):
     """Frame k covers [midnight, k * 300). Its digest covers every request so far."""
     hours = {direction: [0] * 24 for direction in DIRECTIONS}
     last = {direction: {} for direction in DIRECTIONS}
@@ -122,11 +122,22 @@ def snapshots(lines):
             step += 1
         direction, kind = row["direction"], row["class"]
         hours[direction][second // 3600] += 1
-        last[direction][kind] = row
         if kind == "truck":
             trucks += 1
         else:
             cars += 1
+        if legacy_seed is not None:
+            # Only for saved workdays from before citizen IDs. Rebuild the
+            # original role-specific bytes *after* verifying current requests.
+            row["driver"] = creation(
+                legacy_seed,
+                "driver",
+                (direction, row["slot"]),
+                created_tick=second,
+                world=WORLD,
+            )
+            line = json_bytes(row) + b"\n"
+        last[direction][kind] = row
         digest.update(line)
     if (
         cars + trucks != AADT
@@ -143,7 +154,10 @@ class Study:
     holds = STOPS
     end = END
 
-    def __init__(self, seed=42, *, executable=None, directory=None, cancel=None):
+    def __init__(
+        self, seed=42, *, executable=None, directory=None, cancel=None, _legacy=False
+    ):
+        self._legacy = _legacy
         self.seed = seed
         expected = reference(seed)
         self.exe = executable or build()
@@ -156,19 +170,29 @@ class Study:
             native(self.exe, seed, 1, cancel=cancel) as one,
             native(self.exe, seed, 2, cancel=cancel) as two,
         ):
-            self.frames = list(snapshots(checked(expected, one, two, self.directory)))
+            self.frames = list(
+                snapshots(
+                    checked(expected, one, two, self.directory),
+                    legacy_seed=seed if _legacy else None,
+                )
+            )
         self.profile = self.frames[-1]["hours"]
 
-    def setup(self):
+    @staticmethod
+    def _setup(legacy):
         return {
             "scenario": "native_demand",
             "duration": END,
             "inputs": {
                 "seconds_per_frame": INTERVAL,
-                "world": "bay-workday",
+                "world": WORLD,
+                **({} if legacy else {"driver_type": "citizen"}),
                 "order": list(DIRECTIONS),
             },
         }
+
+    def setup(self):
+        return self._setup(self._legacy)
 
     def sample(self, step):
         if type(step) is not int or not 0 <= step <= self.end:
@@ -206,10 +230,23 @@ class Study:
             yield json_bytes(turn) + b"\n"
 
     def verify(self, path, *, cancel=None):
-        fresh = Study(
-            self.seed, executable=self.exe, directory=self.directory, cancel=cancel
-        )
         with Path(path).open("rb") as file:
+            # Select the old projection only for that exact setup. Compare
+            # the entire saved file including its header in both cases.
+            try:
+                legacy = json.loads(file.readline(4096))["setup"] == self._setup(
+                    legacy=True
+                )
+            except ValueError, KeyError, TypeError, RecursionError:
+                legacy = False
+            file.seek(0)
+            fresh = Study(
+                self.seed,
+                executable=self.exe,
+                directory=self.directory,
+                cancel=cancel,
+                _legacy=legacy,
+            )
             return compare(fresh.turns(), file, directory=self.directory)
 
 

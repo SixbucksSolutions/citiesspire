@@ -56,7 +56,7 @@ class NativeDemandTests(unittest.TestCase):
             trip["vehicle"]["id"], "vehicle_20e30f2a-a948-4f46-aebd-5eeeacbd3522"
         )
         self.assertEqual(
-            trip["driver"]["id"], "driver_bd215f2e-6e24-4f12-b065-900187417053"
+            trip["driver"]["id"], "citizen_af85210f-0ed2-4119-81f2-1dc421893e20"
         )
         self.assertEqual(trip["driver"]["created_tick"], 225)
         trip.clear()
@@ -64,6 +64,26 @@ class NativeDemandTests(unittest.TestCase):
         for bad in (-1, True, END + 1):
             with self.assertRaises(ValueError):
                 s.sample(bad)
+
+    def test_legacy_driver_recording_verifies_without_rewriting(self):
+        legacy = Study(42, executable=self.exe, directory=self.folder, _legacy=True)
+        self.assertNotIn("driver_type", legacy.setup()["inputs"])
+        self.assertEqual(self.study.setup()["inputs"]["driver_type"], "citizen")
+        self.assertEqual(
+            legacy.frames[-1]["request_sha256"],
+            "c4ae0fe82932ea1360c99a189a4f5290ea6f7c18740c8bd64bfe7b6f43798f82",
+        )
+        old = legacy.frames[1]["last"]["west"]["truck"]
+        new = self.study.frames[1]["last"]["west"]["truck"]
+        self.assertEqual(
+            old["driver"]["id"], "driver_bd215f2e-6e24-4f12-b065-900187417053"
+        )
+        self.assertEqual({**old, "driver": new["driver"]}, new)
+        saved = self.folder / "original.jsonl"
+        before = b"".join(legacy.turns())
+        saved.write_bytes(before)
+        self.assertTrue(self.study.verify(saved)["passed"])
+        self.assertEqual(saved.read_bytes(), before)
 
     def test_invalid_cli_before_emitting_rows(self):
         for args in (
@@ -142,6 +162,8 @@ class NativeDemandTests(unittest.TestCase):
                 trip = self.study.sample(1)["last"]["east"]["truck"]
                 drawn = [c.kwargs["text"] for c in app.view.create_text.call_args_list]
                 self.assertIn(trip["driver"]["id"], drawn)
+                self.assertIn("Citizen", drawn)
+                self.assertNotIn("Driver", drawn)
                 run, state = _snapshot(
                     SimpleNamespace(p=p), "native_demand", trace.run_id
                 )
@@ -285,12 +307,13 @@ class VerificationTests(unittest.TestCase):
         app.reader = Mock()
         app.p = Mock()
         app.p.trace.turn_error = None
-        app.p.trace.turn_path = "unused"
         app.study = Study.__new__(Study)
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         app.study.seed, app.study.exe = 42, "unused"
         app.study.directory = Path(temporary.name)
+        app.p.trace.turn_path = app.study.directory / "turns.jsonl"
+        app.p.trace.turn_path.write_bytes(b"")
         app.pool = ThreadPoolExecutor(max_workers=1)
         with patch("native_demand_study.subprocess.Popen", side_effect=stall):
             try:

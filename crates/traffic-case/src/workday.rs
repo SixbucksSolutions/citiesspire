@@ -10,6 +10,7 @@ use std::{iter::Peekable, sync::mpsc, thread};
 const DAY: u32 = 86_400;
 const MINUTE: u32 = 60;
 const WORLD: &str = "bay-workday";
+const CITIZEN: &str = "citizen";
 
 /// One committed request. Both entities enter at the requested second,
 /// before any admission or interaction with an actual road.
@@ -20,6 +21,7 @@ pub struct Request {
     pub slot: u32,
     pub truck: bool,
     pub vehicle: String,
+    /// Citizen ID. Driving is the role this person has on this trip.
     pub driver: String,
 }
 
@@ -32,7 +34,7 @@ impl Request {
             slot: p.slot,
             truck: p.truck,
             vehicle: entity_id(seed, WORLD, "vehicle", &key)?,
-            driver: entity_id(seed, WORLD, "driver", &key)?,
+            driver: entity_id(seed, WORLD, CITIZEN, &key)?,
         })
     }
 
@@ -46,7 +48,7 @@ impl Request {
             "class": if self.truck {"truck"} else {"car"},
             "direction": self.direction, "slot": self.slot, "second": self.second,
             "vehicle": created("vehicle", &self.vehicle),
-            "driver": created("driver", &self.driver)
+            "driver": created(CITIZEN, &self.driver)
         })
     }
 }
@@ -132,6 +134,30 @@ pub fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn driving_is_a_role_of_the_citizen() -> Result<(), String> {
+        let request = Request::commit(
+            42,
+            "west",
+            Proposal {
+                slot: 94,
+                second: 225,
+                truck: true,
+            },
+        )?;
+        let row = request.record();
+        assert_eq!(row["driver"]["type"], "citizen");
+        assert_eq!(
+            row["driver"]["id"],
+            entity_id(42, WORLD, "citizen", &json!(["west", 94]))?
+        );
+        assert_eq!(
+            row["vehicle"]["id"],
+            "vehicle_20e30f2a-a948-4f46-aebd-5eeeacbd3522"
+        );
+        Ok(())
+    }
 
     #[test]
     fn worker_streams_match_across_minute_and_hour_boundaries() -> Result<(), String> {

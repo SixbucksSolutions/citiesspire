@@ -62,11 +62,13 @@ Worker identity and completion order never enter the output.
   `vehicle` and `driver`. Each creation contains an ID, type,
   `created_tick` equal to the requested second and `created_substep` zero.
 - The vehicle preserves the #0051 key of direction and slot in the
-  `bay-workday` world. #0090 adds one driver per trip using the same
-  key and the distinct type `driver`. The [Python adapter](../prototypes/milestones/native_demand_reference.py)
-  checks that extension using the project's existing creation rule.
-  Driver behavior and repeat journeys by a single person are outside
-  this experiment.
+  `bay-workday` world. The `driver` field records who drives this trip.
+  Its entity type is `citizen`, with a `citizen_` ID that belongs to
+  the [person across travel modes](simulation.md#entity-identity-and-recording-time).
+  This fixture creates one citizen per request with the same directional
+  key as the vehicle. It does not simulate parking or repeat journeys.
+  The [Python adapter](../prototypes/milestones/native_demand_reference.py)
+  checks the same identity rule independently.
 - The reference adapter keeps the original directional request tuples.
   It merges them into a stream. Rust does not read either tuple.
 
@@ -85,6 +87,12 @@ bytes. Switching the inspected trip leaves the recording unchanged.
 repeats the full comparison and compares the saved snapshot bytes. Use
 `--check PATH` on the Python command with the window's saved turns file
 for the same check without Tk.
+
+New snapshots declare `driver_type` as `citizen` in their setup inputs.
+Changing the creation type also changes the derived UUID. For recordings
+with the original setup, the verifier reconstructs the old `driver_`
+records after checking the new streams. It compares all original bytes
+and leaves the saved file untouched.
 
 Seeds 42 and −7 matched across one and two workers on Windows and
 in a Linux environment with only the native executable mounted. The
