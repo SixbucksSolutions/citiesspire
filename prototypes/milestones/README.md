@@ -27,6 +27,7 @@ Run `python -B prototypes/milestones/native_weave_demo.py` with Python
 3.15 and the stable Rust toolchain. Both panels show Rust traffic.
 The Python cases check the recording independently. Both panels show
 the same direction of travel. Gold marks car 0 and blue marks truck 1.
+Cyan brackets mark the reserved lanes until the rear clears the change.
 
 **Pass** opens first. Use **Play** in the top bar for one stop at a
 time, or select a stop in the second row.
@@ -42,7 +43,8 @@ time, or select a stop in the second row.
 
 Choose **Check replay** at the top right to verify all 455 records.
 
-Choose **Weave** near the left end of the second row. The lower ramp
+Choose **Weave** near the left end of the second row. Both panels keep
+the full 650-unit road in view, including the fork at 480. The lower ramp
 truck arrives one movement step later. **Gap** pauses at 226. Compare
 the 14.46 and 12.66 openings with the 13.86 required. The upper car
 holds both lanes. The lower car waits. At **Cutoff** (248) it has run

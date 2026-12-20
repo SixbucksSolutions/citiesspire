@@ -8,7 +8,7 @@ from comparison_window import WASH, ComparisonWindow
 from loop_flow import LENGTH
 from native_weave_playback import Playback
 from native_weave_study import Study
-from replay_demo import INK, MINT, NAVY, PAPER
+from replay_demo import CYAN, INK, MINT, NAVY, PAPER
 from report_canvas import SLATE, SOFT, TEAL
 from weave_demo import ORIGIN, SCALE, project
 
@@ -17,7 +17,7 @@ TRUCK = "#9ddfff"
 RED = "#832f1a"
 ROAD = "#243e4c"
 LEFT, RIGHT = 95, 787
-ZOOM = 2.0
+PASS_ZOOM = 2.0
 
 
 def body(frame):
@@ -79,19 +79,28 @@ class NativeWeaveWindow(ComparisonWindow):
             sample[k] or {"vehicles": [], "counts": self.study.last_counts[k]}
             for k in arms
         ]
-        focus = next((body(f) for f in frames if body(f)), None)
-        length = self.study.setup()["layout"].get("length", LENGTH)
-        origin = max(0, min((focus["x"] if focus else length) - 195, length - 290))
+        layout = self.study.setup()["layout"]
+        # Keep the complete weave visible even before car 0 enters. Only
+        # the passing comparison follows the driver with a closer camera.
+        origin = 0
+        if case == "pass":
+            focus = next((body(f) for f in frames if body(f)), None)
+            position = (
+                focus["x"]
+                if focus
+                else (LENGTH if any(f["counts"]["completed"] for f in frames) else 0)
+            )
+            origin = max(0, min(position - 195, LENGTH - 290))
         self.box(24, 149, 763, 48, NAVY)
         for x, color, label in (
             (42, CAR, "Car 0"),
             (182, TRUCK, "Truck 1"),
-            (340, MINT, "Actual lane reservations"),
+            (340, CYAN, "Reserved lanes"),
         ):
             self.box(x, 166, 20, 13, color)
             self.text(x + 30, 173, label, 15, PAPER, True)
         for i, (frame, name) in enumerate(zip(frames, names, strict=True)):
-            self.road(frame, 218 + i * 208, origin, name, length)
+            self.road(frame, 218 + i * 208, origin, name, layout)
         self.text(
             24,
             653,
@@ -103,7 +112,7 @@ class NativeWeaveWindow(ComparisonWindow):
         self.text(
             24,
             686,
-            "Mint brackets show lanes the engine actually holds during a change.",
+            "Cyan brackets mark both lanes until the vehicle clears its original lane.",
             15,
             SLATE,
         )
@@ -126,12 +135,17 @@ class NativeWeaveWindow(ComparisonWindow):
         )
         self.details(frames, names)
 
-    def road(self, frame, top, origin, name, length):
+    def road(self, frame, top, origin, name, layout):
+        weave = self.study.case == "weave"
+        length = layout.get("length", LENGTH)
+        zoom = (RIGHT - LEFT) / length if weave else PASS_ZOOM
+        end_view = length if weave else min(length, origin + (RIGHT - LEFT) / zoom)
+        lateral_scale = 1.22 if weave else 1.45
         self.text(24, top, name + "  /  Rust", 18, INK, True)
         self.text(
             RIGHT,
             top,
-            f"{origin:.0f} – {origin + (RIGHT - LEFT) / ZOOM:.0f} map units →",
+            f"{origin:.0f} – {end_view:.0f} map units →",
             14,
             SLATE,
             False,
@@ -139,13 +153,12 @@ class NativeWeaveWindow(ComparisonWindow):
         )
         y = top + 34
         self.box(24, y - 21, 763, 151, SOFT)
-        weave = self.study.case == "weave"
 
         def point(x, lateral):
             if weave:
                 px, py = project(x, lateral)
                 x, lateral = (px - ORIGIN) / SCALE, py / SCALE
-            return LEFT + (x - origin) * ZOOM, y + lateral * 1.45
+            return LEFT + (x - origin) * zoom, y + lateral * lateral_scale
 
         def line(points, color, width):
             self.view.create_line(
@@ -154,26 +167,25 @@ class NativeWeaveWindow(ComparisonWindow):
                 width=self.px(width),
             )
 
-        merge = self.study.setup()["layout"].get("merge_end", MERGE_END)
+        merge = layout.get("merge_end", MERGE_END)
         for lane in (1, 2, 3):
             end = merge if lane == 3 else length
             points = [
                 point(x, (lane - 1) * 24)
-                for x in range(max(0, int(origin)), int(min(end, origin + 346)) + 1, 2)
+                for x in range(max(0, int(origin)), int(min(end, end_view)) + 1, 2)
             ]
             if len(points) > 1:
-                line(points, ROAD, 32)
+                line(points, ROAD, 27 if weave else 32)
             if points:
                 self.text(
                     58,
-                    y + (lane - 1) * 35,
+                    y + (lane - 1) * 24 * lateral_scale,
                     f"L_E{lane}" if lane != 3 else "Ramp 3",
                     13,
                     INK,
                     True,
                     "center",
                 )
-        layout = self.study.setup()["layout"]
         markers = (
             ((layout.get("last_start"), "Last start"), (layout.get("fork"), "Fork"))
             if weave
@@ -196,8 +208,8 @@ class NativeWeaveWindow(ComparisonWindow):
                     a, yy = point(v["x"] - v["length"], (lane - 1) * 24)
                     b, by = point(v["x"], (lane - 1) * 24)
                     a, b = max(LEFT, a - 2), min(RIGHT, b + 2)
-                    line([(a, yy - 12), (b, by - 12)], MINT, 3)
-                    line([(a, yy + 12), (b, by + 12)], MINT, 3)
+                    line([(a, yy - 12), (b, by - 12)], CYAN, 3)
+                    line([(a, yy + 12), (b, by + 12)], CYAN, 3)
             color = {0: CAR, 1: TRUCK}.get(v["slot"], PAPER)
             line([(rear, ry), (front, cy)], color, 16)
             if front - rear >= 14:

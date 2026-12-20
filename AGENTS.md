@@ -165,6 +165,10 @@ completion. Keep the public backlog and private plan in sync with the board.
 
 ## Live playtests
 
+Use cyan (`replay_demo.CYAN`) for lane reservation highlights in new
+demos. Match the on-screen legend and walkthrough to the actual color.
+Reserve “mint” for creating IDs in demo text and playtest guidance.
+
 Reuse `demo_window.fit_demo` in new Tk demos. Respect the workstation's
 [local layout](prototypes/milestones/README.md#local-window-placement).
 When launching Roadworks minimized, pass `--minimized` to the script and
