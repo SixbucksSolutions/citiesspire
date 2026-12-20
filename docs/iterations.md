@@ -77,6 +77,32 @@ separately. The hourly profile is synthetic.
   Use [measurements](simulation.md#traffic-engine-priority) to guide the
   native port and any offload.
 
+### Where the workday stops
+
+Use five lanes each way. Include the last merge onto each end of the
+bridge and the first split off it. A driver must have room to approach
+the decision, change lanes and wait for space. A full receiving road
+must be able to back traffic up onto the deck.
+
+| Boundary | Keep in #0056 | Stop before |
+| --- | --- | --- |
+| San Francisco | Short I-80 approach and receiving lanes, Essex entry and Fremont/Folsom exit | US-101 interchange and the street network |
+| Yerba Buena Island | Short entry and exit links at the deck, with local sources and destinations | Island streets |
+| Oakland | Final westbound convergence and first eastbound split with finite receiving lanes | Upstream feeder network and downstream interchange detail |
+
+Use identical arrival times, vehicle identities, turning destinations
+and exit capacities in each lane-policy comparison. Count waiting
+upstream of the entry gate from the original request time. Keep the
+231,000-trip ledger intact when allocating trips to gateways. Record
+synthetic splits as assumptions. The plaza count alone cannot tell us
+how many trips use the island.
+
+The [Oakland experiment](oakland-connections.md) remains a separate
+stress test. Its complete plaza, scheduled restrictions and toll policy
+are outside the required workday. Test spillback on #0068 and include
+the island junctions in the bounded inventory check on #0070. These
+are remaining workday requirements, beyond the current shore demos.
+
 ### What blocks the goal
 
 The accepted ramp (#0040) and driver (#0055) experiments provide the
@@ -1030,13 +1056,14 @@ geometries remain estimates. The combined check stays on #0070.
 
 ## Active demo — Build the inventoried Oakland lane connections
 
-**#0067.** [Oakland](oakland-connections.md) connects the I-80 deck
-lanes to ten through paths and six directional I-580 branches. Both
-shore maps distinguish an incoming ramp from the through lane it joins.
+**#0067.** [Oakland](oakland-connections.md) separates I-580, I-80
+and I-880 paths. Drive nine vehicles through the westbound 20 → 16 → 5
+convergence and eastbound split. Lane pairings are illustrative.
+Keep access and toll policies outside #0056.
 
 **Demo.** [Inspect the Oakland movements](../prototypes/milestones/README.md#inspect-oakland-connections).
-Follow the two probes through their joins, expose three deliberate
-coverage faults in a copy, then verify the saved run.
+Compare delay with solo trips at both merges. Inject three coverage faults
+in a copy and verify all 858 recorded steps.
 
 ## Ready For Work
 

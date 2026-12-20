@@ -4,12 +4,14 @@ import hashlib
 import json
 import unittest
 from copy import deepcopy
-from itertools import pairwise
+from itertools import combinations, pairwise
 from math import dist
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from oakland_network import Shore, damaged_copy
+from choice_flow import ACCEL, BRAKE, GAP
+from oakland_flow import drive
+from oakland_network import BYPASS, Shore, damaged_copy
 from oakland_playback import Playback
 from oakland_study import Probe, Run, Study
 from path_rules import Network
@@ -19,7 +21,7 @@ from shore_inventory import inventory
 from shore_view import description, detail
 from sim_identity import json_bytes, parse_id
 from turn_export import records
-from twoway_flow import DECK_END, Corridor
+from twoway_flow import Corridor
 
 
 class OaklandTests(unittest.TestCase):
@@ -29,10 +31,14 @@ class OaklandTests(unittest.TestCase):
         sf = SFRun().shore
         corridor = Corridor(42)
         self.assertEqual(set(graph.boundaries), {lane.key for lane in source.lanes})
-        self.assertEqual(len(graph.links), 26)
-        self.assertEqual(len({link.id for link in graph.links.values()}), 26)
+        self.assertEqual(len(graph.links), 82)
+        self.assertEqual(len({link.id for link in graph.links.values()}), 82)
+        self.assertEqual(len({r["id"] for r in graph.routes}), 28)
         self.assertEqual(len({c["id"] for c in graph.connections}), 16)
-        self.assertTrue(all(c["estimated"] for c in graph.connections))
+        self.assertEqual(len(set(graph.movements.values())), 83)
+        for row in graph.routes:
+            parse_id(row["id"], "movement")
+            self.assertTrue(row["estimated"])
         for lane in source.lanes:
             mapping = graph.boundaries[lane.key]
             self.assertEqual(mapping["source_id"], lane.id)
@@ -43,61 +49,92 @@ class OaklandTests(unittest.TestCase):
                 self.assertEqual(link.points, sf.links[lane.key].points)
                 self.assertEqual(link.id, mapping["lane_id"])
                 kind = "receiving" if lane.direction == "east" else "approach"
-                self.assertEqual(
-                    graph.links[through(lane.direction, n, "oakland")].id,
-                    corridor.lanes[lane.direction, kind, n]["id"],
-                )
+                if n <= 3:
+                    self.assertEqual(
+                        graph.links[through(lane.direction, n, "oakland")].id,
+                        corridor.lanes[lane.direction, kind, n]["id"],
+                    )
             elif lane.shore == "oakland":
                 self.assertEqual(mapping["lane_id"], lane.id)
             else:
                 self.assertNotIn(lane.key, graph.links)
                 self.assertNotIn("lane_id", mapping)
                 self.assertTrue(mapping["boundary"])
-        ramps = [c for c in graph.connections if c["ramp"] is not None]
         self.assertEqual(
-            {c["id"] for c in ramps},
-            {a["id"] for a in corridor.attachments if a["shore"] == "oakland"},
+            set(range(28)), {r for c in graph.connections for r in c["routes"]}
         )
-        self.assertEqual([c["lane"] for c in ramps], [2, 3, 4, 2, 3, 4])
-        for c in ramps:
-            self.assertEqual(c["lane"], c["ramp"] + 1)
-            self.assertEqual(c["join"][0], DECK_END)
-            self.assertEqual(
-                c["join"], c["points"][1 if c["direction"] == "east" else -2]
-            )
-            parse_id(c["id"], "movement")
 
-    def test_route_matrix_and_visual_crossings(self):
-        graph = Shore()
+    def test_route_matrix_and_sides(self):
+        shore = Shore()
         allowed = set()
-        for n in range(1, 6):
-            allowed.add((f"east.deck.D{n}", f"east.oakland.receiving.{n}"))
-            allowed.add((f"west.oakland.approach.{n}", f"west.deck.D{n}"))
-        for n in range(1, 4):
-            allowed.add((f"east.deck.D{n + 1}", f"east.oakland.ramp.{n}"))
-            allowed.add((f"west.oakland.ramp.{n}", f"west.deck.D{n + 1}"))
-        self.assertEqual(set(graph.movements), allowed)
-        for left in (*graph.links, LOWER):
-            for right in (*graph.links, LOWER):
-                if left != right:
+        for path in shore.paths:
+            allowed.update((a, b) for a, b in combinations(path, 2))
+            self.assertTrue(shore.graph.legal(path))
+        self.assertEqual(
+            set(shore.movements), {p for path in shore.paths for p in pairwise(path)}
+        )
+        for a in (*shore.links, LOWER):
+            for b in (*shore.links, LOWER):
+                if a != b:
                     self.assertEqual(
-                        graph.graph.route(left, right),
-                        (left, right) if (left, right) in allowed else None,
+                        shore.graph.route(a, b) is not None, (a, b) in allowed
                     )
-        for offset in (0, 3):
-            paths = graph.connections[offset : offset + 3]
-            for points in zip(*(r["points"] for r in paths), strict=True):
-                self.assertEqual(len({p[0] for p in points}), 1)
-                self.assertTrue(points[0][1] < points[1][1] < points[2][1])
+        for left, right in shore.movements:
+            self.assertNotEqual(
+                {shore.links[left].role, shore.links[right].role}, {"ramp", "deck"}
+            )
+        for d, stations in (
+            ("west", ((1820, 20), (1600, 16), (1280, 5))),
+            ("east", ((1280, 5), (1500, 8), (1750, 8))),
+        ):
+            group = [r for r in shore.routes if r["direction"] == d]
+            for x, count in stations:
+                ys = [next(y for u, y in r["points"] if u == x) for r in group]
+                self.assertEqual(len(set(ys)), count)
+                self.assertEqual(ys, sorted(ys))
+            # An inner plaza input can reach W3 after the two merges. The
+            # approach itself still enters from the driver's left.
+            self.assertEqual(
+                {r["lane"] for r in group if r["road"] == "I-580"},
+                {4, 5} if d == "east" else {3, 4, 5},
+            )
+        self.assertEqual(
+            [r["road"] for r in shore.routes[:8]],
+            ["I-80"] * 3 + ["I-580"] * 3 + ["I-880"] * 2,
+        )
+
+    def test_bypass_paths_and_right_side_rejoin(self):
+        shore = Shore()
+        paths = {r["path"][-3]: r for r in shore.routes if r["bypass_path"]}
+        self.assertEqual(
+            {k: v["road"] for k, v in paths.items()},
+            {
+                "west.plaza.1": "I-880",
+                "west.plaza.2": "I-580",
+                "west.plaza.19": "I-880 / W Grand",
+                "west.plaza.20": "I-80",
+            },
+        )
+        bypass = paths[BYPASS]["path"]
+        self.assertEqual(bypass[0], through("west", 1, "oakland"))
+        self.assertEqual(bypass[-1], "west.deck.D1")
+        self.assertNotIn("west.fan.1", bypass)
+        self.assertTrue(
+            any(
+                p[0] == bypass[0] and p[-1] == bypass[-1] and "west.fan.1" in p
+                for p in shore.paths
+            )
+        )
+        self.assertTrue(all(shore.route(r["path"]) for r in paths.values()))
 
     def test_independent_negative_controls(self):
         shore = Shore()
         original = deepcopy(shore.graph.moves)
         report = shore.audit(damaged_copy(shore.graph))
-        self.assertEqual(report["missing"], ["Entry 2 → L_W3"])
-        self.assertEqual(report["extra"], ["L_E2 → Exit 2"])
+        self.assertEqual(report["missing"], ["Entry 2 → Fan 5"])
+        self.assertEqual(report["extra"], ["E approach 2 → Exit 2"])
         self.assertEqual(report["illegal"], ["L_E3 → lower road"])
-        self.assertEqual(len(report["uncertain"]), 16)
+        self.assertEqual(len(report["uncertain"]), 28)
         self.assertEqual(original, shore.graph.moves)
         for left, right in shore.movements:
             g = Network(shore.graph.links, original)
@@ -108,48 +145,82 @@ class OaklandTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             shore.require_coverage()
         with self.assertRaises(ValueError):
-            Probe(shore, 4)
+            Probe(shore, 22)
         with self.assertRaises(ValueError):
             shore.route(("east.deck.D2", "east.oakland.ramp.2"))
 
-    def test_every_probe_follows_its_actual_path_and_releases_the_rear(self):
+    def test_every_route_releases_only_when_rear_clears(self):
         shore = Shore()
-        for index, c in enumerate(shore.connections):
-            with self.subTest(movement=c["label"]):
-                p = Probe(shore, index)
-                self.assertEqual(p.request["path"], [c["source"], c["target"]])
-                self.assertEqual(p.request["lane"], c["lane"])
-                self.assertEqual(p.request["id"], p.outcome["id"])
-                self.assertEqual(p.request["movement"], c["id"])
-                self.assertEqual(p.left.points[-1], p.right.points[0])
-                self.assertEqual([list(point) for point in p.points], c["points"])
-                self.assertLess(p.enter, p.clear)
-                for step, v in enumerate(p.rows):
-                    held = []
-                    if v["distance"] - 14 < p.seam:
-                        held.append(p.left.id)
-                    if v["distance"] >= p.seam:
-                        held.append(p.right.id)
-                    self.assertEqual(v["held"], held)
-                    self.assertEqual(v["lane_id"], held[-1])
-                    self.assertEqual(len(held) == 2, p.enter <= step < p.clear)
-                    self.assertEqual(v["id"], p.request["id"])
-                for a, b in pairwise(p.rows):
-                    self.assertAlmostEqual(
-                        b["distance"] - a["distance"], b["speed"], places=6
+        for index, c in enumerate(shore.routes):
+            p = Probe(shore, index)
+            drive([p])
+            self.assertEqual(p.request["path"], c["path"])
+            self.assertEqual(p.request["id"], p.outcome["id"])
+            self.assertEqual(p.request["movement"], c["id"])
+            self.assertEqual(p.outcome["delay"], 0)
+            self.assertEqual([list(point) for point in p.points], c["points"])
+            for step, v in enumerate(p.rows):
+                held = [
+                    s.id
+                    for s in p.sections
+                    if p.starts[s.key] <= p.solo[step] < p.starts[s.key] + s.length + 14
+                ]
+                self.assertEqual(v["held"], held)
+                self.assertEqual(v["lane_id"], held[-1])
+            self.assertLess(p.rows[-1]["distance"] - 14, p.length)
+            self.assertGreaterEqual(p.solo[-1] - 14, p.length)
+
+    def test_competitors_cause_delay_and_respect_headways(self):
+        run = Run()
+        final = run.sample(run.end)
+        self.assertEqual(final["completed"], 9)
+        self.assertEqual(final["delay"], {"east": 129, "west": 46})
+        self.assertEqual(sum(o["travel"] - o["solo"] for o in final["outcomes"]), 175)
+        self.assertEqual(
+            {v["key"] for p in run.probes for v in p.rows if v["yielding"]},
+            {
+                "west.plaza.15",
+                "west.plaza.6",
+                "west.meter.11",
+                "east.deck.D4",
+                "east.gain.5",
+            },
+        )
+        for p in run.probes:
+            for a, b in pairwise(p.rows):
+                self.assertAlmostEqual(
+                    b["distance"] - a["distance"], b["speed"], places=6
+                )
+                self.assertLessEqual(b["speed"] - a["speed"], ACCEL + 1e-6)
+                self.assertLessEqual(a["speed"] - b["speed"], BRAKE + 1e-6)
+                for part in ("front", "rear"):
+                    self.assertLessEqual(dist(a[part], b[part]), b["speed"] + 1e-6)
+        for p, q in combinations(run.probes, 2):
+            for a, b in zip(p.rows, q.rows, strict=False):
+                for lane in set(a["held"]) & set(b["held"]):
+                    key = next(k for k, s in run.shore.links.items() if s.id == lane)
+                    diff = (
+                        a["distance"] - p.starts[key] - (b["distance"] - q.starts[key])
                     )
-                    self.assertEqual(
-                        b["front"][0] > a["front"][0], c["direction"] == "east"
+                    self.assertGreaterEqual(
+                        abs(diff) + 1e-6, GAP + (p if diff > 0 else q).body.length
                     )
-                    for part in ("front", "rear"):
-                        self.assertLessEqual(dist(a[part], b[part]), b["speed"] + 1e-6)
-                last = p.rows[-1]
-                self.assertLess(last["distance"] - 14, p.length)
-                self.assertGreaterEqual(last["distance"] + last["speed"] - 14, p.length)
-                self.assertEqual(p.outcome["status"], "completed")
+        independent = [
+            Probe(
+                run.shore,
+                p.request["slot"],
+                kind=p.request["kind"],
+                initial=p.request["initial_distance"],
+            )
+            for p in reversed(run.probes)
+        ]
+        drive(independent)
+        self.assertEqual(
+            [p.rows for p in independent], [p.rows for p in reversed(run.probes)]
+        )
 
     def test_route_label_at_each_end_and_each_selection(self):
-        for shore in (Shore(), SFRun().shore):
+        for shore in (SFRun().shore,):
             for movement in shore.connections:
                 text = description(movement)
                 self.assertIn("Bay Bridge", text)
@@ -191,7 +262,17 @@ class OaklandTests(unittest.TestCase):
             study = Study(directory=root)
             self.assertEqual(
                 study.holds,
-                {"entry": 87, "deck": 91, "exit": 271, "plaza": 275, "final": 348},
+                {
+                    "bypass": 65,
+                    "entry": 109,
+                    "yield": 115,
+                    "meter": 189,
+                    "merge": 212,
+                    "deck": 336,
+                    "exit": 373,
+                    "plaza": 560,
+                    "final": 857,
+                },
             )
             p = Playback(study, root)
             assert p.trace.turn_path is not None
@@ -207,9 +288,9 @@ class OaklandTests(unittest.TestCase):
                 self.assertEqual(p.step, step)
                 f = p.payload()["oakland"]
                 self.assertEqual(f["phase"], name)
-                if name in ("entry", "exit"):
+                if name in ("meter", "exit"):
                     self.assertEqual(
-                        f["west_held" if name == "entry" else "east_held"], 2
+                        f["west_held" if name == "meter" else "east_held"], 2
                     )
             for index in range(16):
                 p.select(index)
@@ -217,7 +298,7 @@ class OaklandTests(unittest.TestCase):
             for fault in (True, False):
                 p.audit(fault)
                 data = p.payload()["oakland"]
-                self.assertEqual(data["uncertain"], 16)
+                self.assertEqual(data["uncertain"], 28)
                 for key in ("missing", "extra", "illegal"):
                     self.assertEqual(data[key], int(fault))
             p.close()
@@ -227,12 +308,12 @@ class OaklandTests(unittest.TestCase):
             )
             self.assertTrue(study.verify(path)["passed"])
             rows = expected.splitlines(keepends=True)
-            record = json.loads(rows[87])
-            record["state"]["sample"]["vehicles"][1]["held"].pop(0)
-            rows[87] = json_bytes(record) + b"\n"
+            record = json.loads(rows[189])
+            record["state"]["sample"]["vehicles"][2]["held"].pop(0)
+            rows[189] = json_bytes(record) + b"\n"
             copy = Path(root) / "copy.jsonl"
             copy.write_bytes(b"".join(rows[:-1]))
             failure = study.verify(copy)
             self.assertFalse(failure["passed"])
-            self.assertEqual(failure["first"]["tick"], 87)
+            self.assertEqual(failure["first"]["tick"], 189)
             self.assertIn("held", failure["first"]["field"])

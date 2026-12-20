@@ -41,6 +41,9 @@ class Study:
             "fault": fault,
             "east": "deck",
             "east_held": 3,
+            "yielding": 2,
+            "east_delay": 129,
+            "west_delay": 46,
             "west_held": 1,
             "passed": True,
             "secret": "omit",
@@ -183,6 +186,10 @@ class PlaybackTests(unittest.TestCase):
                 "Restore",
                 "Entry",
                 "Plaza",
+                "Meter",
+                "Bypass",
+                "Yield",
+                "Merge",
                 "L_E1",
                 "L_E2",
                 "L_E3",
@@ -233,6 +240,9 @@ class PlaybackTests(unittest.TestCase):
             clicks = ClickReader(Path(directory), p.trace.session_id).poll()
             self.assertEqual(len(clicks), 1)
             message = clicks[0]
+            self.assertIn("west_delay=46", message)
+            self.assertIn("east_delay=129", message)
+            self.assertIn("yielding=2", message)
             self.assertLess(message.index("exit_1"), message.index("entry_2"))
             self.assertLess(
                 message.index("entry", message.index("entry_2")),

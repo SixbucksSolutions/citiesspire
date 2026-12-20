@@ -1,4 +1,4 @@
-"""Inspect the Oakland connection inventory and two recorded probes."""
+"""Inspect Oakland lane stations, competing traffic and recorded delay."""
 
 import argparse
 import tkinter as tk
@@ -6,14 +6,18 @@ import tkinter as tk
 from comparison_window import GOLD, WASH, ComparisonWindow
 from oakland_playback import Playback
 from oakland_study import Study
+from oakland_view import description, detail, draw_map, project
 from replay_demo import INK, MINT, NAVY, PAPER
 from report_canvas import SLATE
-from shore_view import description, detail, draw_map
 from twoway_demo import proof_detail
 
 STOPS = (
     ("start", "Start"),
+    ("bypass", "Bypass"),
     ("entry", "Entry"),
+    ("yield", "Yield"),
+    ("meter", "Meter"),
+    ("merge", "Merge"),
     ("deck", "Deck"),
     ("exit", "Exit"),
     ("plaza", "Plaza"),
@@ -22,17 +26,10 @@ STOPS = (
 CORAL = "#ffab98"
 
 
-def project(point):
-    """Keep the east deck left and expand the Oakland ramp fan on the right."""
-    x, y = point
-    return (
-        221 + (x - 380) * 0.28 if x <= 1280 else 473 + (x - 1280) * 1.20
-    ), 346 + y * 0.53
-
-
 class OaklandWindow(ComparisonWindow):
     def __init__(self, root, *, study=None, directory=None):
         super().__init__(root, "Oakland", study or Study(seed=42), Playback, directory)
+        root.title("CitiesSpire · Oakland 2 · Plaza and Maze")
 
     def select(self, index):
         self.cancel()
@@ -51,7 +48,7 @@ class OaklandWindow(ComparisonWindow):
             fill=color,
             width=self.px(width),
             smooth=False,
-            arrowshape=(self.px(12), self.px(15), self.px(5)),
+            arrowshape=(self.px(5), self.px(7), self.px(2)),
         )
         if arrow:
             self.view.itemconfigure(item, arrow="last")
@@ -64,9 +61,9 @@ class OaklandWindow(ComparisonWindow):
             at = 0 if key == "start" else self.study.holds.get(key)
             if at is not None:
                 self.button(
-                    24 + i * 116,
+                    24 + i * 94,
                     80,
-                    106,
+                    86,
                     label,
                     lambda t=at: self.seek(t),
                     active=self.p.step == at,
@@ -91,17 +88,22 @@ class OaklandWindow(ComparisonWindow):
         self.text(900, 247, "OAKLAND  /  EASTSHORE & I-580", 16, SLATE, True, "e")
         self.box(24, 269, 898, 365, NAVY)
         self.text(
-            44, 293, "Ten continuous through lanes · six ramp branches", 16, PAPER, True
+            44,
+            293,
+            "East 5 → 8 → 6 lanes · West 20 → 16 → 5 lanes · Estimated pairings",
+            16,
+            PAPER,
+            True,
         )
         self.map(selected)
         self.evidence()
         self.box(24, 642, 898, 210, WASH)
-        self.text(44, 665, description(selected), 19, INK, True)
+        self.text(44, 665, description(selected, self.study.routes), 19, INK, True)
         self.text(44, 694, self.selection_detail(), 16, INK, True)
         self.text(
             44,
             721,
-            "Gold car travels east · Blue car travels west · Gold highlights the selected connection",
+            "Gold travels east · Blue travels west · White outline means yielding",
             15,
             SLATE,
         )
@@ -126,27 +128,35 @@ class OaklandWindow(ComparisonWindow):
         self.text(
             44,
             778,
-            f"{sample['completed']} of 2 finished · Each car holds both sections until its rear clears the join.",
+            f"{sample['completed']} of {sample['requested']} finished · Trucks use wider markers · Gold paths show selection",
             15,
             SLATE,
         )
         self.text(
             44,
             804,
-            "Lane assignments are estimates. The separate I-880 branch and plaza fan are outside this model.",
+            f"Lost steps versus solo · East {sample['delay']['east']} · West {sample['delay']['west']}",
             15,
             SLATE,
         )
         self.text(
             44,
             830,
-            "Select a path to pause and inspect it. The two cars keep their assigned routes.",
+            {
+                "yield": "Driver’s right · Plaza 15 yields to 14 before both enter meter lane 5.",
+                "merge": "Second squeeze · Traffic from two meter lanes converges on L_W4.",
+                "bypass": "Purple · Follow the far-right bypass to its modeled rejoin at L_W1.",
+                "exit": "L_E4 widens · The following car can separate from the slower truck.",
+            }.get(
+                payload["phase"],
+                "Purple · Bypasses · Access rules and metering lights are off",
+            ),
             15,
             SLATE,
         )
 
     def map(self, selected):
-        draw_map(self, selected, project, oakland=True)
+        draw_map(self, selected)
 
     def selection_detail(self):
         return detail(self.study.connections[self.p.index])
@@ -168,7 +178,7 @@ class OaklandWindow(ComparisonWindow):
         self.text(
             960,
             y,
-            f"Geometry estimates · {len(coverage['uncertain'])} of 16",
+            f"Geometry estimates · {len(coverage['uncertain'])} of 28",
             16,
             PAPER,
             True,

@@ -18,7 +18,27 @@ from trace_ids import SCHEMA, new_run_id, new_session_id
 from turn_export import TurnStream
 
 
-class Probe:
+class Polyline:
+    """Distance along a directed sequence of connected strips."""
+
+    points: tuple
+
+    def measure(self):
+        self.offsets = list(
+            accumulate((dist(a, b) for a, b in pairwise(self.points)), initial=0.0)
+        )
+
+    def point(self, x):
+        """Interpolate by road distance. Bodies may straddle either outer boundary."""
+        i = max(0, min(len(self.points) - 2, bisect_right(self.offsets, x) - 1))
+        t = (x - self.offsets[i]) / (self.offsets[i + 1] - self.offsets[i])
+        return [
+            round(a + t * (b - a), 7)
+            for a, b in zip(self.points[i], self.points[i + 1], strict=True)
+        ]
+
+
+class Probe(Polyline):
     """A passenger car on an isolated directed path with no lateral choices."""
 
     def __init__(self, shore, index, seed=42):
@@ -26,9 +46,7 @@ class Probe:
         pair = connection["source"], connection["target"]
         self.left, self.right = shore.route(pair)
         self.points = self.left.points + self.right.points[1:]
-        self.offsets = list(
-            accumulate((dist(a, b) for a, b in pairwise(self.points)), initial=0.0)
-        )
+        self.measure()
         self.seam = self.offsets[len(self.left.points) - 1]
         self.length = self.offsets[-1]
         self.request = {
@@ -72,15 +90,6 @@ class Probe:
             "travel": trial.outcomes[index]["travel"],
             "status": "completed",
         }
-
-    def point(self, x):
-        """Interpolate by road distance. Bodies may straddle either outer boundary."""
-        i = max(0, min(len(self.points) - 2, bisect_right(self.offsets, x) - 1))
-        t = (x - self.offsets[i]) / (self.offsets[i + 1] - self.offsets[i])
-        return [
-            round(a + t * (b - a), 7)
-            for a, b in zip(self.points[i], self.points[i + 1], strict=True)
-        ]
 
     def locate(self, v):
         x = v["x"]

@@ -266,7 +266,7 @@ class ShoreGraph:
         if len(ids) != len(set(ids)):
             raise ValueError("Duplicate lane identity")
 
-    def route(self, pair):
+    def route(self, pair) -> tuple[Section, ...]:
         source, target = pair
         path = self.graph.route(source, target)
         if path is None or path != pair or pair not in self.movements:

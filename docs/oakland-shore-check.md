@@ -85,6 +85,15 @@ mapping, and it says nothing about I-280 on the San Francisco side. The
 five-lane bridge-side sections and changing approach counts are comparison
 leads, not permission to extend or correct the independent network from OSM.
 
+## Independent follow-up
+
+The [Oakland v002 study](oakland-connections.md#evidence-for-the-lane-groups)
+uses agency counts at multiple stations and marks every lane pairing
+as illustrative. It replaces the original middle-three shortcuts with
+a widening, separate branches and two merge stages. The dated map check
+above remains a comparison record. The exact merge tree, option lanes
+and present-day lane restrictions remain unverified.
+
 ## Attribution and limits
 
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright),

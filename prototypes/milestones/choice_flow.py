@@ -194,6 +194,16 @@ def safe_change(body, cars, target):
     return True
 
 
+def following_speed(car: Body, available: float) -> float:
+    """Apply acceleration, speed and braking limits in one movement step."""
+    speed = min(
+        car.top,
+        car.speed + ACCEL,
+        max(0, sqrt(BRAKE**2 + 2 * BRAKE * max(0, available)) - BRAKE),
+    )
+    return 0.0 if speed < 1e-9 else speed
+
+
 class Trial:
     """One completely drained matched policy run, with fixed-step snapshots."""
 
@@ -375,13 +385,7 @@ class Trial:
                     )
                 if self.stop_x is not None and step < self.open_step:
                     available = min(available, self.stop_x - car.x)
-                speed = min(
-                    car.top,
-                    car.speed + ACCEL,
-                    max(0, sqrt(BRAKE**2 + 2 * BRAKE * max(0, available)) - BRAKE),
-                )
-                if speed < 1e-9:
-                    speed = 0.0
+                speed = following_speed(car, available)
                 braking = speed < car.speed - 0.025
                 if braking and not car.braking:
                     out["braking"] += 1

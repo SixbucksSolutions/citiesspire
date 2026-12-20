@@ -23,23 +23,27 @@ or Rule lab to start in the taskbar.
 
 ## Inspect Oakland connections
 
-Run `python -B prototypes/milestones/oakland_demo.py`. The left side
-represents the Bay Bridge and the right side represents Oakland. The
-brackets and route shields group lanes by road. The line below the map
-names the selected path's source and destination.
+Run `python -B prototypes/milestones/oakland_demo.py`. Oakland 2
+opens with **Entry 2** selected. The bridge is on the left. Use
+**Play** in the top bar for one stop at a time, or pick a stop in
+the second row. The 16 lane selectors highlight paths without rerouting cars.
 
-1. **Entry 2** starts selected. Press **Play** to follow the blue car from
-   I-580 west into L_W3. At **Entry** it occupies both sections. At
-   **Deck** the rear has cleared the connector.
-2. Select **Exit 2**. The mainline remains visible through the gold join.
-   Continue with **Play** to **Exit** and **Plaza** to follow the gold
-   car from L_E3 onto I-580 east.
-3. Select any through lane or numbered connector to inspect it at
-   the same step. The cars keep their original routes.
-4. **Test gaps** checks a separate graph with three faults.
-   **Restore** switches back to coverage of the original graph.
-5. Choose **Final**, then **Check replay**. Both trips should finish
-   and all 349 records should match.
+| Stop | Step | What to watch |
+| --- | ---: | --- |
+| Bypass | 65 | A blue car peels off along the upper edge of the westbound group. |
+| Entry | 109 | The selected I-580 car reaches the plaza from the driver's left. |
+| Yield | 115 | Plaza lane 15 yields to lane 14 on the driver's right. |
+| Meter | 189 | The selected westbound car enters the 16-lane section. |
+| Merge | 212 | Meter lanes 11 and 13 compete for L_W4. |
+| Deck | 336 | The selected car clears the merge onto the five-lane deck. |
+| Exit | 373 | Select **Exit 2**. The eastbound car and truck separate as L_E4 widens. |
+| Plaza | 560 | The eastbound car is fully on the I-580 branch beyond the I-880 split. |
+| Final | 857 | Nine trips finish. Compare 46 westbound and 129 eastbound steps lost to interactions. |
+
+Choose **Test gaps** for one missing, one extra and one illegal movement
+in a private copy. Choose **Restore**, then **Check replay** at top right
+for 858 matching records. Pairings are estimates. Access rules, tolls
+and active signals are outside this test.
 
 [Route labels, source limits and headless checks](../../docs/oakland-connections.md)
 

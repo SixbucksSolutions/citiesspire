@@ -50,6 +50,8 @@ LABELS = {
     "Entry 2": "entry_2",
     "Entry 3": "entry_3",
     "Plaza": "plaza",
+    "Meter": "meter",
+    "Bypass": "bypass",
     "Essex entry": "essex_entry",
     "Fremont exit": "fremont_exit",
     "Test gaps": "test_gaps",

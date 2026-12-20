@@ -84,6 +84,16 @@ function and location, with no reproduction of text or drawings.
 
 ## Oakland and mainline checks
 
+For Oakland v002 we consulted the Metropolitan Transportation Commission
+and Bay Area Toll Authority [metering upgrade overview, 2018](https://mtc.ca.gov/sites/default/files/SFOBB-ML-Upgrade-Project%20Overview-ITS-CA-presentation-2018.pdf#page=4),
+[approach conditions](https://mtc.ca.gov/sites/default/files/Current_Conditions.pdf#page=19),
+[July 2015 approach inventory](https://mtc.ca.gov/sites/default/files/MTC%20CONOPS%20FINAL%20UPDATE%2020150701_0.pdf#page=108)
+and [September 2026 bypass notice](https://www.mtc.ca.gov/news/chp-targets-bay-bridge-approach-stepped-enforcement-campaign).
+Alameda County Transportation Commission's [2020 I-580 assessment](https://www.alamedactc.org/wp-content/uploads/2021/05/580-DAA_Final-Report_FinalSubmittal3_30_20_MTC.pdf#page=24)
+and [2022 Core Connections Plan](https://www.alamedactc.org/wp-content/uploads/2022/11/Northern-Alameda-County-Core-Connections-Plan.pdf#page=32)
+describe the eastbound departure order and lane counts. We used facility
+facts only. The lane pairings, curves, traffic and delay experiment are original.
+
 The [Oakland study](docs/oakland-connections.md) uses the Caltrans
 MacArthur Maze study credited above. We checked section 1.4.1 against
 the proposed construction sections to distinguish observed connector
@@ -99,7 +109,7 @@ and [Geofabrik](https://download.geofabrik.de/north-america/us/california/norcal
 The [comparison record](docs/oakland-shore-check.md) gives the
 December 18 snapshot, SHA-256, checks and limitations. The source
 database is licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-Google Maps satellite imagery and September 2026 Google Street View
+Google Maps satellite imagery and 2025–2026 Google Street View
 were consulted for visual context on December 20, 2026. The
 [Google Maps terms](https://www.google.com/help/terms_maps/) apply to
 those views. Neither map provider's linework, tiles, imagery nor datasets

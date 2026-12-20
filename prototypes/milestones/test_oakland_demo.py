@@ -3,14 +3,22 @@
 import unittest
 from itertools import pairwise
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from oakland_demo import STOPS, OaklandWindow, project
 from oakland_study import Study
+from oakland_view import FAN
+from shore_view import SHIELD
 from twoway_demo import CORAL, GOLD, INK, MINT, NAVY, PAPER, SLATE, WASH
 
 
 class OaklandDemoTests(unittest.TestCase):
+    def test_new_window_has_distinct_native_title(self):
+        root = Mock()
+        with patch("oakland_demo.ComparisonWindow.__init__"):
+            OaklandWindow(root, study=Mock())
+        root.title.assert_called_once_with("CitiesSpire · Oakland 2 · Plaza and Maze")
+
     def test_labels_have_seven_to_one_contrast(self):
         def luminance(color):
             channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -25,6 +33,8 @@ class OaklandDemoTests(unittest.TestCase):
 
         for foreground, background in (
             (PAPER, NAVY),
+            (PAPER, FAN),
+            (PAPER, SHIELD),
             (MINT, NAVY),
             (GOLD, NAVY),
             (CORAL, NAVY),
@@ -130,8 +140,8 @@ class OaklandDemoTests(unittest.TestCase):
                         self.assertIn(f"L_{direction}{lane}", texts)
                 self.assertIn("Test copy" if fault else "Actual graph", texts)
                 if fault:
-                    self.assertIn("Entry 2 → L_W3", texts)
-                    self.assertIn("L_E2 → Exit 2", texts)
+                    self.assertIn("Entry 2 → Fan 5", texts)
+                    self.assertIn("E approach 2 → Exit 2", texts)
                     self.assertIn("L_E3 → lower road", texts)
                 app.view.create_line.assert_called()
                 # Real button hit rectangles must remain disjoint at every
@@ -140,11 +150,9 @@ class OaklandDemoTests(unittest.TestCase):
                     for e, f, g, h, _ in app.buttons[i + 1 :]:
                         self.assertFalse(a < g and e < c and b < h and f < d)
 
-    def test_ramp_highlight_preserves_all_continuing_through_paths(self):
+    def test_each_selection_highlights_its_physical_routes(self):
         study = Study()
         for selected in study.connections:
-            if selected["ramp"] is None:
-                continue
             app = OaklandWindow.__new__(OaklandWindow)
             app.study = study
             app.p = SimpleNamespace(step=0, index=selected["index"])
@@ -155,20 +163,57 @@ class OaklandDemoTests(unittest.TestCase):
             highlighted = [
                 call.args[0]
                 for call in app.line.call_args_list
-                if call.args[1] == GOLD and call.args[2] == 5
+                if call.args[1] == GOLD and call.args[2] == 2
             ]
-            self.assertEqual(len(highlighted), 1)
-            self.assertTrue(all(point[0] >= 1280 for point in highlighted[0]))
-            continuous = [
-                call.args[0] for call in app.line.call_args_list if call.args[1] == MINT
-            ]
-            self.assertEqual(len(continuous), 10)
-            self.assertIn("continues straight", app.selection_detail())
-            self.assertIn(
-                "diverges" if selected["direction"] == "east" else "merges",
-                app.selection_detail(),
+            self.assertEqual(
+                highlighted,
+                [study.routes[i]["points"] for i in selected["routes"]],
             )
-            self.assertEqual(app.view.create_oval.call_count, 3)
+            self.assertIn("estimates", app.selection_detail())
+            texts = [c.kwargs["text"] for c in app.view.create_text.call_args_list]
+            for label in (
+                "16 METER",
+                "20 TOLL",
+                "8 LANES",
+                "6 + 2 I-880",
+                "I-880",
+                "Berkeley",
+                "Hayward",
+                "Eastshore",
+                "Oakland",
+            ):
+                self.assertIn(label, texts)
+            self.assertEqual(app.view.create_polygon.call_count, 7)
+            self.assertEqual(
+                app.view.create_oval.call_count, len(study.sample(0)["vehicles"])
+            )
+
+    def test_projected_station_lanes_remain_distinct_and_inside_map(self):
+        for x, low, count in ((1500, 336, 16), (1750, 288, 20)):
+            points = [project((x, low + i * 24)) for i in range(count)]
+            self.assertEqual(len(set(points)), count)
+            self.assertTrue(all(475 <= y <= 603 for _, y in points))
+            self.assertGreater(min(b[1] - a[1] for a, b in pairwise(points)), 6)
+        for x, count in ((1500, 8), (1750, 6)):
+            points = [project((x, i * 24)) for i in range(count)]
+            self.assertEqual(len(set(points)), count)
+            self.assertTrue(all(334 <= y <= 437 for _, y in points))
+
+    def test_i580_is_below_i80_on_both_approaches(self):
+        study = Study()
+        for direction in ("east", "west"):
+            group = [r for r in study.routes if r["direction"] == direction]
+            through = [r for r in group if r["road"] == "I-80"]
+            ramps = [r for r in group if r["ramp"] is not None]
+            self.assertTrue(through)
+            self.assertTrue(ramps)
+            # Both physical connector bundles lie entirely below the I-80
+            # bundle at the Oakland boundary, without reversing driver sides.
+            boundary = -1 if direction == "east" else 0
+            self.assertLess(
+                max(project(r["points"][boundary])[1] for r in through),
+                min(project(r["points"][boundary])[1] for r in ramps),
+            )
 
 
 if __name__ == "__main__":

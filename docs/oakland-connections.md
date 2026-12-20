@@ -1,34 +1,54 @@
 # Oakland bridge connections
 
-[Open the Oakland demo](../prototypes/milestones/README.md#inspect-oakland-connections)
-to inspect the plaza side of the [two-way corridor](two-way-bridge.md).
-The drawing places the Bay Bridge on the left and Oakland on the right.
-The ramp fan is enlarged so the through lines remain visible at the joins.
+[Open Oakland 2](../prototypes/milestones/README.md#inspect-oakland-connections)
+and choose **Yield**. In the lower band, two cars approach one receiving
+lane. One slows before the taper. **Merge** shows another conflict closer
+to the bridge. The white outlines mark vehicles whose motion is currently
+limited by other traffic.
 
-## What the road shields mean
+<a id="what-the-road-shields-mean"></a>
 
-A bracket groups lanes on one roadway. Select any of the 16 movements
-to see its two road names and direction. Gold highlights a selected
-branch up to the join. The mint line shows where the through lane
-continues. A crossing without a join does not allow a turn.
+## Read the two directions
 
-| Movement in the model | From | To |
+Oakland is on the right. Lane numbers run from the top down within
+each band. Westbound drivers face left, so their left side is down
+the page. The gold path follows the selection. Shields and brackets
+identify roads at the edges. Entry and Exit numbers are connector
+slots in this model, independent of posted exit numbers.
+
+| Traffic | Physical sequence in this scenario | Limits |
 | --- | --- | --- |
-| L_E1–L_E5 through | I-80 east on the Bay Bridge | I-80 east toward Berkeley |
-| Exit 1, 2 or 3 | L_E2, L_E3 or L_E4 respectively | I-580 east toward Oakland and Hayward |
-| L_W1–L_W5 through | I-80 west on the Eastshore approach | I-80 west on the Bay Bridge |
-| Entry 1, 2 or 3 | I-580 west from Oakland | L_W2, L_W3 or L_W4 respectively |
+| Westbound ← | I-580 lands to the driver's left of Eastshore I-80. Traffic spreads through 20 plaza positions, converges to 16 at the meter station and then to L_W1–5. | Plaza numbers run from driver left to right. Every intermediate lane pairing is illustrative. |
+| Eastbound → | L_E1–5 widen to eight positions. An I-880 branch leaves before the right three of the six remaining lanes depart for I-580 east. I-80 continues toward Berkeley. | The two I-880 paths, option lanes and exact locations of gains and exits are estimates. |
+| Purple branches | A vehicle leaves the I-80 approach on the driver's right and rejoins at L_W1. Other outer paths represent I-880, West Grand and I-580 access. | The three short boundary inputs begin at the plaza. The demo does not simulate individual upstream ramps beyond those boundaries. |
 
-Entry and exit numbers identify modeled connector lanes. They are not
-posted exit numbers. The lane-to-lane assignments in this table are
-estimates. The diagram compresses the intervening approach, toll plaza
-and weaving sections. It omits I-880 as a drivable branch.
+**Scope for #0056.** Keep physical branches, merges and delay. Terry
+deferred time-dependent access, occupancy, vehicle exceptions, FasTrak
+and toll rules until after #0056. Purple identifies geometry only.
+The metering lights are off in this experiment. The station count
+includes bypass positions. It does not imply 16 simultaneous green
+signals or 20 unrestricted choices.
 
-The [SF view](sf-connections.md) uses the same convention. Its through
-traffic stays on I-80, which connects with US-101 farther into San
-Francisco. Essex Street and Fremont/Folsom Street are separate paths.
-A route shield identifies the road at the modeled boundary. It does
-not tell us that every car originated on a particular distant freeway.
+## Evidence for the lane groups
+
+- The [Bay Area Toll Authority metering project, slide 4](https://mtc.ca.gov/sites/default/files/SFOBB-ML-Upgrade-Project%20Overview-ITS-CA-presentation-2018.pdf#page=4)
+  gives the 20, 16 and five cross sections. Its separate HOV-period
+  counts describe a different operating condition.
+- The [MTC approach inventory](https://mtc.ca.gov/sites/default/files/Current_Conditions.pdf#page=19)
+  shows overlapping I-80 and I-580 access. The [2015 approach descriptions](https://mtc.ca.gov/sites/default/files/MTC%20CONOPS%20FINAL%20UPDATE%2020150701_0.pdf#page=108)
+  identify left-side I-880 and I-580 access and a separate West Grand
+  connection on the right. The [2026 right-side bypass notice](https://www.mtc.ca.gov/news/chp-targets-bay-bridge-approach-stepped-enforcement-campaign)
+  describes access from I-80, I-880 and West Grand. The diagram shows
+  representative routes through those groups, without a full weave model.
+- Alameda CTC describes [eight eastbound lanes by the plaza](https://www.alamedactc.org/wp-content/uploads/2022/11/Northern-Alameda-County-Core-Connections-Plan.pdf#page=32)
+  and [the right-side departure after I-880](https://www.alamedactc.org/wp-content/uploads/2021/05/580-DAA_Final-Report_FinalSubmittal3_30_20_MTC.pdf#page=24).
+  These are observations at different stations and dates. The intervening
+  two-lane divergence is a modeling assumption.
+- Street View checks of the [westbound landing](https://www.google.com/maps/@?api=1&map_action=pano&pano=PHzmMWRw9trH-rRque6PIQ&heading=254)
+  and [eastbound split](https://www.google.com/maps/@?api=1&map_action=pano&pano=cX8Cb4Hx0chTzZhZCu3RTQ&heading=78)
+  corroborate the relative sides. The [October 2025 gantry](https://www.google.com/maps/@?api=1&map_action=pano&pano=rpy8rnXLC6e25GfcNX5Wsg&heading=300)
+  illustrates the distinction between HOV, payment and bus signs.
+  A sign alone cannot trace a lane through the plaza to a bridge lane.
 
 ### Source checks
 
@@ -62,45 +82,49 @@ The geographic checks identify limitations. No tiles, traced
 coordinates or imported map features enter the traffic model.
 See [credits and terms](../CREDITS.md#oakland-and-mainline-checks).
 
-## What is tested
+## How to reproduce the experiment
 
-The [shared graph](../prototypes/milestones/shore_graph.py) uses existing
-directed links and the accepted deck identities. Its 26 Oakland sections
-cover ten deck lanes, ten approach or receiving lanes and six connector
-lanes. The layout describes all 19 original source keys. Ten map to
-the deck, six reach the I-580 boundary, two SF ramps belong to the
-other study and one lower road is explicitly disconnected.
+The [Oakland graph](../prototypes/milestones/oakland_network.py) uses
+`oakland-connections-v002`. Its 82 directed sections have 83 joins and
+28 explicit paths. Six connector and ten deck selectors highlight
+the relevant sets of paths. All 19 original inventory keys have a
+binding or an explicit boundary. Ten deck and six connector identities
+are retained. Two SF ramps and a grade-separated lower road stay outside.
+This version supersedes the original direct attachments to lanes 2–4
+in this experiment. The [inventory](shore-inventory.md), earlier
+[two-way corridor](two-way-bridge.md) and [SF study](sf-connections.md)
+keep their historical definitions.
 
-The [Oakland definitions](../prototypes/milestones/oakland_network.py)
-place two isolated cars on the middle connector lanes. The
-[probe engine](../prototypes/milestones/shore_probes.py) advances
-each front by road distance and retains the previous section until the
-rear clears it. The two-worker execution submits the probes in reverse
-order and commits east then west, as in the serial run.
+The [motion study](../prototypes/milestones/oakland_flow.py) starts nine
+vehicles at fixed nonoverlapping positions. Each follows a declared path
+using the existing acceleration and braking rule. At a merge, compare the
+distance remaining to the first common strip, then use stable slot order
+for ties. The following car may approach the taper but must keep its gap
+when entering shared space. After a fork, maintain headway until the
+leading rear clears the fork by 100 schematic units. Each vehicle holds
+both sections while straddling their join. Speeds use the same pre-step
+state. One worker handles both directions or two workers run them separately.
 
-| Step | Event |
-| ---: | --- |
-| 87 | The blue car reaches L_W3 from Entry 2 and occupies both sections. |
-| 91 | Its rear clears the connector. |
-| 271 | The gold car reaches Exit 2 from L_E3. |
-| 275 | Its rear clears the through lane. |
-| 348 | Both cars finish. The recording includes step zero. |
+**Seed 42.** The eastbound car loses 129 movement steps following a slower
+truck through the widening. Two westbound cars lose 18 and 28 steps.
+Each comparison drives the same vehicle alone on the same path with the
+same starting position. Live delay compares distance reached with solo
+progress. Final delay uses actual completion times. All nine finish by
+step 857. These synthetic differences isolate interaction in this fixture.
+They cannot predict Bay Bridge travel times, merge capacity or safety.
 
-**Test gaps** removes Entry 2 to L_W3, adds L_E2 to Exit 2 and proposes
-a prohibited L_E3 turn to the lower road in a private copy. The real
-graph should have zero issues in all three categories. All 16 movements
-retain estimated geometry. The [tests](../prototypes/milestones/test_oakland_study.py)
-drive each separately, check every ordered pair of distinct endpoints,
-compare worker orders and preserve the accepted SF recording at two seeds.
+**Test gaps** removes one Entry 2 connection, adds an unsupported
+Exit 2 movement and proposes a turn from L_E3 to the lower road in
+a copy. **Restore** returns to the live audit. All 28 routes remain
+estimates even when the audit is clean. The [tests](../prototypes/milestones/test_oakland_study.py)
+drive every path, verify the directional route matrix, check headway
+and rear clearance, and preserve accepted SF turn bytes at two seeds.
+Combined shore coverage remains on #0070.
 
 Use Python 3.15 at the repository root with a fresh output path.
 
 ```powershell
-$turns = Join-Path $env:TEMP 'oakland-0067.jsonl'
+$turns = Join-Path $env:TEMP 'oakland-0067-v002.jsonl'
 python -B prototypes/milestones/oakland_study.py --layout --turns $turns
 python -B prototypes/milestones/oakland_study.py --test-gaps --check $turns
 ```
-
-This verifies the bounded connections. It does not measure real queue
-capacity, model competing traffic at the joins or validate travel time.
-Combined path coverage remains on #0070.

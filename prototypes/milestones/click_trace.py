@@ -26,6 +26,7 @@ from native_queue_telemetry import KEYS as NATIVE_QUEUE_KEYS
 from native_queue_telemetry import valid_field as native_queue_valid_field
 from native_telemetry import KEYS as NATIVE_KEYS
 from native_telemetry import valid_field as native_valid_field
+from oakland_telemetry import KEYS as OAKLAND_KEYS
 from oakland_telemetry import valid_field as oakland_valid_field
 from passing_telemetry import KEYS as PASSING_KEYS
 from passing_telemetry import valid_field as passing_valid_field
@@ -140,7 +141,8 @@ def _valid(row, session_id):
     ):
         return False
     state = row["state"]
-    if not isinstance(state, dict) or not set(state) <= STATE_KEYS:
+    allowed = OAKLAND_KEYS if row["demo"] == "oakland" else STATE_KEYS
+    if not isinstance(state, dict) or not set(state) <= allowed:
         return False
     if row["demo"] == "client":
         return all(client_valid_field(key, value) for key, value in state.items())
