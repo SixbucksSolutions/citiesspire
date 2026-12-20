@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeGuard
 
+from busy_telemetry import safe_fields as busy_fields
 from choice_telemetry import safe_fields
 from click_trace import ClickReader
 from client_telemetry import safe_fields as client_fields
@@ -249,6 +250,10 @@ class PlaytestReader:
         if native and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        busy = busy_fields(_mapping(row.get("busy")))
+        if busy and event == "action" and row.get("control") in ("pause", "complete"):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         weave = weave_fields(_mapping(row.get("weave")))
         if weave and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
@@ -390,6 +395,8 @@ class PlaytestReader:
         if native:
             parts.extend(f"native_{key}={value}" for key, value in native.items())
             return " ".join(parts)
+        if busy:
+            parts.extend(f"busy_{key}={value}" for key, value in busy.items())
         if weave:
             parts.extend(f"weave_{key}={value}" for key, value in weave.items())
             return " ".join(parts)

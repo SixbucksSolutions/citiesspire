@@ -18,8 +18,36 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Busy merge, Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Move a boundary through a busy merge
+
+Run `python -B prototypes/milestones/busy_demo.py` with Python 3.15 and
+Rust on PATH. The window shows the same eastbound rush twice. The upper
+road keeps the worker split fixed. The lower road moves it upstream.
+Letters show who owns each vehicle at the end of a step. The gold car
+is the focus. Mint marks both lanes held during a change.
+
+Use **Play** in the top bar to advance one stop at a time. The second row
+jumps directly to a stop. For the short version choose **Before**, then
+**Transfer**, then **Receive**.
+
+| Stop | Step | What to check |
+| --- | ---: | --- |
+| Peak | 197 | The queue reaches 14 trips, including vehicles waiting to enter. |
+| Reserve | 226 | Car 0 starts changing from lane 1 to lane 2. |
+| Before | 238 | A owns the car in both runs. |
+| Transfer | 239 | A moved the car. In the lower run B now owns it. The live counts change from 19 and 0 in the fixed run to 10 and 9 in the shifted run. |
+| Receive | 240 | B executes the car’s next step. Both lanes are still held. |
+| Release | 273 | The rear clears lane 1. |
+| Exit | 394 | Car 0 finishes. |
+| Final | 763 | All 30 trips finish in both runs. |
+
+Choose **Check replay** at the top right. It reruns all three schedules
+and checks the saved window recording against one worker. Expect 764
+matching records. The [experiment notes](../../docs/busy-merge.md)
+explain the independent ownership audit and worst tick measurements.
 
 ## Inspect Oakland connections
 

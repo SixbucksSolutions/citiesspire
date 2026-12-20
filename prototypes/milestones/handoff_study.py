@@ -21,7 +21,7 @@ def execute(workers, seed=42):
     return run, team
 
 
-def validate(run, team):
+def validate(run, team, *, boundary_at=None):
     """Reconcile actual dispatch receipts against the independent traffic ledger."""
     expected = {r["slot"]: r["id"] for r in run.trial.requests}
     if (
@@ -52,7 +52,8 @@ def validate(run, team):
                     raise ValueError(f"Exit retained ownership at {step}")
                 continue
             car = active[slot]
-            owner = int(team.workers == 2 and r.x >= BOUNDARY)
+            cut = BOUNDARY if boundary_at is None else boundary_at(step)
+            owner = int(team.workers == 2 and r.x >= cut)
             if (
                 r.owner != owner
                 or r.identity != car["id"]

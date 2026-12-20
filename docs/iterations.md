@@ -1076,31 +1076,35 @@ In future two-way bridge views, place westbound traffic on top moving
 left and eastbound traffic below moving right. Swap the two groups as
 units. Preserve lane order, geometry and ramp sides within each group.
 
+<a id="iteration-3--move-a-worker-boundary-through-a-busy-merge"></a>
+<a id="iteration-2--move-a-worker-boundary-through-a-busy-merge"></a>
+<a id="iteration-1--move-a-worker-boundary-through-a-busy-merge"></a>
+
+## Active demo — Move a worker boundary through a busy merge
+
+**#0076.** [Busy merge](busy-merge.md) combines the ownership check
+from #0063 with the open weave from #0069. Nine vehicles change
+owners together. Two are using two lanes apiece.
+
+**Demo.** [Follow car 0](../prototypes/milestones/README.md#move-a-boundary-through-a-busy-merge).
+Compare the two splits at the same step. Check reservations, IDs,
+turns and worst full tick cost. Native transfer and parallel scaling
+remain on #0092 and #0077.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0076 · Move a worker boundary through a busy merge | Does changing the split preserve the reservation and the result? |
-| P2 | #0088 · Run lane changes and weaving in Rust | Can Rust reproduce both a voluntary pass and a missed exit? |
-| P3 | #0089 · Make route and exit decisions inside Rust | Can the standalone engine reroute without losing traveled history? |
-
-<a id="iteration-3--move-a-worker-boundary-through-a-busy-merge"></a>
-
-<a id="iteration-2--move-a-worker-boundary-through-a-busy-merge"></a>
-
-## Iteration 1 — Move a worker boundary through a busy merge
-
-**#0076.** Use the accepted ownership and weaving cases (#0063 and #0069)
-to test an unevenly loaded ramp. Shift the split during a two-lane claim.
-
-**Demo.** Compare both reservations, vehicle IDs and committed turns
-against one worker. Report the worst tick cost for each split.
+| P1 | #0088 · Run lane changes and weaving in Rust | Can Rust reproduce both a voluntary pass and a missed exit? |
+| P2 | #0089 · Make route and exit decisions inside Rust | Can the standalone engine reroute without losing traveled history? |
+| P3 | #0068 · Watch a full exit back traffic onto the deck | Does a full receiving road stop upstream traffic until it has room? |
 
 <a id="iteration-3--run-lane-changes-and-weaving-in-rust"></a>
+<a id="iteration-2--run-lane-changes-and-weaving-in-rust"></a>
 
-## Iteration 2 — Run lane changes and weaving in Rust
+## Iteration 1 — Run lane changes and weaving in Rust
 
 **#0088.** Bring the lane policies from #0073 and #0069 into the
 standalone Rust merge. Preserve driver inputs and tie breaks.
@@ -1109,13 +1113,25 @@ standalone Rust merge. Preserve driver inputs and tie breaks.
 with the reference cases. Verify two-lane occupancy, driver times and
 committed records.
 
-## Iteration 3 — Make route and exit decisions inside Rust
+<a id="iteration-3--make-route-and-exit-decisions-inside-rust"></a>
+
+## Iteration 2 — Make route and exit decisions inside Rust
 
 **#0089.** Resolve the #0074 diversion and finite exits in Rust. Retain
 the entered roads, movement restrictions, report clock and routing ties.
 
 **Demo.** Change the warning time. Check the first difference, route
 decision and completed or unserved trips against the accepted reference.
+
+## Iteration 3 — Watch a full exit back traffic onto the deck
+
+**#0068.** Compare the same trips, driver profiles and geometry with
+an open receiving road and a downstream blockage that clears at a
+recorded step. Terry approved the eastbound reference on #0061.
+
+**Demo.** Track the stopped leader, free space and upstream queue as
+it reaches the deck and drains. Verify no driver enters a full exit
+and reconcile the final trip ledger.
 
 ### Bay Bridge stories
 
@@ -1249,8 +1265,11 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-45 unscheduled cards remain, including 12 P1 stories in the [bridge list](#bay-bridge-stories).
-After MVP, compare the surveyed open source traffic engines with our
+46 unscheduled cards remain, including 11 P1 stories in the [bridge list](#bay-bridge-stories).
+After #0056, walk through the MVP architecture with Terry (P2 #0111)
+and check whether the entity and worker interface with the engine
+uses language-independent messages (P2 #0112).
+After the interface review, compare the surveyed open source traffic engines with our
 MVP to identify gaps in Cities: Skylines 1 feature coverage (P2 #0110).
 The other 32 are grouped below.
 

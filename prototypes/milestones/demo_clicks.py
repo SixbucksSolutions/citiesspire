@@ -18,6 +18,7 @@ _OWNERS = {
     "native_merge": "p",
     "handoff": "p",
     "weave": "p",
+    "busy": "p",
     "shore": "p",
     "fixtures": "p",
     "native": "p",
@@ -150,6 +151,8 @@ def _snapshot(app, demo, initial_run):
     if demo == "east":
         state.update(owner.payload()["east"])
         state.update(owner.proof)
+    if demo == "busy":
+        state = owner.payload()["busy"]
     if demo == "weave":
         state = owner.payload()["weave"]
     if demo == "client":

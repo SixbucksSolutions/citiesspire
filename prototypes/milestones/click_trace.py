@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 
+from busy_telemetry import KEYS as BUSY_KEYS
+from busy_telemetry import valid_field as busy_valid_field
 from choice_telemetry import NUMBERS, valid_field
 from click_labels import ACTIONS, DEMOS, SURFACES
 from client_telemetry import KEYS as CLIENT_KEYS
@@ -50,6 +52,7 @@ STATE_KEYS = frozenset(
         *EAST_KEYS,
         *LOOP_KEYS,
         *WEAVE_KEYS,
+        *BUSY_KEYS,
         *NATIVE_KEYS,
         *NATIVE_QUEUE_KEYS,
         *NATIVE_MERGE_KEYS,
@@ -170,6 +173,8 @@ def _valid(row, session_id):
         return all(intake_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "fixtures":
         return all(fixture_valid_field(key, value) for key, value in state.items())
+    if row["demo"] == "busy":
+        return all(busy_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "weave":
         return all(weave_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "loop":

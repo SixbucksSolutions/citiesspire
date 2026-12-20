@@ -17,7 +17,16 @@ def last_start(body):
 class Trial(MotionTrial):
     """Identical demand except one ramp arrival; shared accepted motion rules."""
 
-    def __init__(self, mode="open", seed=42):
+    def __init__(
+        self,
+        mode="open",
+        seed=42,
+        *,
+        extra_requests=(),
+        dispatcher=None,
+        lookup=None,
+        step_clock=None,
+    ):
         if mode not in ("open", "closed"):
             raise ValueError("Unknown weave case")
         self.case = mode
@@ -46,6 +55,7 @@ class Trial(MotionTrial):
                     "route": route,
                 }
             )
+        requests.extend(extra_requests)
         self.cutoff = last_start(Body(requests[0], 1))
         super().__init__(
             seed,
@@ -55,6 +65,9 @@ class Trial(MotionTrial):
             decision=self._decision,
             exit_only_lane=2,
             max_steps=1600,
+            dispatcher=dispatcher,
+            lookup=lookup,
+            step_clock=step_clock,
         )
         self.mode = mode
         crossed = set()

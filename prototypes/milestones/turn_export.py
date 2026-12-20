@@ -61,6 +61,7 @@ FIELDS = {
     "twoway_frame": ("sample",),
     "loop_frame": ("sample",),
     "weave_frame": ("sample",),
+    "busy_frame": ("sample",),
 }
 SETUP = (
     "loads",

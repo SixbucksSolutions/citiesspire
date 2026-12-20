@@ -13,6 +13,7 @@ DEMO_NAMES = {
     "NativeMergeWindow": "native_merge",
     "NativeQueueWindow": "native_queue",
     "WeaveWindow": "weave",
+    "BusyWindow": "busy",
     "ShoreWindow": "shore",
     "FixtureWindow": "fixtures",
     "NativeWindow": "native",
@@ -43,6 +44,7 @@ DEMO_NAMES = {
 DEMOS = frozenset(DEMO_NAMES.values())
 SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
+    "Peak": "peak",
     "Exit 1": "exit_1",
     "Exit 2": "exit_2",
     "Exit 3": "exit_3",

@@ -33,6 +33,11 @@ It includes a demonstration of how insertion order can change a winner
 even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
+In [Busy merge](prototypes/milestones/README.md#move-a-boundary-through-a-busy-merge),
+watch nine vehicles change worker ownership in one step. Check that two
+ongoing lane changes keep both reservations and that the whole run
+matches a single worker.
+
 In [Oakland](prototypes/milestones/README.md#inspect-oakland-connections),
 watch westbound traffic narrow from 20 lanes to 16 to five, then follow
 the eastbound branches toward I-880 and I-580.

@@ -227,6 +227,7 @@ class Trial:
         record_brakes=False,
         routing: RouteControl | None = None,
         merge_ramp=True,
+        step_clock: Callable[[int], None] | None = None,
     ):
         if mode not in MODES:
             raise ValueError("Unknown lane policy")
@@ -241,6 +242,7 @@ class Trial:
         self.optional_horizon = optional_horizon
         self.record_brakes = record_brakes
         self.routing = routing
+        self.step_clock = step_clock
         # The original ramp ends in lane 3. A through deck supplies its own
         # steering policy and has no such stop line.
         if not merge_ramp and decision is None:
@@ -277,6 +279,8 @@ class Trial:
         pending = []
         peak = 0
         yielded = set()
+        if self.step_clock is not None:
+            self.step_clock(0)
         for step in range(self.max_steps):
             events = []
             stranded = set()
@@ -487,5 +491,7 @@ class Trial:
                     },
                 }
             )
+            if self.step_clock is not None:
+                self.step_clock(step + 1)
             if finished == len(self.requests):
                 break
