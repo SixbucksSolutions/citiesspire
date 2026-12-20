@@ -21,11 +21,35 @@ different screen resolution, restores the normal startup behavior.
 Add `--minimized` to Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
 
+## Inspect Oakland connections
+
+Run `python -B prototypes/milestones/oakland_demo.py`. The left side
+represents the Bay Bridge and the right side represents Oakland. The
+brackets and route shields group lanes by road. The line below the map
+names the selected path's source and destination.
+
+1. **Entry 2** starts selected. Press **Play** to follow the blue car from
+   I-580 west into L_W3. At **Entry** it occupies both sections. At
+   **Deck** the rear has cleared the connector.
+2. Select **Exit 2**. The mainline remains visible through the gold join.
+   Continue with **Play** to **Exit** and **Plaza** to follow the gold
+   car from L_E3 onto I-580 east.
+3. Select any through lane or numbered connector to inspect it at
+   the same step. The cars keep their original routes.
+4. **Test gaps** checks a separate graph with three faults.
+   **Restore** switches back to coverage of the original graph.
+5. Choose **Final**, then **Check replay**. Both trips should finish
+   and all 349 records should match.
+
+[Route labels, source limits and headless checks](../../docs/oakland-connections.md)
+
 ## Inspect San Francisco connections
 
 Run `python -B prototypes/milestones/sf_demo.py`. The window opens
 paused with **Essex entry** selected. The third row highlights paths
-in the same graph that moves the cars. Choosing a path pauses playback
+in the same graph that moves the cars. The Essex branch joins the
+continuing L_E3. The shields and endpoint labels distinguish the
+I-80 mainline from the named street ramps. Choosing a path pauses playback
 without changing either trip.
 
 1. Choose **Play** to follow the gold car to the deck. At **Entry** its

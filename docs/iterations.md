@@ -1024,29 +1024,35 @@ Essex merge hard to read. Selecting L_E3 showed the continuing through
 lane. Keep that distinction visible in future shore views. All 12
 geometries remain estimates. The combined check stays on #0070.
 
+<a id="iteration-2--build-the-inventoried-oakland-lane-connections"></a>
+
+<a id="iteration-1--build-the-inventoried-oakland-lane-connections"></a>
+
+## Active demo — Build the inventoried Oakland lane connections
+
+**#0067.** [Oakland](oakland-connections.md) connects the I-80 deck
+lanes to ten through paths and six directional I-580 branches. Both
+shore maps distinguish an incoming ramp from the through lane it joins.
+
+**Demo.** [Inspect the Oakland movements](../prototypes/milestones/README.md#inspect-oakland-connections).
+Follow the two probes through their joins, expose three deliberate
+coverage faults in a copy, then verify the saved run.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0067 · Build the inventoried Oakland lane connections | Can traffic use the correct directional connectors on the other shore? |
-| P2 | #0076 · Move a worker boundary through a busy merge | Does changing the split preserve the reservation and the result? |
-| P3 | #0088 · Run lane changes and weaving in Rust | Can Rust reproduce both a voluntary pass and a missed exit? |
-
-<a id="iteration-2--build-the-inventoried-oakland-lane-connections"></a>
-
-## Iteration 1 — Build the inventoried Oakland lane connections
-
-**#0067.** Connect the plaza approaches, ramps and receiving lanes
-on both directional decks. Account for each inventoried lane and boundary.
-
-**Demo.** Highlight the Oakland movements and drive one probe each way.
-Show the same coverage checks and unresolved geometry as in San Francisco.
+| P1 | #0076 · Move a worker boundary through a busy merge | Does changing the split preserve the reservation and the result? |
+| P2 | #0088 · Run lane changes and weaving in Rust | Can Rust reproduce both a voluntary pass and a missed exit? |
+| P3 | #0089 · Make route and exit decisions inside Rust | Can the standalone engine reroute without losing traveled history? |
 
 <a id="iteration-3--move-a-worker-boundary-through-a-busy-merge"></a>
 
-## Iteration 2 — Move a worker boundary through a busy merge
+<a id="iteration-2--move-a-worker-boundary-through-a-busy-merge"></a>
+
+## Iteration 1 — Move a worker boundary through a busy merge
 
 **#0076.** Use the accepted ownership and weaving cases (#0063 and #0069)
 to test an unevenly loaded ramp. Shift the split during a two-lane claim.
@@ -1054,7 +1060,9 @@ to test an unevenly loaded ramp. Shift the split during a two-lane claim.
 **Demo.** Compare both reservations, vehicle IDs and committed turns
 against one worker. Report the worst tick cost for each split.
 
-## Iteration 3 — Run lane changes and weaving in Rust
+<a id="iteration-3--run-lane-changes-and-weaving-in-rust"></a>
+
+## Iteration 2 — Run lane changes and weaving in Rust
 
 **#0088.** Bring the lane policies from #0073 and #0069 into the
 standalone Rust merge. Preserve driver inputs and tie breaks.
@@ -1062,6 +1070,14 @@ standalone Rust merge. Preserve driver inputs and tie breaks.
 **Demo.** Compare a voluntary pass, a rejected gap and a missed exit
 with the reference cases. Verify two-lane occupancy, driver times and
 committed records.
+
+## Iteration 3 — Make route and exit decisions inside Rust
+
+**#0089.** Resolve the #0074 diversion and finite exits in Rust. Retain
+the entered roads, movement restrictions, report clock and routing ties.
+
+**Demo.** Change the warning time. Check the first difference, route
+decision and completed or unserved trips against the accepted reference.
 
 ### Bay Bridge stories
 
@@ -1195,7 +1211,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-46 unscheduled cards remain, including 13 P1 stories in the [bridge list](#bay-bridge-stories).
+45 unscheduled cards remain, including 12 P1 stories in the [bridge list](#bay-bridge-stories).
 After MVP, compare the surveyed open source traffic engines with our
 MVP to identify gaps in Cities: Skylines 1 feature coverage (P2 #0110).
 The other 32 are grouped below.

@@ -33,6 +33,11 @@ It includes a demonstration of how insertion order can change a winner
 even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
+In [Oakland](prototypes/milestones/README.md#inspect-oakland-connections),
+follow a car from I-580 onto the bridge and another toward I-580 east.
+Route shields group the lanes in both shore views. Thanks to
+[Caltrans and the map contributors](CREDITS.md#oakland-and-mainline-checks)
+for the independent facility checks.
 In [SF ramps](prototypes/milestones/README.md#inspect-san-francisco-connections),
 follow two cars between the city and the bridge. Select any of the
 12 connections and test what happens when the inventory and graph disagree.

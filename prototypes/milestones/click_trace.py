@@ -26,6 +26,7 @@ from native_queue_telemetry import KEYS as NATIVE_QUEUE_KEYS
 from native_queue_telemetry import valid_field as native_queue_valid_field
 from native_telemetry import KEYS as NATIVE_KEYS
 from native_telemetry import valid_field as native_valid_field
+from oakland_telemetry import valid_field as oakland_valid_field
 from passing_telemetry import KEYS as PASSING_KEYS
 from passing_telemetry import valid_field as passing_valid_field
 from sf_telemetry import KEYS as SF_KEYS
@@ -143,6 +144,8 @@ def _valid(row, session_id):
         return False
     if row["demo"] == "client":
         return all(client_valid_field(key, value) for key, value in state.items())
+    if row["demo"] == "oakland":
+        return all(oakland_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "sf":
         return all(sf_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "twoway":

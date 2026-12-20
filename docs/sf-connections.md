@@ -26,13 +26,23 @@ The exported layout has 22 oriented sections and 12 movements. Its
 
 - Ten deck keys map to directional lanes ending at the Oakland study boundary.
 - Two San Francisco ramp keys map to the named street boundaries.
-- Six Oakland connector keys stay outside this study. #0067 will address them.
+- Six Oakland connector keys belong to the separate [Oakland study](oakland-connections.md).
 - The lower road is explicitly grade separated, with no deck access.
 
 The two ramps and all ten city-side continuations have **estimated
 geometry**. Each displayed ramp stands for one modeled path. The drawing
 uses the existing third diagram slot in each direction. Those slot numbers
 do not indicate actual lane numbering, striping or legal lane assignments.
+
+### Read the lane groups
+
+The shields and brackets label the local mainline as I-80. On the SF
+side it continues toward US-101 westbound. Selecting **Essex entry**
+highlights the branch while L_E3 stays visible through the join. The
+Fremont/Folsom exit similarly branches from the continuing L_W3.
+The [source notes](oakland-connections.md#what-the-road-shields-mean)
+explain why these road names cannot identify a vehicle's earlier trip
+origin. The labels do not change the SF recording.
 
 ## Drive both routes
 

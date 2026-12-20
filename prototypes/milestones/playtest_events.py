@@ -22,6 +22,7 @@ from loop_telemetry import safe_fields as loop_fields
 from native_merge_telemetry import safe_fields as native_merge_fields
 from native_queue_telemetry import safe_fields as native_queue_fields
 from native_telemetry import safe_fields as native_fields
+from oakland_telemetry import safe_fields as oakland_fields
 from passing_telemetry import safe_fields as passing_fields
 from sf_telemetry import safe_fields as sf_fields
 from shore_telemetry import safe_fields as shore_fields
@@ -256,6 +257,14 @@ class PlaytestReader:
         if client and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        oakland = oakland_fields(_mapping(row.get("oakland")))
+        if (
+            oakland
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         sf = sf_fields(_mapping(row.get("sf")))
         if sf and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
@@ -386,6 +395,8 @@ class PlaytestReader:
             return " ".join(parts)
         if client:
             parts.extend(f"client_{key}={value}" for key, value in client.items())
+        if oakland:
+            parts.extend(f"oakland_{key}={value}" for key, value in oakland.items())
         if sf:
             parts.extend(f"sf_{key}={value}" for key, value in sf.items())
         if twoway:

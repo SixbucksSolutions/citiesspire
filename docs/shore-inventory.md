@@ -65,6 +65,6 @@ identity and host time stay out of the inventory.
 The [two-way test](two-way-bridge.md) exercises separate decks.
 [SF ramps](sf-connections.md) connects the San Francisco side. In new
 views east and west slot 3 appear as L_E3 and L_W3. The accepted
-inventory keys remain unchanged. The Oakland side (#0067) and
-combined coverage check (#0070) remain open for
+inventory keys remain unchanged. The [Oakland study](oakland-connections.md)
+covers the other end independently. The combined check (#0070) remains open for
 [#0056](iterations.md#bay-bridge-workday-at-full-resolution).

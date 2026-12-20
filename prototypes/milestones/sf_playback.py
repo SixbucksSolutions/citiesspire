@@ -6,14 +6,19 @@ from sf_telemetry import safe_fields
 
 
 class Playback(LoopPlayback):
+    demo = "sf"
+    initial_index = 0
+    maximum_index = 11
+    fields = staticmethod(safe_fields)
+
     def __init__(self, study, directory=None):
-        self.index = 0
+        self.index = self.initial_index
         self.fault = False
         super().__init__(study, directory)
 
     def select(self, index):
-        if type(index) is not int or not 0 <= index <= 11:
-            raise ValueError("Expected selection 0 through 11")
+        if type(index) is not int or not 0 <= index <= self.maximum_index:
+            raise ValueError(f"Expected selection 0 through {self.maximum_index}")
         self.index = index
         self.running = False
         self._checkpoint()
@@ -37,12 +42,12 @@ class Playback(LoopPlayback):
         self.trace = RunTrace(self.study.seed, True, self.directory, session_id=session)
         self.trace.emit("run_start", 0, **self.study.setup())
         for step in range(self.end + 1):
-            self.trace.emit("sf_frame", step, sample=self.study.sample(step))
+            self.trace.emit(f"{self.demo}_frame", step, sample=self.study.sample(step))
         self._checkpoint()
 
     def payload(self):
         return {
-            "sf": safe_fields(
+            self.demo: self.fields(
                 {
                     **self.study.payload(self.step, self.index, self.fault),
                     "step": self.step,
@@ -72,8 +77,8 @@ class Playback(LoopPlayback):
         )
         proof.emit("run_start", 0, **self.study.setup())
         fields = {
-            **self.payload()["sf"],
+            **self.payload()[self.demo],
             "verified": 1,
-            **safe_fields(result),
+            **self.fields(result),
         }
-        proof.finish("complete", self.step, sf=fields)
+        proof.finish("complete", self.step, **{self.demo: fields})

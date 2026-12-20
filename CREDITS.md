@@ -82,6 +82,29 @@ For the separate bus connection we consulted the
 the section on the bus ramp. We used only the description of its
 function and location, with no reproduction of text or drawings.
 
+## Oakland and mainline checks
+
+The [Oakland study](docs/oakland-connections.md) uses the Caltrans
+MacArthur Maze study credited above. We checked section 1.4.1 against
+the proposed construction sections to distinguish observed connector
+counts from design alternatives. Caltrans District 4's June 2017
+[I-80 bridge corridor report](https://dot.ca.gov/caltrans-near-me/district-4/d4-programs/d4-transplanning-local-assistance/d4-office-of-system-and-regional-planning/-/media/1f2572ce086c448998519970fbf99667.ashx)
+and the [state exit list](https://dot.ca.gov/-/media/dot-media/programs/safety-programs/documents/exit/f0017912-80.pdf)
+provided road names and regional context. Reviewed December 20, 2026.
+Only factual observations were used. No source drawings or text were
+reproduced. The schematic and route symbols are CitiesSpire originals.
+
+Thanks to [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+and [Geofabrik](https://download.geofabrik.de/north-america/us/california/norcal.html).
+The [comparison record](docs/oakland-shore-check.md) gives the
+December 18 snapshot, SHA-256, checks and limitations. The source
+database is licensed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Google Maps satellite imagery and September 2026 Google Street View
+were consulted for visual context on December 20, 2026. The
+[Google Maps terms](https://www.google.com/help/terms_maps/) apply to
+those views. Neither map provider's linework, tiles, imagery nor datasets
+are distributed with the engine or used as model inputs.
+
 ## Caltrans Bay Bridge counts
 
 Thanks to the **California Department of Transportation, Division of

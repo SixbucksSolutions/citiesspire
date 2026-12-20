@@ -7,6 +7,7 @@ from click_trace import ClickLog
 
 _OWNERS = {
     "sf": "p",
+    "oakland": "p",
     "client": "p",
     "twoway": "p",
     "diversion": "p",
@@ -153,8 +154,8 @@ def _snapshot(app, demo, initial_run):
         state = owner.payload()["weave"]
     if demo == "client":
         state = owner.payload()["client"]
-    if demo == "sf":
-        state = owner.payload()["sf"]
+    if demo in ("sf", "oakland"):
+        state = owner.payload()[demo]
     if demo == "twoway":
         state = owner.payload()["twoway"]
     if demo == "diversion":

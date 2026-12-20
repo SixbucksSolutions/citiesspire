@@ -26,14 +26,14 @@ NUMBERS = frozenset(
 KEYS = NUMBERS | {"phase", "east", "west"}
 
 
-def valid_field(key, value):
-    choices = {"phase": PHASES, "east": SEGMENTS, "west": SEGMENTS}
+def connection_field(key, value, *, phases, maximum_index):
+    choices = {"phase": phases, "east": SEGMENTS, "west": SEGMENTS}
     if key in choices:
         return type(value) is str and value in choices[key]
     if key not in NUMBERS:
         return False
     maximum = {
-        "index": 11,
+        "index": maximum_index,
         "speed": 4,
         "running": 1,
         "complete": 1,
@@ -42,6 +42,10 @@ def valid_field(key, value):
         "verified": 1,
     }.get(key, 1_000_000_000)
     return type(value) in (int, bool) and 0 <= value <= maximum
+
+
+def valid_field(key, value):
+    return connection_field(key, value, phases=PHASES, maximum_index=11)
 
 
 def safe_fields(payload):

@@ -8,6 +8,7 @@ from replay_demo import INK, MINT, NAVY, PAPER
 from report_canvas import SLATE
 from sf_playback import Playback
 from sf_study import Study
+from shore_view import description, detail, draw_map
 from twoway_demo import proof_detail
 
 STOPS = (
@@ -18,14 +19,12 @@ STOPS = (
     ("street", "Street"),
     ("final", "Final"),
 )
-BLUE = "#a9dfff"
 CORAL = "#ffab98"
-ROAD = "#294756"
 
 
 def project(point):
     """Keep SF on the left and preserve the engine's schematic alignment."""
-    return 112 + point[0] * 0.59, 280 + point[1] * 0.70
+    return 221 + point[0] * 0.405, 290 + point[1] * 0.67
 
 
 class SFWindow(ComparisonWindow):
@@ -88,32 +87,26 @@ class SFWindow(ComparisonWindow):
             )
         selected = self.study.connections[self.p.index]
         self.text(24, 211, "SAN FRANCISCO", 16, SLATE, True)
-        self.text(900, 211, "BRIDGE DECK", 16, SLATE, True, "e")
+        self.text(900, 211, "BAY BRIDGE", 16, SLATE, True, "e")
         self.box(24, 234, 898, 390, NAVY)
         self.text(44, 253, "SF connections · all 12 movements", 16, PAPER, True)
         self.map(selected)
         self.evidence()
         self.box(24, 642, 898, 210, WASH)
+        self.text(44, 665, description(selected), 19, INK, True)
+        self.text(44, 694, self.selection_detail(), 16, INK, True)
         self.text(
             44,
-            670,
-            f"Selected · {selected['label']} · {selected['direction']}bound",
-            22,
-            INK,
-            True,
-        )
-        self.text(
-            44,
-            706,
-            "The gold line marks the selected path. The gold car heads east and the blue car heads west.",
-            16,
+            721,
+            "Gold car travels east · Blue car travels west · Gold highlights the selected connection",
+            15,
             SLATE,
         )
         sample = self.study.sample(self.p.step)
         payload = self.study.payload(self.p.step, self.p.index, self.p.fault)
         self.text(
             44,
-            738,
+            750,
             f"East · {payload['east']} · sections held {payload['east_held']}",
             16,
             INK,
@@ -121,7 +114,7 @@ class SFWindow(ComparisonWindow):
         )
         self.text(
             470,
-            738,
+            750,
             f"West · {payload['west']} · sections held {payload['west_held']}",
             16,
             INK,
@@ -129,7 +122,7 @@ class SFWindow(ComparisonWindow):
         )
         self.text(
             44,
-            770,
+            778,
             f"{sample['completed']} of 2 finished · Each car holds both sections until its rear clears the join.",
             15,
             SLATE,
@@ -137,68 +130,23 @@ class SFWindow(ComparisonWindow):
         self.text(
             44,
             800,
-            "Ramp counts and geometry are estimates. Each probe travels alone on its path.",
+            "Ramp counts and geometry are estimates. Street endpoints and through lanes are separate.",
             15,
             SLATE,
         )
         self.text(
             44,
             830,
-            "Space plays / pauses · arrows step · selection pauses this same run",
+            "Select a path to pause and inspect it. The two cars keep their assigned routes.",
             15,
             SLATE,
         )
 
     def map(self, selected):
-        for connection in self.study.connections:
-            if connection["index"] < 2:
-                continue
-            self.line(connection["points"], ROAD, 11)
-            self.line(connection["points"], "#779ba8", 2, arrow=True)
-        for connection in self.study.connections[:2]:
-            self.line(connection["points"], NAVY, 17)
-            self.line(connection["points"], ROAD, 11)
-            self.line(connection["points"], MINT, 3, arrow=True)
-        self.line(selected["points"], GOLD, 5, arrow=True)
-        for lane in range(1, 6):
-            for direction, base in (("E", 72), ("W", 240)):
-                # The lane pitch is tighter than the scaled Segoe UI line box.
-                # Give labels their own spacing without moving the road.
-                edge, lane_y = project((0, base + (lane - 1) * 24))
-                _, center = project((0, base + 48))
-                label_y = center + (lane - 3) * 23
-                self.view.create_line(
-                    self.px(91),
-                    self.px(label_y),
-                    self.px(edge - 3),
-                    self.px(lane_y),
-                    fill=BLUE,
-                    width=max(1, self.px(1)),
-                )
-                self.text(
-                    65, label_y, f"L_{direction}{lane}", 13, PAPER, True, "center"
-                )
-        x, _ = project((380, 0))
-        for y in range(311, 537, 9):
-            self.box(x - 1, y, 2, 4, PAPER)
-        self.text(x + 12, 306, "Deck edge · east →", 13, PAPER)
-        self.text(x + 12, 424, "← West · city exit", 13, PAPER)
-        self.text(430, 273, "Essex St entry → L_E3", 14, PAPER, True)
-        self.text(126, 604, "← Fremont/Folsom exit from L_W3", 14, PAPER, True)
-        for row in self.study.sample(self.p.step)["vehicles"]:
-            color = GOLD if row["direction"] == "east" else BLUE
-            self.line([row["rear"], row["front"]], NAVY, 14)
-            self.line([row["rear"], row["front"]], color, 9)
-            cx, cy = project(row["front"])
-            self.view.create_oval(
-                self.px(cx - 5),
-                self.px(cy - 5),
-                self.px(cx + 5),
-                self.px(cy + 5),
-                fill=color,
-                outline=NAVY,
-                width=max(1, self.px(2)),
-            )
+        draw_map(self, selected, project, oakland=False)
+
+    def selection_detail(self):
+        return detail(self.study.connections[self.p.index])
 
     def evidence(self):
         self.box(940, 198, 356, 654, NAVY)
