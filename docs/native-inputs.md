@@ -140,5 +140,7 @@ This proves initialization for the supported cases. The
 [native queue](native-queue.md) and [native merge](native-merge.md) run
 through admission, movement and discharge. The standalone
 [lane comparisons](native-weave.md) use two built-in driver scenarios.
+The [native routing comparison](native-route.md) reads the validated
+diversion input and runs the two selected drivers through the fork.
 Workday demand, worker handoffs and the full standalone
 engine remain [separate stories](iterations.md#standalone-rust-core).

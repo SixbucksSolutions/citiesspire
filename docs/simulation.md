@@ -234,6 +234,30 @@ The current prototypes use different representations. The
 specify which outgoing lane each incoming lane can reach. A general
 network format remains open. See [research references](../CREDITS.md#road-and-lane-representations).
 
+### Lane connectors and closures
+
+Each continuing incoming lane needs **one or more explicit outgoing
+lane connections**. Allow one lane to serve multiple turns and multiple
+incoming lanes to feed one lane. Validate segment endpoints, direction,
+lane identity and duplicate movements. Two lanes meeting on screen do
+not grant access. Mark true destinations and map boundaries explicitly.
+Report any unintended disconnection before accepting an edit.
+
+A closure selects one or more lanes. Each selected lane closes for
+the whole length of its segment. At the upstream intersection remove
+new turns into that lane. At the downstream intersection remove new
+turns from it. Leave parallel lanes and unrelated connections intact.
+Keep the base connections so they can be used again on reopening.
+If roadworks cover part of a road, first split the segment at the
+work limits and apply the closure only to the affected segment.
+
+Temporary closures can remove the last continuation. Preserve the
+travelled prefix and account for an unserved trip separately from a
+vehicle waiting for receiving space. In the [Rust fork](native-route.md)
+an occupant that entered before the closure may clear into an open
+receiver. Schedule editing and recurring closures belong to #0113
+outside #0056. See the [design influences](../CREDITS.md#native-route-choice).
+
 ### Driveways and factory gates
 
 **[Driveway access experiment (#0054)](iterations.md#model-driveway-and-factory-access-from-live-traffic).**

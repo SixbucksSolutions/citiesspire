@@ -18,8 +18,40 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Busy merge, Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Rust routes, Busy merge, Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Compare Rust route decisions
+
+Run `python -B prototypes/milestones/native_route_demo.py` from the
+repository root with Python 3.15 and stable Rust available. Rust drives
+the vehicles. Python draws the recorded observations and independently
+checks every committed record.
+
+For #0056 we need to tell the difference between a driver who is
+delayed and one who cannot finish. This comparison keeps the same
+vehicle IDs and exit gate while changing which turns remain legal
+and when the driver learns about the closure.
+
+1. **Close turn** and **Late 32** open selected. Use **Play** in the
+   top bar once per stop. At **Approach** car 60 has entered the
+   junction. At **Closure** the freeway turn closes. At **Decision**
+   the driver learns of it and reserves both lanes to reach the detour.
+2. At **Branch** compare the roads entered with the remaining plan.
+   **Waiting** shows two queued vehicles with routes. **Release**
+   opens the gate. **Final** shows both finished. Choose **Check replay**
+   at the top right for 573 records.
+3. Choose **Early 28**, then **Report**. The first observed state
+   difference is at city tick 29. **Decision** now comes at step 156
+   instead of 168. The gate still determines the final exit times.
+4. Choose **Close both**, then **Decision**. Car 60 has no legal turn.
+   At **Waiting** only truck 38 queues. At **Final** one trip has
+   finished and one is unserved. **Check replay** verifies 563 records.
+5. **Original** leaves both turns open. Choose **Branch** to see the
+   freeway route. Either warning button returns to a closure case.
+
+Case changes begin a new run in the same session. The [headless check](../../docs/native-route.md)
+describes input validation, the graph and the six replay comparisons.
 
 ## Compare Rust lane decisions
 

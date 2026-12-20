@@ -986,7 +986,7 @@ a driver with no route from one waiting for room.
 
 Terry verified all 573 detour records and 563 records with both turns
 closed. Only driver 60 lost the route. Truck 38 waited and finished.
-Standalone Rust routing remains on #0089.
+The [native comparison](native-route.md) follows on #0089.
 
 <a id="iteration-3--drive-the-westbound-return-across-the-same-corridor"></a>
 
@@ -1102,9 +1102,11 @@ Keep [geographic grouping optional](simulation.md#ownership-data-access-and-sche
 <a id="iteration-2--run-lane-changes-and-weaving-in-rust"></a>
 <a id="iteration-1--run-lane-changes-and-weaving-in-rust"></a>
 
-## Active demo — Run lane changes and weaving in Rust
+<a id="active-demo--run-lane-changes-and-weaving-in-rust"></a>
 
-**#0088.** [Rust weave](native-weave.md) runs the five-trip passing
+## Accepted demo — Run lane changes and weaving in Rust
+
+**#0088 accepted.** [Rust weave](native-weave.md) runs the five-trip passing
 comparison from #0073 and the two exit cases from #0069. The standalone
 executable uses the merge motion from #0087. It owns gap checks, lane
 reservations, driver time and the consequences of missing the exit.
@@ -1113,30 +1115,41 @@ reservations, driver time and the consequences of missing the exit.
 Inspect the held lanes and first rejected gap, then verify the 455
 passing and 396 weaving records against the accepted Python cases.
 
+Terry verified both recordings. Car 0 saved 29 steps by passing. A
+one-step change in the ramp truck’s arrival was enough for the other
+driver to miss the exit. Keep the fork visible throughout the comparison
+and use cyan for lane reservations in future demos.
+
+<a id="iteration-3--make-route-and-exit-decisions-inside-rust"></a>
+<a id="iteration-2--make-route-and-exit-decisions-inside-rust"></a>
+<a id="iteration-1--make-route-and-exit-decisions-inside-rust"></a>
+
+## Active demo — Make route and exit decisions inside Rust
+
+**#0089.** [Rust routes](native-route.md) connects route choice to the
+shared vehicle motion and finite receiver. A driver can change only
+the remaining route. Account separately for drivers waiting at a full
+exit and drivers with no legal continuation.
+
+**Demo.** [Change the warning time](../prototypes/milestones/README.md#compare-rust-route-decisions).
+Compare the first report difference, the driver's actual decision
+and the final trip ledger against #0074. Preserve the bounded scope
+when carrying these rules into the native corridor on #0091.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0089 · Make route and exit decisions inside Rust | Can the standalone engine reroute without losing traveled history? |
-| P2 | #0068 · Watch a full exit back traffic onto the deck | Does a full receiving road stop upstream traffic until it has room? |
-| P3 | #0070 · Check every modeled lane connection on both shores | Does every required movement work in both clients, including island ramps? |
-
-<a id="iteration-3--make-route-and-exit-decisions-inside-rust"></a>
-<a id="iteration-2--make-route-and-exit-decisions-inside-rust"></a>
-
-## Iteration 1 — Make route and exit decisions inside Rust
-
-**#0089.** Resolve the #0074 diversion and finite exits in Rust. Retain
-the entered roads, movement restrictions, report clock and routing ties.
-
-**Demo.** Change the warning time. Check the first difference, route
-decision and completed or unserved trips against the accepted reference.
+| P1 | #0068 · Watch a full exit back traffic onto the deck | Does a full receiving road stop upstream traffic until it has room? |
+| P2 | #0070 · Check every modeled lane connection on both shores | Does every required movement work in both clients, including island ramps? |
+| P3 | #0078 · Compare long replays without retaining every frame | Can we identify the first mismatch with bounded memory? |
 
 <a id="iteration-3--watch-a-full-exit-back-traffic-onto-the-deck"></a>
+<a id="iteration-2--watch-a-full-exit-back-traffic-onto-the-deck"></a>
 
-## Iteration 2 — Watch a full exit back traffic onto the deck
+## Iteration 1 — Watch a full exit back traffic onto the deck
 
 **#0068.** Compare the same trips, driver profiles and geometry with
 an open receiving road and a downstream blockage that clears at a
@@ -1146,7 +1159,9 @@ recorded step. Terry approved the eastbound reference on #0061.
 it reaches the deck and drains. Verify no driver enters a full exit
 and reconcile the final trip ledger.
 
-## Iteration 3 — Check every modeled lane connection on both shores
+<a id="iteration-3--check-every-modeled-lane-connection-on-both-shores"></a>
+
+## Iteration 2 — Check every modeled lane connection on both shores
 
 **#0070.** Reconcile the two shore studies with the bounded workday.
 Include short Yerba Buena Island ramp connections. Leave the detailed
@@ -1155,6 +1170,15 @@ plaza and remote feeder network in the separate stress tests.
 **Demo.** Select each approach and test the required and prohibited
 connections against actual vehicle paths in the map and headless records.
 Report any unreachable destination, missing movement or mistaken turn.
+
+## Iteration 3 — Compare long replays without retaining every frame
+
+**#0078.** Stream canonical turns, keep a compact manifest and preserve
+the first differing pair with its step and vehicle IDs.
+
+**Demo.** Double the run length and report peak memory. Check one and two
+workers for exact equality. Change a recorded command and locate the
+first difference.
 
 ### Bay Bridge stories
 
@@ -1288,12 +1312,16 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-45 unscheduled cards remain, including 10 P1 stories in the [bridge list](#bay-bridge-stories).
-After #0056, check the interface between workers and the engine
-for language-independent messaging (P2 #0112). Then walk through
-the MVP architecture with Terry (P2 #0111). Follow that review with
-a survey of open source traffic engines for gaps in Cities: Skylines 1
-feature coverage (P2 #0110).
+46 unscheduled cards remain, including 9 P1 stories in the [bridge list](#bay-bridge-stories).
+After #0056, review language-independent messaging between workers
+and the engine (P2 #0112). Trace a car from approach to exit and
+inspect the data behind braking, acceleration, routing, worker changes
+and lane reservations (P2 #0114). Use the trace for the MVP architecture
+walkthrough (P2 #0111), followed by the open source traffic engine
+survey for Cities: Skylines 1 feature coverage (P2 #0110).
+P3 #0113 covers UTC closure intervals, all-day closures and daily
+windows that can cross midnight. Test adjoining calendar-day periods
+without briefly reopening the road. This stays outside #0056.
 The other 32 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

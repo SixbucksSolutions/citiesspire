@@ -27,6 +27,7 @@ pub enum Experiment {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Policy {
     Mandatory,
+    Diversion,
     Passing { enabled: bool },
     Weave,
 }

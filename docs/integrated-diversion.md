@@ -4,7 +4,8 @@ In #0074, a driver keeps the same identity and the same approach when a
 turn closes. The [viewer](../prototypes/milestones/README.md#follow-a-driver-around-a-closed-turn)
 and the headless study both use the [shared vehicle loop](../prototypes/milestones/choice_flow.py).
 The viewer uses the Rust leader lookup. Python still owns route selection
-and motion. The standalone Rust routing experiment is #0089.
+and motion. [Rust routes](native-route.md)
+reproduces these scenarios independently in #0089.
 
 ## What to look for
 

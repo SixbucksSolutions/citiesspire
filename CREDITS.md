@@ -165,6 +165,49 @@ between runtime dependencies and packages present only in the lockfile.
 Keep those notices and [LICENSE](LICENSE) with distributed executables.
 The reader also exposes them through `--notices`.
 
+## Native route choice
+
+Terry cited the lane connectors in [Traffic Manager: President Edition](https://github.com/CitiesSkylinesMods/TMPE)
+and his experience splitting road segments for closures at Waze as
+design influences. The [history-sensitive fork](docs/native-route.md)
+also builds on the junction rules credited in
+[path_rules.py](prototypes/milestones/path_rules.py). The Rust implementation
+uses no third-party road data, code from those projects or copied artwork.
+
+Thanks to bluss, mitchmindtree and the
+[petgraph contributors](https://github.com/petgraph/petgraph) for
+[petgraph 0.8.3](https://crates.io/crates/petgraph/0.8.3). We use its
+unmodified `DiGraph` and `all_simple_paths` through Cargo. The upstream
+algorithm credits NetworkX. CitiesSpire has copied no NetworkX source.
+Our traffic costs, road identities, restriction checks and complete-path
+ranking are original. We compare total path cost first, then the lexical
+sequence of road names and lane numbers. The result is independent of
+traversal and hash iteration order. Replay parity remains a required integration check.
+
+The library supplies maintained graph storage and traversal. Enumeration
+is restricted to this fixed five-link directed acyclic graph. The iterator can
+enumerate factorially many paths on general graphs. This choice makes no
+city-scale performance claim. Larger or user-supplied networks require a
+separate bounded routing design and measurements.
+
+The exact dependency disables petgraph defaults and enables only `std`.
+Its normal/build closure adds fixedbitset 0.5.9, hashbrown 0.15.5 and
+0.17.2, foldhash 0.1.5, indexmap 2.15.0 and equivalent 1.0.3 on both
+Windows MSVC and Linux musl. Several were already locked for state-study;
+they now also belong to the production reader's notice inventory.
+These portable Rust packages add no native system library or external data.
+We reviewed the archived manifest and path iterator source, verified each
+archive SHA-256 against Cargo.lock, and preserved every supplied top-level
+license text in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+MIT is selected where offered and Zlib for foldhash. The packages are
+unmodified. Retain the notices with packaged builds and `--notices`.
+
+Pinning and the narrow feature set make upgrades reviewable and limit the
+transitive dependencies. The review covers provenance, license obligations
+and the bounded algorithm use. A full security audit remains outside its scope. Recheck upstream maintenance,
+advisories, target features and replay behavior before upgrades or expanding
+the graph. The exact source revisions and checksums are in the notices.
+
 ## Entity storage study
 
 The [developer experiment](docs/studies/0103-results.md) uses the

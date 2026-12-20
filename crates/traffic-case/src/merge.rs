@@ -4,8 +4,11 @@ mod motion;
 mod policies;
 mod policy_records;
 mod records;
+mod route_records;
+mod routing;
 use policies::Policy;
 pub use policies::{Experiment, compare_lanes};
+pub use routing::diversion;
 
 #[derive(Clone, Debug)]
 struct Request {

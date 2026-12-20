@@ -10,7 +10,7 @@ use std::io::{self, BufWriter, Read, Write};
 use std::process::ExitCode;
 use uuid::Uuid;
 
-const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case --passing|--weave [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
 
 /// v2 uses Python's shortest decimal with scientific notation below 1e-4
 /// and two digits for small exponents. Keep the underlying f64 unchanged.
@@ -109,6 +109,13 @@ fn execute() -> Result<(), String> {
         }
         [flag] if flag == "--probe" => traffic_case::merge_probe(),
         [file, flag, options @ ..] if flag == "--queue" => return queue(file, options),
+        [file, flag, mode] if flag == "--diversion" => {
+            let data = read(file, traffic_case::input::LIMIT)?;
+            return write_records(traffic_case::merge::diversion(
+                &data,
+                mode.to_str().ok_or("Invalid mode")?,
+            )?);
+        }
         [file, flag] if flag == "--merge" => {
             let data = read(file, traffic_case::input::LIMIT)?;
             return write_records(traffic_case::merge::run(&data)?);
