@@ -1,0 +1,1449 @@
+{
+  "body": {
+    "creation": {
+      "requests": [
+        {
+          "created_substep": 0,
+          "created_tick": 1,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_667b609d-672c-470b-a46e-f93a191ef181",
+          "key": 2,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 2,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 1,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_58594d8f-3129-474b-94bf-7c3cebbe0dee",
+          "key": 3,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 3,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 2,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_c06c6faf-faab-4839-9458-4509ecd5088f",
+          "key": 4,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 4,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 3,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_6938a648-7146-4cf5-8197-2466db4fcae9",
+          "key": 6,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 6,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 3,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_f0ec089a-fb3c-4770-93db-ae8e2d0c5d5b",
+          "key": 7,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 7,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 4,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_d68ba4c1-66fb-4491-89a5-0dc35408a23b",
+          "key": 8,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 8,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 5,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_66e633df-5acd-4f24-8bde-991939f635fe",
+          "key": 10,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 10,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 5,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_cd3bb0a5-6bd5-4eee-823e-598c3981a4ce",
+          "key": 11,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 11,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 6,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_81b187ce-76ea-4bc7-b585-5a8e50a58b25",
+          "key": 12,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 12,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 7,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_e85fce4f-1afa-4a1f-a328-2414631bdc5e",
+          "key": 14,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 14,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 7,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_9d1da838-6cb8-4a55-8bdb-e9c9089fe5ed",
+          "key": 15,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 15,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 8,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_a4fe9044-a434-4376-a82d-959e828dbc89",
+          "key": 16,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 16,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 9,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_690f308f-85e5-443e-9e3b-171e772902f8",
+          "key": 18,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 18,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 9,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_dc1fff87-1a39-4c6d-9b06-cc61d33c8645",
+          "key": 19,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 19,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 10,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_90b0a447-6150-40ee-b1b1-246ad6690578",
+          "key": 20,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 20,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 11,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_5bbf84e2-58fb-473d-b09f-50dd46833dc5",
+          "key": 22,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 22,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 11,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_d07c64a3-58f7-4c3f-8272-517842ff08bf",
+          "key": 23,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 23,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 12,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_b30760e0-c26e-4c88-9d89-1c7a65f4f5f5",
+          "key": 24,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 24,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 13,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_7e5488e2-fbdb-40f4-8a7e-fceae993c883",
+          "key": 26,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 26,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 13,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_2aa8b99d-17ef-478d-a3bd-b7d6f380fc0f",
+          "key": 27,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 27,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 14,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_faae66d3-64b3-48c2-bba9-a3ff68a856a5",
+          "key": 28,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 28,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 15,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_359a4c89-21d5-43f8-a8c7-bbcbd7ba1656",
+          "key": 30,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 30,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 15,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_0fffac6e-a555-4938-a6d0-6424ab4732f9",
+          "key": 31,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 31,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 16,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_aa182c4d-710d-4db8-aea4-836f06b91193",
+          "key": 32,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 32,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 17,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_c1c691f6-de68-4138-b25d-d768152b0a3d",
+          "key": 34,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 34,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 17,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_6adbdb06-66a5-4c30-9a57-685d1617b86e",
+          "key": 35,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 35,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 18,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_3cc59876-562e-4b7b-9d46-1f223422795f",
+          "key": 36,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 36,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 19,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_a063f9d5-e8de-4c37-8312-df65022e6820",
+          "key": 38,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 38,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 19,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_0d936f01-46e3-44e1-ab13-96b3a702842b",
+          "key": 39,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 39,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 20,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_97b52bbb-bf3a-4f03-a02a-1e91fc7adea5",
+          "key": 40,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 40,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 21,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_75f118a9-ea16-4392-8b3e-edf94c54d3e0",
+          "key": 42,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 42,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 21,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_18270370-f45b-4f13-8958-0d01bbbac7d4",
+          "key": 43,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 43,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 22,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_a41757a0-1fd9-4a6c-ad90-582714d0c6ba",
+          "key": 44,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 44,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 23,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_fcccd476-72ca-4a9f-9e55-69ec1b8504d8",
+          "key": 46,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 46,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 23,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_4f9d7fec-852b-4b31-be6f-b662c24681b1",
+          "key": 47,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 47,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 24,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_39c4f098-fb73-402f-a39e-c57e10f8bc29",
+          "key": 48,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 48,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 25,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_74862a1c-0340-462e-8914-e552d15c419a",
+          "key": 50,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 50,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 25,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_08a64a03-5fac-491e-b2c3-443f3566fc8d",
+          "key": 51,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 51,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 26,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_ff8bf1c1-9392-4e4d-9713-615e25a1c9da",
+          "key": 52,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 52,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 27,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_95100145-68c8-47a7-a62e-4ff7bac22ad6",
+          "key": 54,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 54,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 27,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_45778d9a-0ba2-4301-96ad-45ada75c6f76",
+          "key": 55,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 55,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 28,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_5f8a393e-c55f-4efa-a5d0-9c956407afc0",
+          "key": 56,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 56,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 29,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_6a816114-15dd-404d-9422-265f764fc910",
+          "key": 58,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 58,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 29,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_cc8588cf-a2ce-42e3-b11e-2e2de14e973f",
+          "key": 59,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 59,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 30,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_19ac3f1d-591a-4755-9bed-2ad6489c3a9e",
+          "key": 60,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 60,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 31,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_8aeb170f-ad99-4916-a1cf-c24543ed9ad7",
+          "key": 62,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 62,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 31,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_589d947a-661b-43f9-9db5-9b3ecf55f670",
+          "key": 63,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 63,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 32,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_981968cd-191a-48a9-8711-9d818312edfb",
+          "key": 64,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 64,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 33,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_5098a6ab-b90a-4c1d-9b94-1eca19267931",
+          "key": 66,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 66,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 33,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_54046774-e654-4a82-a2c4-303ffa7f0804",
+          "key": 67,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 67,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 34,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_2f323815-3f4b-4285-9c3a-c797142a0f6b",
+          "key": 68,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 68,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 35,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_0914f761-5d27-446e-823b-27669721d86b",
+          "key": 70,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 70,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 35,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_e9b48054-49e2-401e-9180-100dbc21070f",
+          "key": 71,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 71,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 36,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_8dd015c4-8efc-402d-84d0-80bff5224ace",
+          "key": 72,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 72,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 37,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_9272115a-1d9e-4288-82a0-d4de31cd6118",
+          "key": 74,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 74,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 37,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_8f15f7ed-b82c-46c2-9a70-575310205ca9",
+          "key": 75,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 75,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 38,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_74ebc5fe-b64f-4bb7-8cea-37107900bb49",
+          "key": 76,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 76,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 39,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_05c7c22a-b2a9-476f-84fb-283fb8d66d8e",
+          "key": 78,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 78,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 39,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_cc6af327-a7b2-47a9-abcc-373e1a73d236",
+          "key": 79,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 79,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 40,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_def5214a-014d-41f4-8498-fbf741f37d7b",
+          "key": 80,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 80,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 41,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_69d01731-6ed3-4a20-9a5b-19403becc102",
+          "key": 82,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 82,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 41,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_1f71ed0e-4bf9-4706-8cff-5470dddd5940",
+          "key": 83,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 83,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 42,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_12f974e9-5d70-4686-8caa-084b488c0627",
+          "key": 84,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 84,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 43,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_852b0f01-8ca9-4910-b71a-3c4395e53b9b",
+          "key": 86,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 86,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 43,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_00763d7b-0dc9-4624-afdf-e30641b2363e",
+          "key": 87,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 87,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 44,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_49ac1143-381c-43ab-95bf-29937ddf02a7",
+          "key": 88,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 88,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 45,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_878fb8f6-9499-4e4e-a555-d7d0b623cb4a",
+          "key": 90,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 90,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 45,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_bff76f52-400d-4378-9f0d-57513fa2b776",
+          "key": 91,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 91,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 46,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_38570ce2-7146-4e77-9fb8-0ce16f40199b",
+          "key": 92,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 92,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 47,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_7dd200f1-72ce-44c9-8a46-3aea4f7b7990",
+          "key": 94,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 94,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 47,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_2f4e7b8b-7508-4b4e-a2e9-e4a12620b913",
+          "key": 95,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 95,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 48,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_6fbda352-7312-41c2-a332-4a2dcc2645fc",
+          "key": 96,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 96,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 49,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_f50126e2-7389-403b-9aa1-635a41168c19",
+          "key": 98,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 98,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 49,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_3bf7fd49-9a1b-44a8-b212-20537d73f8df",
+          "key": 99,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 99,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 50,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_006ba073-ceef-4e04-a575-e3f0396da8d7",
+          "key": 100,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 100,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 51,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_78f84360-22f6-4b65-be11-4184318f95d4",
+          "key": 102,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 102,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 51,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_bfb40a9c-3025-4b09-b19a-db2206770bf7",
+          "key": 103,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 103,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 52,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_73ea0e5e-8feb-4cb8-8b44-75c9c43e8111",
+          "key": 104,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 104,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 53,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_deae284e-8a61-46d8-a90e-97ede9085c87",
+          "key": 106,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 106,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 53,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_18c94be7-c77d-45e0-b4ee-f663fd6e5b8d",
+          "key": 107,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 107,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 54,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_b831e7c3-40ae-45b1-ac14-e200608503b1",
+          "key": 108,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 108,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 55,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_76fd08ee-68d2-4a4b-be7b-6978b44c0666",
+          "key": 110,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 110,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 55,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_b2dac582-ecd5-427a-98e3-1ac8679002fc",
+          "key": 111,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 111,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 56,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_2fc7ce1c-7381-4830-ac39-8d07604630a8",
+          "key": 112,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 112,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 57,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_87a46be5-3fd0-4675-bd0d-2d01f35a0b7b",
+          "key": 114,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 114,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 57,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_e2aff444-f007-49f2-83bc-4c77ad34e042",
+          "key": 115,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 115,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 58,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_833b40c8-54dc-4ff9-ba44-a3d6f08f41df",
+          "key": 116,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 116,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 59,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_34a8c779-2a37-4ca1-9919-0c1dd762bc9e",
+          "key": 118,
+          "kind": "truck",
+          "origin": "us101",
+          "slot": 118,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 59,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_0bbf1b6d-9657-40c1-afd7-56feb3808248",
+          "key": 119,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 119,
+          "type": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 60,
+          "eligible_routes": [
+            "surface",
+            "freeway"
+          ],
+          "id": "vehicle_595aa5fc-10b5-4e82-9ee3-8ba445048aa7",
+          "key": 120,
+          "kind": "car",
+          "origin": "us101",
+          "slot": 120,
+          "type": "vehicle"
+        }
+      ],
+      "segment_key": "ordered [from,to,road_class]; entity-v1",
+      "vehicle_key": "integer departure slot; vehicle-id-v1",
+      "world": "peninsula"
+    },
+    "inputs": {
+      "background_surface_slot_divisor": 8,
+      "bridge_capacity": 2,
+      "closure": {
+        "end": 225,
+        "hold": 113,
+        "merge": 135,
+        "start": 170
+      },
+      "commands": [
+        {
+          "action": "build_surface",
+          "after_tick": 0
+        },
+        {
+          "action": "build_freeway",
+          "after_tick": 0
+        },
+        {
+          "action": "block_right",
+          "after_tick": 12
+        },
+        {
+          "action": "warn",
+          "after_tick": 28
+        },
+        {
+          "action": "clear_right",
+          "after_tick": 36
+        }
+      ],
+      "fork_tick": 30,
+      "gap": 5,
+      "graph": {
+        "arrivals": [
+          "admit",
+          "demand",
+          "open_gateways"
+        ],
+        "crossings": [
+          "oldest_first",
+          "eligible"
+        ],
+        "demand": [
+          "incident_demand",
+          "seed",
+          "tick"
+        ],
+        "eligible": [
+          "join_queue",
+          "previous_queue",
+          "arrivals"
+        ],
+        "open_gateways": [
+          "connections",
+          "roads"
+        ],
+        "waiting": [
+          "remaining",
+          "eligible",
+          "crossings"
+        ]
+      },
+      "model": "stock-last-exit.v1",
+      "policy": "stock: divert on known blockage report strictly before fork",
+      "profiles": {
+        "car": {
+          "acceleration": 3,
+          "braking": 3,
+          "length": 10,
+          "top_speed": 11
+        },
+        "truck": {
+          "acceleration": 1,
+          "braking": 2,
+          "length": 17,
+          "top_speed": 8
+        }
+      },
+      "scenario": "last_exit",
+      "steps_per_turn": 12,
+      "surface_speed_limit": 6,
+      "target_slot": 60,
+      "turns": 60
+    },
+    "order": [
+      "apply commands after committed tick",
+      "generate demand sorted by slot",
+      "admit connected origins and append waiting",
+      "choose marked route once at fork tick",
+      "advance ordered physical substeps with shared crossing capacity",
+      "commit snapshot and creation records"
+    ],
+    "paths": {
+      "fork": "junction; both routes end at bay_bridge",
+      "lanes": {
+        "freeway": [
+          0,
+          1
+        ],
+        "surface": [
+          0
+        ]
+      },
+      "lengths": {
+        "bridge": 338,
+        "freeway": 242,
+        "i280": 406,
+        "surface": 314,
+        "us101": 350
+      },
+      "segments": [
+        {
+          "created_substep": 0,
+          "created_tick": 0,
+          "from": "bay_bridge",
+          "id": "segment_58113acb-7c0f-4495-9f54-3f629fadd0c3",
+          "road_class": "freeway",
+          "to": "junction",
+          "type": "segment"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 0,
+          "from": "bay_bridge",
+          "id": "segment_a9d33292-8362-49d0-b0e8-751714854c7b",
+          "road_class": "surface",
+          "to": "junction",
+          "type": "segment"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 0,
+          "from": "junction",
+          "id": "segment_018a4628-2fc4-42e6-88c0-adde1ccd0943",
+          "road_class": "freeway",
+          "to": "bay_bridge",
+          "type": "segment"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 0,
+          "from": "junction",
+          "id": "segment_157bf8d1-f277-4254-90fd-8a7bbcad52df",
+          "road_class": "surface",
+          "to": "bay_bridge",
+          "type": "segment"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 0,
+          "from": "junction",
+          "id": "segment_537e0ebe-ea62-4e3c-95c8-84bfba16ce99",
+          "road_class": "freeway",
+          "to": "us101",
+          "type": "segment"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 0,
+          "from": "us101",
+          "id": "segment_f184f66b-ed7b-42b5-aa0a-ade76c343d16",
+          "road_class": "freeway",
+          "to": "junction",
+          "type": "segment"
+        }
+      ]
+    },
+    "units": {
+      "acceleration": "pixels per substep squared",
+      "distance": "integer logical map pixels; schematic, not calibrated",
+      "lateral": "lane coordinate; committed binary64 quarters",
+      "speed": "pixels per substep",
+      "time": "integer city tick with ordered substeps 1..12"
+    }
+  },
+  "case": "diversion",
+  "schema": "citiesspire.traffic-case.v1",
+  "seed": 42
+}

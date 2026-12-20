@@ -702,10 +702,17 @@ real lane inventory have their own stories.
 
 <a id="iteration-1--verify-one-native-traffic-calculation"></a>
 
-## Active demo — Verify one native traffic calculation
+<a id="active-demo--verify-one-native-traffic-calculation"></a>
 
-**#0084** carries the pending review of #0062. The original card stays
-closed. Its replacement must be approved before #0063 or #0072 starts.
+## Accepted demo — Verify one native traffic calculation
+
+**Accepted on #0084**, the replacement review for #0062. All 121,501
+leader lookups and 672 committed step records matched. The checker caught
+the altered position at step 190. Across four live pairs, the median fell
+from 351.6 ms to 336.5 ms (4.3%). This is a separate run from the
+[ten-pair measurement](native-leader.md#timing-protocol). Both results
+describe the small Lane lab workload. The [Rust checks](../prototypes/milestones/README.md#rust)
+were approved separately on #0083.
 
 The [leader lookup](native-leader.md) was the largest
 individual cost in the Python profile. The Rust implementation receives
@@ -722,35 +729,39 @@ The accepted lane-choice case #0055 supplies the reference. The
 [demo instructions](../prototypes/milestones/README.md#compare-python-and-rust)
 include the separate backend commands.
 
+<a id="iteration-2--export-portable-traffic-reference-cases"></a>
+
+<a id="iteration-1--export-portable-traffic-reference-cases"></a>
+
+## Active demo — Export portable traffic reference cases
+
+**#0071.** [Reference lab](../prototypes/milestones/README.md#replay-portable-traffic-cases)
+loads four seed 42 cases without a graphical client. Reproduce each
+accepted stream twice, compare all 1,731 records across the four pairs
+and verify each digest. All input numbers are integers. Scaled constants
+carry explicit decimal exponents. The existing turn format stays intact.
+
+**Demo.** Delay the diversion warning in a copy. Identify the exact first
+field that changes and the next tick where traffic reacts. Inspect the
+[format, intervention limits and command-line workflow](portable-cases.md).
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0071 · Export portable reference cases | Can another client reproduce four small cases from recorded inputs? |
-| P2 | #0064 · Map lanes on both shores | Which physical connections are verified and where are we estimating? |
-| P3 | #0072 · Run a queue and merge in one loop | Does a reservation survive a congested handoff between rules? |
-
-<a id="iteration-2--export-portable-traffic-reference-cases"></a>
-
-## Iteration 1 — Export portable traffic reference cases
-
-**#0071.** Package small cases from the accepted queue, merge, lane-choice and
-diversion demos. Record seed, stable creation keys, units, legal paths,
-substep order and versioned inputs without host metadata. Evaluate
-[scaled integers](native-leader.md#what-is-compared) where a quantity has
-a defined resolution. Preserve evidence below the display precision.
-
-**Demo.** Load the four cases headlessly from their portable inputs. Reproduce
-each reference record stream twice and point to the first differing field
-after changing one input in a test copy.
+| P1 | #0064 · Map lanes on both shores | Which physical connections are verified and where are we estimating? |
+| P2 | #0072 · Run a queue and merge in one loop | Does a reservation survive a congested handoff between rules? |
+| P3 | #0063 · Transfer a queued vehicle between two workers | Can ownership cross a partition exactly once with identical traffic outcomes? |
 
 <a id="iteration-2--connect-both-bay-bridge-approaches"></a>
 
 <a id="iteration-3--map-the-lanes-and-ramps-on-both-shores"></a>
 
-## Iteration 2 — Map the lanes and ramps on both shores
+<a id="iteration-2--map-the-lanes-and-ramps-on-both-shores"></a>
+
+## Iteration 1 — Map the lanes and ramps on both shores
 
 **#0064.** Bound the modeled corridor at named gateways. Record the lane
 sources, permitted uses, versions and assumptions for each shore. Mark
@@ -761,15 +772,27 @@ as sourced, estimated or absent.
 and show where it leads, its source and any gap. A grade separation alone must
 create no route.
 
-## Iteration 3 — Run a queue and a merge in the same traffic loop
+<a id="iteration-3--run-a-queue-and-a-merge-in-the-same-traffic-loop"></a>
+
+## Iteration 2 — Run a queue and a merge in the same traffic loop
 
 **#0072.** Connect admission, following, braking and reservations in a
-single step order. Use the interchangeable calculation under review in
-#0084 with the reference fixtures from #0071. Both must be accepted.
+single step order. The interchangeable calculation is accepted on #0084.
+The reference fixtures from #0071 remain the only open prerequisite.
 
 **Demo.** Drive a truck and car into the same queued merge under each
 implementation. Compare reservations, queues and departures step by step.
 Distinguish deliberate model changes from differences between backends.
+
+## Iteration 3 — Transfer a queued vehicle between two workers
+
+**#0063.** Put one partition boundary in a congested approach. Preserve
+the vehicle identity and both lane reservations through the transfer.
+The Eastbound crossing (#0061) and native lookup (#0084) are accepted.
+
+**Demo.** Replay the same trip with one worker and two. Show one owner
+per step, identical committed turns and trip counts, time and memory
+on the same machine, and the first differing record if a mismatch occurs.
 
 ### Bay Bridge stories
 
@@ -867,7 +890,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-37 unscheduled cards remain, including 16 P1 stories in the [bridge list](#bay-bridge-stories).
+36 unscheduled cards remain, including 15 P1 stories in the [bridge list](#bay-bridge-stories).
 The other 21 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

@@ -7,12 +7,13 @@ import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
 
 from choice_flow import LENGTH, MERGE_END
-from demo_window import Anchor, fit_demo
+from demo_window import fit_demo
 from native_lab import benchmark
 from native_playback import Playback
 from native_study import Study
 from playtest_watch import start_for_window
 from replay_demo import INK, LINE, MINT, NAVY, PAPER
+from report_canvas import ReportCanvas
 
 W, H = 1320, 874
 SLATE = "#234251"
@@ -61,7 +62,7 @@ def prepare(seed):
     return study, study.inject() if study.result["passed"] else None
 
 
-class NativeWindow:
+class NativeWindow(ReportCanvas):
     """Inputs are query-time lane reservations. Benchmarks replay unobserved trials."""
 
     def __init__(self, root, seed=42, *, directory=None, prepared=None):
@@ -165,47 +166,6 @@ class NativeWindow:
             self.reader.set()
         self.pool.shutdown(wait=False, cancel_futures=True)
         self.root.destroy()
-
-    def px(self, n):
-        return round(n * self.scale)
-
-    def box(self, x, y, w, h, color):
-        self.view.create_rectangle(
-            self.px(x),
-            self.px(y),
-            self.px(x + w),
-            self.px(y + h),
-            fill=color,
-            outline="",
-        )
-
-    def text(self, x, y, s, size=15, color=INK, bold=False, anchor: Anchor = "w"):
-        self.view.create_text(
-            self.px(x),
-            self.px(y),
-            text=s,
-            fill=color,
-            anchor=anchor,
-            font=("Segoe UI", -self.px(size), "bold" if bold else "normal"),
-        )
-
-    def button(self, x, y, w, label, fn, *, active=False, dark=False):
-        fill, fg = (SLATE, PAPER) if dark else (SOFT, INK)
-        if active:
-            fill, fg = (MINT, NAVY) if dark else (TEAL, PAPER)
-        self.box(x, y, w, 36, fill)
-        self.text(x + w / 2, y + 17, label, 15, fg, True, "center")
-        self.buttons.append((x, y, x + w, y + 36, fn))
-
-    def target(self, event):
-        x, y = event.x / self.scale, event.y / self.scale
-        return next(
-            (fn for a, b, c, d, fn in self.buttons if a <= x < c and b <= y < d), None
-        )
-
-    def click(self, event):
-        if fn := self.target(event):
-            fn()
 
     def pair(self, index):
         i = self.samples[index]

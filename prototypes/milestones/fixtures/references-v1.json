@@ -1,0 +1,22 @@
+{
+  "diversion": {
+    "bytes": 688229,
+    "records": 60,
+    "sha256": "ec40746c550747c061393716f96f1f428befcd9b3dde5160835fde111d66da87"
+  },
+  "lane_choice": {
+    "bytes": 8327712,
+    "records": 672,
+    "sha256": "4308cedb64f55d70795e79f67f7cdcb77b88cfe18fea4fdcb3372457ecc72161"
+  },
+  "merge": {
+    "bytes": 2655194,
+    "records": 939,
+    "sha256": "d57d1bd82c68c1da02ad2f4e20ea34bc4ae57b6f25aba791956eeabc9732b7af"
+  },
+  "queue": {
+    "bytes": 980448,
+    "records": 60,
+    "sha256": "491e0991e868a9b75dc58ebdeb5ff53e4be348fd93995cfd27770fa9039d73c9"
+  }
+}

@@ -49,7 +49,7 @@ def demand(seed):
 class Trial:
     """One drained corridor run with continuous longitudinal coordinates."""
 
-    def __init__(self, seed=42):
+    def __init__(self, seed=42, *, requests=None):
         self.seed = seed
         network = STOCK.network()
         if not all(
@@ -58,7 +58,7 @@ class Trial:
             raise ValueError("Stock eastbound ramp movements must remain legal")
         base = MotionTrial(
             seed,
-            requests=demand(seed),
+            requests=demand(seed) if requests is None else requests,
             length=LENGTH,
             rear_exit=True,
             max_steps=2401,
@@ -155,39 +155,46 @@ class Trial:
         return self.frames[min(self.end, max(0, int(step)))]
 
     def layout(self):
-        return {
-            "length": LENGTH,
-            "merge_end": MERGE_END,
-            "deck_start": DECK_START,
-            "deck_end": DECK_END,
-            "lanes": {str(key): value for key, value in LANES.items()},
-            "gap": GAP,
-            "segments": [
-                {
-                    "key": name,
-                    "id": self._id("segment", name),
-                    "created_tick": 0,
-                    "created_substep": 0,
-                    "start": start,
-                    "end": end,
-                    "lanes": [
-                        {
-                            "lane": lane,
-                            "id": self._id("lane", (name, lane)),
-                            "created_tick": 0,
-                            "created_substep": 0,
-                            "y": LANES[lane],
-                            "end": MERGE_END if lane == 3 else end,
-                        }
-                        for lane in ((1, 2, 3) if name == "approach" else (1, 2))
-                    ],
-                }
-                for name, start, end in self._segments()
-            ],
-            "connections": [["eb_main", "eb_out"], ["eb_on", "eb_out"]],
-            "assumptions": [
-                "Synthetic map units and fixed demand; no real-world calibration",
-                "Accepted lane-lab acceleration, braking and merge reservations",
-                "Completion after rear clears far gate; camera has no engine effect",
-            ],
-        }
+        return layout(self.seed)
+
+
+def layout(seed):
+    """Describe the authored corridor without constructing or running a trial."""
+    return {
+        "length": LENGTH,
+        "merge_end": MERGE_END,
+        "deck_start": DECK_START,
+        "deck_end": DECK_END,
+        "lanes": {str(key): value for key, value in LANES.items()},
+        "gap": GAP,
+        "segments": [
+            {
+                "key": name,
+                "id": entity_id(seed, "segment", name, world="east_crossing"),
+                "created_tick": 0,
+                "created_substep": 0,
+                "start": start,
+                "end": end,
+                "lanes": [
+                    {
+                        "lane": lane,
+                        "id": entity_id(
+                            seed, "lane", (name, lane), world="east_crossing"
+                        ),
+                        "created_tick": 0,
+                        "created_substep": 0,
+                        "y": LANES[lane],
+                        "end": MERGE_END if lane == 3 else end,
+                    }
+                    for lane in ((1, 2, 3) if name == "approach" else (1, 2))
+                ],
+            }
+            for name, start, end in Trial._segments()
+        ],
+        "connections": [["eb_main", "eb_out"], ["eb_on", "eb_out"]],
+        "assumptions": [
+            "Synthetic map units and fixed demand; no real-world calibration",
+            "Accepted lane-lab acceleration, braking and merge reservations",
+            "Completion after rear clears far gate; camera has no engine effect",
+        ],
+    }

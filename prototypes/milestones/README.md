@@ -18,8 +18,33 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Replay portable traffic cases
+
+```shell
+python -B prototypes/milestones/fixture_demo.py
+python -B prototypes/milestones/fixture_lab.py --change diversion
+python -B prototypes/milestones/fixture_lab.py --export crossing-bundle
+python -B prototypes/milestones/fixture_lab.py --inputs crossing-bundle/inputs
+python -B prototypes/milestones/fixture_lab.py --run crossing-bundle/inputs/merge.json
+```
+
+1. Click **Replay twice** in the top bar. Each of the four input files
+   drives two fresh runs. Compare the two streams and the accepted digest.
+2. Select **Diversion** above the table, then **Change input**. Delay the
+   warning from tick 28 to tick 32. Look for the first changed record at
+   tick 29 and the first change in vehicle movement at tick 30.
+3. Click **Restore** to return to the verified results. Select **Lane choice**
+   and try **Change input** again. The new threshold appears in the setup
+   immediately. Traffic diverges at step 166.
+
+The [portable cases guide](../../docs/portable-cases.md) explains the
+input version, editable fields, measurement units and comparison method.
+The command-line runner works without a display, a Rust compiler or a
+playtest listener. Export to a new directory. The single-case command
+writes only the committed JSONL bytes to standard output.
 
 ## Compare Python and Rust
 

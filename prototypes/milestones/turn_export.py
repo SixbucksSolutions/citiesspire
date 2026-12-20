@@ -11,6 +11,7 @@ from collections import Counter
 from pathlib import Path
 from typing import cast
 
+from record_fields import unique_object
 from sim_identity import creation, entity_id, json_bytes
 from trace_ids import LEGACY_SCHEMA, recording_identity
 
@@ -121,15 +122,6 @@ def _clean[T](value: T) -> T:
     if isinstance(value, list):
         return cast(T, [_clean(v) for v in value])
     return value
-
-
-def _object(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"duplicate key: {key}")
-        result[key] = value
-    return result
 
 
 def _reject_number(value):
@@ -301,7 +293,7 @@ def records(path):
         for line_number, line in enumerate(stream, 1):
             try:
                 row = json.loads(
-                    line, object_pairs_hook=_object, parse_constant=_reject_number
+                    line, object_pairs_hook=unique_object, parse_constant=_reject_number
                 )
                 result = turns.consume(row)
                 if result is not None:

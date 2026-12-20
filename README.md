@@ -18,6 +18,9 @@ drivers behind them?
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Reference lab](prototypes/milestones/README.md#replay-portable-traffic-cases),
+load four traffic cases from [portable JSON inputs](docs/portable-cases.md).
+Change just one input and see when it first affects traffic.
 In [Native lab](prototypes/milestones/README.md#compare-python-and-rust),
 inspect the exact traffic that Python and Rust see when a driver looks for
 the vehicle ahead. Try a mismatch in a copy and time both implementations.

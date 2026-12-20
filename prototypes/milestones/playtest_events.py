@@ -13,6 +13,7 @@ from typing import TypeGuard
 from choice_telemetry import safe_fields
 from click_trace import ClickReader
 from east_telemetry import safe_fields as east_fields
+from fixture_telemetry import safe_fields as fixture_fields
 from native_telemetry import safe_fields as native_fields
 from trace_ids import recording_identity, trace_identity
 
@@ -215,6 +216,14 @@ class PlaytestReader:
             "day",
         )
         status = None
+        fixtures = fixture_fields(_mapping(row.get("fixtures")))
+        if (
+            fixtures
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         native = native_fields(_mapping(row.get("native_lab")))
         if native and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
@@ -281,6 +290,9 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        if fixtures:
+            parts.extend(f"fixtures_{key}={value}" for key, value in fixtures.items())
+            return " ".join(parts)
         if native:
             parts.extend(f"native_{key}={value}" for key, value in native.items())
             return " ".join(parts)

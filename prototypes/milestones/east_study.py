@@ -16,10 +16,10 @@ from turn_export import TurnStream
 
 
 class Study:
-    def __init__(self, seed=42):
+    def __init__(self, seed=42, *, requests=None):
         self.seed = seed
         self.steps = STEPS
-        self.trial = Trial(seed)
+        self.trial = Trial(seed, requests=requests)
         self.end = self.trial.end
         self.holds = (
             self.trial.yield_step,

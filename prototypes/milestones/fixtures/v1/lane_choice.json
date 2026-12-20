@@ -1,0 +1,811 @@
+{
+  "body": {
+    "creation": {
+      "algorithm": "entity-v1; sim_identity.entity_id",
+      "identity_encoding": "UTF-8 canonical JSON; sorted object keys, compact separators; BLAKE2s digest_size=16; UUID version=4; kind_ prefix",
+      "identity_input": [
+        "entity-v1",
+        "lane_lab",
+        42,
+        "vehicle",
+        "integer slot key"
+      ],
+      "path_identity": "merge layout exposes engine segment/lane IDs; lane_choice uses lane numbers and scalar gates, no road/segment entity IDs",
+      "path_keys": "merge segments use name; lanes use [segment name, lane]; created at tick/substep 0",
+      "vehicles": [
+        {
+          "created_substep": 0,
+          "created_tick": 1,
+          "id": "vehicle_d179abb4-3ea1-4829-a3d7-ab9258b0cd50",
+          "key": 0,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 0,
+          "id": "vehicle_2d902d72-62a6-4254-8ddd-c1886d385db7",
+          "key": 1,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 6,
+          "created_tick": 1,
+          "id": "vehicle_38935e16-ff6f-4c92-a8e6-ad7a2bae9e32",
+          "key": 2,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 1,
+          "created_tick": 2,
+          "id": "vehicle_a7fb10bb-8123-4f15-9dd5-41bf0fc6e438",
+          "key": 3,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 8,
+          "created_tick": 2,
+          "id": "vehicle_15b11d18-fa29-41cb-8bb6-b38453b1a58b",
+          "key": 4,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 3,
+          "created_tick": 3,
+          "id": "vehicle_e46c4544-8072-41a7-acca-e880c2c4592d",
+          "key": 5,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 10,
+          "created_tick": 3,
+          "id": "vehicle_ecc7aa14-9a96-4008-abd2-90e86f86665a",
+          "key": 6,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 5,
+          "created_tick": 4,
+          "id": "vehicle_96b301f8-95b4-443b-a82e-49910dade7d1",
+          "key": 7,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 5,
+          "id": "vehicle_79421baf-c823-4931-a11b-98c5a7fe4e0b",
+          "key": 8,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 7,
+          "created_tick": 5,
+          "id": "vehicle_3095e007-58a7-4a6d-90b8-37527af45dfc",
+          "key": 9,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 2,
+          "created_tick": 6,
+          "id": "vehicle_fa29b581-aa16-4837-a157-5a712e007012",
+          "key": 10,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 9,
+          "created_tick": 6,
+          "id": "vehicle_912d143f-cd82-4121-a8b5-79d84f0c5cd8",
+          "key": 11,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 4,
+          "created_tick": 7,
+          "id": "vehicle_1384671e-56f8-45d9-a1fc-35ae3c3ed073",
+          "key": 12,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 11,
+          "created_tick": 7,
+          "id": "vehicle_50cff0bc-93fd-4740-aaed-a78d08b5f8c9",
+          "key": 13,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 6,
+          "created_tick": 8,
+          "id": "vehicle_0f795644-370d-4b40-9a4d-fa3f8ff027a0",
+          "key": 14,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 1,
+          "created_tick": 9,
+          "id": "vehicle_6b456877-bdd5-48ab-9851-a5a70c3b1434",
+          "key": 15,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 8,
+          "created_tick": 9,
+          "id": "vehicle_d7e637ed-597e-46f6-abdd-dbbda0529749",
+          "key": 16,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 3,
+          "created_tick": 10,
+          "id": "vehicle_a09bb663-aca5-48a1-85ae-c2a40eee86d8",
+          "key": 17,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 10,
+          "created_tick": 10,
+          "id": "vehicle_7c0372f7-8524-4dac-ab3a-8e72f89681c9",
+          "key": 18,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 5,
+          "created_tick": 11,
+          "id": "vehicle_7e28195d-8170-44c2-b902-ea941f08cb7f",
+          "key": 19,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 0,
+          "created_tick": 12,
+          "id": "vehicle_044569b9-ec4a-4cd0-ab4e-5268a776c855",
+          "key": 20,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 7,
+          "created_tick": 12,
+          "id": "vehicle_0a8ef060-287a-44a9-9de1-d2d51144471f",
+          "key": 21,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 2,
+          "created_tick": 13,
+          "id": "vehicle_020c0303-16f2-4f1f-afaf-eb2cb41e2b17",
+          "key": 22,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 9,
+          "created_tick": 13,
+          "id": "vehicle_7bedb9e5-b132-46fc-b169-f8576e32ae1b",
+          "key": 23,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 4,
+          "created_tick": 14,
+          "id": "vehicle_6c1ed1f3-22b1-4415-af47-fe3d012ff620",
+          "key": 24,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 11,
+          "created_tick": 14,
+          "id": "vehicle_120a078b-cfde-4320-a02b-e3ef45035a84",
+          "key": 25,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 6,
+          "created_tick": 15,
+          "id": "vehicle_f76e2ec3-86f2-412e-a467-5c5fce4ab5c5",
+          "key": 26,
+          "kind": "vehicle"
+        },
+        {
+          "created_substep": 1,
+          "created_tick": 16,
+          "id": "vehicle_8ba3984f-2649-48f5-aba9-b3c38185e758",
+          "key": 27,
+          "kind": "vehicle"
+        }
+      ],
+      "world": "lane_lab"
+    },
+    "inputs": {
+      "model": "accepted-lane-lab",
+      "motion": {
+        "accel": {
+          "coefficient": 12,
+          "exponent": -2
+        },
+        "brake": {
+          "coefficient": 32,
+          "exponent": -2
+        },
+        "braking_delta": {
+          "coefficient": 25,
+          "exponent": -3
+        },
+        "car_length": 14,
+        "car_speed": {
+          "coefficient": 35,
+          "exponent": -1
+        },
+        "change_distance": {
+          "coefficient": 72,
+          "exponent": 0
+        },
+        "empty_room": 10000,
+        "gap": {
+          "coefficient": 7,
+          "exponent": 0
+        },
+        "initial_last_change": -1000,
+        "initial_speed": 0,
+        "initial_x": 0,
+        "lateral_curve": "f*f*(3-2*f); distance budget divided by hypot(1,slope)",
+        "max_steps": 1201,
+        "rear_exit": false,
+        "record_yields": false,
+        "stop_epsilon": {
+          "coefficient": 1,
+          "exponent": -9
+        },
+        "truck_length": 24,
+        "truck_speed": {
+          "coefficient": 18,
+          "exponent": -1
+        }
+      },
+      "optional_change": {
+        "room_gain": 20,
+        "source_targets": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      "policies": [
+        "required",
+        "solo",
+        "mixed",
+        "all"
+      ],
+      "requests": [
+        {
+          "arrival": 12,
+          "created_substep": 0,
+          "created_tick": 1,
+          "id": "vehicle_d179abb4-3ea1-4829-a3d7-ab9258b0cd50",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 58,
+            "mixed": true,
+            "patience": 5,
+            "threshold": 8
+          },
+          "route": "through",
+          "slot": 0
+        },
+        {
+          "arrival": 0,
+          "created_substep": 0,
+          "created_tick": 0,
+          "id": "vehicle_2d902d72-62a6-4254-8ddd-c1886d385db7",
+          "kind": "truck",
+          "lane": 2,
+          "profile": {
+            "cooldown": 42,
+            "mixed": true,
+            "patience": 8,
+            "threshold": 11
+          },
+          "route": "through",
+          "slot": 1
+        },
+        {
+          "arrival": 18,
+          "created_substep": 6,
+          "created_tick": 1,
+          "id": "vehicle_38935e16-ff6f-4c92-a8e6-ad7a2bae9e32",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 56,
+            "mixed": true,
+            "patience": 6,
+            "threshold": 9
+          },
+          "route": "through",
+          "slot": 2
+        },
+        {
+          "arrival": 25,
+          "created_substep": 1,
+          "created_tick": 2,
+          "id": "vehicle_a7fb10bb-8123-4f15-9dd5-41bf0fc6e438",
+          "kind": "car",
+          "lane": 1,
+          "profile": {
+            "cooldown": 53,
+            "mixed": false,
+            "patience": 12,
+            "threshold": 9
+          },
+          "route": "through",
+          "slot": 3
+        },
+        {
+          "arrival": 32,
+          "created_substep": 8,
+          "created_tick": 2,
+          "id": "vehicle_15b11d18-fa29-41cb-8bb6-b38453b1a58b",
+          "kind": "car",
+          "lane": 3,
+          "profile": {
+            "cooldown": 35,
+            "mixed": false,
+            "patience": 10,
+            "threshold": 8
+          },
+          "route": "exit",
+          "slot": 4
+        },
+        {
+          "arrival": 39,
+          "created_substep": 3,
+          "created_tick": 3,
+          "id": "vehicle_e46c4544-8072-41a7-acca-e880c2c4592d",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 42,
+            "mixed": true,
+            "patience": 5,
+            "threshold": 11
+          },
+          "route": "through",
+          "slot": 5
+        },
+        {
+          "arrival": 46,
+          "created_substep": 10,
+          "created_tick": 3,
+          "id": "vehicle_ecc7aa14-9a96-4008-abd2-90e86f86665a",
+          "kind": "car",
+          "lane": 1,
+          "profile": {
+            "cooldown": 35,
+            "mixed": true,
+            "patience": 12,
+            "threshold": 17
+          },
+          "route": "through",
+          "slot": 6
+        },
+        {
+          "arrival": 53,
+          "created_substep": 5,
+          "created_tick": 4,
+          "id": "vehicle_96b301f8-95b4-443b-a82e-49910dade7d1",
+          "kind": "truck",
+          "lane": 2,
+          "profile": {
+            "cooldown": 57,
+            "mixed": true,
+            "patience": 12,
+            "threshold": 11
+          },
+          "route": "through",
+          "slot": 7
+        },
+        {
+          "arrival": 60,
+          "created_substep": 0,
+          "created_tick": 5,
+          "id": "vehicle_79421baf-c823-4931-a11b-98c5a7fe4e0b",
+          "kind": "car",
+          "lane": 3,
+          "profile": {
+            "cooldown": 42,
+            "mixed": false,
+            "patience": 12,
+            "threshold": 14
+          },
+          "route": "through",
+          "slot": 8
+        },
+        {
+          "arrival": 67,
+          "created_substep": 7,
+          "created_tick": 5,
+          "id": "vehicle_3095e007-58a7-4a6d-90b8-37527af45dfc",
+          "kind": "car",
+          "lane": 1,
+          "profile": {
+            "cooldown": 43,
+            "mixed": true,
+            "patience": 11,
+            "threshold": 17
+          },
+          "route": "through",
+          "slot": 9
+        },
+        {
+          "arrival": 74,
+          "created_substep": 2,
+          "created_tick": 6,
+          "id": "vehicle_fa29b581-aa16-4837-a157-5a712e007012",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 57,
+            "mixed": false,
+            "patience": 4,
+            "threshold": 10
+          },
+          "route": "through",
+          "slot": 10
+        },
+        {
+          "arrival": 81,
+          "created_substep": 9,
+          "created_tick": 6,
+          "id": "vehicle_912d143f-cd82-4121-a8b5-79d84f0c5cd8",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 43,
+            "mixed": true,
+            "patience": 10,
+            "threshold": 13
+          },
+          "route": "through",
+          "slot": 11
+        },
+        {
+          "arrival": 88,
+          "created_substep": 4,
+          "created_tick": 7,
+          "id": "vehicle_1384671e-56f8-45d9-a1fc-35ae3c3ed073",
+          "kind": "car",
+          "lane": 3,
+          "profile": {
+            "cooldown": 59,
+            "mixed": false,
+            "patience": 6,
+            "threshold": 11
+          },
+          "route": "through",
+          "slot": 12
+        },
+        {
+          "arrival": 95,
+          "created_substep": 11,
+          "created_tick": 7,
+          "id": "vehicle_50cff0bc-93fd-4740-aaed-a78d08b5f8c9",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 37,
+            "mixed": true,
+            "patience": 9,
+            "threshold": 9
+          },
+          "route": "through",
+          "slot": 13
+        },
+        {
+          "arrival": 102,
+          "created_substep": 6,
+          "created_tick": 8,
+          "id": "vehicle_0f795644-370d-4b40-9a4d-fa3f8ff027a0",
+          "kind": "truck",
+          "lane": 2,
+          "profile": {
+            "cooldown": 46,
+            "mixed": true,
+            "patience": 10,
+            "threshold": 9
+          },
+          "route": "exit",
+          "slot": 14
+        },
+        {
+          "arrival": 109,
+          "created_substep": 1,
+          "created_tick": 9,
+          "id": "vehicle_6b456877-bdd5-48ab-9851-a5a70c3b1434",
+          "kind": "car",
+          "lane": 1,
+          "profile": {
+            "cooldown": 43,
+            "mixed": false,
+            "patience": 9,
+            "threshold": 17
+          },
+          "route": "through",
+          "slot": 15
+        },
+        {
+          "arrival": 116,
+          "created_substep": 8,
+          "created_tick": 9,
+          "id": "vehicle_d7e637ed-597e-46f6-abdd-dbbda0529749",
+          "kind": "car",
+          "lane": 3,
+          "profile": {
+            "cooldown": 52,
+            "mixed": false,
+            "patience": 4,
+            "threshold": 15
+          },
+          "route": "through",
+          "slot": 16
+        },
+        {
+          "arrival": 123,
+          "created_substep": 3,
+          "created_tick": 10,
+          "id": "vehicle_a09bb663-aca5-48a1-85ae-c2a40eee86d8",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 37,
+            "mixed": true,
+            "patience": 5,
+            "threshold": 14
+          },
+          "route": "through",
+          "slot": 17
+        },
+        {
+          "arrival": 130,
+          "created_substep": 10,
+          "created_tick": 10,
+          "id": "vehicle_7c0372f7-8524-4dac-ab3a-8e72f89681c9",
+          "kind": "car",
+          "lane": 1,
+          "profile": {
+            "cooldown": 61,
+            "mixed": true,
+            "patience": 12,
+            "threshold": 12
+          },
+          "route": "through",
+          "slot": 18
+        },
+        {
+          "arrival": 137,
+          "created_substep": 5,
+          "created_tick": 11,
+          "id": "vehicle_7e28195d-8170-44c2-b902-ea941f08cb7f",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 41,
+            "mixed": true,
+            "patience": 9,
+            "threshold": 17
+          },
+          "route": "exit",
+          "slot": 19
+        },
+        {
+          "arrival": 144,
+          "created_substep": 0,
+          "created_tick": 12,
+          "id": "vehicle_044569b9-ec4a-4cd0-ab4e-5268a776c855",
+          "kind": "car",
+          "lane": 3,
+          "profile": {
+            "cooldown": 56,
+            "mixed": true,
+            "patience": 5,
+            "threshold": 8
+          },
+          "route": "through",
+          "slot": 20
+        },
+        {
+          "arrival": 151,
+          "created_substep": 7,
+          "created_tick": 12,
+          "id": "vehicle_0a8ef060-287a-44a9-9de1-d2d51144471f",
+          "kind": "truck",
+          "lane": 1,
+          "profile": {
+            "cooldown": 37,
+            "mixed": true,
+            "patience": 7,
+            "threshold": 12
+          },
+          "route": "through",
+          "slot": 21
+        },
+        {
+          "arrival": 158,
+          "created_substep": 2,
+          "created_tick": 13,
+          "id": "vehicle_020c0303-16f2-4f1f-afaf-eb2cb41e2b17",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 47,
+            "mixed": false,
+            "patience": 7,
+            "threshold": 9
+          },
+          "route": "through",
+          "slot": 22
+        },
+        {
+          "arrival": 165,
+          "created_substep": 9,
+          "created_tick": 13,
+          "id": "vehicle_7bedb9e5-b132-46fc-b169-f8576e32ae1b",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 55,
+            "mixed": true,
+            "patience": 8,
+            "threshold": 15
+          },
+          "route": "through",
+          "slot": 23
+        },
+        {
+          "arrival": 172,
+          "created_substep": 4,
+          "created_tick": 14,
+          "id": "vehicle_6c1ed1f3-22b1-4415-af47-fe3d012ff620",
+          "kind": "car",
+          "lane": 3,
+          "profile": {
+            "cooldown": 46,
+            "mixed": false,
+            "patience": 9,
+            "threshold": 10
+          },
+          "route": "exit",
+          "slot": 24
+        },
+        {
+          "arrival": 179,
+          "created_substep": 11,
+          "created_tick": 14,
+          "id": "vehicle_120a078b-cfde-4320-a02b-e3ef45035a84",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 56,
+            "mixed": true,
+            "patience": 9,
+            "threshold": 11
+          },
+          "route": "through",
+          "slot": 25
+        },
+        {
+          "arrival": 186,
+          "created_substep": 6,
+          "created_tick": 15,
+          "id": "vehicle_f76e2ec3-86f2-412e-a467-5c5fce4ab5c5",
+          "kind": "car",
+          "lane": 2,
+          "profile": {
+            "cooldown": 54,
+            "mixed": true,
+            "patience": 8,
+            "threshold": 9
+          },
+          "route": "through",
+          "slot": 26
+        },
+        {
+          "arrival": 193,
+          "created_substep": 1,
+          "created_tick": 16,
+          "id": "vehicle_8ba3984f-2649-48f5-aba9-b3c38185e758",
+          "kind": "car",
+          "lane": 1,
+          "profile": {
+            "cooldown": 58,
+            "mixed": true,
+            "patience": 6,
+            "threshold": 16
+          },
+          "route": "through",
+          "slot": 27
+        }
+      ],
+      "required_change": {
+        "source": 3,
+        "start": 55,
+        "target": 2
+      },
+      "route_eligibility": {
+        "exit": [
+          2,
+          3
+        ],
+        "through": [
+          1,
+          2,
+          3
+        ]
+      },
+      "steps_per_tick": 12,
+      "version": 1
+    },
+    "order": [
+      "issue arrivals in manifest order; admit pending trips in order when safe",
+      "reserve lane changes front first then stable slot",
+      "integrate movement front first then stable slot",
+      "complete at gate; snapshot stable slot order; drain all demand"
+    ],
+    "paths": {
+      "exit": 650,
+      "lanes": {
+        "1": 0,
+        "2": 24,
+        "3": 48
+      },
+      "length": 820,
+      "merge_end": 350,
+      "movements": {
+        "exit_completion_lane": 2,
+        "exit_gate": 650,
+        "lane3_end": 350,
+        "optional_end_rule": "front + change_distance + body_length < exit_gate",
+        "optional_through_only": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "required": [
+          [
+            3,
+            2
+          ]
+        ],
+        "through_gate": 820
+      }
+    },
+    "units": {
+      "decimal": "coefficient times 10 to exponent; exact decimal input converted to binary64",
+      "decimal_rounding": "nearest IEEE-754 binary64, ties to even; no prior decimal rounding",
+      "distance": "uncalibrated map units; vehicle front coordinates",
+      "integer_range": [
+        -9007199254740991,
+        9007199254740991
+      ],
+      "numeric_dimensions": {
+        "brake_accel": "map units per substep squared",
+        "car_speed_truck_speed_initial_speed_braking_delta_stop_epsilon": "map units per substep",
+        "gap_change_distance_lengths_empty_room_initial_x": "map units",
+        "lane_indices_and_profile_mixed": "dimensionless",
+        "max_steps_initial_last_change": "substeps"
+      },
+      "output_rounding": "legacy binary64, position and speed rounded to 7 decimal places",
+      "profile": "patience and cooldown in substeps; threshold in predicted saved substeps",
+      "time": "substeps; 12 substeps per tick"
+    }
+  },
+  "case": "lane_choice",
+  "schema": "citiesspire.traffic-case.v1",
+  "seed": 42
+}

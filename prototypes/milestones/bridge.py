@@ -13,6 +13,7 @@ from corridor import BRIDGE, I280, LENGTHS, LINKS, PATHS, US101, on_road
 from demo_window import Anchor, fit_demo
 from inspector import draw_comparison, draw_inspector
 from motion import GAP, PROFILES, STEPS, Sample, TrafficFlow
+from queue_record import reading_data, tick_snapshot
 from road_metrics import TrafficStats
 from rules import load_packs
 from run_trace import RunTrace, vehicle_rows
@@ -34,18 +35,6 @@ ROADS = {
     "freeway": ("Freeway", "2 vehicles per tick", (660, 323)),
     "ramp": ("I-280 connector", "Open the second approach", (555, 502)),
 }
-
-
-def reading_data(reading):
-    """Serialize an immutable reading without copying its mapping proxy."""
-    return {
-        "tick": reading.tick,
-        "substep": reading.substep,
-        "roads": {key: asdict(value) for key, value in reading.roads.items()},
-        "wait": reading.wait,
-        "offmap_wait": reading.offmap_wait,
-        "completed": reading.completed,
-    }
 
 
 BADGES = {
@@ -268,75 +257,21 @@ class BridgeMap:
         trace = self.trace
         if trace is None or trace.closed or trace.error:
             return
-        end = (
-            self.flow.frames[-1]
-            if self.flow.frames
-            else Sample({}, len(self.city.waiting), ())
+        payload = tick_snapshot(
+            self.city,
+            self.flow,
+            self.stats,
+            self.crossed,
+            self.history,
+            self.built,
+            self.earned,
+            event,
         )
-        prior = self.flow.frames[-2] if len(self.flow.frames) > 1 else end
-        vehicles = vehicle_rows(end, self.city.waiting, previous=prior)
-        exits = []
-        for trip in event["crossings"]:
-            # The final live body before departure determines its exit speed.
-            exit_road, before_exit = next(
-                sample.bodies[trip["id"]]
-                for sample in reversed(self.flow.frames)
-                if trip["id"] in sample.bodies
-            )
-            front = LENGTHS[exit_road]
-            rear = front - PROFILES[trip["kind"]].length
-            lateral = getattr(before_exit, "lateral", None)
-            exits.append(
-                dict(
-                    trip,
-                    status="exited",
-                    road=exit_road,
-                    front=front,
-                    rear=rear,
-                    speed=front - before_exit.front,
-                    entering_from=before_exit.entering_from,
-                    front_xy=on_road(exit_road, front, None, lateral),
-                    rear_xy=on_road(exit_road, rear, None, lateral),
-                )
-            )
-            if lateral is not None:
-                exits[-1].update(
-                    lane=getattr(before_exit, "lane", None), lateral=lateral
-                )
-        by_id = {row["id"]: row for row in vehicles + exits}
-        crossed = self.crossed + Counter(t.kind for t in end.departures)
         self.trace_event(
             "tick_snapshot",
-            sample_substep=STEPS,
-            built=sorted(self.built),
-            route=self.city.route,
-            ramp=self.city.ramp,
-            roads=self.city.roads.links,
+            **payload,
             speed=self.clock.speed,
             paused=self.clock.paused,
-            arrivals=[
-                {key: by_id[identity][key] for key in ("id", "slot", "kind", "origin")}
-                for identity in event["arrivals"]
-            ],
-            exits=exits,
-            vehicles=vehicles,
-            awards=sorted(self.earned),
-            new_awards=event["awards"],
-            counters={
-                "waiting": len(vehicles),
-                "onmap": len(end.bodies),
-                "offmap": end.outside,
-                "queued": end.queued,
-                "current_tick_peak": max(s.queued for s in self.flow.frames),
-                "peak_queue": max(
-                    self.history + [max(s.queued for s in self.flow.frames)]
-                ),
-                "crossed_by_kind": {kind: crossed[kind] for kind in PROFILES},
-                "waiting_by_kind": {
-                    kind: sum(v["kind"] == kind for v in vehicles) for kind in PROFILES
-                },
-            },
-            road_stats=reading_data(self.stats.current),
             displayed=self.displayed_summary(),
         )
 

@@ -85,6 +85,12 @@ tests how finite receiving space changes the queue on the bridge itself.
 
 ## Traffic engine priority
 
+Prefer established components for routine engineering. For example, use
+an existing graph library for representation and traversal when it fits.
+CitiesSpire owns the meaning of a legal lane transition, the route costs
+and the stable choice between tied routes. Verify that replacing a utility
+preserves [the reference cases](portable-cases.md) at the same fidelity.
+
 [Native lab](native-leader.md) moves one measured calculation into Rust.
 Rust is the preferred direction for native engine work. Go remains an
 approved option. The extension interface remains independent of both.

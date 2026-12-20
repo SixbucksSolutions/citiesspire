@@ -6,6 +6,7 @@ from click_labels import ACTIONS, DEMO_NAMES, LABELS
 from click_trace import ClickLog
 
 _OWNERS = {
+    "fixtures": "p",
     "native": "p",
     "east": "p",
     "choice": "p",
@@ -138,6 +139,8 @@ def _snapshot(app, demo, initial_run):
         state.update(owner.proof)
     if demo == "native":
         state = owner.payload()["native_lab"]
+    if demo == "fixtures":
+        state = owner.payload()["fixtures"]
     if demo == "choice":
         from choice_telemetry import safe_fields
 

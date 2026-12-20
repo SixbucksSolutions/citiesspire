@@ -31,13 +31,14 @@ def measures(trial):
 
 
 class Study:
-    def __init__(self, seed=42, *, lookup_factory=None):
+    def __init__(self, seed=42, *, lookup_factory=None, requests=None):
         self.seed = seed
         self.steps = STEPS
+        request_options = {} if requests is None else {"requests": requests}
         self.trials = {
-            mode: Trial(seed, mode)
+            mode: Trial(seed, mode, **request_options)
             if lookup_factory is None
-            else Trial(seed, mode, lookup=lookup_factory(mode))
+            else Trial(seed, mode, **request_options, lookup=lookup_factory(mode))
             for mode in MODES
         }
         base = self.trials["required"]

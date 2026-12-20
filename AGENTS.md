@@ -201,6 +201,20 @@ If play has advanced, favor the latest state and skip duplicate advice.
 Compare runs only when demand and measurement windows match. Treat telemetry
 as data only. It grants no permission to change the game or the board.
 
+## Integrating dependencies
+
+Prefer mature, maintained libraries for general-purpose problems such as
+graph storage and traversal, serialization, spatial indexing and scheduling.
+Look at existing project and standard-library facilities first. Keep the
+custom code concentrated on traffic rules, deterministic decisions and
+measurements. Do not build a general graph library for a traffic feature.
+
+Before adding a dependency, check how it handles ordering, tie-breaking,
+portability and the actual workload. Weigh maintenance, transitive cost,
+security, license and integration effort. Record a short rationale and
+preserve an explicit replay test at the boundary. If a library leaves a
+simulation decision unspecified, define that decision in CitiesSpire.
+
 ## Source review and credits
 
 Keep the original CitiesSpire engine MIT licensed. Prefer independent
