@@ -1,7 +1,7 @@
 # Oakland bridge connections
 
 [Open Oakland 2](../prototypes/milestones/README.md#inspect-oakland-connections)
-and choose **Yield**. In the lower band, two cars approach one receiving
+and choose **Yield**. In the westbound band, two cars approach one receiving
 lane. One slows before the taper. **Merge** shows another conflict closer
 to the bridge. The white outlines mark vehicles whose motion is currently
 limited by other traffic.
@@ -119,7 +119,8 @@ a copy. **Restore** returns to the live audit. All 28 routes remain
 estimates even when the audit is clean. The [tests](../prototypes/milestones/test_oakland_study.py)
 drive every path, verify the directional route matrix, check headway
 and rear clearance, and preserve accepted SF turn bytes at two seeds.
-Combined shore coverage remains on #0070.
+The [combined shore check](corridor-coverage.md) retains the final
+westbound convergence and the eastbound branches.
 
 Use Python 3.15 at the repository root with a fresh output path.
 

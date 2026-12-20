@@ -10,6 +10,7 @@ from choice_telemetry import NUMBERS, valid_field
 from click_labels import ACTIONS, DEMOS, SURFACES
 from client_telemetry import KEYS as CLIENT_KEYS
 from client_telemetry import valid_field as client_valid_field
+from coverage_telemetry import valid_field as coverage_valid_field
 from diversion_telemetry import KEYS as DIVERSION_KEYS
 from diversion_telemetry import valid_field as diversion_valid_field
 from east_telemetry import KEYS as EAST_KEYS
@@ -151,6 +152,10 @@ def _valid(row, session_id):
     ):
         return False
     state = row["state"]
+    if row["demo"] == "coverage":
+        return isinstance(state, dict) and all(
+            coverage_valid_field(k, v) for k, v in state.items()
+        )
     if row["demo"] == "spillback":
         return isinstance(state, dict) and all(
             spillback_valid_field(k, v) for k, v in state.items()

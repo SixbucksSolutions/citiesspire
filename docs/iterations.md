@@ -1142,20 +1142,36 @@ late detour and 563 for the early two-turn closure.
 <a id="iteration-2--watch-a-full-exit-back-traffic-onto-the-deck"></a>
 <a id="iteration-1--watch-a-full-exit-back-traffic-onto-the-deck"></a>
 
-## Active demo — Watch a full exit back traffic onto the deck
+<a id="active-demo--watch-a-full-exit-back-traffic-onto-the-deck"></a>
+
+## Accepted demo — Watch a full exit back traffic onto the deck
 
 **#0068.** [Exit spillback](spillback.md) compares the same ten trips,
 driver profiles and geometry from #0061. A full exit stopped three cars
 on the deck. All ten trips finished in both runs. The held gate added
 1,739 travel steps across six trips. The four through trips were unchanged.
 
-**Demo.** [Follow the queue](../prototypes/milestones/README.md#watch-a-full-exit-back-traffic-onto-the-bridge).
-Compare the gate opening with the first rear clearance. Then check the
-per-driver ledger and replay. The native two-way corridor stays on #0091.
+Terry approved #0068 and the [lane diagrams](../prototypes/milestones/README.md#reading-lane-diagrams)
+on #0116. The ramp now peels away just past car 5. All 1,135 paired
+steps matched the original recording. Keep downstream waiting in #0091.
 
-The [lane diagram update](../prototypes/milestones/README.md#reading-lane-diagrams)
-(#0116) distinguishes forks, merging lanes and crossings in existing
-viewers. It leaves the traffic rules and the three upcoming demos unchanged.
+<a id="iteration-3--check-every-modeled-lane-connection-on-both-shores"></a>
+
+<a id="iteration-2--check-every-modeled-lane-connection-on-both-shores"></a>
+
+<a id="iteration-1--check-every-modeled-lane-connection-on-both-shores"></a>
+
+## Active demo — Check every modeled lane connection on both shores
+
+**#0070.** [Path audit](corridor-coverage.md) connects both shores and
+the four short island ramps. All 37 isolated trips finished. The probes
+crossed 76 different connections. One worker and two workers matched
+for all 643 steps. Exact lane pairings remain estimates.
+
+**Demo.** [Follow a lane to its destination](../prototypes/milestones/README.md#check-the-bridge-paths).
+Switch from Essex to the Oakland approach. Try the island entries and
+exits. Remove a turn in a copy and see why the path count alone can
+hide a missing connection. Integrated traffic remains on #0091.
 
 ## Ready For Work
 
@@ -1163,27 +1179,15 @@ The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0070 · Check every modeled lane connection on both shores | Does every required movement work in both clients, including island ramps? |
-| P2 | #0078 · Compare long replays without retaining every frame | Can we identify the first mismatch with bounded memory? |
-| P3 | #0092 · Transfer a live lane reservation between Rust workers | Can ownership change mid-merge without losing a reservation or changing the run? |
-
-<a id="iteration-3--check-every-modeled-lane-connection-on-both-shores"></a>
-
-<a id="iteration-2--check-every-modeled-lane-connection-on-both-shores"></a>
-
-## Iteration 1 — Check every modeled lane connection on both shores
-
-**#0070.** Reconcile the two shore studies with the bounded workday.
-Include short Yerba Buena Island ramp connections. Leave the detailed
-plaza and remote feeder network in the separate stress tests.
-
-**Demo.** Select each approach and test the required and prohibited
-connections against actual vehicle paths in the map and headless records.
-Report any unreachable destination, missing movement or mistaken turn.
+| P1 | #0078 · Compare long replays without retaining every frame | Can we identify the first mismatch with bounded memory? |
+| P2 | #0092 · Transfer a live lane reservation between Rust workers | Can ownership change mid-merge without losing a reservation or changing the run? |
+| P3 | #0090 · Generate both commutes from the Rust clock | Can the native clock reproduce departure times, classes and identities for the whole day? |
 
 <a id="iteration-3--compare-long-replays-without-retaining-every-frame"></a>
 
-## Iteration 2 — Compare long replays without retaining every frame
+<a id="iteration-2--compare-long-replays-without-retaining-every-frame"></a>
+
+## Iteration 1 — Compare long replays without retaining every frame
 
 **#0078.** Stream canonical turns, keep a compact manifest and preserve
 the first differing pair with its step and vehicle IDs.
@@ -1192,7 +1196,9 @@ the first differing pair with its step and vehicle IDs.
 workers for exact equality. Change a recorded command and locate the
 first difference.
 
-## Iteration 3 — Transfer a live lane reservation between Rust workers
+<a id="iteration-3--transfer-a-live-lane-reservation-between-rust-workers"></a>
+
+## Iteration 2 — Transfer a live lane reservation between Rust workers
 
 **#0092.** Move the boundary through the accepted busy merge in Rust.
 Keep one owner per vehicle and carry every outstanding claim into the
@@ -1201,6 +1207,15 @@ next step. The boundary is one test of reassignment.
 **Demo.** Compare one worker with two on identical inputs. Follow the
 owner, both reserved lanes, committed bytes and final trip counts.
 Report timing separately from deterministic results.
+
+## Iteration 3 — Generate both commutes from the Rust clock
+
+**#0090.** Feed the approved #0051 demand to Rust. Generate class,
+direction, departure, vehicle and driver records as the clock advances.
+
+**Demo.** Stream the requests twice, changing worker assignments. Compare
+both peaks, stable IDs and all 231,000 departures against the reference.
+Check 225,040 cars and 5,960 trucks. Measure microscopic motion separately.
 
 ### Bay Bridge stories
 
@@ -1335,11 +1350,12 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-46 unscheduled cards remain, including 9 P1 stories in the [bridge list](#bay-bridge-stories).
+46 unscheduled cards remain, including 8 P1 stories in the [bridge list](#bay-bridge-stories).
 After #0056, review language-independent messaging between workers
 and the engine (P2 #0112). Trace a car from approach to exit and
 inspect the data behind braking, acceleration, routing, worker changes
-and lane reservations (P2 #0114). Use the trace for the MVP architecture
+and lane reservations (P2 #0114). Discuss the post-MVP run trace design
+(P2 #0117) alongside that walkthrough before the MVP architecture
 walkthrough (P2 #0111), followed by the open source traffic engine
 survey for Cities: Skylines 1 feature coverage (P2 #0110).
 P3 #0113 covers UTC closure intervals, all-day closures and daily

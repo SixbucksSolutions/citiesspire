@@ -1,6 +1,7 @@
 """Closed vocabulary for opt-in click diagnostics. Never send arbitrary UI text."""
 
 DEMO_NAMES = {
+    "CoverageWindow": "coverage",
     "SFWindow": "sf",
     "SpillbackWindow": "spillback",
     "OaklandWindow": "oakland",
@@ -47,6 +48,20 @@ DEMO_NAMES = {
 DEMOS = frozenset(DEMO_NAMES.values())
 SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
+    "From SF": "from_sf",
+    "From Oakland": "from_oakland",
+    "YBI east exit": "ybi_east_exit",
+    "YBI west exit": "ybi_west_exit",
+    "YBI east entry": "ybi_east_entry",
+    "YBI west entry": "ybi_west_entry",
+    "Join": "join",
+    "Rear clear": "rear_clear",
+    "Island": "island",
+    "Arrived": "arrived",
+    "Destinations": "destinations",
+    "Show map": "show_map",
+    "Prev path": "prev_path",
+    "Next path": "next_path",
     "First stop": "stopped",
     "Exit full": "full",
     "Space opens": "space",

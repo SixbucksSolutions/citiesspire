@@ -54,6 +54,7 @@ FIELDS = {
     "choice_frame": ("sample",),
     "east_frame": ("sample",),
     "spillback_frame": ("sample",),
+    "coverage_frame": ("sample",),
     "pass_frame": ("sample",),
     "diversion_frame": ("sample",),
     "client_frame": ("sample",),

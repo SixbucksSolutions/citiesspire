@@ -114,7 +114,7 @@ See [credits and sources](../CREDITS.md#san-francisco-shore-check).
 
 The coverage result measures agreement with the declared model. Real
 lane permissions, exact ramp dimensions, capacity and travel time still
-need independent validation. The combined shore check remains on #0070.
+need independent validation. See the [combined shore check](corridor-coverage.md).
 
 ### What the schematic compresses
 

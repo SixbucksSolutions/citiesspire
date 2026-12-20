@@ -36,6 +36,12 @@ It includes a demonstration of how insertion order can change a winner
 even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
+In [Path audit](docs/corridor-coverage.md), follow 37 isolated trips across
+both shores and the short Yerba Buena Island ramps. See how two wrong
+connections can cancel out in a path count. Thanks to
+[SFCTA, Caltrans and OpenStreetMap contributors](CREDITS.md#bridge-corridor-check)
+for the independent facility checks.
+
 In [Exit spillback](docs/spillback.md), compare two runs of the same ten
 trips. When a three-vehicle exit fills, the next three cars queue on
 the bridge. Watch the gate open and see why drivers still have to wait.

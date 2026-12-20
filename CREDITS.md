@@ -123,6 +123,23 @@ were consulted for visual context on December 20, 2026. The
 those views. Neither map provider's linework, tiles, imagery nor datasets
 are distributed with the engine or used as model inputs.
 
+## Bridge corridor check
+
+The [island and corridor verification](docs/corridor-shore-check.md)
+uses the San Francisco County Transportation Authority's
+[East Side Ramps project](https://www.sfcta.org/projects/i-80-east-side-ramps-project)
+and [Southgate project account](https://www.sfcta.org/blogs/southgate-road-project-wins-interchange-project-year),
+and [Caltrans District 4's eastbound ramp notice](https://dot.ca.gov/caltrans-near-me/district-4/d4-projects/eb80-yerba-buena-exit).
+We used the directions and existence of facilities, with original schematic
+paths and estimated lane assignments. No agency artwork or text is bundled.
+
+Thanks to [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+and [Geofabrik](https://download.geofabrik.de/north-america/us/california/norcal.html)
+for the December 18 Northern California comparison extract under the
+[ODbL](https://opendatacommons.org/licenses/odbl/1-0/). The report records
+the checksums and the comparison limits. Only verification used this
+extract. No OSM geometry or extracted database is distributed.
+
 ## Caltrans Bay Bridge counts
 
 Thanks to the **California Department of Transportation, Division of

@@ -67,5 +67,5 @@ The [two-way test](two-way-bridge.md) exercises separate decks.
 views east and west slot 3 appear as L_E3 and L_W3. The accepted
 inventory keys remain unchanged. The [Oakland study](oakland-connections.md)
 uses the same source keys with a separate plaza and merge graph.
-Its v002 paths supersede the direct D2–4 connections for that study only. The combined check (#0070) remains open for
-[#0056](iterations.md#bay-bridge-workday-at-full-resolution).
+The [combined check](corridor-coverage.md) uses the v002 final westbound
+convergence and eastbound split in place of the older direct D2–4 links.

@@ -44,6 +44,32 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Check the bridge paths
+
+Run `python -B prototypes/milestones/coverage_demo.py --seed 42` from the
+repository root. **Path audit** records one isolated car on each allowed
+route and checks every step against a separate headless run.
+
+1. **From SF** starts on Essex Street. Click **Play** at the top. At
+   **Join** the front enters L_E3 while the rear still occupies the
+   ramp. **Rear clear** releases the ramp four steps later.
+2. Press **From Oakland**, then **Exit** to follow a westbound car
+   from meter 7 onto the Fremont/Folsom exit. The table compares
+   expected sections, the complete headless path and the sections
+   entered so far in 2D. The number after a deck lane marks its section.
+3. Use the four **YBI** buttons for the short island ramps. **Exit**
+   marks the last section entered. **Prev path** and **Next path**
+   cycle through all 37 trips. Selecting a path returns to step zero.
+4. Choose **From SF**, then **Destinations**. Essex reaches I-80 E3.
+   **Test gaps** removes that connection in a copy, adds an extra one
+   elsewhere and inserts a forbidden turn to the road below. The path
+   count stays the same. **Restore** returns to the clean graph.
+5. Click **Show map**, **Final** and **Check replay**. Expect 37 arrivals
+   and all 643 steps verified against the recorded file.
+
+The selected view never changes the recorded traffic. See the
+[route inventory and reproducible checks](../../docs/corridor-coverage.md).
+
 ## Watch a full exit back traffic onto the bridge
 
 Run `python -B prototypes/milestones/spillback_demo.py` with Python 3.15,

@@ -14,6 +14,7 @@ from busy_telemetry import safe_fields as busy_fields
 from choice_telemetry import safe_fields
 from click_trace import ClickReader
 from client_telemetry import safe_fields as client_fields
+from coverage_telemetry import safe_fields as coverage_fields
 from diversion_telemetry import safe_fields as diversion_fields
 from east_telemetry import safe_fields as east_fields
 from fixture_telemetry import safe_fields as fixture_fields
@@ -305,6 +306,14 @@ class PlaytestReader:
         ):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        coverage = coverage_fields(_mapping(row.get("coverage")))
+        if (
+            coverage
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         spillback = spillback_fields(_mapping(row.get("spillback")))
         if (
             spillback
@@ -442,6 +451,9 @@ class PlaytestReader:
             return " ".join(parts)
         if handoff:
             parts.extend(f"handoff_{key}={value}" for key, value in handoff.items())
+            return " ".join(parts)
+        if coverage:
+            parts.extend(f"coverage_{key}={value}" for key, value in coverage.items())
             return " ".join(parts)
         if spillback:
             parts.extend(f"spillback_{key}={value}" for key, value in spillback.items())
