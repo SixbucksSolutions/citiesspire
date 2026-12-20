@@ -33,6 +33,7 @@ from native_queue_telemetry import valid_field as native_queue_valid_field
 from native_restore_telemetry import valid_field as native_restore_valid_field
 from native_route_telemetry import KEYS as NATIVE_ROUTE_KEYS
 from native_route_telemetry import valid_field as native_route_valid_field
+from native_scaling_telemetry import valid_field as native_scaling_valid_field
 from native_telemetry import KEYS as NATIVE_KEYS
 from native_telemetry import valid_field as native_valid_field
 from native_weave_telemetry import KEYS as NATIVE_WEAVE_KEYS
@@ -157,6 +158,10 @@ def _valid(row, session_id):
     ):
         return False
     state = row["state"]
+    if row["demo"] == "native_scaling":
+        return isinstance(state, dict) and all(
+            native_scaling_valid_field(k, v) for k, v in state.items()
+        )
     if row["demo"] == "native_restore":
         return isinstance(state, dict) and all(
             native_restore_valid_field(k, v) for k, v in state.items()

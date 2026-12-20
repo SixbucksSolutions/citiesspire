@@ -230,7 +230,7 @@ fn reserve_order(
             }
             (2, false, safe_change(cfg, cars, i, 2))
         } else if slot == 0
-            && cfg.policy == Policy::Weave
+            && matches!(cfg.policy, Policy::Weave | Policy::Ring { .. })
             && source == 1
             && cars[i].x >= cfg.merge_end
         {
@@ -271,7 +271,7 @@ fn apply_choice(
         car.start = car.x;
         car.optional = optional;
         events.push(json!({"event":"start","slot":slot,"reason":if optional{"optional"}else{"required"},"source":source,"target":target}));
-    } else if !yielded[car.slot] && cfg.policy != Policy::Weave {
+    } else if !yielded[car.slot] && !matches!(cfg.policy, Policy::Weave | Policy::Ring { .. }) {
         yielded[car.slot] = true;
         events.push(json!({"event":"yield","slot":slot,"reason":"gap"}));
     }
@@ -366,6 +366,15 @@ fn move_order(
         if !matches!(cfg.policy, Policy::West { .. }) && car.lane == 3 && car.target.is_none() {
             available =
                 available.min(cfg.merge_end - cfg.change - request.length - car.x - cfg.gap);
+        }
+        // In the connected load experiment through traffic must own a
+        // downstream admission slot before crossing the stop line.
+        if let Policy::Ring { permit } = cfg.policy
+            && request.lane == 1
+            && car.slot != 0
+            && permit != Some(car.slot)
+        {
+            available = available.min(cfg.end - cfg.gap - car.x);
         }
         if step < open {
             match cfg.policy {

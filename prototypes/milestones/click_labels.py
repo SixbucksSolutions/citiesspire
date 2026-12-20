@@ -1,6 +1,7 @@
 """Closed vocabulary for opt-in click diagnostics. Never send arbitrary UI text."""
 
 DEMO_NAMES = {
+    "NativeScalingWindow": "native_scaling",
     "NativeRestoreWindow": "native_restore",
     "NativeCorridorWindow": "native_corridor",
     "NativeDemandWindow": "native_demand",
@@ -55,6 +56,15 @@ SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
     "Checkpoint": "checkpoint",
     "Clear W4": "clear_w4",
+    "Small": "small",
+    "Medium": "medium",
+    "Large": "large",
+    "1 worker": "one_worker",
+    "2 workers": "two_workers",
+    "First dip": "first_dip",
+    "Fastest": "fastest",
+    "Max tested": "max_tested",
+    "Test drift": "test_drift",
     "Held exit": "held_exit",
     "Open exit": "open_exit",
     "Receiver": "receiver",

@@ -6,6 +6,7 @@ from click_labels import ACTIONS, DEMO_NAMES, LABELS
 from click_trace import ClickLog
 
 _OWNERS = {
+    "native_scaling": "p",
     "native_restore": "p",
     "native_corridor": "p",
     "native_demand": "p",
@@ -75,6 +76,8 @@ def _control(app, demo, x, y, scale):
             continue
         if demo == "binding":
             return command if command in ("compare", "faults", "batch") else "button"
+        if demo == "native_scaling" and b >= 190:
+            return "chart"
         if demo == "path" and a == 22 and c == 830:
             row = (int(b) - 676) // 27
             return (
@@ -184,6 +187,7 @@ def _snapshot(app, demo, initial_run):
         "coverage",
         "stream",
         "native_handoff",
+        "native_scaling",
         "native_restore",
         "native_corridor",
         "native_demand",

@@ -34,6 +34,7 @@ pub(super) enum Policy {
     Passing { enabled: bool },
     Weave,
     West { destination: u8 },
+    Ring { permit: Option<usize> },
 }
 
 pub(super) fn wants_exit(slot: usize) -> bool {

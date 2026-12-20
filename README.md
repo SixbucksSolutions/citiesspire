@@ -37,6 +37,10 @@ even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
 
+In [CPU scaling](docs/native-scaling.md), compare one to twenty Rust
+workers on three connected networks. Inspect the slowest tick, memory
+and the first slowdown, then check whether the same trips replay exactly.
+
 In [Rust restore](docs/native-restore.md), save while a truck holds
 four lane sections. A fresh process finishes the crossing from the
 checkpoint. Delay one gate command to locate the first changed step.

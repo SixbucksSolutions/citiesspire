@@ -101,6 +101,9 @@ class ComparisonWindow(ReportCanvas, ABC):
     @abstractmethod
     def draw(self): ...
 
+    def position_label(self):
+        return f"Step {self.p.step}   /   {self.p.end}"
+
     def header(self):
         p = self.p
         self.box(0, 0, W, 64, NAVY)
@@ -116,7 +119,7 @@ class ComparisonWindow(ReportCanvas, ABC):
             GOLD,
             True,
         )
-        self.text(465, 32, f"Step {p.step}   /   {p.end}", 16, PAPER)
+        self.text(465, 32, self.position_label(), 16, PAPER)
         label = "Replay" if p.complete else "Pause" if p.running else "Play"
         self.button(683, 14, 117, label, self.play, dark=True, active=True)
         for i, n in enumerate((1, 2, 4)):

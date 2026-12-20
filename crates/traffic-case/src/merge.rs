@@ -9,6 +9,7 @@ mod receiver;
 mod records;
 mod route_records;
 mod routing;
+pub mod scaling;
 pub mod stream;
 mod west;
 use policies::Policy;

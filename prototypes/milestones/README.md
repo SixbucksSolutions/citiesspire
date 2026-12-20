@@ -44,6 +44,30 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Compare CPU scaling
+
+Run `python -B prototypes/milestones/native_scaling_demo.py` with Rust
+installed. The window opens after a release build, replay checks and
+five fresh trials per network and worker count. To retain a local report
+or repeat the [seven-trial sweep](../../docs/native-scaling.md), choose
+a new file outside the repository and pass it to both commands.
+
+```powershell
+python -B prototypes/milestones/native_scaling_study.py --report "$env:TEMP/scale.json" --repeats 7
+python -B prototypes/milestones/native_scaling_demo.py --report "$env:TEMP/scale.json"
+```
+
+- Start on **Large** with one worker. **Play** visits each measured
+  count and pauses at two, the first flat or slower point, the fastest
+  point and the maximum in numerical order. Some stops coincide.
+- Select **Small** or **Medium** to compare curves. Click a data point
+  or use the arrow keys. The speed buttons change chart navigation only.
+- **Check replay** compares two fresh Rust schedules. **Test drift**
+  changes a copy of one record at movement step 239. Look for the first
+  differing field and values. **Restore** repeats the clean check.
+  The original timings stay fixed. Find the first differing records
+  in `native-scaling-differences` next to the local traces directory.
+
 ## Resume the native corridor
 
 With Python 3.15 and stable Rust, run
