@@ -78,6 +78,12 @@ separately. The hourly profile is synthetic.
   Use [measurements](simulation.md#traffic-engine-priority) to guide the
   native port and any offload.
 
+The [early Python and Rust comparison](studies/0056-python-rust.md)
+matched all 1,080 movement records on a short synthetic network. Once
+the Rust workday runs, a matched Python attempt could show where the
+prototype first misses a deadline or runs out of resources. This is an
+optional follow-up outside the #0056 acceptance criteria.
+
 ### Where the workday stops
 
 Use five lanes each way. Include the last merge onto each end of the
@@ -1274,13 +1280,17 @@ from three to six at step 980. Restoring it verified the full suffix.
 <a id="iteration-2--measure-scaling-across-available-cpu-cores"></a>
 <a id="iteration-1--measure-scaling-across-available-cpu-cores"></a>
 
-## Active demo — Measure scaling across available CPU cores
+<a id="active-demo--measure-scaling-across-available-cpu-cores"></a>
 
-**#0077.** The [native scaling study](native-scaling.md) holds requests
-and movement rules fixed as workers take turns owning the same links.
+## Accepted demo — Measure scaling across available CPU cores
+
+**#0077.** Terry approved the [native scaling study](native-scaling.md).
+Workers exchanged ownership of the same links while requests and
+movement rules stayed fixed.
 All 60 configurations matched a one-worker reference step for step.
 The fastest observed counts were four, nineteen and twenty workers for
-8, 32 and 96 connected merges on the mixed-core i7-13700H.
+8, 32 and 96 connected merges on the mixed-core i7-13700H. The live
+twenty-worker replay matched all 1,080 records.
 
 **Demo.** [Compare the curves](../prototypes/milestones/README.md#compare-cpu-scaling).
 Find the first slowdown, check the slowest tick and memory at the
@@ -1290,7 +1300,7 @@ and timing under the actual morning load before choosing a worker count.
 ## Ready For Work
 
 All three stories inherit P1 from #0056. The titles give pickup order.
-#0079 requires Terry’s approval of both #0077 and #0094 before work begins.
+#0079 still requires Terry’s approval of #0094 before work begins.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |

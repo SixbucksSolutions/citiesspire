@@ -14,6 +14,11 @@ in parallel when most vehicles are waiting at the same few exits?
 Repeat the comparison on the concentrated morning commute before
 choosing a default. A daily trip count says little about that peak.
 
+A separate [early Python and Rust comparison](studies/0056-python-rust.md)
+used the same 96 merges. At twenty workers, the Python prototype took
+44.2 times as long as Rust. The 4.23× figure below measures the gain
+from adding workers within Rust. The two experiments used separate trials.
+
 ## Results on the i7-13700H
 
 Windows reported 14 physical cores and 20 available logical processors.
