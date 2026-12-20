@@ -55,6 +55,7 @@ FIELDS = {
     "east_frame": ("sample",),
     "spillback_frame": ("sample",),
     "coverage_frame": ("sample",),
+    "native_corridor_frame": ("sample",),
     "native_demand_frame": ("sample",),
     "stream_frame": ("sample",),
     "pass_frame": ("sample",),

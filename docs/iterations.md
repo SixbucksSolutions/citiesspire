@@ -38,8 +38,9 @@ there is no new evidence.
 Watch for repeated joins, component lifecycle code, changes that spread
 across unrelated systems, or a missed tick, memory or recovery budget.
 Separate time spent finding neighbors from time spent accessing records.
-At #0091, compare records and bulk hecs with changing lane relationships,
-transfers, contention and index maintenance. Include engineering effort.
+The [#0091 comparison](native-corridor.md#storage-recheck) includes changing
+lane relationships, admissions, exits and index maintenance. Recheck
+worker handoff costs and engineering effort before a migration.
 
 One population can move first. For example, residents could benefit from
 flexible component queries while traffic keeps its lane queues. Identify
@@ -939,8 +940,8 @@ An explicit tie-break kept the winner unchanged.
 
 The [review record](studies/0103-review.md) explains the three-way
 decision in [ADR-0006](adr/0006-live-traffic-state.md). Keep the
-determinism gate for every candidate. At #0091, revisit bulk hecs with
-actual lane indexing, transfer and contention costs. Check arithmetic
+determinism gate for every candidate. See [the bulk hecs recheck](native-corridor.md#storage-recheck)
+for dynamic lane indexing and contention costs. Check arithmetic
 across supported builds in the native replay work.
 
 <a id="iteration-3--replay-a-discretionary-pass-in-the-integrated-engine"></a>
@@ -1218,9 +1219,11 @@ worker was fastest in this case. Parallel scaling remains on #0077.
 <a id="iteration-2--generate-both-commutes-from-the-rust-clock"></a>
 <a id="iteration-1--generate-both-commutes-from-the-rust-clock"></a>
 
-## Active demo — Generate both commutes from the Rust clock
+<a id="active-demo--generate-both-commutes-from-the-rust-clock"></a>
 
-**#0090.** [Rust demand](native-demand.md) streams 231,000 requests
+## Accepted demo — Generate both commutes from the Rust clock
+
+**#0090 accepted.** [Rust demand](native-demand.md) streams 231,000 requests
 on one or two workers. Every request matches the reference, including
 the vehicle ID and the ID of the citizen driving it. The workload is ready
 for the next driving experiments.
@@ -1230,32 +1233,39 @@ Follow one car and one truck, verify the 225,040 cars and 5,960 trucks,
 then check all 289 snapshots. These are requests. Travel and exit
 queues still need a connected corridor.
 
+Terry approved #0090. The recorded workday verified all 289 snapshots.
+The citizen ID stays independent of the driver role.
+
+<a id="iteration-3--drive-a-bounded-two-way-corridor-in-rust"></a>
+<a id="iteration-2--drive-a-bounded-two-way-corridor-in-rust"></a>
+<a id="iteration-1--drive-a-bounded-two-way-corridor-in-rust"></a>
+
+## Active demo — Drive a bounded two-way corridor in Rust
+
+**#0091.** [Rust corridor](native-corridor.md) joins the accepted
+approaches, island connections and receiving roads. The Oakland gate
+delayed six of 26 trips while the westbound truck cleared Fremont at
+the same step. All inputs are synthetic or estimated.
+
+**Demo.** [Compare the gate settings](../prototypes/milestones/README.md#drive-the-native-corridor)
+at step 869. Verify 1,135 held and 978 open records against the
+reference cases. The [storage recheck](native-corridor.md#storage-recheck)
+supports keeping compact rows for this workload.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0091 · Drive a bounded two-way corridor in Rust | Do the accepted lanes, driver rules and finite exits work together in the native engine? |
-| P2 | #0093 · Restore and compare a Rust run without Python | Does a fresh process preserve a lane change and detect a changed command? |
-| P3 | #0115 · Keep pre-step JSON trace writes off the simulation clock | Can recording lag behind without distorting tick measurements or losing records? |
-
-<a id="iteration-3--drive-a-bounded-two-way-corridor-in-rust"></a>
-
-<a id="iteration-2--drive-a-bounded-two-way-corridor-in-rust"></a>
-
-## Iteration 1 — Drive a bounded two-way corridor in Rust
-
-**#0091.** Connect both shores, island attachments, lane decisions and
-finite exits in the native engine. Preserve the inventory's estimates.
-
-**Demo.** Follow a car and truck in opposite directions with a backed-up
-exit. Check the topology, committed steps and final trip accounting
-against the accepted small-case references.
+| P1 | #0093 · Restore and compare a Rust run without Python | Does a fresh process preserve a lane change and detect a changed command? |
+| P2 | #0077 · Measure scaling across available CPU cores | When does adding workers stop helping at matched fidelity? |
+| P3 | #0115 · Keep pre-step JSON trace writes off the simulation clock | Can recording lag without distorting tick measurements or losing records? |
 
 <a id="iteration-3--restore-and-compare-a-rust-run-without-python"></a>
+<a id="iteration-2--restore-and-compare-a-rust-run-without-python"></a>
 
-## Iteration 2 — Restore and compare a Rust run without Python
+## Iteration 1 — Restore and compare a Rust run without Python
 
 **#0093.** Restore pending decisions, commands and stable IDs in a
 fresh Rust process. Keep host timing and viewport data separate.
@@ -1263,6 +1273,16 @@ fresh Rust process. Keep host timing and viewport data separate.
 **Demo.** Save during a lane change. Compare every resumed turn with
 the uninterrupted run. Change one command and locate the first
 differing record.
+
+## Iteration 2 — Measure scaling across available CPU cores
+
+**#0077.** Compare connected networks of increasing size. Hold
+requests and fidelity fixed within each comparison. Measure native
+workers and client overhead separately.
+
+**Demo.** Plot throughput, simulated time per wall second, worst tick
+and peak memory against worker count. Identify the first replay
+difference or the point at which adding workers stops helping.
 
 ## Iteration 3 — Keep pre-step JSON trace writes off the simulation clock
 
@@ -1407,7 +1427,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-43 unscheduled cards remain, including 5 P1 stories in the [bridge list](#bay-bridge-stories).
+42 unscheduled cards remain, including 4 P1 stories in the [bridge list](#bay-bridge-stories).
 After #0056, review language-independent messaging between workers
 and the engine (P2 #0112). Trace a car from approach to exit and
 inspect the data behind braking, acceleration, routing, worker changes

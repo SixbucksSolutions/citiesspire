@@ -24,19 +24,23 @@ class NativePlayback(LoopPlayback):
         }
 
     def _restart(self, selection=None):
+        self._start_at(0, selection)
+
+    def _start_at(self, at, selection):
+        """Keep a comparison cutoff when switching recorded cases."""
         previous = getattr(self, "trace", None)
         session = previous.session_id if previous else None
         if previous:
             previous.finish("restart", self.step, **self.payload())
         if selection is not None:
             self.study.select(*selection)
-        self.step = 0
+        self.step = min(at, self.end)
         self.running = False
         self.trace = RunTrace(self.study.seed, True, self.directory, session_id=session)
         self.trace.emit("run_start", 0, **self.study.setup())
         for step in range(self.end + 1):
             self.trace.emit(self.study.event, step, sample=self.study.sample(step))
-        self._checkpoint()
+        self._checkpoint("complete" if self.complete else "pause")
 
     def verified(self, result):
         """Report bounded comparison evidence without closing the viewed run."""

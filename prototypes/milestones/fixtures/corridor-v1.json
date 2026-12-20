@@ -1,0 +1,880 @@
+{
+  "estimated": true,
+  "links": {
+    "east.branch.1": {
+      "end": "east.880",
+      "id": "lane_cf471c9d-3cff-43bb-a52b-fe76e7529dc8",
+      "length_e7": 3300000000,
+      "start": "east.fork"
+    },
+    "east.branch.2": {
+      "end": "east.880",
+      "id": "lane_a2deae97-686b-40a4-a055-9f20435dd44b",
+      "length_e7": 3300000000,
+      "start": "east.fork"
+    },
+    "east.deck.D1.part.1": {
+      "end": "east.ybi.exit.node",
+      "id": "lane_e6e8b918-46cd-4cbc-8b56-8ca73e72f060",
+      "length_e7": 3800000000,
+      "start": "east.entry"
+    },
+    "east.deck.D1.part.2": {
+      "end": "east.ybi.entry.node",
+      "id": "lane_58b737d8-a0fc-4b41-9796-7a65c8eb1d96",
+      "length_e7": 1400000000,
+      "start": "east.ybi.exit.node"
+    },
+    "east.deck.D1.part.3": {
+      "end": "east.exit",
+      "id": "lane_7a3f0880-2536-4557-ae9f-feb9bddd9a8d",
+      "length_e7": 3800000000,
+      "start": "east.ybi.entry.node"
+    },
+    "east.deck.D2.part.1": {
+      "end": "east.ybi.exit.node",
+      "id": "lane_79bc1772-6941-4068-ba1b-468a181daa7e",
+      "length_e7": 3800000000,
+      "start": "east.entry"
+    },
+    "east.deck.D2.part.2": {
+      "end": "east.ybi.entry.node",
+      "id": "lane_d0a5c359-76a7-4b42-be66-ab9d2e5230d9",
+      "length_e7": 1400000000,
+      "start": "east.ybi.exit.node"
+    },
+    "east.deck.D2.part.3": {
+      "end": "east.exit",
+      "id": "lane_9df50485-265b-4a64-8c7f-88571ef4a6ae",
+      "length_e7": 3800000000,
+      "start": "east.ybi.entry.node"
+    },
+    "east.deck.D3.part.1": {
+      "end": "east.ybi.exit.node",
+      "id": "lane_0b5ecd7b-2ca2-4848-9d00-6f6513e0fade",
+      "length_e7": 3800000000,
+      "start": "east.entry"
+    },
+    "east.deck.D3.part.2": {
+      "end": "east.ybi.entry.node",
+      "id": "lane_5c6a05e3-a6e5-4a48-ad7e-1ddc2d6b0600",
+      "length_e7": 1400000000,
+      "start": "east.ybi.exit.node"
+    },
+    "east.deck.D3.part.3": {
+      "end": "east.exit",
+      "id": "lane_9af396ee-bbe4-46f5-98ff-74e2e72d2047",
+      "length_e7": 3800000000,
+      "start": "east.ybi.entry.node"
+    },
+    "east.deck.D4.part.1": {
+      "end": "east.ybi.exit.node",
+      "id": "lane_52205f85-ac72-4f94-8bcf-c4c2bc5469d5",
+      "length_e7": 3800000000,
+      "start": "east.entry"
+    },
+    "east.deck.D4.part.2": {
+      "end": "east.ybi.entry.node",
+      "id": "lane_12e9cf47-c96d-4f1f-931c-face14c18031",
+      "length_e7": 1400000000,
+      "start": "east.ybi.exit.node"
+    },
+    "east.deck.D4.part.3": {
+      "end": "east.exit",
+      "id": "lane_d27fcae4-db16-4442-a512-0082cd14defb",
+      "length_e7": 3800000000,
+      "start": "east.ybi.entry.node"
+    },
+    "east.deck.D5.part.1": {
+      "end": "east.ybi.exit.node",
+      "id": "lane_58d2b1d0-ef13-4391-bfc8-ab05f3ef3378",
+      "length_e7": 3800000000,
+      "start": "east.entry"
+    },
+    "east.deck.D5.part.2": {
+      "end": "east.ybi.entry.node",
+      "id": "lane_2421623d-e386-4f4b-878d-ccf8c7ab637c",
+      "length_e7": 1400000000,
+      "start": "east.ybi.exit.node"
+    },
+    "east.deck.D5.part.3": {
+      "end": "east.exit",
+      "id": "lane_877918b8-de21-475a-b337-df18b37d1f3d",
+      "length_e7": 3800000000,
+      "start": "east.ybi.entry.node"
+    },
+    "east.gain.1": {
+      "end": "east.plaza",
+      "id": "lane_6b6e1815-dd60-4e3a-8017-f69a31834394",
+      "length_e7": 3335200009,
+      "start": "east.exit"
+    },
+    "east.gain.2": {
+      "end": "east.plaza",
+      "id": "lane_578b3b98-ef51-4f83-b3a7-b8247799f53e",
+      "length_e7": 3335200009,
+      "start": "east.exit"
+    },
+    "east.gain.3": {
+      "end": "east.plaza",
+      "id": "lane_540cde3b-f0a2-4529-ac33-4f5589bc3f5e",
+      "length_e7": 3335200009,
+      "start": "east.exit"
+    },
+    "east.gain.4": {
+      "end": "east.plaza",
+      "id": "lane_3b173015-7195-4a10-8360-a49d5eec2521",
+      "length_e7": 3335200009,
+      "start": "east.exit"
+    },
+    "east.gain.5": {
+      "end": "east.plaza",
+      "id": "lane_12a85ded-a7a0-4542-a3cc-89007505062f",
+      "length_e7": 3261482714,
+      "start": "east.exit"
+    },
+    "east.gain.6": {
+      "end": "east.plaza",
+      "id": "lane_dc23555e-d92a-48da-8837-73c339cbe696",
+      "length_e7": 3261482714,
+      "start": "east.exit"
+    },
+    "east.gain.7": {
+      "end": "east.plaza",
+      "id": "lane_ff013a0e-9ba8-428f-a84f-2bf6694de605",
+      "length_e7": 3215597490,
+      "start": "east.exit"
+    },
+    "east.gain.8": {
+      "end": "east.plaza",
+      "id": "lane_0d283f87-a205-4dd8-8e32-65a119912c5d",
+      "length_e7": 3200000000,
+      "start": "east.exit"
+    },
+    "east.oakland.ramp.1": {
+      "end": "east.oakland.ramp.1.end",
+      "id": "road_segment_365b8e00-8dd5-4ef3-b661-effd34e066f0",
+      "length_e7": 3314925696,
+      "start": "east.fork"
+    },
+    "east.oakland.ramp.2": {
+      "end": "east.oakland.ramp.2.end",
+      "id": "road_segment_8edbb69b-2b44-4920-8958-45e5239f6d0a",
+      "length_e7": 3314925696,
+      "start": "east.fork"
+    },
+    "east.oakland.ramp.3": {
+      "end": "east.oakland.ramp.3.end",
+      "id": "road_segment_1cffc07a-36aa-4912-90e0-5be6f7809b79",
+      "length_e7": 3314925696,
+      "start": "east.fork"
+    },
+    "east.oakland.receiving.1": {
+      "end": "east.oakland.receiving.1.end",
+      "id": "lane_d9551a81-81b0-448f-957b-5161fd00e4ab",
+      "length_e7": 3300000000,
+      "start": "east.fork"
+    },
+    "east.oakland.receiving.2": {
+      "end": "east.oakland.receiving.2.end",
+      "id": "lane_caeb0141-9d5e-4acc-bc9b-7eb3406c6a95",
+      "length_e7": 3300000000,
+      "start": "east.fork"
+    },
+    "east.oakland.receiving.3": {
+      "end": "east.oakland.receiving.3.end",
+      "id": "lane_691e649b-4dab-4ffe-a423-151b6287d855",
+      "length_e7": 3300000000,
+      "start": "east.fork"
+    },
+    "east.sf.approach.1": {
+      "end": "east.entry",
+      "id": "lane_4e8078b9-f350-4eed-a1e5-aff5c1787c9f",
+      "length_e7": 3800000000,
+      "start": "east.sf.approach.1.outside"
+    },
+    "east.sf.approach.2": {
+      "end": "east.entry",
+      "id": "lane_8dcb6805-81d7-4a57-9108-994459086ee0",
+      "length_e7": 3800000000,
+      "start": "east.sf.approach.2.outside"
+    },
+    "east.sf.approach.3": {
+      "end": "east.entry",
+      "id": "lane_1e587c59-8461-49eb-9422-45d062439a07",
+      "length_e7": 3800000000,
+      "start": "east.sf.approach.3.outside"
+    },
+    "east.sf.approach.4": {
+      "end": "east.entry",
+      "id": "lane_60e689d5-87ec-4991-91fa-d8968b6cf6d6",
+      "length_e7": 3800000000,
+      "start": "east.sf.approach.4.outside"
+    },
+    "east.sf.approach.5": {
+      "end": "east.entry",
+      "id": "lane_452612ee-2d8c-45c8-86e3-3342447a8761",
+      "length_e7": 3800000000,
+      "start": "east.sf.approach.5.outside"
+    },
+    "east.sf.ramp.1": {
+      "end": "east.entry",
+      "id": "road_segment_3a3b0797-0b8c-4832-95fd-77837ea800f0",
+      "length_e7": 4018026425,
+      "start": "east.sf.ramp.1.outside"
+    },
+    "east.split.1": {
+      "end": "east.fork",
+      "id": "lane_80c99899-4cc4-41a5-8fde-0ac96758248d",
+      "length_e7": 2200000000,
+      "start": "east.plaza"
+    },
+    "east.split.2": {
+      "end": "east.fork",
+      "id": "lane_9b3fad32-a525-4171-af10-3fe41a5bf7da",
+      "length_e7": 2200000000,
+      "start": "east.plaza"
+    },
+    "east.split.3": {
+      "end": "east.fork",
+      "id": "lane_de1be431-1ace-4e9d-98a9-b7c6e6e4d9e6",
+      "length_e7": 2200000000,
+      "start": "east.plaza"
+    },
+    "east.split.4": {
+      "end": "east.fork",
+      "id": "lane_ae677a5d-4ca1-4414-9bcb-ff7de6da8c0b",
+      "length_e7": 2200000000,
+      "start": "east.plaza"
+    },
+    "east.split.5": {
+      "end": "east.fork",
+      "id": "lane_dc5c3177-0331-4c40-9620-ec6c9f6aa0bb",
+      "length_e7": 2200000000,
+      "start": "east.plaza"
+    },
+    "east.split.6": {
+      "end": "east.fork",
+      "id": "lane_5ad80369-472f-4b3e-8e90-139a97a77aad",
+      "length_e7": 2200000000,
+      "start": "east.plaza"
+    },
+    "east.split.7": {
+      "end": "east.fork",
+      "id": "lane_39a83923-985b-420e-ac5a-0c1c06465b9b",
+      "length_e7": 2288284955,
+      "start": "east.plaza"
+    },
+    "east.split.8": {
+      "end": "east.fork",
+      "id": "lane_5770c0f7-c9c8-4aee-8b65-8114b51309dd",
+      "length_e7": 2288284955,
+      "start": "east.plaza"
+    },
+    "east.ybi.entry": {
+      "end": "east.ybi.entry.node",
+      "id": "lane_e4a9b1cc-0e2c-4583-89f8-0201aaefc8c8",
+      "length_e7": 709880007,
+      "start": "east.ybi.entry.outside"
+    },
+    "east.ybi.exit": {
+      "end": "east.ybi.exit.outside",
+      "id": "lane_94b1e7e0-5bc7-4e4d-b29e-af16da15437a",
+      "length_e7": 709880007,
+      "start": "east.ybi.exit.node"
+    },
+    "surface.crossing.1": {
+      "end": "lower.end",
+      "id": "road_segment_44d66686-1069-41c9-9bf5-5f6c7e0d5d22",
+      "length_e7": 3600000000,
+      "start": "lower.start"
+    },
+    "west.deck.D1.part.1": {
+      "end": "west.ybi.exit.node",
+      "id": "lane_6d066ccb-ef46-4b05-9c53-bde83c223920",
+      "length_e7": 3800000000,
+      "start": "west.entry"
+    },
+    "west.deck.D1.part.2": {
+      "end": "west.ybi.entry.node",
+      "id": "lane_e0114570-4e21-4123-a7d6-999e79af6f79",
+      "length_e7": 1400000000,
+      "start": "west.ybi.exit.node"
+    },
+    "west.deck.D1.part.3": {
+      "end": "west.exit",
+      "id": "lane_9ce4c0d4-7bde-41fb-8482-d7a48596e610",
+      "length_e7": 3800000000,
+      "start": "west.ybi.entry.node"
+    },
+    "west.deck.D2.part.1": {
+      "end": "west.ybi.exit.node",
+      "id": "lane_4793708f-f34b-40a8-aca3-0cb6cbb97306",
+      "length_e7": 3800000000,
+      "start": "west.entry"
+    },
+    "west.deck.D2.part.2": {
+      "end": "west.ybi.entry.node",
+      "id": "lane_5f31f0c6-e1a0-40b5-89a8-33fcec2107ff",
+      "length_e7": 1400000000,
+      "start": "west.ybi.exit.node"
+    },
+    "west.deck.D2.part.3": {
+      "end": "west.exit",
+      "id": "lane_b4dd7ab0-f2ce-476e-87cc-f137165102c4",
+      "length_e7": 3800000000,
+      "start": "west.ybi.entry.node"
+    },
+    "west.deck.D3.part.1": {
+      "end": "west.ybi.exit.node",
+      "id": "lane_71cab267-a97c-4d56-8f0c-ea28719d3733",
+      "length_e7": 3800000000,
+      "start": "west.entry"
+    },
+    "west.deck.D3.part.2": {
+      "end": "west.ybi.entry.node",
+      "id": "lane_cd877f98-5788-4505-b59b-60f2e27c9da3",
+      "length_e7": 1400000000,
+      "start": "west.ybi.exit.node"
+    },
+    "west.deck.D3.part.3": {
+      "end": "west.exit",
+      "id": "lane_f372b81f-8cfd-45f2-8499-1382f4ce8302",
+      "length_e7": 3800000000,
+      "start": "west.ybi.entry.node"
+    },
+    "west.deck.D4.part.1": {
+      "end": "west.ybi.exit.node",
+      "id": "lane_c939279b-2b24-4505-98dd-feb1c71bc911",
+      "length_e7": 3800000000,
+      "start": "west.entry"
+    },
+    "west.deck.D4.part.2": {
+      "end": "west.ybi.entry.node",
+      "id": "lane_19750079-3f13-4e80-94e3-293cb0251503",
+      "length_e7": 1400000000,
+      "start": "west.ybi.exit.node"
+    },
+    "west.deck.D4.part.3": {
+      "end": "west.exit",
+      "id": "lane_5c46cefc-e24b-4ba7-95f7-d961d079a07e",
+      "length_e7": 3800000000,
+      "start": "west.ybi.entry.node"
+    },
+    "west.deck.D5.part.1": {
+      "end": "west.ybi.exit.node",
+      "id": "lane_222f04b8-1893-44ed-88fd-92395e9fb74e",
+      "length_e7": 3800000000,
+      "start": "west.entry"
+    },
+    "west.deck.D5.part.2": {
+      "end": "west.ybi.entry.node",
+      "id": "lane_edb6ad22-f655-47f0-902e-0a9f8f66e1f5",
+      "length_e7": 1400000000,
+      "start": "west.ybi.exit.node"
+    },
+    "west.deck.D5.part.3": {
+      "end": "west.exit",
+      "id": "lane_e75b0128-32ae-4e7f-b7b0-d10ddadd7481",
+      "length_e7": 3800000000,
+      "start": "west.ybi.entry.node"
+    },
+    "west.meter.1": {
+      "end": "west.entry",
+      "id": "lane_7e966844-3125-4dc1-a7ec-c81805365e69",
+      "length_e7": 3433374784,
+      "start": "west.signals"
+    },
+    "west.meter.10": {
+      "end": "west.entry",
+      "id": "lane_e698f64f-47ee-412f-9720-acd44aad8b1e",
+      "length_e7": 4542529020,
+      "start": "west.signals"
+    },
+    "west.meter.11": {
+      "end": "west.entry",
+      "id": "lane_987ea357-eb2f-47ab-8596-594ed823c1f4",
+      "length_e7": 4542529020,
+      "start": "west.signals"
+    },
+    "west.meter.12": {
+      "end": "west.entry",
+      "id": "lane_a7a1d925-e6a0-4dbd-8a1e-bd7aa9649372",
+      "length_e7": 4735624999,
+      "start": "west.signals"
+    },
+    "west.meter.13": {
+      "end": "west.entry",
+      "id": "lane_32bc1fe6-0a50-4354-8d6f-33bc8b6f7dbb",
+      "length_e7": 4933567561,
+      "start": "west.signals"
+    },
+    "west.meter.14": {
+      "end": "west.entry",
+      "id": "lane_33443473-d597-4015-95fb-c6d4a7bf9c5a",
+      "length_e7": 4933567561,
+      "start": "west.signals"
+    },
+    "west.meter.15": {
+      "end": "west.entry",
+      "id": "lane_1aec8f5f-af9f-4944-9f12-93bd59e88596",
+      "length_e7": 5135644957,
+      "start": "west.signals"
+    },
+    "west.meter.16": {
+      "end": "west.entry",
+      "id": "lane_e8f98835-4c54-4bf4-992b-7b42160b8bad",
+      "length_e7": 5341274130,
+      "start": "west.signals"
+    },
+    "west.meter.2": {
+      "end": "west.entry",
+      "id": "lane_a499513c-8045-4c54-8fe7-6271e3f68cf5",
+      "length_e7": 3552371553,
+      "start": "west.signals"
+    },
+    "west.meter.3": {
+      "end": "west.entry",
+      "id": "lane_5d871e57-b95f-4e14-a93a-4eebb598a819",
+      "length_e7": 3688755415,
+      "start": "west.signals"
+    },
+    "west.meter.4": {
+      "end": "west.entry",
+      "id": "lane_75db3a9e-db0c-49e9-9f5d-1e258e80b395",
+      "length_e7": 3688755415,
+      "start": "west.signals"
+    },
+    "west.meter.5": {
+      "end": "west.entry",
+      "id": "lane_88c53daf-234f-498a-8ebd-0898ec6cdd2d",
+      "length_e7": 3839520029,
+      "start": "west.signals"
+    },
+    "west.meter.6": {
+      "end": "west.entry",
+      "id": "lane_7968b717-f4d5-4b6c-be1e-48881e73800e",
+      "length_e7": 4002147777,
+      "start": "west.signals"
+    },
+    "west.meter.7": {
+      "end": "west.entry",
+      "id": "lane_90dabfbc-a8d7-45b1-aaf3-7973385d5486",
+      "length_e7": 4002147777,
+      "start": "west.signals"
+    },
+    "west.meter.8": {
+      "end": "west.entry",
+      "id": "lane_563a0db3-9702-4894-bd60-a5466d440932",
+      "length_e7": 4174580346,
+      "start": "west.signals"
+    },
+    "west.meter.9": {
+      "end": "west.entry",
+      "id": "lane_2b67b14d-ea46-4624-86cc-2eeff3af860b",
+      "length_e7": 4355154045,
+      "start": "west.signals"
+    },
+    "west.sf.ramp.1": {
+      "end": "west.sf.ramp.1.outside",
+      "id": "road_segment_22510652-d4b5-4ca0-8a78-5ee933c4e529",
+      "length_e7": 4018026425,
+      "start": "west.exit"
+    },
+    "west.sf.receiving.1": {
+      "end": "west.sf.receiving.1.outside",
+      "id": "lane_42e67cbc-06bb-41f6-bf03-28cb1f663d3d",
+      "length_e7": 3800000000,
+      "start": "west.exit"
+    },
+    "west.sf.receiving.2": {
+      "end": "west.sf.receiving.2.outside",
+      "id": "lane_9f73551b-5e5e-4575-bee9-d9a83e4ee213",
+      "length_e7": 3800000000,
+      "start": "west.exit"
+    },
+    "west.sf.receiving.3": {
+      "end": "west.sf.receiving.3.outside",
+      "id": "lane_3f2ae234-5fc6-4bdf-b708-05c66de2a7b4",
+      "length_e7": 3800000000,
+      "start": "west.exit"
+    },
+    "west.sf.receiving.4": {
+      "end": "west.sf.receiving.4.outside",
+      "id": "lane_d22c9335-f625-4d60-80f2-d91aba7ed9b4",
+      "length_e7": 3800000000,
+      "start": "west.exit"
+    },
+    "west.sf.receiving.5": {
+      "end": "west.sf.receiving.5.outside",
+      "id": "lane_8a127b7c-3fa6-4858-9851-ef506517df08",
+      "length_e7": 3800000000,
+      "start": "west.exit"
+    },
+    "west.ybi.entry": {
+      "end": "west.ybi.entry.node",
+      "id": "lane_92e6aff4-693b-4d1f-a63b-113f0a616c23",
+      "length_e7": 709880007,
+      "start": "west.ybi.entry.outside"
+    },
+    "west.ybi.exit": {
+      "end": "west.ybi.exit.outside",
+      "id": "lane_f3015227-af65-4a9f-bf4f-c33c7f477e8d",
+      "length_e7": 709880007,
+      "start": "west.ybi.exit.node"
+    }
+  },
+  "moves": [
+    [
+      "east.deck.D1.part.1",
+      "east.deck.D1.part.2"
+    ],
+    [
+      "east.deck.D1.part.2",
+      "east.deck.D1.part.3"
+    ],
+    [
+      "east.deck.D1.part.3",
+      "east.gain.1"
+    ],
+    [
+      "east.deck.D2.part.1",
+      "east.deck.D2.part.2"
+    ],
+    [
+      "east.deck.D2.part.2",
+      "east.deck.D2.part.3"
+    ],
+    [
+      "east.deck.D2.part.3",
+      "east.gain.2"
+    ],
+    [
+      "east.deck.D3.part.1",
+      "east.deck.D3.part.2"
+    ],
+    [
+      "east.deck.D3.part.2",
+      "east.deck.D3.part.3"
+    ],
+    [
+      "east.deck.D3.part.3",
+      "east.gain.3"
+    ],
+    [
+      "east.deck.D4.part.1",
+      "east.deck.D4.part.2"
+    ],
+    [
+      "east.deck.D4.part.2",
+      "east.deck.D4.part.3"
+    ],
+    [
+      "east.deck.D4.part.3",
+      "east.gain.4"
+    ],
+    [
+      "east.deck.D4.part.3",
+      "east.gain.5"
+    ],
+    [
+      "east.deck.D5.part.1",
+      "east.deck.D5.part.2"
+    ],
+    [
+      "east.deck.D5.part.1",
+      "east.ybi.exit"
+    ],
+    [
+      "east.deck.D5.part.2",
+      "east.deck.D5.part.3"
+    ],
+    [
+      "east.deck.D5.part.3",
+      "east.gain.6"
+    ],
+    [
+      "east.deck.D5.part.3",
+      "east.gain.7"
+    ],
+    [
+      "east.deck.D5.part.3",
+      "east.gain.8"
+    ],
+    [
+      "east.gain.1",
+      "east.split.1"
+    ],
+    [
+      "east.gain.2",
+      "east.split.2"
+    ],
+    [
+      "east.gain.3",
+      "east.split.3"
+    ],
+    [
+      "east.gain.4",
+      "east.split.4"
+    ],
+    [
+      "east.gain.5",
+      "east.split.5"
+    ],
+    [
+      "east.gain.6",
+      "east.split.6"
+    ],
+    [
+      "east.gain.7",
+      "east.split.7"
+    ],
+    [
+      "east.gain.8",
+      "east.split.8"
+    ],
+    [
+      "east.sf.approach.1",
+      "east.deck.D1.part.1"
+    ],
+    [
+      "east.sf.approach.2",
+      "east.deck.D2.part.1"
+    ],
+    [
+      "east.sf.approach.3",
+      "east.deck.D3.part.1"
+    ],
+    [
+      "east.sf.approach.4",
+      "east.deck.D4.part.1"
+    ],
+    [
+      "east.sf.approach.5",
+      "east.deck.D5.part.1"
+    ],
+    [
+      "east.sf.ramp.1",
+      "east.deck.D3.part.1"
+    ],
+    [
+      "east.split.1",
+      "east.oakland.receiving.1"
+    ],
+    [
+      "east.split.2",
+      "east.oakland.receiving.2"
+    ],
+    [
+      "east.split.3",
+      "east.oakland.receiving.3"
+    ],
+    [
+      "east.split.4",
+      "east.oakland.ramp.1"
+    ],
+    [
+      "east.split.5",
+      "east.oakland.ramp.2"
+    ],
+    [
+      "east.split.6",
+      "east.oakland.ramp.3"
+    ],
+    [
+      "east.split.7",
+      "east.branch.1"
+    ],
+    [
+      "east.split.8",
+      "east.branch.2"
+    ],
+    [
+      "east.ybi.entry",
+      "east.deck.D5.part.3"
+    ],
+    [
+      "west.deck.D1.part.1",
+      "west.deck.D1.part.2"
+    ],
+    [
+      "west.deck.D1.part.1",
+      "west.ybi.exit"
+    ],
+    [
+      "west.deck.D1.part.2",
+      "west.deck.D1.part.3"
+    ],
+    [
+      "west.deck.D1.part.3",
+      "west.sf.receiving.1"
+    ],
+    [
+      "west.deck.D2.part.1",
+      "west.deck.D2.part.2"
+    ],
+    [
+      "west.deck.D2.part.2",
+      "west.deck.D2.part.3"
+    ],
+    [
+      "west.deck.D2.part.3",
+      "west.sf.receiving.2"
+    ],
+    [
+      "west.deck.D3.part.1",
+      "west.deck.D3.part.2"
+    ],
+    [
+      "west.deck.D3.part.2",
+      "west.deck.D3.part.3"
+    ],
+    [
+      "west.deck.D3.part.3",
+      "west.sf.ramp.1"
+    ],
+    [
+      "west.deck.D3.part.3",
+      "west.sf.receiving.3"
+    ],
+    [
+      "west.deck.D4.part.1",
+      "west.deck.D4.part.2"
+    ],
+    [
+      "west.deck.D4.part.2",
+      "west.deck.D4.part.3"
+    ],
+    [
+      "west.deck.D4.part.3",
+      "west.sf.receiving.4"
+    ],
+    [
+      "west.deck.D5.part.1",
+      "west.deck.D5.part.2"
+    ],
+    [
+      "west.deck.D5.part.2",
+      "west.deck.D5.part.3"
+    ],
+    [
+      "west.deck.D5.part.3",
+      "west.sf.receiving.5"
+    ],
+    [
+      "west.meter.1",
+      "west.deck.D1.part.1"
+    ],
+    [
+      "west.meter.10",
+      "west.deck.D3.part.1"
+    ],
+    [
+      "west.meter.11",
+      "west.deck.D4.part.1"
+    ],
+    [
+      "west.meter.12",
+      "west.deck.D4.part.1"
+    ],
+    [
+      "west.meter.13",
+      "west.deck.D4.part.1"
+    ],
+    [
+      "west.meter.14",
+      "west.deck.D5.part.1"
+    ],
+    [
+      "west.meter.15",
+      "west.deck.D5.part.1"
+    ],
+    [
+      "west.meter.16",
+      "west.deck.D5.part.1"
+    ],
+    [
+      "west.meter.2",
+      "west.deck.D1.part.1"
+    ],
+    [
+      "west.meter.3",
+      "west.deck.D1.part.1"
+    ],
+    [
+      "west.meter.4",
+      "west.deck.D2.part.1"
+    ],
+    [
+      "west.meter.5",
+      "west.deck.D2.part.1"
+    ],
+    [
+      "west.meter.6",
+      "west.deck.D2.part.1"
+    ],
+    [
+      "west.meter.7",
+      "west.deck.D3.part.1"
+    ],
+    [
+      "west.meter.8",
+      "west.deck.D3.part.1"
+    ],
+    [
+      "west.meter.9",
+      "west.deck.D3.part.1"
+    ],
+    [
+      "west.ybi.entry",
+      "west.deck.D1.part.3"
+    ]
+  ],
+  "scope": "Synthetic SF, YBI and Oakland connectors. No survey validation.",
+  "seed": 42,
+  "sinks": [
+    "east.oakland.receiving.1",
+    "east.oakland.receiving.2",
+    "east.oakland.receiving.3",
+    "east.oakland.ramp.1",
+    "east.oakland.ramp.2",
+    "east.oakland.ramp.3",
+    "east.branch.1",
+    "east.branch.2",
+    "east.ybi.exit",
+    "west.sf.receiving.1",
+    "west.sf.receiving.2",
+    "west.sf.receiving.3",
+    "west.sf.receiving.4",
+    "west.sf.receiving.5",
+    "west.sf.ramp.1",
+    "west.ybi.exit"
+  ],
+  "sources": [
+    "east.sf.approach.1",
+    "east.sf.approach.2",
+    "east.sf.approach.3",
+    "east.sf.approach.4",
+    "east.sf.approach.5",
+    "east.sf.ramp.1",
+    "east.ybi.entry",
+    "west.meter.1",
+    "west.meter.2",
+    "west.meter.3",
+    "west.meter.4",
+    "west.meter.5",
+    "west.meter.6",
+    "west.meter.7",
+    "west.meter.8",
+    "west.meter.9",
+    "west.meter.10",
+    "west.meter.11",
+    "west.meter.12",
+    "west.meter.13",
+    "west.meter.14",
+    "west.meter.15",
+    "west.meter.16",
+    "west.ybi.entry"
+  ],
+  "world": "corridor-coverage-v001"
+}

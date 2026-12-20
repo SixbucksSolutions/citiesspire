@@ -1,6 +1,9 @@
 //! Full precision, front-first merge, pass and exit weave.
 mod team;
-use super::policies::{COOLDOWN, OPEN, PATIENCE, ROOM_GAIN, STOP_X, THRESHOLD, last_start};
+use super::policies::{
+    COOLDOWN, LANE_SPACING, OPEN, PATIENCE, ROOM_GAIN, STOP_X, THRESHOLD, WEST_GATE,
+    WEST_SLOT_BASE, last_start,
+};
 use super::receiver::{CAPACITY, GATE, START, STOP, occupies};
 use super::{
     Config, Frame, Policy, Pose, route_records,
@@ -25,12 +28,20 @@ struct Body {
     committed: bool,
 }
 
+fn lane_y(cfg: &Config, lane: u8) -> f64 {
+    if matches!(cfg.policy, Policy::West { .. }) {
+        f64::from(lane - 1) * LANE_SPACING
+    } else {
+        cfg.lane_y[usize::from(lane - 1)]
+    }
+}
+
 impl Body {
     fn public_slot(&self, cfg: &Config) -> usize {
-        if cfg.policy == Policy::Diversion {
-            SLOTS[self.slot]
-        } else {
-            self.slot
+        match cfg.policy {
+            Policy::Diversion => SLOTS[self.slot],
+            Policy::West { .. } => WEST_SLOT_BASE + self.slot,
+            _ => self.slot,
         }
     }
 
@@ -39,10 +50,10 @@ impl Body {
     }
 
     fn pose(&self, cfg: &Config) -> Pose {
-        let mut y = cfg.lane_y[usize::from(self.lane - 1)];
+        let mut y = lane_y(cfg, self.lane);
         if let Some(target) = self.target {
             let f = ((self.x - self.start) / cfg.change).clamp(0.0, 1.0);
-            y += (cfg.lane_y[usize::from(target - 1)] - y) * f.powi(2) * (3.0 - 2.0 * f);
+            y += (lane_y(cfg, target) - y) * f.powi(2) * (3.0 - 2.0 * f);
         }
         Pose {
             slot: self.slot,
@@ -207,7 +218,12 @@ fn reserve_order(
         }
         let slot = cars[i].slot;
         let source = cars[i].lane;
-        let (target, optional, safe) = if source == 3 {
+        let (target, optional, safe) = if let Policy::West { destination } = cfg.policy {
+            if slot != 1 || source == destination || cars[i].x < cfg.merge_start {
+                continue;
+            }
+            (destination, false, safe_change(cfg, cars, i, destination))
+        } else if source == 3 {
             if cars[i].x < cfg.merge_start {
                 continue;
             }
@@ -346,12 +362,20 @@ fn move_order(
         }
         let car = &mut cars[i];
         let request = &cfg.requests[car.slot];
-        if car.lane == 3 && car.target.is_none() {
+        if !matches!(cfg.policy, Policy::West { .. }) && car.lane == 3 && car.target.is_none() {
             available =
                 available.min(cfg.merge_end - cfg.change - request.length - car.x - cfg.gap);
         }
-        if matches!(cfg.policy, Policy::Passing { .. }) && step < open {
-            available = available.min(f64::from(STOP_X) - car.x);
+        if step < open {
+            match cfg.policy {
+                Policy::Passing { .. } => {
+                    available = available.min(f64::from(STOP_X) - car.x);
+                }
+                Policy::West { .. } => {
+                    available = available.min(f64::from(WEST_GATE) - car.x);
+                }
+                _ => {}
+            }
         }
         if let Some(route) = routes.as_ref() {
             available = available.min(route.limit(cfg, car.pose(cfg), step));
@@ -386,8 +410,7 @@ fn move_order(
         if let Some(target) = car.target {
             let f = (car.x - car.start) / cfg.change;
             let peak = f.max(0.5_f64.min(f + speed / cfg.change));
-            let lateral =
-                (cfg.lane_y[usize::from(target - 1)] - cfg.lane_y[usize::from(car.lane - 1)]).abs();
+            let lateral = (lane_y(cfg, target) - lane_y(cfg, car.lane)).abs();
             let slope = if f < 1.0 {
                 lateral * 6.0 * peak * (1.0 - peak) / cfg.change
             } else {

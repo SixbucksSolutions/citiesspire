@@ -9,6 +9,9 @@ pub(super) const STEPS: usize = 12;
 pub(super) const STOP_X: u32 = 125;
 pub(super) const OPEN: usize = 230;
 pub(super) const FORK: u32 = 480;
+pub(super) const WEST_GATE: u32 = 1260;
+pub(super) const WEST_SLOT_BASE: usize = 100;
+pub(super) const LANE_SPACING: f64 = 24.0;
 const START: u32 = 55;
 pub(super) const PATIENCE: usize = 8;
 pub(super) const THRESHOLD: u32 = 12;
@@ -30,6 +33,7 @@ pub(super) enum Policy {
     Diversion,
     Passing { enabled: bool },
     Weave,
+    West { destination: u8 },
 }
 
 pub(super) fn wants_exit(slot: usize) -> bool {

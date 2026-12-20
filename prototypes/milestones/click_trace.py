@@ -23,6 +23,7 @@ from intake_telemetry import KEYS as INTAKE_KEYS
 from intake_telemetry import valid_field as intake_valid_field
 from loop_telemetry import KEYS as LOOP_KEYS
 from loop_telemetry import valid_field as loop_valid_field
+from native_corridor_telemetry import valid_field as native_corridor_valid_field
 from native_demand_telemetry import valid_field as native_demand_valid_field
 from native_handoff_telemetry import valid_field as native_handoff_valid_field
 from native_merge_telemetry import KEYS as NATIVE_MERGE_KEYS
@@ -155,6 +156,10 @@ def _valid(row, session_id):
     ):
         return False
     state = row["state"]
+    if row["demo"] == "native_corridor":
+        return isinstance(state, dict) and all(
+            native_corridor_valid_field(k, v) for k, v in state.items()
+        )
     if row["demo"] == "native_demand":
         return isinstance(state, dict) and all(
             native_demand_valid_field(k, v) for k, v in state.items()

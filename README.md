@@ -37,6 +37,12 @@ even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
 
+In [Rust corridor](docs/native-corridor.md), follow a westbound truck
+changing lanes for Fremont while an Oakland exit backs up onto the other
+deck. Open the exit at the same step to compare the two runs.
+Thanks to [the bridge data contributors](CREDITS.md#bridge-corridor-check)
+and [the petgraph contributors](CREDITS.md) for the routing tools.
+
 In [Rust demand](docs/native-demand.md), follow the two commutes
 through all 231,000 departures. Inspect a car or truck and check its
 citizen and vehicle IDs against both native worker schedules.

@@ -44,6 +44,28 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Drive the native corridor
+
+Run `python -B prototypes/milestones/native_corridor_demo.py` with
+Python 3.15 and stable Rust. The fixed seed 42 matches the earlier
+crossings. Rust drives all the vehicles. The viewer checks both
+settings and worker schedules before opening.
+
+1. Choose **Play**. At **Merge**, car 0 is entering from Essex.
+   Follow it to **Island** to see the two section claims.
+2. Choose **Weave** and **Truck 101**. At step 418 the truck changes
+   from W4 to W3 across a section boundary, holding four sections.
+3. Return to **Car 0**. Compare **Receiver** at 738 with **Queue**
+   at 869. The exit fills before the queue stops three cars on the deck.
+4. Choose **Open exit** at 869. The same clock now shows an empty
+   deck queue. **Held exit** switches back. Switching past the end of
+   the shorter recording stops at its last frame.
+5. Compare **Truck exit** at 967 and **Release** at 980. At **Final**,
+   all 26 vehicles have finished. **Check replay** compares the saved
+   run against fresh native execution.
+
+See [the limits, standalone commands and storage recheck](../../docs/native-corridor.md).
+
 ## Inspect native departures
 
 Run `python -B prototypes/milestones/native_demand_demo.py --seed 42`

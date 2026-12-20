@@ -1,6 +1,7 @@
 //! Shared one-way motion for the eastbound merge and lane-policy comparisons.
 use serde_json::Value;
 mod busy_records;
+pub mod corridor;
 mod motion;
 mod policies;
 mod policy_records;
@@ -9,6 +10,7 @@ mod records;
 mod route_records;
 mod routing;
 pub mod stream;
+mod west;
 use policies::Policy;
 pub use policies::{Experiment, compare_lanes};
 pub use routing::diversion;
