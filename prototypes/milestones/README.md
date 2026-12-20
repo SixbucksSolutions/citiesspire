@@ -2,7 +2,7 @@
 
 Use Python 3.15 or newer with Tkinter for native windows. Run commands below
 from the repository root. Only the optional JavaScript example requires Node.js.
-Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
+Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
 
 ### Local window placement
 
@@ -18,8 +18,35 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Follow the standalone Rust queue
+
+Use [the native queue commands](../../docs/native-queue.md) for a headless
+Rust run. For the optional viewer and independent comparison, use the
+commands below. On a fresh machine, run `cargo fetch --locked` first.
+
+```shell
+python -B prototypes/milestones/native_queue_demo.py
+python -B prototypes/milestones/native_queue_study.py
+```
+
+Click **Play** once per stop. The second row jumps to a checkpoint.
+Left and right arrows move one substep. Gold marks car #233.
+
+1. **Approach** at tick 16, step 8. Find the car on I-280. The freeway
+   connection is still dashed.
+2. **Queue** at tick 22, step 12. The car has stopped on the surface link.
+3. **Gate** at tick 40, step 12. The car is stopped one pixel short of
+   leaving the bridge. It takes only one more step to reach **Exit**.
+4. **Exit** at tick 41, step 1. The car leaves through an available gate
+   slot. The new freeway opens on this tick.
+5. **Tick 60** ends the original input horizon. Of 148 trips, 70 have
+   exited and 78 remain. The other 40 ticks add no demand.
+6. **Final** at tick 100. All trips are accounted for. Click **Check replay**
+   at the upper right to compare the recorded file to a fresh native run
+   and the Python reference. Expect 100/100 identical turns.
 
 ## Catch or miss an exit
 

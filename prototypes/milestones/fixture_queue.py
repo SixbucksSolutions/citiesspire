@@ -129,8 +129,8 @@ def change(case: str, body: dict) -> None:
     body["inputs"]["commands"][2]["after_tick"] = 44
 
 
-def run(case: str, seed: int, body: dict):
-    """Execute loaded requests and commands through the real City and shared snapshot projection."""
+def run(case: str, seed: int, body: dict, *, drain: bool = False):
+    """Replay the pinned case, optionally clearing its remaining demand afterwards."""
     validate(case, seed, body)
     inputs = body["inputs"]
     requests = inputs["requests"]
@@ -161,7 +161,11 @@ def run(case: str, seed: int, body: dict):
         "demo": True,
     }
     projector.consume(dict(identity, event="run_start", tick=0))
-    for after in range(inputs["ticks"]):
+    horizon = inputs["ticks"]
+    while city.tick < horizon or (drain and city.waiting):
+        after = city.tick
+        if after >= horizon + 2 * len(requests):
+            raise ValueError("Queue failed to clear within the bounded drain")
         for command in inputs["commands"]:
             if command["after_tick"] == after:
                 if not city.build(command["build"]):

@@ -813,18 +813,32 @@ received fresh v7 IDs. The vehicle IDs and the queue report stayed identical.
 
 <a id="iteration-1--catch-the-last-legal-exit-or-continue-safely"></a>
 
-## Active demo — Catch the last legal exit or continue safely
+<a id="active-demo--catch-the-last-legal-exit-or-continue-safely"></a>
 
-**#0069.** [Exit lab](../prototypes/milestones/README.md#catch-or-miss-an-exit)
-uses the accepted approach rules (#0061). Move one ramp truck's request
-by one motion step and keep the same driver, destination and road layout.
-The [paired runs](exit-weave.md) record the gap, both lane reservations
-and the branch each vehicle takes.
+## Accepted demo — Catch the last legal exit or continue safely
 
-**Demo.** Watch the same driver take the exit with room to weave, then
-continue safely after missing it. Inspect braking and following distance.
+**#0069 accepted.** [Exit lab](../prototypes/milestones/README.md#catch-or-miss-an-exit)
+changed one ramp truck's arrival by a single step. All 396 paired
+records matched in the live replay. Car #0 took the exit with 14.46 units
+of clearance and continued straight with 12.66. The [paired runs](exit-weave.md)
+end at the two downstream gates. Travel after missing the exit remains open.
 
 <a id="iteration-3--advance-the-queue-one-native-step-at-a-time"></a>
+
+<a id="iteration-2--advance-the-queue-one-native-step-at-a-time"></a>
+
+<a id="iteration-1--advance-the-queue-one-native-step-at-a-time"></a>
+
+## Active demo — Advance the queue one native step at a time
+
+**#0086.** The [standalone Rust queue](native-queue.md) handles admission,
+following, braking, junction grants and discharge for the accepted guided
+queue case. The [viewer](../prototypes/milestones/README.md#follow-the-standalone-rust-queue)
+follows car #233 from I-280 to the bridge gate.
+
+**Demo.** Check the 60-tick reference first. Then let the same queue
+drain without adding demand and compare the committed records through
+the last departure. Inspect the first differing field on a failed run.
 
 ## Ready For Work
 
@@ -832,24 +846,15 @@ The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0086 · Advance the queue in Rust | Do native admission and braking reproduce each committed step? |
-| P2 | #0087 · Reserve the last merge space in Rust | Can only one driver claim a contested gap? |
-| P3 | #0063 · Transfer a queued vehicle between two workers | Does a lane reservation survive an ownership change? |
-
-<a id="iteration-2--advance-the-queue-one-native-step-at-a-time"></a>
-
-## Iteration 1 — Advance the queue one native step at a time
-
-**#0086.** Use the accepted inputs (#0085) and step order (#0072) to run
-queue admission, following, braking and discharge in the standalone Rust core.
-
-**Demo.** Follow one driver into a queue and out the far gate. Compare
-the complete stream against the reference and isolate the first differing
-field if the records diverge.
+| P1 | #0087 · Reserve the last merge space in Rust | Can only one driver claim a contested gap? |
+| P2 | #0063 · Transfer a queued vehicle between two workers | Does a lane reservation survive an ownership change? |
+| P3 | #0073 · Replay a discretionary pass | Do the driver settings and reservations survive in the shared loop? |
 
 <a id="iteration-3--reserve-the-last-merge-space-in-rust"></a>
 
-## Iteration 2 — Reserve the last merge space in Rust
+<a id="iteration-2--reserve-the-last-merge-space-in-rust"></a>
+
+## Iteration 1 — Reserve the last merge space in Rust
 
 **#0087.** After #0086 is approved, port merge reservations to the Rust
 loop. Preserve driver ordering, dual occupancy and finite storage.
@@ -858,7 +863,9 @@ loop. Preserve driver ordering, dual occupancy and finite storage.
 for space. Compare reservation ownership, gaps, braking and exit records
 through the last departure.
 
-## Iteration 3 — Transfer a queued vehicle between two workers
+<a id="iteration-3--transfer-a-queued-vehicle-between-two-workers"></a>
+
+## Iteration 2 — Transfer a queued vehicle between two workers
 
 **#0063.** The accepted eastbound trip (#0061) and native lookup (#0084)
 let us check one ownership change while a driver holds both lanes.
@@ -866,6 +873,15 @@ let us check one ownership change while a driver holds both lanes.
 **Demo.** Follow the same vehicle with one and two workers. Check for a
 single owner per step, identical committed bytes and matching trip totals.
 Show runtime and peak memory separately. Retain the first mismatch.
+
+## Iteration 3 — Replay a discretionary pass in the integrated engine
+
+**#0073.** Add the optional passing policy from #0055 to the accepted
+#0072 loop. Keep driver preferences and step order in the model.
+
+**Demo.** Give one driver permission to pass. Compare braking, reservation
+of both lanes, release and travel time for the driver and others. Replay
+the same inputs and compare committed records across clients.
 
 ### Bay Bridge stories
 
@@ -944,8 +960,6 @@ claiming performance at the morning peak or full-day scale.
 
 #### Workers and full-day replay
 
-<a id="iteration-2--transfer-a-queued-vehicle-between-two-workers"></a>
-
 Source brief #0058 is archived.
 
 | Story | Requires | Demo |
@@ -1003,7 +1017,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-47 unscheduled cards remain, including 21 P1 stories in the [bridge list](#bay-bridge-stories).
+46 unscheduled cards remain, including 20 P1 stories in the [bridge list](#bay-bridge-stories).
 The other 26 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

@@ -4,11 +4,45 @@
 use std::env;
 use std::ffi::OsStr;
 use std::fs::File;
-use std::io::{self, Read, Write};
+use std::io::{self, BufWriter, Read, Write};
 use std::process::ExitCode;
 use uuid::Uuid;
 
-const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+
+fn emit(out: &mut impl Write, record: &serde_json::Value) -> Result<(), String> {
+    serde_json::to_writer(&mut *out, record).map_err(|e| e.to_string())?;
+    out.write_all(b"\n").map_err(|e| e.to_string())
+}
+
+fn queue(file: &OsStr, options: &[std::ffi::OsString]) -> Result<(), String> {
+    let drain = options.first().is_some_and(|arg| arg == "--drain");
+    let path = match &options[usize::from(drain)..] {
+        [] => None,
+        [flag, path] if flag == "--motion" => Some(path),
+        _ => return Err(HELP.into()),
+    };
+    let mut simulation =
+        traffic_case::queue::Queue::load(&read(file, traffic_case::input::LIMIT)?)?;
+    let mut output = BufWriter::new(io::stdout().lock());
+    let mut motion = path
+        .map(File::create_new)
+        .transpose()
+        .map_err(|e| e.to_string())?
+        .map(BufWriter::new);
+    while let Some(turn) = simulation.advance(drain)? {
+        emit(&mut output, &turn)?;
+        if let Some(stream) = &mut motion {
+            for frame in simulation.motion_frames() {
+                emit(stream, &frame)?;
+            }
+        }
+    }
+    if let Some(stream) = &mut motion {
+        stream.flush().map_err(|e| e.to_string())?;
+    }
+    output.flush().map_err(|e| e.to_string())
+}
 
 fn read(path: &OsStr, limit: usize) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
@@ -39,6 +73,7 @@ fn execute() -> Result<(), String> {
             return Ok(());
         }
         [flag] if flag == "--probe" => traffic_case::merge_probe(),
+        [file, flag, options @ ..] if flag == "--queue" => return queue(file, options),
         // Host-only. Never attach these values to the deterministic case report.
         [flag] if flag == "--recording-ids" => serde_json::json!({
             "session_id": format!("session_{}", Uuid::now_v7()),

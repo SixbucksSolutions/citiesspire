@@ -4,6 +4,7 @@
 pub mod identity;
 pub mod input;
 pub mod leader;
+pub mod queue;
 
 use serde_json::{Value, json};
 

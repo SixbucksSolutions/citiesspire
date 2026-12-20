@@ -3,6 +3,7 @@
 DEMO_NAMES = {
     "IntakeWindow": "intake",
     "LoopWindow": "loop",
+    "NativeQueueWindow": "native_queue",
     "WeaveWindow": "weave",
     "ShoreWindow": "shore",
     "FixtureWindow": "fixtures",
@@ -48,6 +49,7 @@ LABELS = {
     "Deck lanes": "deck_lanes",
     "Check crossing": "check_crossing",
     "Queue": "queue",
+    "Gate": "gate",
     "Lane choice": "lane_choice",
     "Diversion": "diversion",
     "Replay twice": "replay_twice",
