@@ -6,6 +6,7 @@ from click_labels import ACTIONS, DEMO_NAMES, LABELS
 from click_trace import ClickLog
 
 _OWNERS = {
+    "diversion": "p",
     "intake": "p",
     "passing": "p",
     "loop": "p",
@@ -147,6 +148,8 @@ def _snapshot(app, demo, initial_run):
         state.update(owner.proof)
     if demo == "weave":
         state = owner.payload()["weave"]
+    if demo == "diversion":
+        state = owner.payload()["diversion"]
     if demo == "passing":
         state = owner.payload()["passing"]
     if demo == "handoff":

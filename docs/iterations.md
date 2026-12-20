@@ -923,9 +923,11 @@ across supported builds in the native replay work.
 
 <a id="iteration-1--replay-a-discretionary-pass-in-the-integrated-engine"></a>
 
-## Active demo — Replay a discretionary pass in the integrated engine
+<a id="active-demo--replay-a-discretionary-pass-in-the-integrated-engine"></a>
 
-**#0073.** [One driver can pass](discretionary-pass.md) after the stopped
+## Accepted demo — Replay a discretionary pass in the integrated engine
+
+**#0073 accepted.** [One driver can pass](discretionary-pass.md) after the stopped
 merge. The #0055 policy and the #0072 motion loop preserve the same
 drivers, gate and physical layout in both runs.
 
@@ -934,32 +936,41 @@ Check when the car occupies and releases both lanes. Compare trip times
 and braking for the passing driver and everyone else. Verify the saved
 paired records against fresh headless runs with the same seed.
 
+Terry verified all 455 paired records. The five trips saved 59 movement
+steps in total. Brake starts rose from five to eight. The standalone
+Rust policy remains on #0088.
+
+<a id="iteration-3--carry-a-legal-diversion-through-the-shared-exit-logic"></a>
+
+<a id="iteration-2--carry-a-legal-diversion-through-the-shared-exit-logic"></a>
+
+<a id="iteration-1--carry-a-legal-diversion-through-the-shared-exit-logic"></a>
+
+## Active demo — Carry a legal diversion through the shared exit logic
+
+**#0074.** The [moving diversion](integrated-diversion.md) connects two
+fixture requests to the #0072 motion loop and finite exit. Driver 60
+keeps the roads already traveled when the planned turn closes.
+
+**Demo.** [Close a turn](../prototypes/milestones/README.md#follow-a-driver-around-a-closed-turn). Follow the driver along
+a legal detour to a clear exit. Remove the alternative and distinguish
+a driver with no route from one waiting for room.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0074 · Carry a legal diversion through the shared exit logic | Can a driver detour without losing the path already traveled? |
-| P2 | #0065 · Drive the westbound return across the same corridor | Can both directions carry traffic without sharing queues or reservations? |
-| P3 | #0076 · Move a worker boundary through a busy merge | Does changing the split preserve the reservation and the result? |
-
-<a id="iteration-3--carry-a-legal-diversion-through-the-shared-exit-logic"></a>
-
-<a id="iteration-2--carry-a-legal-diversion-through-the-shared-exit-logic"></a>
-
-## Iteration 1 — Carry a legal diversion through the shared exit logic
-
-**#0074.** Use the moving vehicles and finite exit space from #0072.
-Keep the path already traveled when a turn closes.
-
-**Demo.** Close a movement ahead of one vehicle. Follow the driver along
-a legal detour to a clear exit. Remove the alternative and distinguish
-a driver with no route from one waiting for room.
+| P1 | #0065 · Drive the westbound return across the same corridor | Can both directions carry traffic without sharing queues or reservations? |
+| P2 | #0076 · Move a worker boundary through a busy merge | Does changing the split preserve the reservation and the result? |
+| P3 | #0088 · Run lane changes and weaving in Rust | Can Rust reproduce both a voluntary pass and a missed exit? |
 
 <a id="iteration-3--drive-the-westbound-return-across-the-same-corridor"></a>
 
-## Iteration 2 — Drive the westbound return across the same corridor
+<a id="iteration-2--drive-the-westbound-return-across-the-same-corridor"></a>
+
+## Iteration 1 — Drive the westbound return across the same corridor
 
 **#0065.** Add the opposite carriageway to #0061. Use all through lanes
 from #0064 and expose connections for the two shores.
@@ -968,7 +979,9 @@ from #0064 and expose connections for the two shores.
 truck to the receiving road, account for every request and replay the
 assignments. Check that queues and lane reservations stay directional.
 
-## Iteration 3 — Move a worker boundary through a busy merge
+<a id="iteration-3--move-a-worker-boundary-through-a-busy-merge"></a>
+
+## Iteration 2 — Move a worker boundary through a busy merge
 
 **#0076.** Use the accepted ownership and weaving cases (#0063 and #0069)
 to test an unevenly loaded ramp. Shift the split during a two-lane claim.
@@ -977,6 +990,15 @@ to test an unevenly loaded ramp. Shift the split during a two-lane claim.
 ownership before and after transfer. Compare both reservations, every
 trip ID and every turn against one worker. Report worst tick cost for
 both splits.
+
+## Iteration 3 — Run lane changes and weaving in Rust
+
+**#0088.** Bring the accepted lane decisions from #0073 and #0069
+into the standalone Rust merge from #0087. Keep driver inputs and tie
+breaks fixed. Include a rejected gap and a two-lane reservation.
+
+**Demo.** Replay a voluntary pass and a missed exit. Compare lane
+ownership, trip times and committed records with the accepted cases.
 
 ### Bay Bridge stories
 
@@ -1110,7 +1132,9 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-49 unscheduled cards remain, including 17 P1 stories in the [bridge list](#bay-bridge-stories).
+49 unscheduled cards remain, including 16 P1 stories in the [bridge list](#bay-bridge-stories).
+After MVP, compare the surveyed open source traffic engines with our
+MVP to identify gaps in Cities: Skylines 1 feature coverage (P2 #0110).
 The other 32 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

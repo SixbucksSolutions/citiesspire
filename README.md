@@ -33,6 +33,9 @@ It includes a demonstration of how insertion order can change a winner
 even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
+In [Diversion](prototypes/milestones/README.md#follow-a-driver-around-a-closed-turn),
+close a turn after a driver sets out. Follow the surface detour to the
+exit, then close both turns to see how a missing route differs from a queue.
 In [Passing](prototypes/milestones/README.md#compare-one-discretionary-pass),
 give one driver permission to pass a truck after a queue clears.
 Inspect who saved time and who had to brake again.

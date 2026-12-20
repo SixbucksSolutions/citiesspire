@@ -139,6 +139,16 @@ class StepDispatcher(Protocol):
     ) -> None: ...
 
 
+class RouteControl(Protocol):
+    """Choose a legal continuation before steering, then record actual crossings."""
+
+    def plan(self, body: Body, step: int, events: list) -> bool: ...
+
+    def limit(self, body: Body) -> float: ...
+
+    def entered(self, body: Body, events: list) -> None: ...
+
+
 class PythonLookup:
     """Reference lookup; mutations need no index maintenance."""
 
@@ -199,6 +209,7 @@ class Trial:
         dispatcher: StepDispatcher | None = None,
         optional_horizon=EXIT,
         record_brakes=False,
+        routing: RouteControl | None = None,
     ):
         if mode not in MODES:
             raise ValueError("Unknown lane policy")
@@ -212,6 +223,7 @@ class Trial:
         self.dispatcher = dispatcher
         self.optional_horizon = optional_horizon
         self.record_brakes = record_brakes
+        self.routing = routing
         self.stop_x = stop_x
         self.open_step = open_step
         self.decision = decision
@@ -245,6 +257,7 @@ class Trial:
         yielded = set()
         for step in range(self.max_steps):
             events = []
+            stranded = set()
             pending.extend(r for r in self.requests if r["arrival"] == step)
             for trip in pending[:]:
                 lane = trip["lane"]
@@ -254,8 +267,15 @@ class Trial:
             if lookup is not None:
                 lookup.begin_step(step, cars)
 
-            def decide(car: Body, *, step=step, events=events) -> None:
+            def decide(
+                car: Body, *, step=step, events=events, stranded=stranded
+            ) -> None:
                 slot = car.trip["slot"]
+                if self.routing is not None and not self.routing.plan(
+                    car, step, events
+                ):
+                    stranded.add(slot)
+                    return
                 if car.target is not None:
                     return
                 required = car.lane == 3
@@ -322,9 +342,21 @@ class Trial:
                     yielded.add(slot)
                     events.append({"event": "yield", "slot": slot, "reason": "gap"})
 
-            def move(car: Body, *, step=step, events=events) -> None:
+            def move(car: Body, *, step=step, events=events, stranded=stranded) -> None:
                 out = self.outcomes[car.trip["slot"]]
+                if car.trip["slot"] in stranded:
+                    # Retire in movement order so ownership and lookup agree.
+                    out["status"] = "unserved"
+                    events.append(
+                        {"event": "no_route", "slot": car.trip["slot"], "at": car.row()}
+                    )
+                    cars.remove(car)
+                    if lookup is not None:
+                        lookup.remove(car)
+                    return
                 available = min(room(car, cars, lane, lookup) for lane in car.lanes)
+                if self.routing is not None:
+                    available = min(available, self.routing.limit(car) - car.x)
                 if car.lane == 3 and car.target is None:
                     available = min(
                         available, MERGE_END - CHANGE - car.length - car.x - GAP
@@ -365,6 +397,8 @@ class Trial:
                         }
                     )
                     car.lane, car.target, car.last = car.target, None, step
+                if self.routing is not None:
+                    self.routing.entered(car, events)
                 if lookup is not None:
                     lookup.update(car)
                 exit_route = car.trip["route"] == "exit"
@@ -399,7 +433,13 @@ class Trial:
                 self.outcomes[trip["slot"]]["waiting"] += 1
             queued = len(pending) + sum(c.speed == 0 for c in cars)
             peak = max(peak, queued)
-            completed = sum(o["status"] != "unfinished" for o in self.outcomes.values())
+            finished = sum(o["status"] != "unfinished" for o in self.outcomes.values())
+            requested = sum(r["arrival"] <= step for r in self.requests)
+            unserved = (
+                sum(o["status"] == "unserved" for o in self.outcomes.values())
+                if self.routing is not None
+                else 0
+            )
             self.frames.append(
                 {
                     "step": step,
@@ -408,9 +448,15 @@ class Trial:
                     ],
                     "events": events,
                     "counts": {
-                        "requested": sum(r["arrival"] <= step for r in self.requests),
-                        "completed": completed,
-                        "unfinished": len(self.requests) - completed,
+                        "requested": requested,
+                        "completed": finished - unserved,
+                        **({"unserved": unserved} if self.routing is not None else {}),
+                        "unfinished": (
+                            requested
+                            if self.routing is not None
+                            else len(self.requests)
+                        )
+                        - finished,
                         "queued": queued,
                         "offmap": len(pending),
                         "peak": peak,
@@ -421,5 +467,5 @@ class Trial:
                     },
                 }
             )
-            if completed == len(self.requests):
+            if finished == len(self.requests):
                 break

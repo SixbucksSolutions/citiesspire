@@ -12,6 +12,7 @@ from typing import TypeGuard
 
 from choice_telemetry import safe_fields
 from click_trace import ClickReader
+from diversion_telemetry import safe_fields as diversion_fields
 from east_telemetry import safe_fields as east_fields
 from fixture_telemetry import safe_fields as fixture_fields
 from handoff_telemetry import safe_fields as handoff_fields
@@ -248,6 +249,14 @@ class PlaytestReader:
         if weave and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        diversion = diversion_fields(_mapping(row.get("diversion")))
+        if (
+            diversion
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         passing = passing_fields(_mapping(row.get("passing")))
         if (
             passing
@@ -360,6 +369,8 @@ class PlaytestReader:
         if weave:
             parts.extend(f"weave_{key}={value}" for key, value in weave.items())
             return " ".join(parts)
+        if diversion:
+            parts.extend(f"diversion_{key}={value}" for key, value in diversion.items())
         if passing:
             parts.extend(f"passing_{key}={value}" for key, value in passing.items())
             return " ".join(parts)

@@ -6,6 +6,8 @@ from pathlib import Path
 
 from choice_telemetry import NUMBERS, valid_field
 from click_labels import ACTIONS, DEMOS, SURFACES
+from diversion_telemetry import KEYS as DIVERSION_KEYS
+from diversion_telemetry import valid_field as diversion_valid_field
 from east_telemetry import KEYS as EAST_KEYS
 from east_telemetry import valid_field as east_valid_field
 from fixture_telemetry import KEYS as FIXTURE_KEYS
@@ -45,6 +47,7 @@ STATE_KEYS = frozenset(
         *NATIVE_MERGE_KEYS,
         *HANDOFF_KEYS,
         *PASSING_KEYS,
+        *DIVERSION_KEYS,
         *FIXTURE_KEYS,
         *INTAKE_KEYS,
         *SHORE_KEYS,
@@ -129,6 +132,8 @@ def _valid(row, session_id):
     state = row["state"]
     if not isinstance(state, dict) or not set(state) <= STATE_KEYS:
         return False
+    if row["demo"] == "diversion":
+        return all(diversion_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "passing":
         return all(passing_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "handoff":

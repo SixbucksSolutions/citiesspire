@@ -2,7 +2,7 @@
 
 Use Python 3.15 or newer with Tkinter for native windows. Run commands below
 from the repository root. Only the optional JavaScript example requires Node.js.
-Passing, Handoff, Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
+Diversion, Passing, Handoff, Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
 
 ### Local window placement
 
@@ -18,8 +18,24 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Follow a driver around a closed turn
+
+Run `python -B prototypes/milestones/diversion_demo.py --seed 42`.
+The three cases use the same two vehicles. Each change of case starts
+a new recording. **Play** advances to the next stop. The second row
+also lets you jump straight to a stop in the current run.
+
+1. In **Original**, choose **Fork**. Vehicle 60 enters the freeway.
+2. Choose **Close turn**. Use **Play** to see the approach, closure and
+   report. At **Fork**, the plan changes. At **Surface**, the gold car
+   has taken the detour. Both trips wait for the gate and finish at **Final**.
+3. Choose **Close both** and then **Waiting**. Vehicle 60 has no legal
+   route. Vehicle 38 still has one and waits for the gate.
+4. Choose **Final** and **Check replay**. Look for 563 matching records.
+   [Run the same checks headlessly](../../docs/integrated-diversion.md).
 
 ## Compare one discretionary pass
 
