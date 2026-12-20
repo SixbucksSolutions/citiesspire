@@ -12,6 +12,7 @@ from typing import TypeGuard
 
 from choice_telemetry import safe_fields
 from click_trace import ClickReader
+from client_telemetry import safe_fields as client_fields
 from diversion_telemetry import safe_fields as diversion_fields
 from east_telemetry import safe_fields as east_fields
 from fixture_telemetry import safe_fields as fixture_fields
@@ -250,6 +251,10 @@ class PlaytestReader:
         if weave and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        client = client_fields(_mapping(row.get("client")))
+        if client and event == "action" and row.get("control") in ("pause", "complete"):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         twoway = twoway_fields(_mapping(row.get("twoway")))
         if twoway and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
@@ -374,6 +379,8 @@ class PlaytestReader:
         if weave:
             parts.extend(f"weave_{key}={value}" for key, value in weave.items())
             return " ".join(parts)
+        if client:
+            parts.extend(f"client_{key}={value}" for key, value in client.items())
         if twoway:
             parts.extend(f"twoway_{key}={value}" for key, value in twoway.items())
         if diversion:

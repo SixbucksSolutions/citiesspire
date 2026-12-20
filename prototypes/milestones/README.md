@@ -2,7 +2,7 @@
 
 Use Python 3.15 or newer with Tkinter for native windows. Run commands below
 from the repository root. Only the optional JavaScript example requires Node.js.
-Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
+Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
 
 ### Local window placement
 
@@ -18,8 +18,30 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Check the integrated replay
+
+Run `python -B prototypes/milestones/client_demo.py` in the foreground.
+The window starts paused. **Play** stops at one event in each case.
+The second row jumps straight to those events.
+
+1. Start with **Play**. Try **Pause**, **4×** and **Follow**. The camera
+   pauses on the current step. **Overview** returns to the full road.
+2. Choose **Pass**. At tick 784, car 0 occupies two lanes during the pass.
+   The same instant is local step 329 of this case.
+3. Choose **Check replay**. Look for **Window recording**, 3,024 matching
+   records and 31 stable vehicle IDs. The stage table compares full runs
+   using the two leader lookups. Green marks the slowest individual stage.
+4. Choose **Inject fault** to alter one held lane in a copy. Inspect the
+   tick and field. **Restore** checks the untouched window file again.
+
+Explore **Detour**, **No route** and **Two-way** in the same recording.
+New viewers use `L_E1` through `L_E5` and `L_W1` through `L_W5` for
+directional lane labels. Existing inventory keys and recordings stay intact.
+
+[Reproduce the comparison headlessly](../../docs/client-replay.md).
 
 ## Follow a westbound truck
 

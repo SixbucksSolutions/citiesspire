@@ -33,6 +33,9 @@ It includes a demonstration of how insertion order can change a winner
 even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
+In [Replay lab](prototypes/milestones/README.md#check-the-integrated-replay),
+change speed and camera, verify the saved turns across five cases and
+locate an altered lane reservation in a private test copy.
 In [Two-way](prototypes/milestones/README.md#follow-a-westbound-truck),
 watch two trucks pass while each holds D3 and D4. Check which vehicles
 stop when a gate closes on the San Francisco side.

@@ -968,9 +968,11 @@ Standalone Rust routing remains on #0089.
 
 <a id="iteration-1--drive-the-westbound-return-across-the-same-corridor"></a>
 
-## Active demo — Drive the westbound return across the same corridor
+<a id="active-demo--drive-the-westbound-return-across-the-same-corridor"></a>
 
-**#0065.** The [two-way corridor](two-way-bridge.md) connects the #0061
+## Accepted demo — Drive the westbound return across the same corridor
+
+**#0065 accepted.** The [two-way corridor](two-way-bridge.md) connects the #0061
 motion model to all ten through lanes inventoried in #0064. The eight
 estimated ramp attachments are visible. Driving those ramps remains
 on #0066 and #0067.
@@ -979,46 +981,61 @@ on #0066 and #0067.
 to San Francisco. Inspect both trucks' reservations while passing, then
 watch a queue form in one direction. Verify the 24 assignments and exits.
 
+Terry verified all 978 records. At step 740 the westbound queue held
+12 vehicles and the eastbound queue was empty. All 24 trips finished.
+
+<a id="iteration-1--check-the-integrated-replay-through-both-clients"></a>
+
+## Active demo — Check the integrated replay through both clients
+
+**#0075.** The [integrated replay](client-replay.md) compares five cases
+at matching fidelity. Commands, events and vehicle identities are shared.
+Only the leader lookup switches between Python and Rust.
+
+**Demo.** [Open Replay lab](../prototypes/milestones/README.md#check-the-integrated-replay).
+Pause, switch speed and follow a vehicle. Compare the recording to the
+headless reference. Locate one altered lane in a copy and check the
+original again. Inspect the stage costs for each implementation.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0075 · Check the integrated replay through both clients | Do the clients agree at every step and where does the engine spend its time? |
-| P2 | #0076 · Move a worker boundary through a busy merge | Does changing the split preserve the reservation and the result? |
-| P3 | #0088 · Run lane changes and weaving in Rust | Can Rust reproduce both a voluntary pass and a missed exit? |
+| P1 | #0066 · Build the inventoried San Francisco lane connections | Can an inbound driver join the correct deck and a returning driver reach the city? |
+| P2 | #0067 · Build the inventoried Oakland lane connections | Can traffic use the correct directional connectors on the other shore? |
+| P3 | #0076 · Move a worker boundary through a busy merge | Does changing the split preserve the reservation and the result? |
 
-## Iteration 1 — Check the integrated replay through both clients
+## Iteration 1 — Build the inventoried San Francisco lane connections
 
-**#0075.** Run the reference cases in 2D and headlessly with the same
-commands, portable events and interchangeable calculation backend.
-Keep presentation and host clocks outside committed state.
+**#0066.** Connect the city approaches, ramps and receiving lanes to
+the accepted deck. Trace each inventoried lane to a legal connection
+or an explicit corridor boundary.
 
-**Demo.** Pause, change speed and move the camera. Compare IDs and
-committed turns. Identify the first differing tick and field after an
-injected error. Profile the slowest stage and compare costs at equal fidelity.
+**Demo.** Highlight each San Francisco movement and drive one probe
+inbound and one outbound. Show missing, extra and illegal connections
+and identify uncertain geometry.
 
-<a id="iteration-3--move-a-worker-boundary-through-a-busy-merge"></a>
+## Iteration 2 — Build the inventoried Oakland lane connections
 
-## Iteration 2 — Move a worker boundary through a busy merge
+**#0067.** Connect the plaza approaches, ramps and receiving lanes
+on both directional decks. Account for each inventoried lane and boundary.
+
+**Demo.** Highlight the Oakland movements and drive one probe each way.
+Show the same coverage checks and unresolved geometry as in San Francisco.
+
+<a id="iteration-2--move-a-worker-boundary-through-a-busy-merge"></a>
+
+## Iteration 3 — Move a worker boundary through a busy merge
 
 **#0076.** Use the accepted ownership and weaving cases (#0063 and #0069)
 to test an unevenly loaded ramp. Shift the split during a two-lane claim.
 
-**Demo.** Replay the peak with the original and changed splits. Show
-ownership before and after transfer. Compare both reservations, every
-trip ID and every turn against one worker. Report worst tick cost for
-both splits.
+**Demo.** Compare both reservations, vehicle IDs and committed turns
+against one worker. Report the worst tick cost for each split.
 
-## Iteration 3 — Run lane changes and weaving in Rust
-
-**#0088.** Bring the accepted lane decisions from #0073 and #0069
-into the standalone Rust merge from #0087. Keep driver inputs and tie
-breaks fixed. Include a rejected gap and a two-lane reservation.
-
-**Demo.** Replay a voluntary pass and a missed exit. Compare lane
-ownership, trip times and committed records with the accepted cases.
+<a id="iteration-3--run-lane-changes-and-weaving-in-rust"></a>
 
 ### Bay Bridge stories
 
@@ -1152,7 +1169,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-48 unscheduled cards remain, including 15 P1 stories in the [bridge list](#bay-bridge-stories).
+47 unscheduled cards remain, including 14 P1 stories in the [bridge list](#bay-bridge-stories).
 After MVP, compare the surveyed open source traffic engines with our
 MVP to identify gaps in Cities: Skylines 1 feature coverage (P2 #0110).
 The other 32 are grouped below.
