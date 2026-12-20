@@ -1,6 +1,6 @@
 # ADR-0006 · Keep live traffic state in compact Rust records
 
-**Proposed · #0103 · For Terry's review**
+**Accepted · 2026-12-20 · #0103 · MVP traffic**
 
 ## Decision
 

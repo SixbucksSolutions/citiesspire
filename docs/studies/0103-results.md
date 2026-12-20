@@ -8,7 +8,7 @@ won every time. Even a plain vector can leak insertion order into gameplay.
 
 See [the neutral brief](0103-brief.md), [protocol](0103-protocol.md),
 [trial data](0103-trials.csv), [study source](../../crates/state-study/src/main.rs)
-and [proposed MVP decision](../adr/0006-live-traffic-state.md). This is a
+and [accepted MVP decision](../adr/0006-live-traffic-state.md). This is a
 synthetic workload for comparing storage, separate from the accepted
 [bridge merge](../native-merge.md) and [worker handoff](../worker-handoff.md).
 

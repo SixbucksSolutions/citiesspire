@@ -444,8 +444,9 @@ Separate exposure from its effect on value so health can use the same fields.
 
 ## Storage candidates for later
 
-The [live-state proposal](adr/0006-live-traffic-state.md) distinguishes
-vehicle updates from save and recovery. The [Rust comparison](studies/0103-results.md)
+The [live-state decision](adr/0006-live-traffic-state.md) keeps compact
+Rust records and explicit phases for MVP traffic. Save and recovery
+remain separate choices. The [Rust comparison](studies/0103-results.md)
 tests four in-memory layouts. All four passed the small replay test.
 The next comparison needs dynamic road relationships and a real boundary.
 

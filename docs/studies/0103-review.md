@@ -2,8 +2,8 @@
 
 ## Outcome
 
-The three reviewers agreed to [ADR-0006](../adr/0006-live-traffic-state.md)
-as a proposal for Terry. Keep compact records for this MVP traffic path,
+Terry approved [ADR-0006](../adr/0006-live-traffic-state.md) on 2026-12-20
+after the three-way review. Keep compact records for this MVP traffic path,
 keep replay mandatory and recheck the choice at the first representative
 two-way corridor. No migration or database purchase is required for #0073.
 The [comparison](0103-results.md) and [individual trials](0103-trials.csv)
@@ -34,7 +34,7 @@ Additional independent implementation reviews covered thread boundaries,
 adapters and measurements. We separated read access, reran the matrix,
 alternated access order, tested clearance and stale handles, and retained
 mismatching rows in the byte comparisons. All three decision participants
-accepted the same bounded recommendation. Terry retains final approval.
+accepted the same bounded recommendation.
 
 ## Trade-offs kept visible
 
