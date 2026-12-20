@@ -947,7 +947,7 @@ deciding whether to adopt it. #0045 remains a discussion in the backlog.
 | Feature | Possible groupings |
 | --- | --- |
 | Compare [`+crt-static`](https://doc.rust-lang.org/reference/linkage.html#static-and-dynamic-c-runtimes) with the current Windows release on a clean machine. Check runtime DLLs, startup, size and replay parity (#0095) | `rust` `windows` `build` `packaging` |
-| Compare [Cargo `lto = "thin"`](https://doc.rust-lang.org/cargo/reference/profiles.html#lto) across crates with the current release profile. Measure build cost, size and traffic throughput at identical replay output (#0096) | `rust` `cargo` `build` `performance` |
+| Compare [Cargo LTO modes](https://doc.rust-lang.org/cargo/reference/profiles.html#lto) against the current release build. Test `"off"`, `false`, `"thin"` and `"fat"` (`true`). Measure build cost, size and traffic throughput at identical replay output (#0096) | `rust` `cargo` `build` `performance` |
 | Keep Eastbound labels readable over lane markings and across camera views at [WCAG AAA text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-enhanced.html) (#0082) | `accessibility` `ui` `labels` `traffic` `contrast` |
 | [Model driveway and factory access from live traffic](#model-driveway-and-factory-access-from-live-traffic) (#0054) | `traffic` `driveways` `freight` `lanes` `routing` |
 | [Discuss whether improvements hold across seeds](#discuss-whether-a-traffic-improvement-holds-across-seeds) (#0045) | `discussion` `traffic` `metrics` `research` `statistics` |
