@@ -72,8 +72,11 @@ The [native input reader](docs/native-inputs.md) uses unmodified
 [serde_core](https://crates.io/crates/serde_core/1.0.230) and
 [serde_json](https://crates.io/crates/serde_json/1.0.157) for JSON parsing
 and output. It uses [blake2s_simd](https://crates.io/crates/blake2s_simd/1.0.5)
-for variable-length BLAKE2s and input fingerprints. Thank you to the Serde
-and BLAKE2 SIMD authors and the maintainers of their dependencies.
+for variable-length BLAKE2s and input fingerprints. The
+[`uuid` crate](https://crates.io/crates/uuid/1.29.3) applies the existing
+version-4 layout to deterministic entity bytes, formats UUIDs and generates
+version-7 recording IDs. Thank you to the Serde, BLAKE2 SIMD and UUID
+contributors and the maintainers of their dependencies.
 CitiesSpire defines the traffic schema and stable creation keys.
 
 See [third-party notices](THIRD_PARTY_NOTICES.txt) for upstream revisions,

@@ -6,9 +6,9 @@ use std::ffi::OsStr;
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::process::ExitCode;
+use uuid::Uuid;
 
-const HELP: &str =
-    "traffic-case FILE [--check REFERENCE.json]\ntraffic-case --probe\ntraffic-case --notices";
+const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
 
 fn read(path: &OsStr, limit: usize) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
@@ -39,6 +39,11 @@ fn execute() -> Result<(), String> {
             return Ok(());
         }
         [flag] if flag == "--probe" => traffic_case::merge_probe(),
+        // Host-only. Never attach these values to the deterministic case report.
+        [flag] if flag == "--recording-ids" => serde_json::json!({
+            "session_id": format!("session_{}", Uuid::now_v7()),
+            "run_id": format!("run_{}", Uuid::now_v7()),
+        }),
         [file] => traffic_case::initial_state(&read(file, traffic_case::input::LIMIT)?)?,
         [file, flag, _] if flag == "--check" => {
             traffic_case::initial_state(&read(file, traffic_case::input::LIMIT)?)?

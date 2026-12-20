@@ -13,6 +13,7 @@ from fixture_lab import changed, generate
 from intake_study import Study, expected_bytes, reference
 from loop_flow import Trial
 from sim_identity import json_bytes
+from trace_ids import trace_identity
 
 
 class InitialStateTests(unittest.TestCase):
@@ -49,6 +50,28 @@ class NativeIntakeTests(unittest.TestCase):
                     self.study.invoke(FIXTURES / f"{case}.json").stdout,
                     expected_bytes(case),
                 )
+
+    def test_fresh_recordings_leave_entity_ids_and_report_unchanged(self):
+        case = FIXTURES / "queue.json"
+        before = self.study.invoke(case)
+        before.check_returncode()
+        self.assertEqual(before.stdout, expected_bytes("queue"))
+        seen = set()
+        for _ in range(2):
+            row = json.loads(
+                subprocess.check_output([self.study.executable, "--recording-ids"])
+            )
+            self.assertEqual(set(row), {"session_id", "run_id"})
+            for kind in ("session", "run"):
+                value = row[f"{kind}_id"]
+                self.assertTrue(trace_identity(value, kind, legacy=False))
+                suffix = value.removeprefix(f"{kind}_")
+                self.assertNotIn(suffix, seen)
+                seen.add(suffix)
+                self.assertNotIn(value.encode(), before.stdout)
+        after = self.study.invoke(case)
+        after.check_returncode()
+        self.assertEqual(after.stdout, before.stdout)
 
     def test_interventions_are_loaded_from_disk(self):
         with tempfile.TemporaryDirectory() as folder:

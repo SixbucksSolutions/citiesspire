@@ -51,6 +51,40 @@ rules as [the Python reference](../prototypes/milestones/sim_identity.py).
 The peninsula's integer vehicle keys keep their legacy encoding. The other
 entity keys use the versioned world, seed, kind and key tuple.
 
+## Stable entity IDs and fresh recording IDs
+
+The Rust [UUID builder](https://docs.rs/uuid/latest/uuid/struct.Builder.html#method.from_random_bytes)
+accepts our 16 digest bytes, sets the version and variant bits and formats
+the result. Despite the method name, `from_random_bytes` takes its bytes
+from the caller. This preserves the version-4 layout and the exact ID on
+replay. Keep the digest and creation keys stable when changing libraries.
+
+For recording metadata, the Rust command uses
+[`Uuid::now_v7()`](https://docs.rs/uuid/latest/uuid/struct.Uuid.html#method.now_v7).
+It prints one new `session_id` and `run_id` pair per invocation. The
+desktop recorder continues to use Python's standard library. Neither
+recorder puts these values into the simulation report.
+
+To try #0098 after building, compare the same queue request before and
+after generating two recording pairs in PowerShell.
+
+```powershell
+$reader = ".\target\release\traffic-case.exe"
+$case = "prototypes/milestones/fixtures/v1/queue.json"
+$before = & $reader $case
+& $reader --recording-ids
+& $reader --recording-ids
+$after = & $reader $case
+($before | ConvertFrom-Json).requests[0].id
+$before -ceq $after
+```
+
+The first request stays `vehicle_6b009084-d5cd-4b46-b9bf-b32b50c4c088`.
+The comparison prints `True`. The integration tests also compare the raw
+bytes including the final newline.
+
+## Initial state
+
 The output schema is `citiesspire.case-initial.v1`. It preserves the model,
 world, original units, seed and input request order. All time-zero road
 commands have taken effect. The queue starts with the surface route and

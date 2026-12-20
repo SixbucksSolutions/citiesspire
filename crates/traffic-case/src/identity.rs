@@ -1,5 +1,6 @@
 //! Stable simulation identity compatible with the Python reference.
 use serde_json::{Value, json};
+use uuid::Builder;
 
 /// Derive an entity ID from its immutable creation key.
 /// Arrays represent Python tuple keys; nested arrays and other JSON types are invalid.
@@ -43,18 +44,11 @@ pub fn entity_id(seed: i64, world: &str, kind: &str, key: &Value) -> Result<Stri
     let hash = blake2s_simd::Params::new().hash_length(16).hash(&payload);
     let mut bytes = [0_u8; 16];
     bytes.copy_from_slice(hash.as_bytes());
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    // Preserve Python's UUID(bytes=digest, version=4) layout. The builder
+    // uses the supplied bytes and never draws fresh randomness.
+    let id = Builder::from_random_bytes(bytes).into_uuid();
     let prefix = if kind == "fork" { "decision" } else { label };
-    Ok(format!(
-        "{prefix}_{}-{}-{}-{}-{}",
-        &hex[..8],
-        &hex[8..12],
-        &hex[12..16],
-        &hex[16..20],
-        &hex[20..]
-    ))
+    Ok(format!("{prefix}_{id}"))
 }
 
 fn replace(
@@ -210,7 +204,9 @@ mod tests {
             assert!(entity_id(42, "world", "vehicle", &key).is_err());
         }
         assert!(entity_id(42, "world", "!!!", &json!(1)).is_err());
-        assert!(entity_id(42, "world", "run", &json!(1)).is_err());
+        for kind in ["session", "run", "difference"] {
+            assert!(entity_id(42, "world", kind, &json!(1)).is_err());
+        }
     }
 
     #[test]

@@ -805,6 +805,11 @@ leader calculation with Native lab. It runs independently of Python.
 links built at tick zero. Compare all report bytes and reject a duplicate
 vehicle ID in a private copy. Driving and discharge follow separately.
 
+**Supporting demo #0098.** [Generate two recording pairs](native-inputs.md#stable-entity-ids-and-fresh-recording-ids)
+between identical queue loads. Verify that the Rust UUID crate gives
+the recordings fresh v7 IDs while preserving every simulation ID and
+the original report bytes.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.

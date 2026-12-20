@@ -20,7 +20,7 @@ without Python. Python remains useful for reference cases and the map.
 
 **Project stage — early prototypes.** The [standalone Rust reader](docs/native-inputs.md)
 loads the four traffic cases and regenerates IDs without a Python runtime.
-Thanks to the [Serde and BLAKE2 SIMD contributors](CREDITS.md#standalone-rust-reader).
+Thanks to the [Serde, BLAKE2 SIMD and UUID contributors](CREDITS.md#standalone-rust-reader).
 The desktop demos use Python 3.15 or newer with Tkinter.
 In [Input lab](prototypes/milestones/README.md#load-a-case-in-standalone-rust),
 compare the ordered requests and initial state, then try an invalid ID.
