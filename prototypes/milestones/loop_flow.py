@@ -62,9 +62,14 @@ class Trial(ChoiceTrial):
         seed=42,
         *,
         dispatcher: StepDispatcher | None = None,
+        allow_pass: bool | None = None,
     ):
+        if allow_pass is not None and type(allow_pass) is not bool:
+            raise ValueError("allow_pass must be a bool or None")
+        self.allow_pass = allow_pass
         super().__init__(
             seed,
+            mode="solo" if allow_pass else "required",
             requests=demand(seed),
             length=LENGTH,
             rear_exit=True,
@@ -73,6 +78,11 @@ class Trial(ChoiceTrial):
             dispatcher=dispatcher,
             stop_x=STOP_X,
             open_step=OPEN_STEP,
+            **(
+                {"optional_horizon": LENGTH, "record_brakes": True}
+                if allow_pass is not None
+                else {}
+            ),
         )
         completed = set()
         for frame in self.frames:

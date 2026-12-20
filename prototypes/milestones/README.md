@@ -2,7 +2,7 @@
 
 Use Python 3.15 or newer with Tkinter for native windows. Run commands below
 from the repository root. Only the optional JavaScript example requires Node.js.
-Handoff, Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
+Passing, Handoff, Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
 
 ### Local window placement
 
@@ -18,8 +18,32 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Compare one discretionary pass
+
+Run `python -B prototypes/milestones/passing_demo.py`. Start with **Keep lane**
+selected. Both runs have the same five trips and show zero savings.
+The right panel separates live traffic from the full-run results.
+
+1. Click **Allow pass** at the left of the second row, beside **Keep lane**.
+   Only the gold car in the lower run may pass. Both runs restart paused.
+2. Click **Play** in the top bar once per stop. **Queue** at step 158
+   shows the same stopped merge in both runs. **Merged** at 266 frees
+   the ramp. **Before** at 305 shows the last identical positions.
+3. **Claim** at 306 starts the optional move. **Both lanes** at 329
+   shows the mint brackets in lanes 2 and 1. **Release** at 353 frees
+   lane 2 before car 0 draws ahead of the truck.
+4. **Braking** at 367 marks the first extra brake event. **Alongside**
+   at 381 shows the passing car's front just ahead of the truck.
+   **Car exit** at 395 leaves the upper car still on the road.
+5. **Final** at 454 shows 59 trip steps saved and three extra brake
+   starts. Click **Check replay** at top right for 455 matching records.
+
+The second-row stops jump directly to the indicated event. Left and
+right arrows move a single step. The [headless comparison](../../docs/discretionary-pass.md)
+describes the model, totals, replay and deliberate fault check.
 
 ## Follow a car between workers
 

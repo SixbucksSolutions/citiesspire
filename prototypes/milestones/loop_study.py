@@ -20,11 +20,22 @@ from turn_export import TurnStream
 class Run:
     """One fresh simulation. The backend does not enter the turn contract."""
 
-    def __init__(self, lookup, seed=42, *, dispatcher: StepDispatcher | None = None):
+    def __init__(
+        self,
+        lookup,
+        seed=42,
+        *,
+        dispatcher: StepDispatcher | None = None,
+        allow_pass: bool | None = None,
+    ):
         self.seed = seed
+        self.allow_pass = allow_pass
         self.queries = []
         self.trial = Trial(
-            RecordingLookup(lookup, self.queries), seed=seed, dispatcher=dispatcher
+            RecordingLookup(lookup, self.queries),
+            seed=seed,
+            dispatcher=dispatcher,
+            allow_pass=allow_pass,
         )
         self.end = self.trial.end
         self.exits = {}
@@ -34,8 +45,9 @@ class Run:
                     self.exits[event["slot"]] = frame["step"]
 
     def setup(self):
+        passing = self.allow_pass is not None
         return {
-            "scenario": "queued_merge",
+            "scenario": "passing_lane" if passing else "queued_merge",
             "duration": self.end,
             "steps_per_tick": STEPS,
             "demand": deepcopy(self.trial.requests),
@@ -52,19 +64,36 @@ class Run:
                             world="queued_merge",
                         ),
                     }
-                    for lane, end in ((2, LENGTH), (3, MERGE_END))
+                    for lane, end in (
+                        ((1, LENGTH), (2, LENGTH), (3, MERGE_END))
+                        if passing
+                        else ((2, LENGTH), (3, MERGE_END))
+                    )
                 ],
                 "stop_x": STOP_X,
             },
             "inputs": {
-                "model": "queued-merge-v1",
+                "model": "passing-lane-v001" if passing else "queued-merge-v1",
                 "open_step": OPEN_STEP,
-                "motion": "required",
+                "motion": "solo" if self.allow_pass else "required",
                 "gap": GAP,
                 "change": CHANGE,
                 "rear_exit": True,
                 "acceleration": ACCEL,
                 "brake_limit": BRAKE,
+                **(
+                    {
+                        "allow_pass": self.allow_pass,
+                        "optional_slot": 0,
+                        "optional_horizon": LENGTH,
+                        "required_start": 55,
+                        "optional_room_gain": 20,
+                        "brake_start_delta": 0.025,
+                        "identity_world": "queued_merge",
+                    }
+                    if passing
+                    else {}
+                ),
             },
         }
 

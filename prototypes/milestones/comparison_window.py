@@ -30,7 +30,7 @@ class ComparisonWindow(ReportCanvas, ABC):
         self.study = study
         self.p = playback(self.study, directory)
         self.p.speed = 2
-        self.proof = None
+        self.proof: dict | None = None
         self.reader = start_for_window(self.p.trace, window=self)
         self.view.bind("<Button-1>", self.click)
         self.view.bind(

@@ -2,6 +2,7 @@
 
 DEMO_NAMES = {
     "IntakeWindow": "intake",
+    "PassingWindow": "passing",
     "LoopWindow": "loop",
     "HandoffWindow": "handoff",
     "NativeMergeWindow": "native_merge",
@@ -37,6 +38,13 @@ DEMO_NAMES = {
 DEMOS = frozenset(DEMO_NAMES.values())
 SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
+    "Both lanes": "both_lanes",
+    "Keep lane": "keep_lane",
+    "Allow pass": "allow_pass",
+    "Merged": "merged",
+    "Claim": "claim",
+    "Alongside": "alongside",
+    "Braking": "braking",
     "Check IDs": "check_ids",
     "Bad input": "bad_input",
     "Previous requests": "previous_requests",

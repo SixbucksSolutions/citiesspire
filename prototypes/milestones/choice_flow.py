@@ -197,6 +197,8 @@ class Trial:
         decision=None,
         exit_only_lane: int | None = None,
         dispatcher: StepDispatcher | None = None,
+        optional_horizon=EXIT,
+        record_brakes=False,
     ):
         if mode not in MODES:
             raise ValueError("Unknown lane policy")
@@ -208,6 +210,8 @@ class Trial:
         self.record_yields = record_yields
         self.lookup = lookup
         self.dispatcher = dispatcher
+        self.optional_horizon = optional_horizon
+        self.record_brakes = record_brakes
         self.stop_x = stop_x
         self.open_step = open_step
         self.decision = decision
@@ -284,12 +288,16 @@ class Trial:
                     predicted = (
                         0
                         if leader is None
-                        else max(0, (EXIT - car.x) * (1 / leader.top - 1 / target_top))
+                        else max(
+                            0,
+                            (self.optional_horizon - car.x)
+                            * (1 / leader.top - 1 / target_top),
+                        )
                     )
                     want = (
                         allowed
                         and car.trip["route"] == "through"
-                        and car.x + CHANGE + car.length < EXIT
+                        and car.x + CHANGE + car.length < self.optional_horizon
                         and car.delayed >= profile["patience"]
                         and predicted >= profile["threshold"]
                         and step - car.last >= profile["cooldown"]
@@ -333,7 +341,7 @@ class Trial:
                 braking = speed < car.speed - 0.025
                 if braking and not car.braking:
                     out["braking"] += 1
-                    if self.decision is not None:
+                    if self.decision is not None or self.record_brakes:
                         events.append({"event": "brake", "slot": car.trip["slot"]})
                 car.braking = braking
                 car.speed = speed

@@ -22,6 +22,8 @@ from native_queue_telemetry import KEYS as NATIVE_QUEUE_KEYS
 from native_queue_telemetry import valid_field as native_queue_valid_field
 from native_telemetry import KEYS as NATIVE_KEYS
 from native_telemetry import valid_field as native_valid_field
+from passing_telemetry import KEYS as PASSING_KEYS
+from passing_telemetry import valid_field as passing_valid_field
 from shore_telemetry import KEYS as SHORE_KEYS
 from shore_telemetry import valid_field as shore_valid_field
 from trace_ids import trace_identity
@@ -42,6 +44,7 @@ STATE_KEYS = frozenset(
         *NATIVE_QUEUE_KEYS,
         *NATIVE_MERGE_KEYS,
         *HANDOFF_KEYS,
+        *PASSING_KEYS,
         *FIXTURE_KEYS,
         *INTAKE_KEYS,
         *SHORE_KEYS,
@@ -126,6 +129,8 @@ def _valid(row, session_id):
     state = row["state"]
     if not isinstance(state, dict) or not set(state) <= STATE_KEYS:
         return False
+    if row["demo"] == "passing":
+        return all(passing_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "handoff":
         return all(handoff_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "native_merge":

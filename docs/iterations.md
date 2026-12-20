@@ -917,32 +917,38 @@ determinism gate for every candidate. At #0091, revisit bulk hecs with
 actual lane indexing, transfer and contention costs. Check arithmetic
 across supported builds in the native replay work.
 
+<a id="iteration-3--replay-a-discretionary-pass-in-the-integrated-engine"></a>
+
+<a id="iteration-2--replay-a-discretionary-pass-in-the-integrated-engine"></a>
+
+<a id="iteration-1--replay-a-discretionary-pass-in-the-integrated-engine"></a>
+
+## Active demo — Replay a discretionary pass in the integrated engine
+
+**#0073.** [One driver can pass](discretionary-pass.md) after the stopped
+merge. The #0055 policy and the #0072 motion loop preserve the same
+drivers, gate and physical layout in both runs.
+
+**Demo.** [Allow the pass](../prototypes/milestones/README.md#compare-one-discretionary-pass).
+Check when the car occupies and releases both lanes. Compare trip times
+and braking for the passing driver and everyone else. Verify the saved
+paired records against fresh headless runs with the same seed.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0073 · Replay a discretionary pass | Do the driver settings and reservations survive in the shared loop? |
-| P2 | #0074 · Carry a legal diversion through the shared exit logic | Can a driver detour without losing the path already traveled? |
-| P3 | #0065 · Drive the westbound return across the same corridor | Can both directions carry traffic without sharing queues or reservations? |
-
-<a id="iteration-3--replay-a-discretionary-pass-in-the-integrated-engine"></a>
-
-<a id="iteration-2--replay-a-discretionary-pass-in-the-integrated-engine"></a>
-
-## Iteration 1 — Replay a discretionary pass in the integrated engine
-
-**#0073.** Add the optional passing policy from #0055 to the accepted
-#0072 loop. Keep driver preferences and step order in the model.
-
-**Demo.** Give one driver permission to pass. Compare braking, reservation
-of both lanes, release and travel time for the driver and others. Replay
-the same inputs and compare committed records across clients.
+| P1 | #0074 · Carry a legal diversion through the shared exit logic | Can a driver detour without losing the path already traveled? |
+| P2 | #0065 · Drive the westbound return across the same corridor | Can both directions carry traffic without sharing queues or reservations? |
+| P3 | #0076 · Move a worker boundary through a busy merge | Does changing the split preserve the reservation and the result? |
 
 <a id="iteration-3--carry-a-legal-diversion-through-the-shared-exit-logic"></a>
 
-## Iteration 2 — Carry a legal diversion through the shared exit logic
+<a id="iteration-2--carry-a-legal-diversion-through-the-shared-exit-logic"></a>
+
+## Iteration 1 — Carry a legal diversion through the shared exit logic
 
 **#0074.** Use the moving vehicles and finite exit space from #0072.
 Keep the path already traveled when a turn closes.
@@ -951,7 +957,9 @@ Keep the path already traveled when a turn closes.
 a legal detour to a clear exit. Remove the alternative and distinguish
 a driver with no route from one waiting for room.
 
-## Iteration 3 — Drive the westbound return across the same corridor
+<a id="iteration-3--drive-the-westbound-return-across-the-same-corridor"></a>
+
+## Iteration 2 — Drive the westbound return across the same corridor
 
 **#0065.** Add the opposite carriageway to #0061. Use all through lanes
 from #0064 and expose connections for the two shores.
@@ -959,6 +967,16 @@ from #0064 and expose connections for the two shores.
 **Demo.** Run cars and freight in both directions. Follow one westbound
 truck to the receiving road, account for every request and replay the
 assignments. Check that queues and lane reservations stay directional.
+
+## Iteration 3 — Move a worker boundary through a busy merge
+
+**#0076.** Use the accepted ownership and weaving cases (#0063 and #0069)
+to test an unevenly loaded ramp. Shift the split during a two-lane claim.
+
+**Demo.** Replay the peak with the original and changed splits. Show
+ownership before and after transfer. Compare both reservations, every
+trip ID and every turn against one worker. Report worst tick cost for
+both splits.
 
 ### Bay Bridge stories
 
@@ -1092,7 +1110,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-47 unscheduled cards remain, including 18 P1 stories in the [bridge list](#bay-bridge-stories).
+46 unscheduled cards remain, including 17 P1 stories in the [bridge list](#bay-bridge-stories).
 The other 29 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

@@ -7,6 +7,7 @@ from click_trace import ClickLog
 
 _OWNERS = {
     "intake": "p",
+    "passing": "p",
     "loop": "p",
     "native_queue": "p",
     "native_merge": "p",
@@ -146,6 +147,8 @@ def _snapshot(app, demo, initial_run):
         state.update(owner.proof)
     if demo == "weave":
         state = owner.payload()["weave"]
+    if demo == "passing":
+        state = owner.payload()["passing"]
     if demo == "handoff":
         state = owner.payload()["handoff"]
     if demo == "native_merge":

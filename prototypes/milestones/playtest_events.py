@@ -20,6 +20,7 @@ from loop_telemetry import safe_fields as loop_fields
 from native_merge_telemetry import safe_fields as native_merge_fields
 from native_queue_telemetry import safe_fields as native_queue_fields
 from native_telemetry import safe_fields as native_fields
+from passing_telemetry import safe_fields as passing_fields
 from shore_telemetry import safe_fields as shore_fields
 from trace_ids import recording_identity, trace_identity
 from weave_telemetry import safe_fields as weave_fields
@@ -247,6 +248,14 @@ class PlaytestReader:
         if weave and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        passing = passing_fields(_mapping(row.get("passing")))
+        if (
+            passing
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         handoff = handoff_fields(_mapping(row.get("handoff")))
         if (
             handoff
@@ -350,6 +359,9 @@ class PlaytestReader:
             return " ".join(parts)
         if weave:
             parts.extend(f"weave_{key}={value}" for key, value in weave.items())
+            return " ".join(parts)
+        if passing:
+            parts.extend(f"passing_{key}={value}" for key, value in passing.items())
             return " ".join(parts)
         if handoff:
             parts.extend(f"handoff_{key}={value}" for key, value in handoff.items())

@@ -33,6 +33,9 @@ It includes a demonstration of how insertion order can change a winner
 even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
+In [Passing](prototypes/milestones/README.md#compare-one-discretionary-pass),
+give one driver permission to pass a truck after a queue clears.
+Inspect who saved time and who had to brake again.
 In [Handoff](prototypes/milestones/README.md#follow-a-car-between-workers),
 follow a queued car as a second worker takes over mid-merge. Compare
 its lane reservation and recorded motion with a single worker.
