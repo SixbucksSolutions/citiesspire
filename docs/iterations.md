@@ -992,8 +992,8 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-46 unscheduled cards remain, including 22 P1 stories in the [bridge list](#bay-bridge-stories).
-The other 24 are grouped below.
+48 unscheduled cards remain, including 22 P1 stories in the [bridge list](#bay-bridge-stories).
+The other 26 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
 open questions. Discuss each when it reaches the top of triage before
@@ -1001,6 +1001,8 @@ deciding whether to adopt it. #0045 remains a discussion in the backlog.
 
 | Feature | Possible groupings |
 | --- | --- |
+| [Compare binary UUIDs with prefixed strings](#memory-on-planning-workstations) while preserving readable IDs and exact replay (#0099) | `rust` `identity` `memory` `performance` `replay` |
+| [Measure city capacity on lower-memory planning workstations](#memory-on-planning-workstations), including the viewer and save/restore (#0100) | `planning` `memory` `performance` `scaling` `replay` |
 | If profiling shows [leader search](native-leader.md) limits throughput, compare the scan with binary search and maintained neighbors per lane. Include update cost, memory and exact replay (#0097) | `traffic` `performance` `rust` `lanes` `determinism` |
 | Compare [`+crt-static`](https://doc.rust-lang.org/reference/linkage.html#static-and-dynamic-c-runtimes) with the current Windows release on a clean machine. Check runtime DLLs, startup, size and replay parity (#0095) | `rust` `windows` `build` `packaging` |
 | Compare [Cargo LTO modes](https://doc.rust-lang.org/cargo/reference/profiles.html#lto) against the current release build. Test `"off"`, `false`, `"thin"` and `"fat"` (`true`). Measure build cost, size and traffic throughput at identical replay output (#0096) | `rust` `cargo` `build` `performance` |
@@ -1140,6 +1142,33 @@ a median U-turn and the main road's through movement, U-turn and right turn.
 ## Unscheduled demo briefs
 
 Keep these questions for future triage.
+
+### Memory on planning workstations
+
+Separate the number of entities stored in a city from the number resident
+in RAM and the number active this turn. Holding all five million IDs in
+memory is a stress case. At fixed city size, vary the working set while
+preserving simulation fidelity. Once [database storage](simulation.md#storage-candidates-for-later)
+is available, repeat with cold and warm caches. Measure reload I/O and
+tick stalls. Account for database and OS caches without double-counting
+shared pages. Some indexes may still cover the entire city.
+
+**#0099.** Holding five million mixed IDs as individual Rust strings added
+453 MB of private memory in a local Windows test at revision `5ec1703`.
+The raw UUIDs would contain 80 MB of data at 16 bytes each. Measure the
+complete cost of both representations, including type information, indexes,
+repeated references and conversion to text. Compare lookup and export times.
+Preserve [readable prefixes and exact replay](native-inputs.md#stable-entity-ids-and-fresh-recording-ids)
+through save and restore.
+
+**#0100.** What size city can a planner run, save and reopen comfortably?
+Use 16 GB and 32 GB as example test configurations. Define responsiveness
+and memory headroom criteria before testing. Increase load in stages,
+matching inputs, fidelity and worker count across configurations. Include
+the viewer, measure its overhead separately and track paging, peak working
+set, tick latency and save/restore time. Report the largest passing case,
+the first observed limit and whether the matched runs replay identically.
+Keep minimum hardware requirements open until measured.
 
 ### Automatic signal timing
 
