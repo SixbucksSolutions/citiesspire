@@ -24,6 +24,14 @@ It runs the [guided bridge queue](docs/native-queue.md) and the
 [eastbound merge](docs/native-merge.md) through the last departure.
 Lane choice and diversion still use Python for motion.
 Thanks to the [Serde, BLAKE2 SIMD and UUID contributors](CREDITS.md#standalone-rust-reader).
+
+The [live storage study](docs/studies/0103-results.md) compares Rust
+records, component columns, [hecs and Bevy ECS](CREDITS.md#entity-storage-study)
+under the same traffic rules. Run it with
+`python -B prototypes/milestones/state_study.py` after `cargo fetch --locked`.
+It includes a demonstration of how insertion order can change a winner
+even when the simulation starts with the same two claims.
+
 The desktop demos use Python 3.15 or newer with Tkinter.
 In [Handoff](prototypes/milestones/README.md#follow-a-car-between-workers),
 follow a queued car as a second worker takes over mid-merge. Compare

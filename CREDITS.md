@@ -92,6 +92,22 @@ between runtime dependencies and packages present only in the lockfile.
 Keep those notices and [LICENSE](LICENSE) with distributed executables.
 The reader also exposes them through `--notices`.
 
+## Entity storage study
+
+The [developer experiment](docs/studies/0103-results.md) uses the
+[hecs contributors' crate](https://github.com/Ralith/hecs) 0.11.4 and
+[Bevy contributors' standalone ECS](https://github.com/bevyengine/bevy)
+0.20.1, along with Serde, serde_json and BLAKE2s SIMD. Thank you to
+the authors and maintainers. We use the libraries unmodified, with
+original adapters and a synthetic traffic model. The experiment is a
+separate workspace member outside the default build. Neither ECS library
+is a dependency of the traffic engine.
+
+The [study notices](crates/state-study/THIRD_PARTY_NOTICES.txt) record
+exact packages, sources, revisions, credit, license choices and notices
+for the resolved workspace graph. Include these notices and the
+[project license](LICENSE) alongside any distributed study executable.
+
 ## Tools and inspiration
 
 The optional [Native lab](docs/native-leader.md) uses the local toolchain

@@ -881,6 +881,20 @@ at steps 240–242. Compare ownership, the two held lanes, committed bytes
 and trip totals. The [measurement notes](worker-handoff.md) explain the
 time and memory figures and how to retain the first difference.
 
+## Active demo — Choose how to store active entities
+
+**#0103.** The [headless comparison](studies/0103-results.md) runs the
+same work on Rust records, columns, hecs and Bevy ECS. Reverse two
+claims for one vacancy and check the winner. Verify exact replay after
+restoring a lane change, then compare bulk and keyed access, component
+edits, latency, working set and checkpoint costs.
+
+The [review record](studies/0103-review.md) explains the three-way
+recommendation in [ADR-0006](adr/0006-live-traffic-state.md). Keep the
+determinism gate for every candidate. At #0091, revisit bulk hecs with
+actual lane indexing, transfer and contention costs. Check arithmetic
+across supported builds in the native replay work.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.

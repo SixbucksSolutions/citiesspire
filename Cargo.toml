@@ -1,5 +1,6 @@
 [workspace]
-members = ["crates/traffic-case", "prototypes/milestones"]
+members = ["crates/traffic-case", "crates/state-study", "prototypes/milestones"]
+default-members = ["crates/traffic-case", "prototypes/milestones"]
 resolver = "3"
 
 [workspace.lints.rust]

@@ -42,6 +42,15 @@ directly to the named stop. Left and right arrows move one step.
 6. Click **Check replay** at the top right. Expect 455 identical records
    when checking the saved run against fresh executions.
 
+## Compare live entity storage
+
+Run `cargo fetch --locked` on a fresh checkout, then
+`python -B prototypes/milestones/state_study.py`. This terminal demo
+checks a contested claim, runs cross-worker and restore comparisons,
+and measures four storage layouts in fresh processes. See
+[the study](../../docs/studies/0103-results.md) for the full matrix and
+how to inject a lost reservation. The benchmark does not start the game.
+
 ## Compare a merge in Rust and Python
 
 Start with `cargo fetch --locked` on a fresh machine. Run the optional viewer

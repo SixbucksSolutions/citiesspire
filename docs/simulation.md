@@ -444,6 +444,11 @@ Separate exposure from its effect on value so health can use the same fields.
 
 ## Storage candidates for later
 
+The [live-state proposal](adr/0006-live-traffic-state.md) distinguishes
+vehicle updates from save and recovery. The [Rust comparison](studies/0103-results.md)
+tests four in-memory layouts. All four passed the small replay test.
+The next comparison needs dynamic road relationships and a real boundary.
+
 **Open investigation.** Could PostgreSQL alone cover the planning tools?
 Where would an embedded store or a shared cache earn its cost? Keep the
 prototype in memory. No database, extension or service is required to
