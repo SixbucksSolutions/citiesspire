@@ -24,6 +24,25 @@ The PNG identifies [Matplotlib](https://matplotlib.org/stable/project/citing.htm
 contributors. The map uses UTM zone 10N at 20 meters per pixel. The original
 elevation tile IDs and acquisition dates were not recorded in the repository.
 
+## Bay Bridge lane inventory
+
+California Department of Transportation (Caltrans), District 4, State of
+California. The [Shore atlas](docs/shore-inventory.md) uses these agency facts.
+
+- [December 8, 2026 bridge maintenance notice](https://dot.ca.gov/caltrans-near-me/district-4/d4-news/2026-12-08-i80-sfobb-12hr-ramp-lane-closures).
+  We used the nominal five lanes per direction and the names, directions
+  and functions of two San Francisco ramps. Temporary closures are excluded.
+- [MacArthur Maze Vertical Clearance Project, February 2020](https://dot.ca.gov/-/media/dot-media/district-4/documents/d4-environmental-docs/80-macarthur-maze-vertical-clearance-project/4k810_pac3compliant-scannedsigpages.pdf#page=18),
+  4K810/0417000363, section 1.4.1. We used the existing directional I-580
+  connector descriptions and lane counts.
+
+We checked those passages and the [Caltrans conditions of use](https://dot.ca.gov/conditions-of-use)
+on December 20, 2026 UTC. Caltrans generally places its information in the
+public domain unless marked otherwise. We found no separate restrictions
+on these agency facts. We reproduce no photos, maps, drawings, agency text,
+code or third-party material. The diagram, slot labels, illustrative
+connections and grade-separation test are original to CitiesSpire.
+
 ## Caltrans Bay Bridge counts
 
 Thanks to the **California Department of Transportation, Division of

@@ -14,10 +14,17 @@ require field data, calibration and independent validation.
 Our [mid-term goal](docs/iterations.md#bay-bridge-workday-at-full-resolution)
 is to simulate a full Bay Bridge workday, following each of 231,000 trips
 lane by lane. Did switching lanes help that driver? What did it cost the
-drivers behind them?
+drivers behind them? Before the first full morning peak, the
+[standalone Rust core](docs/iterations.md#standalone-rust-core) must run
+without Python. Python remains useful for reference cases and the map.
 
 **Project stage — early prototypes.** The prototypes require Python 3.15 or
 newer. The desktop demos also use Tkinter.
+In [Shore atlas](prototypes/milestones/README.md#inspect-the-bay-bridge-lanes),
+inspect five lanes each way and trace example ramps on both shores.
+Thanks to [Caltrans](CREDITS.md#bay-bridge-lane-inventory) for the public
+facility descriptions. The [inventory](docs/shore-inventory.md) distinguishes
+reported counts from assumptions about which lanes connect.
 In [Reference lab](prototypes/milestones/README.md#replay-portable-traffic-cases),
 load four traffic cases from [portable JSON inputs](docs/portable-cases.md).
 Change just one input and see when it first affects traffic.

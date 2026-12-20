@@ -68,6 +68,9 @@ The three original briefs (#0057, #0059 and #0058) remain in the archive.
   building both shores. Show a safe weave, a missed exit and spillback.
 - **Engine.** Compare one compiled calculation with Python. Preserve the
   same driver, vehicle and route decisions across the integrated cases.
+- **Standalone Rust core.** Before the morning peak (#0079), prove on
+  [#0094](#standalone-rust-core) that the engine runs a bounded two-way
+  commute on a machine without Python. Keep the 2D client replaceable.
 - **Scaling.** Trace one worker transfer before increasing network size,
   worker counts and demand. Compare headless and interactive trips across
   the full synthetic workday.
@@ -733,27 +736,20 @@ include the separate backend commands.
 
 <a id="iteration-1--export-portable-traffic-reference-cases"></a>
 
-## Active demo — Export portable traffic reference cases
+<a id="active-demo--export-portable-traffic-reference-cases"></a>
 
-**#0071.** [Reference lab](../prototypes/milestones/README.md#replay-portable-traffic-cases)
-loads four seed 42 cases without a graphical client. Reproduce each
-accepted stream twice, compare all 1,731 records across the four pairs
-and verify each digest. All input numbers are integers. Scaled constants
+## Accepted demo — Export portable traffic reference cases
+
+**#0071 accepted.** [Reference lab](../prototypes/milestones/README.md#replay-portable-traffic-cases)
+loaded four seed 42 cases without a graphical client. Two passes matched
+all 1,731 records across four pairs and verified each digest. Changing
+the diversion warning first changed the report at tick 29, then traffic
+at tick 30. All input numbers are integers. Scaled constants
 carry explicit decimal exponents. The existing turn format stays intact.
 
 **Demo.** Delay the diversion warning in a copy. Identify the exact first
 field that changes and the next tick where traffic reacts. Inspect the
 [format, intervention limits and command-line workflow](portable-cases.md).
-
-## Ready For Work
-
-The titles give pickup order. All three stories inherit P1 from #0056.
-
-| Rank | Story | Risk to test |
-| --- | --- | --- |
-| P1 | #0064 · Map lanes on both shores | Which physical connections are verified and where are we estimating? |
-| P2 | #0072 · Run a queue and merge in one loop | Does a reservation survive a congested handoff between rules? |
-| P3 | #0063 · Transfer a queued vehicle between two workers | Can ownership cross a partition exactly once with identical traffic outcomes? |
 
 <a id="iteration-2--connect-both-bay-bridge-approaches"></a>
 
@@ -761,49 +757,74 @@ The titles give pickup order. All three stories inherit P1 from #0056.
 
 <a id="iteration-2--map-the-lanes-and-ramps-on-both-shores"></a>
 
-## Iteration 1 — Map the lanes and ramps on both shores
+<a id="iteration-1--map-the-lanes-and-ramps-on-both-shores"></a>
 
-**#0064.** Bound the modeled corridor at named gateways. Record the lane
-sources, permitted uses, versions and assumptions for each shore. Mark
-unverified links explicitly. Retain source terms and credits. Mark every link
-as sourced, estimated or absent.
+## Active demo — Map the lanes and ramps on both shores
 
-**Demo.** Inspect a lane diagram in each direction. Select one ramp per shore
-and show where it leads, its source and any gap. A grade separation alone must
-create no route.
+**#0064.** [Shore atlas](../prototypes/milestones/README.md#inspect-the-bay-bridge-lanes)
+separates the [Caltrans evidence](shore-inventory.md) for each facility
+from estimates of which lane feeds which ramp. The bounded diagram gives
+#0065 a deck layout. Physical merges and exit behavior remain open.
+
+**Demo.** Inspect both ramps in each direction. Find the assumed San Francisco
+lane count and the three documented Oakland connector lanes. Check that
+traffic can follow the example through route and cannot turn onto a road
+passing underneath.
+
+## Ready For Work
+
+The titles give pickup order. All three stories inherit P1 from #0056.
+
+| Rank | Story | Risk to test |
+| --- | --- | --- |
+| P1 | #0072 · Run a queue and merge in one loop | Does a reservation survive a congested handoff between rules? |
+| P2 | #0085 · Load a case in Rust | Can the native executable reconstruct the same inputs and IDs on its own? |
+| P3 | #0069 · Catch the last legal exit or continue safely | Can a driver miss a turn without jumping lanes? |
 
 <a id="iteration-3--run-a-queue-and-a-merge-in-the-same-traffic-loop"></a>
 
-## Iteration 2 — Run a queue and a merge in the same traffic loop
+<a id="iteration-2--run-a-queue-and-a-merge-in-the-same-traffic-loop"></a>
+
+## Iteration 1 — Run a queue and a merge in the same traffic loop
 
 **#0072.** Connect admission, following, braking and reservations in a
 single step order. The interchangeable calculation is accepted on #0084.
-The reference fixtures from #0071 remain the only open prerequisite.
+The reference fixtures from #0071 are also accepted.
 
 **Demo.** Drive a truck and car into the same queued merge under each
 implementation. Compare reservations, queues and departures step by step.
 Distinguish deliberate model changes from differences between backends.
 
-## Iteration 3 — Transfer a queued vehicle between two workers
+## Iteration 2 — Load a traffic case and mint stable IDs in Rust
 
-**#0063.** Put one partition boundary in a congested approach. Preserve
-the vehicle identity and both lane reservations through the transfer.
-The Eastbound crossing (#0061) and native lookup (#0084) are accepted.
+**#0085.** Read a portable case directly in a standalone Rust executable.
+Reuse the accepted Rust lookup (#0084) and input contract (#0071).
 
-**Demo.** Replay the same trip with one worker and two. Show one owner
-per step, identical committed turns and trip counts, time and memory
-on the same machine, and the first differing record if a mismatch occurs.
+**Demo.** On a machine without Python, load the queue case. Compare the
+ordered request IDs and initial state against the reference, then show
+the rejection of an invalid input.
+
+## Iteration 3 — Catch the last legal exit or continue safely
+
+**#0069.** Use the accepted approach (#0061). Place the exit shortly after
+the merge and change one recorded gap. Keep both lane reservations while
+the driver moves between lanes.
+
+**Demo.** Watch the same driver take the exit with room to weave, then
+continue safely after missing it. Inspect braking and following distance.
 
 ### Bay Bridge stories
 
 These are one-turn experiments. Only the three above are on deck. The
 prerequisite column describes dependencies rather than a delivery schedule.
-The native comparison uses Rust. Go is also approved. Discuss other
-implementation languages with Terry before choosing one.
+The standalone workday engine uses Rust. Keep Python as a small-case
+reference and an optional client.
 
 <a id="iteration-3--check-one-worker-handoff-on-the-approach"></a>
 
 #### Corridor and ramps
+
+<a id="iteration-3--drive-the-westbound-return-across-the-same-corridor"></a>
 
 Source brief #0057 is archived.
 
@@ -831,7 +852,33 @@ Source brief #0059 is archived.
 | #0074 · Carry a legal diversion through the shared exit logic | #0072 | Close a movement ahead of one vehicle. Follow its legal detour to a clear exit, then remove the alternative and show the no-route outcome separately from a trip still waiting. |
 | #0075 · Check the integrated replay through both clients | #0073, #0074 | Pause, change playback speed and move the camera. Compare the same committed turns and stable IDs across clients and implementations. Report the first differing tick and field on a test perturbation. Show the most expensive stage and matched costs. |
 
+#### Standalone Rust core
+
+The approved gate for #0079 is a **complete native simulation** on a
+bounded network (#0094). No part of a trip may require a Python server,
+embedded interpreter, generator or callback. Earlier prototype demos
+establish the expected behavior. Reuse any Rust work from those demos.
+Check the [engine boundary](simulation.md#traffic-engine-priority) before
+claiming performance at the morning peak or full-day scale.
+
+| Story | Requires | Demo |
+| --- | --- | --- |
+| #0085 · Load a traffic case and mint stable IDs in Rust | #0071, #0084 | Load the queue case with no Python installed. Print the ordered request IDs and initial state, compare with the reference, and reject one invalid input. |
+| #0086 · Advance the queue one native step at a time | #0085, #0072 | Drive one car up to the queue, release it, and show the first differing field or identical committed bytes through the final exit. |
+| #0087 · Reserve the last merge space in Rust | #0086 | Replay the portable merge. Follow a car and truck competing for one space and compare the owner, gap, braking and exit records at each step. |
+| #0088 · Run lane changes and weaving in Rust | #0087, #0073, #0069 | Replay a voluntary pass and a missed exit. Compare the lane handles, driver times and committed records with the accepted small cases. |
+| #0089 · Make route and exit decisions inside Rust | #0087, #0074 | Change the warning tick. Show the same first changed report, route decision and completed or unserved ledger as the reference. |
+| #0090 · Generate both commutes from the Rust clock | #0085, #0051 | Stream the 231,000 requests twice. Compare IDs, both peaks and daily totals with the accepted reference, including 225,040 cars and 5,960 trucks. No microscopic performance claim yet. |
+| #0091 · Drive a bounded two-way corridor in Rust | #0088, #0089, #0070, #0068 | Follow one car and truck in opposite directions through a backed-up exit. Compare the small run against the accepted topology, per-step records and final accounting. |
+| #0092 · Transfer a live lane reservation between Rust workers | #0087, #0076 | Move the partition through a busy merge. Compare one and two native workers for single ownership, exact turn bytes and identical trip totals. Measure cost separately. |
+| #0093 · Restore and compare a Rust run without Python | #0078, #0075, #0088, #0089 | Save during a lane change, resume in a fresh process and compare the suffix byte for byte to uninterrupted execution. Change one command and show the first differing record. |
+| #0094 · Prove the simulation core runs without Python | #0090, #0091, #0092, #0093 | Run a short two-way commute headlessly with one and two workers. Compare saved and uninterrupted JSON, then show the same trip in 2D. Report native time, memory and host separately. Stop on any unresolved mismatch. |
+
 #### Workers and full-day replay
+
+<a id="iteration-3--transfer-a-queued-vehicle-between-two-workers"></a>
+
+<a id="iteration-2--transfer-a-queued-vehicle-between-two-workers"></a>
 
 Source brief #0058 is archived.
 
@@ -839,9 +886,9 @@ Source brief #0058 is archived.
 | --- | --- | --- |
 | #0063 · Transfer a queued vehicle between two workers | #0061, #0084 | Follow a car across the seam with one worker and two. Show exactly one owner per step, identical committed turns and trip totals, and time and memory for both runs. Retain the first mismatch if they differ. |
 | #0076 · Move a worker boundary through a busy merge | #0063, #0069 | Show which worker owns the changing driver before and after transfer. Check both reservations, all trip IDs and every turn against one worker. Compare worst tick cost for the two splits. |
-| #0077 · Measure scaling across available CPU cores | #0076 | Plot throughput, simulated time per wall second, worst tick and peak memory against workers. Flag the first mismatch and show where adding workers stops helping, if it does. |
+| #0077 · Measure scaling across available CPU cores | #0076, #0092 | Plot native throughput, simulated time per wall second, worst tick and peak memory against workers. Flag the first mismatch and show where adding workers stops helping, if it does. |
 | #0078 · Compare long replays without retaining every frame | #0063, #0075 | Double the run length and report peak memory. Confirm identical outputs for one and two workers, then change one recorded command and locate the first divergence. |
-| #0079 · Stress the corridor with one morning peak | #0077, #0078, #0070, #0068 | Show requested, active, waiting, arrived and unfinished vehicles at the same cutoff. Locate the slowest stage, compare worker runs for exact replay and inspect one backed-up exit in 2D. |
+| #0079 · Stress the corridor with one morning peak | #0077, #0078, #0070, #0068, #0094 | Run in standalone Rust. Show requested, active, waiting, arrived and unfinished vehicles at the same cutoff. Locate the slowest stage, compare worker runs for exact replay and inspect one backed-up exit in 2D. |
 | #0080 · Account for both commutes and the final drain | #0079 | Reconcile 225,040 cars and 5,960 trucks. Show peak simultaneous traffic, midnight backlog, unserved trips, clearance and cost. Report any cutoff, mismatch or capacity shortfall explicitly. |
 | #0081 · Follow one full-day crossing in 2D and headlessly | #0080 | Trace each vehicle from request to exit, including its gap choices, braking and any detour. Match committed turns and the final ledger across clients and worker counts. Show the evidence for the #0056 review. |
 
@@ -890,7 +937,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-36 unscheduled cards remain, including 15 P1 stories in the [bridge list](#bay-bridge-stories).
+45 unscheduled cards remain, including 24 P1 stories in the [bridge list](#bay-bridge-stories).
 The other 21 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

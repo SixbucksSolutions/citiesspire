@@ -92,8 +92,8 @@ and the stable choice between tied routes. Verify that replacing a utility
 preserves [the reference cases](portable-cases.md) at the same fidelity.
 
 [Native lab](native-leader.md) moves one measured calculation into Rust.
-Rust is the preferred direction for native engine work. Go remains an
-approved option. The extension interface remains independent of both.
+Rust is the chosen language for the #0056 simulation core. Keep the
+extension interface independent of the engine language.
 Scheduling a calculation on a particular thread or worker cannot determine
 a simulated driver's identity, order or behavior.
 
@@ -112,7 +112,21 @@ Keep Python as a reference for small, repeatable scenarios. Once we can
 replay a queue, a contested merge and a diversion, use those cases to check
 a compiled implementation. Compare vehicle states and events at every tick,
 then measure how much more traffic it can handle within the same tick budget.
-Move the measured bottlenecks first. The map can stay in Python throughout.
+The map can stay in Python throughout.
+
+Before the morning peak (#0079), the [standalone Rust proof](iterations.md#standalone-rust-core)
+must run the bounded commute on a clean host without Python. The Rust
+executable owns input decoding, creation IDs, demand generation, movement,
+routing, reservations, worker handoffs, the clock, save and restore,
+committed JSON and final accounting. Compare the same ordered inputs with
+one and multiple workers, including a restored run. Retain the first
+mismatch and reject the proof if any required comparison differs.
+
+Run the morning peak, full day and final drain on this native path. A
+Python test harness may compare files afterwards. The optional graphical
+client can send commands and read committed snapshots. Measure rendering
+and comparison separately from the simulation. Moving to Rust gives us a
+performance hypothesis to test. Throughput and memory still need measuring.
 
 Design work so independent batches can run on other machines. Prove identical
 outcomes with one worker and many local workers. If local throughput falls

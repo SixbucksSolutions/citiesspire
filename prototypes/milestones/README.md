@@ -18,8 +18,33 @@ Use screen coordinates including the visible window frame. Scalable demos
 center the canvas and preserve its proportions. Older raster maps and fixed
 dashboards keep their original size. A missing or invalid layout, or a
 different screen resolution, restores the normal startup behavior.
-Add `--minimized` to Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
+Add `--minimized` to Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
+
+## Inspect the Bay Bridge lanes
+
+```shell
+python -B prototypes/milestones/shore_demo.py
+python -B prototypes/milestones/shore_inventory.py
+python -B prototypes/milestones/shore_inventory.py --direction east
+python -B prototypes/milestones/shore_inventory.py --direction west
+```
+
+Shore atlas opens on the five eastbound deck lanes. This is a static
+[inventory](../../docs/shore-inventory.md). No vehicles or clock run here.
+
+1. Click **SF ramp** at the left of the second row. Inspect the Essex Street
+   entry, its source and the estimated connection to D3.
+2. Click **Oakland ramp** in the same row. Compare the three documented
+   I-580 lanes with the three estimated attachments.
+3. Choose **Westbound** at the top right. The selected ramp becomes an entry.
+   Check **SF ramp** again to see the Fremont/Folsom exit.
+4. Click **Check crossing** at the right of the second row. Expect zero
+   routes in ten checks and a continuous example path through D3.
+   Choose **Eastbound** to repeat the test in the other direction.
+
+The unfiltered command emits the versioned inventory with IDs and sources.
+The directional commands emit the same route checks that the window uses.
 
 ## Replay portable traffic cases
 

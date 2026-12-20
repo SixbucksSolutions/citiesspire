@@ -15,6 +15,7 @@ from click_trace import ClickReader
 from east_telemetry import safe_fields as east_fields
 from fixture_telemetry import safe_fields as fixture_fields
 from native_telemetry import safe_fields as native_fields
+from shore_telemetry import safe_fields as shore_fields
 from trace_ids import recording_identity, trace_identity
 
 MAX_LINE = 1024 * 1024
@@ -216,6 +217,10 @@ class PlaytestReader:
             "day",
         )
         status = None
+        shore = shore_fields(_mapping(row.get("shore")))
+        if shore and event == "action" and row.get("control") in ("pause", "complete"):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         fixtures = fixture_fields(_mapping(row.get("fixtures")))
         if (
             fixtures
@@ -290,6 +295,9 @@ class PlaytestReader:
         if status is None:
             return None
         parts = [f"session={self.session_id}", f"run={run_id}", status, f"tick={tick}"]
+        if shore:
+            parts.extend(f"shore_{key}={value}" for key, value in shore.items())
+            return " ".join(parts)
         if fixtures:
             parts.extend(f"fixtures_{key}={value}" for key, value in fixtures.items())
             return " ".join(parts)

@@ -12,6 +12,8 @@ from fixture_telemetry import KEYS as FIXTURE_KEYS
 from fixture_telemetry import valid_field as fixture_valid_field
 from native_telemetry import KEYS as NATIVE_KEYS
 from native_telemetry import valid_field as native_valid_field
+from shore_telemetry import KEYS as SHORE_KEYS
+from shore_telemetry import valid_field as shore_valid_field
 from trace_ids import trace_identity
 
 SCHEMA = "citiesspire.click.v1"
@@ -24,6 +26,7 @@ STATE_KEYS = frozenset(
         *EAST_KEYS,
         *NATIVE_KEYS,
         *FIXTURE_KEYS,
+        *SHORE_KEYS,
         *NUMBERS,
         "tick",
         "west",
@@ -107,6 +110,8 @@ def _valid(row, session_id):
         return False
     if row["demo"] == "native":
         return all(native_valid_field(key, value) for key, value in state.items())
+    if row["demo"] == "shore":
+        return all(shore_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "fixtures":
         return all(fixture_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "east":
