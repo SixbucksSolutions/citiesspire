@@ -1,7 +1,11 @@
-//! Mandatory merge on the validated eastbound v1 corridor.
+//! Shared one-way motion for the eastbound merge and lane-policy comparisons.
 use serde_json::Value;
 mod motion;
+mod policies;
+mod policy_records;
 mod records;
+use policies::Policy;
+pub use policies::{Experiment, compare_lanes};
 
 #[derive(Clone, Debug)]
 struct Request {
@@ -15,6 +19,7 @@ struct Request {
 }
 
 struct Config {
+    policy: Policy,
     requests: Vec<Request>,
     gap: f64,
     accel: f64,
@@ -40,6 +45,7 @@ struct Pose {
 }
 
 struct Frame {
+    test: Option<Value>,
     step: usize,
     vehicles: Vec<Pose>,
     events: Vec<Value>,
@@ -102,6 +108,7 @@ impl Config {
                 .ok_or("Missing lane coordinate")?;
         }
         Ok(Self {
+            policy: Policy::Mandatory,
             requests,
             lane_y,
             gap: decimal(&motion["gap"])?,

@@ -138,5 +138,7 @@ builds rejected the four altered-ID files.
 
 This proves initialization for the supported cases. The
 [native queue](native-queue.md) and [native merge](native-merge.md) run
-through admission, movement and discharge. Workday demand, worker handoffs and the full standalone
+through admission, movement and discharge. The standalone
+[lane comparisons](native-weave.md) use two built-in driver scenarios.
+Workday demand, worker handoffs and the full standalone
 engine remain [separate stories](iterations.md#standalone-rust-core).

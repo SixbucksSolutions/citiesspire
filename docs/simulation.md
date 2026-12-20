@@ -315,6 +315,68 @@ equally to local and distributed work.
   active models, queued events and pending milestone inputs. Compare the first
   tick after loading and every subsequent tick to a continuous run.
 
+## Ownership, data access and scheduling
+
+**Reading an entity owned by another worker is an ordinary simulation
+operation.** A driver can ask for the leader ahead in a target lane
+even when the two vehicles have different owners. The same traffic rule
+must work on both sides of a partition. The driver never has to subscribe
+to a region, manage a replica or know a worker address.
+
+Keep three decisions separate.
+
+- **Authority.** One writer commits each fact. A vehicle can reserve two
+  lanes while keeping one motion state and one identity. A change of
+  owner must preserve both reservations and pending work.
+- **Interest.** Each operation declares the inputs and dependencies
+  it needs. Nearby vehicles are useful for following. A route decision
+  can depend on a closure across the bay. A geographic radius cannot
+  define the full set of valid reads.
+- **Execution.** Compute places jobs on available workers. An operation
+  can execute away from the owner and return a proposal for validation.
+  Use geography where it reduces data movement. Independent route queries
+  might instead run as batches on any available core.
+
+### What a read guarantees
+
+Identify the requested state by stable identity or query, world version,
+turn, movement substep and phase. Include the model's ordering point where
+a preceding decision in that phase is already visible. A follower may
+need a leader's newly committed position or a reservation just granted
+to another driver. A snapshot from the start of the tick can be too old.
+
+The engine must distinguish a valid empty answer, such as no leader,
+from a required result that has not arrived. It can wait, retry or
+recompute against the same inputs. Discard stale replies and coalesce
+duplicates. If the required state cannot be recovered, stop before
+commit and identify the missing dependency. Missing a wall-clock
+target may slow playback. It must never open a gap or choose a route.
+
+Allow direct shared reads, batched owner queries, versioned local copies
+and other transports behind that contract. A worker may keep a halo of
+nearby entities for speed. Correctness must also hold with a cold cache,
+no replica and no prior interest registration. Keep remote service
+selection open. Redis and Valkey are candidates for later measurement.
+The [MVP state decision](adr/0006-live-traffic-state.md) keeps authoritative
+traffic state in Rust. No per-vehicle database call is required.
+
+### Why locality is optional
+
+Terry's experience working on SpatialOS informed this design. Improbable's
+[public demonstration](https://www.youtube.com/watch?v=XXhxI4dKU_E&t=47s)
+shows colored groups of entities assigned to physics engines. A spatial
+split can suit local interactions. As interest expands across the whole
+world, maintaining every neighbor's updates can dominate the work.
+Treat entity counts as a possible first estimate. Compare measured work,
+communication and synchronization costs before changing the split.
+
+The [busy merge](busy-merge.md) exercises a scheduled transfer on shared
+state. It does not test a demand-driven scheduler or a message transport.
+For a future access test, put a leader and follower on different workers,
+vary the partition during a lane change, delay and reorder replies and
+disable local replicas. Require identical committed bytes to one worker.
+Measure waiting time, bytes moved and missed tick budgets separately.
+
 ## Entity identity and recording time
 
 Every entity needs **a stable creation key**. An authored junction can use a

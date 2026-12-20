@@ -2,7 +2,7 @@
 use super::{Config, Frame, Pose};
 use serde_json::{Value, json};
 
-fn rounded(value: f64) -> Result<f64, String> {
+pub(super) fn rounded(value: f64) -> Result<f64, String> {
     if !value.is_finite() {
         return Err("Nonfinite merge coordinate".into());
     }
@@ -11,7 +11,7 @@ fn rounded(value: f64) -> Result<f64, String> {
         .map_err(|_| "Invalid merge coordinate".into())
 }
 
-fn occupied(pose: &Pose) -> Vec<u8> {
+pub(super) fn occupied(pose: &Pose) -> Vec<u8> {
     pose.target
         .map_or_else(|| vec![pose.lane], |target| vec![pose.lane, target])
 }
@@ -285,6 +285,7 @@ mod tests {
         };
         let frames = vec![
             Frame {
+                test: None,
                 step: 0,
                 vehicles: vec![pose],
                 events: vec![],
@@ -292,6 +293,7 @@ mod tests {
                 braking: vec![0],
             },
             Frame {
+                test: None,
                 step: 1,
                 vehicles: vec![],
                 events: vec![json!({"event":"complete","slot":0})],
@@ -317,6 +319,7 @@ mod tests {
     fn seam_overlap_and_gap_use_rounded_public_coordinates() -> Result<(), String> {
         let (doc, cfg) = fixture()?;
         let frames = vec![Frame {
+            test: None,
             step: 0,
             vehicles: vec![
                 Pose {

@@ -1,6 +1,8 @@
 //! Stream one canonical UTF-8 report. A reference file is never simulation input.
 #![forbid(unsafe_code)]
 
+use serde_core::Serialize;
+use serde_json::ser::{CompactFormatter, Formatter};
 use std::env;
 use std::ffi::OsStr;
 use std::fs::File;
@@ -8,7 +10,40 @@ use std::io::{self, BufWriter, Read, Write};
 use std::process::ExitCode;
 use uuid::Uuid;
 
-const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case --passing|--weave [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+
+/// v2 uses Python's shortest decimal with scientific notation below 1e-4
+/// and two digits for small exponents. Keep the underlying f64 unchanged.
+struct TurnFormat;
+
+impl Formatter for TurnFormat {
+    fn write_f64<W: ?Sized + Write>(&mut self, writer: &mut W, value: f64) -> io::Result<()> {
+        if value.abs() > 0.0 && value.abs() < 1e-4 {
+            let scientific = format!("{value:e}");
+            let (mantissa, exponent) = scientific
+                .split_once('e')
+                .ok_or_else(|| io::Error::other("Missing decimal exponent"))?;
+            let power = exponent.parse::<i32>().map_err(io::Error::other)?;
+            write!(writer, "{mantissa}e{power:+03}")
+        } else {
+            CompactFormatter.write_f64(writer, value)
+        }
+    }
+}
+
+fn write_records(records: Vec<serde_json::Value>) -> Result<(), String> {
+    let mut output = BufWriter::new(io::stdout().lock());
+    for record in records {
+        record
+            .serialize(&mut serde_json::Serializer::with_formatter(
+                &mut output,
+                TurnFormat,
+            ))
+            .map_err(|e| e.to_string())?;
+        output.write_all(b"\n").map_err(|e| e.to_string())?;
+    }
+    output.flush().map_err(|e| e.to_string())
+}
 
 fn emit(out: &mut impl Write, record: &serde_json::Value) -> Result<(), String> {
     serde_json::to_writer(&mut *out, record).map_err(|e| e.to_string())?;
@@ -76,11 +111,24 @@ fn execute() -> Result<(), String> {
         [file, flag, options @ ..] if flag == "--queue" => return queue(file, options),
         [file, flag] if flag == "--merge" => {
             let data = read(file, traffic_case::input::LIMIT)?;
-            let mut output = BufWriter::new(io::stdout().lock());
-            for record in traffic_case::merge::run(&data)? {
-                emit(&mut output, &record)?;
-            }
-            return output.flush().map_err(|e| e.to_string());
+            return write_records(traffic_case::merge::run(&data)?);
+        }
+        [flag, options @ ..] if flag == "--passing" || flag == "--weave" => {
+            use traffic_case::merge::{Experiment, compare_lanes};
+            let seed = match options {
+                [] => 42,
+                [key, n] if key == "--seed" => n
+                    .to_str()
+                    .and_then(|s| s.parse::<i64>().ok())
+                    .ok_or("Invalid seed")?,
+                _ => return Err(HELP.into()),
+            };
+            let case = if flag == "--passing" {
+                Experiment::Passing
+            } else {
+                Experiment::Weave
+            };
+            return write_records(compare_lanes(case, seed)?);
         }
         // Host-only. Never attach these values to the deterministic case report.
         [flag] if flag == "--recording-ids" => serde_json::json!({
@@ -120,5 +168,22 @@ fn main() -> ExitCode {
             eprintln!("traffic-case: {error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tiny_speeds_retain_the_v2_decimal_convention() -> Result<(), String> {
+        let mut bytes = Vec::new();
+        let row = serde_json::json!([0.0, 5.4e-6, 1.42e-5, -0.00001, 0.0001, "5.4e-6"]);
+        row.serialize(&mut serde_json::Serializer::with_formatter(
+            &mut bytes, TurnFormat,
+        ))
+        .map_err(|e| e.to_string())?;
+        assert_eq!(bytes, br#"[0.0,5.4e-06,1.42e-05,-1e-05,0.0001,"5.4e-6"]"#);
+        Ok(())
     }
 }

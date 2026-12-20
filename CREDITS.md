@@ -82,6 +82,14 @@ For the separate bus connection we consulted the
 the section on the bus ramp. We used only the description of its
 function and location, with no reproduction of text or drawings.
 
+## SpatialOS and worker ownership
+
+Terry's engineering experience and Improbable's [SpatialOS demonstration](https://www.youtube.com/watch?v=XXhxI4dKU_E)
+informed the [discussion of worker locality](docs/simulation.md#ownership-data-access-and-scheduling).
+CitiesSpire treats geographic grouping as an optional optimization and
+requires deterministic access across workers. The design is independent.
+No SpatialOS source, footage or assets are included.
+
 ## Oakland and mainline checks
 
 For Oakland v002 we consulted the Metropolitan Transportation Commission

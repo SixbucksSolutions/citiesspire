@@ -21,6 +21,40 @@ different screen resolution, restores the normal startup behavior.
 Add `--minimized` to Busy merge, Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Exit lab, Input lab, Merge lab, Shore atlas, Reference lab, Native lab, Eastbound, Lane lab, Ramp lab, Bay Bridge workday, Roadworks, Two lefts, Street lab
 or Rule lab to start in the taskbar.
 
+## Compare Rust lane decisions
+
+Run `python -B prototypes/milestones/native_weave_demo.py` with Python
+3.15 and the stable Rust toolchain. Both panels show Rust traffic.
+The Python cases check the recording independently. Both panels show
+the same direction of travel. Gold marks car 0 and blue marks truck 1.
+
+**Pass** opens first. Use **Play** in the top bar for one stop at a
+time, or select a stop in the second row.
+
+| Stop | Step | What to compare |
+| --- | ---: | --- |
+| Merge | 266 | Both cars have cleared the required merge from ramp 3. |
+| Reserve | 306 | The lower car reserves lanes 2 and 1. The upper car stays behind the truck. |
+| Release | 353 | The lower car releases lane 2 only after its rear clears. |
+| Brake | 367 | A following car brakes. Compare the tradeoff with car 0’s shorter trip. |
+| Overtake | 381 | The lower car gets its front ahead of the truck. |
+| Final | 454 | Five trips finish per run. Compare 375 and 346 steps for car 0. |
+
+Choose **Check replay** at the top right to verify all 455 records.
+
+Choose **Weave** near the left end of the second row. The lower ramp
+truck arrives one movement step later. **Gap** pauses at 226. Compare
+the 14.46 and 12.66 openings with the 13.86 required. The upper car
+holds both lanes. The lower car waits. At **Cutoff** (248) it has run
+out of room to begin the change. At **Fork** (345) watch the upper
+car take the exit while the lower car continues through. Choose
+**Final** and **Check replay** to verify 396 records.
+
+The time and savings figures refer to the full run. Checking from an
+earlier stop verifies the whole recording. Switching cases creates a
+fresh run in the same session. See the [Rust comparison notes](../../docs/native-weave.md)
+for independent execution and deliberate fault checks.
+
 ## Move a boundary through a busy merge
 
 Run `python -B prototypes/milestones/busy_demo.py` with Python 3.15 and

@@ -1080,9 +1080,11 @@ units. Preserve lane order, geometry and ramp sides within each group.
 <a id="iteration-2--move-a-worker-boundary-through-a-busy-merge"></a>
 <a id="iteration-1--move-a-worker-boundary-through-a-busy-merge"></a>
 
-## Active demo — Move a worker boundary through a busy merge
+<a id="active-demo--move-a-worker-boundary-through-a-busy-merge"></a>
 
-**#0076.** [Busy merge](busy-merge.md) combines the ownership check
+## Accepted demo — Move a worker boundary through a busy merge
+
+**#0076 accepted.** [Busy merge](busy-merge.md) combines the ownership check
 from #0063 with the open weave from #0069. Nine vehicles change
 owners together. Two are using two lanes apiece.
 
@@ -1091,31 +1093,40 @@ Compare the two splits at the same step. Check reservations, IDs,
 turns and worst full tick cost. Native transfer and parallel scaling
 remain on #0092 and #0077.
 
+Terry verified all 764 saved records. All 30 trips finished and the
+two simultaneous lane reservations survived the handoff. Rebalancing
+the vehicle count did not reduce the measured worst tick in these runs.
+Keep [geographic grouping optional](simulation.md#ownership-data-access-and-scheduling).
+
+<a id="iteration-3--run-lane-changes-and-weaving-in-rust"></a>
+<a id="iteration-2--run-lane-changes-and-weaving-in-rust"></a>
+<a id="iteration-1--run-lane-changes-and-weaving-in-rust"></a>
+
+## Active demo — Run lane changes and weaving in Rust
+
+**#0088.** [Rust weave](native-weave.md) runs the five-trip passing
+comparison from #0073 and the two exit cases from #0069. The standalone
+executable uses the merge motion from #0087. It owns gap checks, lane
+reservations, driver time and the consequences of missing the exit.
+
+**Demo.** [Compare both decisions](../prototypes/milestones/README.md#compare-rust-lane-decisions).
+Inspect the held lanes and first rejected gap, then verify the 455
+passing and 396 weaving records against the accepted Python cases.
+
 ## Ready For Work
 
 The titles give pickup order. All three stories inherit P1 from #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0088 · Run lane changes and weaving in Rust | Can Rust reproduce both a voluntary pass and a missed exit? |
-| P2 | #0089 · Make route and exit decisions inside Rust | Can the standalone engine reroute without losing traveled history? |
-| P3 | #0068 · Watch a full exit back traffic onto the deck | Does a full receiving road stop upstream traffic until it has room? |
-
-<a id="iteration-3--run-lane-changes-and-weaving-in-rust"></a>
-<a id="iteration-2--run-lane-changes-and-weaving-in-rust"></a>
-
-## Iteration 1 — Run lane changes and weaving in Rust
-
-**#0088.** Bring the lane policies from #0073 and #0069 into the
-standalone Rust merge. Preserve driver inputs and tie breaks.
-
-**Demo.** Compare a voluntary pass, a rejected gap and a missed exit
-with the reference cases. Verify two-lane occupancy, driver times and
-committed records.
+| P1 | #0089 · Make route and exit decisions inside Rust | Can the standalone engine reroute without losing traveled history? |
+| P2 | #0068 · Watch a full exit back traffic onto the deck | Does a full receiving road stop upstream traffic until it has room? |
+| P3 | #0070 · Check every modeled lane connection on both shores | Does every required movement work in both clients, including island ramps? |
 
 <a id="iteration-3--make-route-and-exit-decisions-inside-rust"></a>
+<a id="iteration-2--make-route-and-exit-decisions-inside-rust"></a>
 
-## Iteration 2 — Make route and exit decisions inside Rust
+## Iteration 1 — Make route and exit decisions inside Rust
 
 **#0089.** Resolve the #0074 diversion and finite exits in Rust. Retain
 the entered roads, movement restrictions, report clock and routing ties.
@@ -1123,7 +1134,9 @@ the entered roads, movement restrictions, report clock and routing ties.
 **Demo.** Change the warning time. Check the first difference, route
 decision and completed or unserved trips against the accepted reference.
 
-## Iteration 3 — Watch a full exit back traffic onto the deck
+<a id="iteration-3--watch-a-full-exit-back-traffic-onto-the-deck"></a>
+
+## Iteration 2 — Watch a full exit back traffic onto the deck
 
 **#0068.** Compare the same trips, driver profiles and geometry with
 an open receiving road and a downstream blockage that clears at a
@@ -1132,6 +1145,16 @@ recorded step. Terry approved the eastbound reference on #0061.
 **Demo.** Track the stopped leader, free space and upstream queue as
 it reaches the deck and drains. Verify no driver enters a full exit
 and reconcile the final trip ledger.
+
+## Iteration 3 — Check every modeled lane connection on both shores
+
+**#0070.** Reconcile the two shore studies with the bounded workday.
+Include short Yerba Buena Island ramp connections. Leave the detailed
+plaza and remote feeder network in the separate stress tests.
+
+**Demo.** Select each approach and test the required and prohibited
+connections against actual vehicle paths in the map and headless records.
+Report any unreachable destination, missing movement or mistaken turn.
 
 ### Bay Bridge stories
 
@@ -1265,12 +1288,12 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-46 unscheduled cards remain, including 11 P1 stories in the [bridge list](#bay-bridge-stories).
-After #0056, walk through the MVP architecture with Terry (P2 #0111)
-and check whether the entity and worker interface with the engine
-uses language-independent messages (P2 #0112).
-After the interface review, compare the surveyed open source traffic engines with our
-MVP to identify gaps in Cities: Skylines 1 feature coverage (P2 #0110).
+45 unscheduled cards remain, including 10 P1 stories in the [bridge list](#bay-bridge-stories).
+After #0056, check the interface between workers and the engine
+for language-independent messaging (P2 #0112). Then walk through
+the MVP architecture with Terry (P2 #0111). Follow that review with
+a survey of open source traffic engines for gaps in Cities: Skylines 1
+feature coverage (P2 #0110).
 The other 32 are grouped below.
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are

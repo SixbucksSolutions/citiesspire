@@ -28,6 +28,8 @@ from native_queue_telemetry import KEYS as NATIVE_QUEUE_KEYS
 from native_queue_telemetry import valid_field as native_queue_valid_field
 from native_telemetry import KEYS as NATIVE_KEYS
 from native_telemetry import valid_field as native_valid_field
+from native_weave_telemetry import KEYS as NATIVE_WEAVE_KEYS
+from native_weave_telemetry import valid_field as native_weave_valid_field
 from oakland_telemetry import KEYS as OAKLAND_KEYS
 from oakland_telemetry import valid_field as oakland_valid_field
 from passing_telemetry import KEYS as PASSING_KEYS
@@ -56,6 +58,7 @@ STATE_KEYS = frozenset(
         *NATIVE_KEYS,
         *NATIVE_QUEUE_KEYS,
         *NATIVE_MERGE_KEYS,
+        *NATIVE_WEAVE_KEYS,
         *HANDOFF_KEYS,
         *PASSING_KEYS,
         *DIVERSION_KEYS,
@@ -161,6 +164,8 @@ def _valid(row, session_id):
         return all(passing_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "handoff":
         return all(handoff_valid_field(key, value) for key, value in state.items())
+    if row["demo"] == "native_weave":
+        return all(native_weave_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "native_merge":
         return all(native_merge_valid_field(key, value) for key, value in state.items())
     if row["demo"] == "native_queue":

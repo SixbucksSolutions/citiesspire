@@ -22,7 +22,9 @@ without Python. Python remains useful for reference cases and the map.
 loads four traffic cases and regenerates IDs without a Python runtime.
 It runs the [guided bridge queue](docs/native-queue.md) and the
 [eastbound merge](docs/native-merge.md) through the last departure.
-Lane choice and diversion still use Python for motion.
+The [Rust lane comparisons](docs/native-weave.md) reproduce a discretionary
+pass and a missed exit with the same committed records as Python. Diversion
+still uses Python for routing and motion.
 Thanks to the [Serde, BLAKE2 SIMD and UUID contributors](CREDITS.md#standalone-rust-reader).
 
 The [live storage study](docs/studies/0103-results.md) compares Rust

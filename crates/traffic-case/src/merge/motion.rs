@@ -1,5 +1,6 @@
-//! Full precision, front-first mandatory merge integration.
-use super::{Config, Frame, Pose};
+//! Full precision, front-first merge, pass and exit weave.
+use super::policies::{COOLDOWN, OPEN, PATIENCE, ROOM_GAIN, STOP_X, THRESHOLD, last_start};
+use super::{Config, Frame, Policy, Pose};
 use crate::leader::{Row, nearest_index};
 use serde_json::{Value, json};
 
@@ -12,6 +13,10 @@ struct Body {
     speed: f64,
     start: f64,
     braking: bool,
+    optional: bool,
+    last: Option<usize>,
+    delayed: usize,
+    committed: bool,
 }
 
 impl Body {
@@ -66,10 +71,10 @@ fn room(cfg: &Config, cars: &[Body], rows: &[Row], own: usize, lane: u8) -> f64 
     })
 }
 
-fn safe_change(cfg: &Config, cars: &[Body], own: usize) -> bool {
+fn safe_change(cfg: &Config, cars: &[Body], own: usize, target: u8) -> bool {
     let body = &cars[own];
     cars.iter().enumerate().all(|(i, other)| {
-        if i == own || !other.occupies(2) {
+        if i == own || !other.occupies(target) {
             return true;
         }
         let (clearance, speed) = if other.x >= body.x {
@@ -87,23 +92,132 @@ fn safe_change(cfg: &Config, cars: &[Body], own: usize) -> bool {
     })
 }
 
-fn reserve(cfg: &Config, cars: &mut [Body], yielded: &mut [bool], events: &mut Vec<Value>) {
+fn neighbor(cars: &[Body], own: usize, lane: u8, ahead: bool) -> Option<&Body> {
+    let x = cars[own].x;
+    cars.iter()
+        .enumerate()
+        .filter(|(i, c)| *i != own && c.occupies(lane) && (c.x >= x) == ahead)
+        .map(|(_, c)| c)
+        .min_by(|a, b| {
+            let order = a.x.total_cmp(&b.x);
+            (if ahead { order } else { order.reverse() }).then(a.slot.cmp(&b.slot))
+        })
+}
+
+fn wants_pass(cfg: &Config, cars: &mut [Body], i: usize, step: usize) -> bool {
+    let car = &cars[i];
+    let r = &cfg.requests[car.slot];
+    let target = 3 - car.lane;
+    let Some(leader) = neighbor(cars, i, car.lane, true) else {
+        cars[i].delayed = 0;
+        return false;
+    };
+    let leader_top = cfg.requests[leader.slot].top;
+    if leader_top >= r.top {
+        cars[i].delayed = 0;
+        return false;
+    }
+    let target_top = neighbor(cars, i, target, true)
+        .map_or(r.top, |front| r.top.min(cfg.requests[front.slot].top));
+    let distance = cfg.end - car.x;
+    let predicted = distance * (leader_top.recip() - target_top.recip());
+    let car = &mut cars[i];
+    car.delayed += 1;
+    if car.x + cfg.change + r.length >= cfg.end
+        || car.delayed < PATIENCE
+        || predicted < f64::from(THRESHOLD)
+        || car.last.is_some_and(|last| step - last < COOLDOWN)
+    {
+        return false;
+    }
+    let lane = car.lane;
+    let rows = leader_rows(cars);
+    room(cfg, cars, &rows, i, target) > room(cfg, cars, &rows, i, lane) + f64::from(ROOM_GAIN)
+}
+
+/// Capture what the driver saw before movement. Keep one definitive
+/// cutoff decision so later gaps cannot retroactively change the route.
+fn weave_test(
+    cfg: &Config,
+    cars: &[Body],
+    i: usize,
+    step: usize,
+    eligible: bool,
+    safe: bool,
+) -> Value {
+    let car = &cars[i];
+    let front = neighbor(cars, i, 2, true);
+    let back = neighbor(cars, i, 2, false);
+    let gap = |lead: &Body| lead.x - cfg.requests[lead.slot].length - car.x;
+    let needed = |v: f64| cfg.gap + v.powi(2) / (2.0 * cfg.brake) + v;
+    // Python records the minimum bumper clearance across leaders, including
+    // different-length bodies, independently of the lane-change safety test.
+    let following = cars
+        .iter()
+        .enumerate()
+        .filter(|(j, c)| *j != i && c.occupies(1) && c.x >= car.x)
+        .map(|(_, c)| gap(c))
+        .min_by(f64::total_cmp);
+    json!({"step":step,"slot":car.slot,"x":car.x,"speed":car.speed,
+        "lanes":[car.lane],"eligible":eligible,"safe":safe,
+        "front_slot":front.map(|c|c.slot),"back_slot":back.map(|c|c.slot),
+        "front_gap":front.map(gap),"back_gap":back.map(|c|car.x-cfg.requests[car.slot].length-c.x),
+        "front_required":needed(car.speed),"back_required":back.map(|c|needed(c.speed)),
+        "following_gap":following,
+        "decision":if !eligible {"committed_through"} else if safe {"start"}else{"hold"}})
+}
+
+fn reserve(
+    cfg: &Config,
+    cars: &mut [Body],
+    yielded: &mut [bool],
+    events: &mut Vec<Value>,
+    step: usize,
+) -> Option<Value> {
+    let mut test = None;
     for i in front_order(cars) {
-        if cars[i].target.is_some() || cars[i].lane != 3 || cars[i].x < cfg.merge_start {
+        if cars[i].target.is_some() || cars[i].committed {
             continue;
         }
         let slot = cars[i].slot;
-        if safe_change(cfg, cars, i) {
-            cars[i].target = Some(2);
+        let source = cars[i].lane;
+        let (target, optional, safe) = if source == 3 {
+            if cars[i].x < cfg.merge_start {
+                continue;
+            }
+            (2, false, safe_change(cfg, cars, i, 2))
+        } else if slot == 0
+            && cfg.policy == Policy::Weave
+            && source == 1
+            && cars[i].x >= cfg.merge_end
+        {
+            let eligible = cars[i].x <= last_start(cfg, &cfg.requests[slot]);
+            let safe = safe_change(cfg, cars, i, 2);
+            test = Some(weave_test(cfg, cars, i, step, eligible, safe));
+            if !eligible {
+                cars[i].committed = true;
+                continue;
+            }
+            (2, false, safe)
+        } else if slot == 0
+            && matches!(cfg.policy, Policy::Passing { enabled: true })
+            && wants_pass(cfg, cars, i, step)
+        {
+            (3 - source, true, safe_change(cfg, cars, i, 3 - source))
+        } else {
+            continue;
+        };
+        if safe {
+            cars[i].target = Some(target);
             cars[i].start = cars[i].x;
-            events.push(
-                json!({"event":"start","slot":slot,"reason":"required","source":3,"target":2}),
-            );
-        } else if !yielded[slot] {
+            cars[i].optional = optional;
+            events.push(json!({"event":"start","slot":slot,"reason":if optional{"optional"}else{"required"},"source":source,"target":target}));
+        } else if !yielded[slot] && cfg.policy != Policy::Weave {
             yielded[slot] = true;
             events.push(json!({"event":"yield","slot":slot,"reason":"gap"}));
         }
     }
+    test
 }
 
 fn move_bodies(
@@ -111,6 +225,7 @@ fn move_bodies(
     cars: &mut [Body],
     events: &mut Vec<Value>,
     braking: &mut Vec<usize>,
+    step: usize,
 ) -> Vec<usize> {
     let mut completed = Vec::new();
     let mut rows = leader_rows(cars);
@@ -125,6 +240,9 @@ fn move_bodies(
             available =
                 available.min(cfg.merge_end - cfg.change - request.length - car.x - cfg.gap);
         }
+        if matches!(cfg.policy, Policy::Passing { .. }) && step < OPEN {
+            available = available.min(f64::from(STOP_X) - car.x);
+        }
         let mut speed = request
             .top
             .min(car.speed + cfg.accel)
@@ -135,6 +253,9 @@ fn move_bodies(
         let is_braking = speed < car.speed - cfg.braking_delta;
         if is_braking && !car.braking {
             braking.push(car.slot);
+            if cfg.policy != Policy::Mandatory {
+                events.push(json!({"event":"brake","slot":car.slot}));
+            }
         }
         car.braking = is_braking;
         car.speed = speed;
@@ -155,7 +276,8 @@ fn move_bodies(
         if let Some(target) = car.target
             && car.x - request.length >= car.start + cfg.change
         {
-            events.push(json!({"event":"finish","slot":car.slot,"reason":"required","source":car.lane,"target":target}));
+            events.push(json!({"event":"finish","slot":car.slot,"reason":if car.optional{"optional"}else{"required"},"source":car.lane,"target":target}));
+            car.last = Some(step);
             car.lane = target;
             car.target = None;
         }
@@ -203,6 +325,10 @@ pub(super) fn run(cfg: &Config) -> Result<Vec<Frame>, String> {
                     speed: 0.0,
                     start: 0.0,
                     braking: false,
+                    optional: false,
+                    last: None,
+                    delayed: 0,
+                    committed: false,
                 });
                 false
             } else {
@@ -211,13 +337,14 @@ pub(super) fn run(cfg: &Config) -> Result<Vec<Frame>, String> {
         });
         let mut events = Vec::new();
         let mut braking = Vec::new();
-        reserve(cfg, &mut cars, &mut yielded, &mut events);
-        let completed = move_bodies(cfg, &mut cars, &mut events, &mut braking);
+        let test = reserve(cfg, &mut cars, &mut yielded, &mut events, step);
+        let completed = move_bodies(cfg, &mut cars, &mut events, &mut braking, step);
         completed_count += completed.len();
         cars.retain(|c| c.lane != 0);
         let mut vehicles: Vec<_> = cars.iter().map(|c| c.pose(cfg)).collect();
         vehicles.sort_by_key(|p| p.slot);
         frames.push(Frame {
+            test,
             step,
             vehicles,
             events,
@@ -228,7 +355,7 @@ pub(super) fn run(cfg: &Config) -> Result<Vec<Frame>, String> {
             return Ok(frames);
         }
     }
-    Err("Mandatory merge did not drain within max_steps".into())
+    Err("Merge did not drain within max_steps".into())
 }
 
 #[cfg(test)]
@@ -238,6 +365,7 @@ mod tests {
 
     fn config() -> Config {
         Config {
+            policy: Policy::Mandatory,
             requests: (0..3)
                 .map(|slot| Request {
                     slot,
@@ -272,6 +400,76 @@ mod tests {
             speed: 0.0,
             start: 0.0,
             braking: false,
+            optional: false,
+            last: None,
+            delayed: 0,
+            committed: false,
+        }
+    }
+
+    #[test]
+    fn optional_pass_observes_pressure_cooldown_and_rear_safety() {
+        let mut cfg = config();
+        cfg.requests[1].top = 1.8;
+        let mut cars = vec![body(0, 100.0, 2), body(1, 130.0, 2), body(2, 50.0, 1)];
+        cars[0].last = Some(10);
+        for step in 11..10 + COOLDOWN {
+            assert!(!wants_pass(&cfg, &mut cars, 0, step));
+        }
+        assert!(wants_pass(&cfg, &mut cars, 0, 10 + COOLDOWN));
+        cars[2].x = 80.0;
+        cfg.policy = Policy::Passing { enabled: true };
+        let mut events = Vec::new();
+        let mut yielded = [false; 3];
+        reserve(&cfg, &mut cars, &mut yielded, &mut events, 51);
+        assert_eq!(cars[0].target, None);
+        assert_eq!(events[0]["event"], "yield");
+        cars[2].x = 50.0;
+        reserve(&cfg, &mut cars, &mut yielded, &mut events, 52);
+        assert_eq!(cars[0].target, Some(1));
+        assert_eq!(events[1]["reason"], "optional");
+        let mut other = vec![body(0, 100.0, 2), body(1, 130.0, 2)];
+        for step in 0..PATIENCE - 1 {
+            assert!(!wants_pass(&cfg, &mut other, 0, step));
+        }
+        assert!(wants_pass(&cfg, &mut other, 0, PATIENCE - 1));
+        other[1].x = 90.0;
+        assert!(!wants_pass(&cfg, &mut other, 0, PATIENCE));
+        assert_eq!(other[0].delayed, 0);
+    }
+
+    #[test]
+    fn last_safe_start_and_no_late_retry() -> Result<(), String> {
+        let mut cfg = config();
+        cfg.policy = Policy::Weave;
+        let limit = last_start(&cfg, &cfg.requests[0]);
+        let mut events = Vec::new();
+        let mut yielded = [false; 3];
+        let mut cars = vec![body(0, limit, 1)];
+        let accept =
+            reserve(&cfg, &mut cars, &mut yielded, &mut events, 0).ok_or("Missing decision")?;
+        assert_eq!(accept["decision"], "start");
+        assert_eq!(cars[0].target, Some(2));
+        let mut cars = vec![body(0, limit.next_up(), 1)];
+        let miss =
+            reserve(&cfg, &mut cars, &mut yielded, &mut events, 0).ok_or("Missing cutoff")?;
+        assert_eq!(miss["safe"], true);
+        assert_eq!(miss["decision"], "committed_through");
+        assert!(reserve(&cfg, &mut cars, &mut yielded, &mut events, 1).is_none());
+        assert_eq!(cars[0].target, None);
+        Ok(())
+    }
+
+    #[test]
+    fn nearest_front_and_rear_ties_ignore_storage_order() {
+        let mut cars = vec![body(0, 120.0, 1), body(2, 160.0, 2), body(1, 160.0, 2)];
+        for (x, ahead) in [(160.0, true), (105.0, false)] {
+            cars[1].x = x;
+            cars[2].x = x;
+            for _ in 0..2 {
+                assert_eq!(neighbor(&cars, 0, 2, ahead).map(|b| b.slot), Some(1));
+                cars.swap(1, 2);
+            }
         }
     }
 
@@ -282,7 +480,7 @@ mod tests {
         let mut cars = vec![body(1, 60.0, 3), body(0, 60.0, 3)];
         let mut yielded = vec![false; 3];
         let mut events = Vec::new();
-        reserve(&cfg, &mut cars, &mut yielded, &mut events);
+        reserve(&cfg, &mut cars, &mut yielded, &mut events, 0);
         assert_eq!(
             events,
             vec![
@@ -323,11 +521,11 @@ mod tests {
             }
             for (i, candidate) in cars.iter().enumerate() {
                 if candidate.lane == 3 {
-                    assert!(safe_change(&cfg, &cars, i));
+                    assert!(safe_change(&cfg, &cars, i, 2));
                 }
             }
             let mut events = Vec::new();
-            reserve(&cfg, &mut cars, &mut [false; 4], &mut events);
+            reserve(&cfg, &mut cars, &mut [false; 4], &mut events, 0);
             assert_eq!(events.len(), 2);
             assert_eq!(events[0]["event"], "start");
             assert_eq!(events[0]["slot"], 0);
@@ -341,16 +539,16 @@ mod tests {
     fn safety_includes_exact_stopping_room_for_both_neighbors() {
         let cfg = config();
         let mut cars = vec![body(0, 60.0, 3), body(1, 100.0, 2), body(2, 39.0, 2)];
-        assert!(safe_change(&cfg, &cars, 0));
+        assert!(safe_change(&cfg, &cars, 0, 2));
         cars[2].x = 39.0_f64.next_up();
-        assert!(!safe_change(&cfg, &cars, 0));
+        assert!(!safe_change(&cfg, &cars, 0, 2));
         cars[2].x = 0.0;
         cars[0].speed = 2.0;
         let threshold = 2.0_f64.powi(2) / (2.0 * cfg.brake) + 2.0;
         cars[1].x = cars[0].x + 14.0 + cfg.gap + threshold;
-        assert!(safe_change(&cfg, &cars, 0));
+        assert!(safe_change(&cfg, &cars, 0, 2));
         cars[1].x = cars[1].x.next_down();
-        assert!(!safe_change(&cfg, &cars, 0));
+        assert!(!safe_change(&cfg, &cars, 0, 2));
     }
 
     #[test]
@@ -360,10 +558,10 @@ mod tests {
         let mut cars = vec![body(0, stop, 3), body(1, stop, 2)];
         let mut yielded = vec![false; 3];
         let mut events = Vec::new();
-        reserve(&cfg, &mut cars, &mut yielded, &mut events);
-        reserve(&cfg, &mut cars, &mut yielded, &mut events);
+        reserve(&cfg, &mut cars, &mut yielded, &mut events, 0);
+        reserve(&cfg, &mut cars, &mut yielded, &mut events, 0);
         assert_eq!(events.len(), 1);
-        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new());
+        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new(), 0);
         assert!(cars[0].x <= stop && cars[0].speed.abs() < f64::EPSILON);
     }
 
@@ -375,18 +573,18 @@ mod tests {
         car.start = 0.0;
         let mut cars = vec![car];
         let mut events = Vec::new();
-        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new());
+        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new(), 0);
         assert_eq!(cars[0].target, Some(2));
         assert!(events.is_empty());
         cars[0].x = 86.0;
-        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new());
+        move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new(), 0);
         assert_eq!(cars[0].lane, 2);
         assert_eq!(cars[0].target, None);
         cars[0].x = cfg.end;
-        assert!(move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new()).is_empty());
+        assert!(move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new(), 0).is_empty());
         cars[0].x = cfg.end + 14.0;
         assert_eq!(
-            move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new()),
+            move_bodies(&cfg, &mut cars, &mut events, &mut Vec::new(), 0),
             vec![0]
         );
     }
