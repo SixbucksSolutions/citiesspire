@@ -7,6 +7,7 @@ from click_trace import ClickLog
 
 _OWNERS = {
     "native_commute": "p",
+    "native_policy": "p",
     "native_trip": "p",
     "native_day": "p",
     "native_peak": "p",
@@ -195,6 +196,7 @@ def _snapshot(app, demo, initial_run):
         "stream",
         "native_handoff",
         "native_commute",
+        "native_policy",
         "native_trip",
         "native_day",
         "native_peak",

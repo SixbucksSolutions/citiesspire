@@ -28,6 +28,7 @@ from native_demand_telemetry import safe_fields as native_demand_fields
 from native_handoff_telemetry import safe_fields as native_handoff_fields
 from native_merge_telemetry import safe_fields as native_merge_fields
 from native_peak_telemetry import safe_fields as native_peak_fields
+from native_policy_telemetry import safe_fields as native_policy_fields
 from native_queue_telemetry import safe_fields as native_queue_fields
 from native_restore_telemetry import safe_fields as native_restore_fields
 from native_route_telemetry import safe_fields as native_route_fields
@@ -268,6 +269,14 @@ class PlaytestReader:
         native_commute = native_commute_fields(_mapping(row.get("native_commute")))
         if (
             native_commute
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
+        native_policy = native_policy_fields(_mapping(row.get("native_policy")))
+        if (
+            native_policy
             and event == "action"
             and row.get("control") in ("pause", "complete")
         ):
@@ -533,6 +542,11 @@ class PlaytestReader:
         if native_commute:
             parts.extend(
                 f"native_commute_{key}={value}" for key, value in native_commute.items()
+            )
+            return " ".join(parts)
+        if native_policy:
+            parts.extend(
+                f"native_policy_{key}={value}" for key, value in native_policy.items()
             )
             return " ".join(parts)
         if native_trip:

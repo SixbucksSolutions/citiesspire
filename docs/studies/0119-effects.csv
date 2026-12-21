@@ -1,0 +1,4 @@
+reference,variant,earlier,later,same,steps_gained,steps_lost,net_saved_steps,selected_saved_steps,other_saved_steps,brake_starts_delta,waiting_steps_delta,most_saved_direction,most_saved_slot,most_saved_steps,most_delayed_direction,most_delayed_slot,most_delayed_signed_steps
+mixed,toggle,51226,41124,138650,5173390,5221189,-47799,33,-47832,88796,-1238219,west,30270,2747,west,33355,-2281
+mandatory,mixed,104579,77093,49328,16914436,11737317,5177119,48,5177071,208770,-696920,west,27785,2046,west,42705,-2010
+mandatory,all,89292,114099,27609,17801348,22997435,-5196087,95,-5196182,1698673,5973029,east,78884,3079,west,11405,-1939

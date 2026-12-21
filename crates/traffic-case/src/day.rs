@@ -2,6 +2,7 @@
 mod follow;
 mod motion;
 mod network;
+mod policy;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Counts {
@@ -19,7 +20,7 @@ use crate::{
     workday::{self, Request},
 };
 use ledger::{Ledger, frame};
-use motion::{Event, Pose, Road};
+use motion::{Event, LaneEvent, Pass, Pose, Road};
 use network::Network;
 use serde_json::{Value, json};
 use std::{fs, path::Path, time::Instant};
@@ -52,6 +53,8 @@ impl Counts {
 #[derive(Default)]
 struct Batch {
     decisions: [Option<follow::Decision>; STEPS],
+    lateral: [Vec<LaneEvent>; STEPS],
+    passes: [Vec<Pass>; STEPS],
     counts: [Counts; STEPS],
     bodies: Vec<Pose>,
     changes: Vec<Event>,
@@ -79,6 +82,9 @@ impl Batch {
                 &mut self.changes,
             )?;
             self.decisions[sub] = road.decision;
+            self.lateral[sub].clone_from(&road.lane_events);
+            self.passes[sub].clear();
+            self.passes[sub].extend_from_slice(road.active_passes());
             self.ends[sub] = (self.bodies.len(), self.changes.len());
         }
         Ok(start.elapsed().as_nanos())
@@ -132,6 +138,7 @@ fn full_day(
     net: &[Network; 2],
     trips: &[Vec<Request>; 2],
     mut tracks: Option<&mut [follow::Track; 2]>,
+    mut experiment: Option<&mut policy::Experiment>,
 ) -> Result<Value, String> {
     let make = || -> Result<_, String> {
         let mut roads = [
@@ -143,10 +150,18 @@ fn full_day(
                 road.selected = Some(track.slot);
             }
         }
+        if let Some(test) = &experiment {
+            for road in &mut roads {
+                road.set_policy(test.policy);
+            }
+        }
         Ok(roads)
     };
-    let setup = json!({"scenario":"full_day","model":"gateway-day-v1","route_policy":"slot-routes-v1","steps_per_tick":STEPS,
+    let mut setup = json!({"scenario":"full_day","model":"gateway-day-v1","route_policy":"slot-routes-v1","steps_per_tick":STEPS,
     "day_seconds":DAY,"safety_seconds":LIMIT,"networks":net.each_ref().map(ledger::layout)});
+    if let Some(test) = &experiment {
+        test.configure(&mut setup);
+    }
     let mut book = [
         Ledger::new(&net[0], trips[0].len()),
         Ledger::new(&net[1], trips[1].len()),
@@ -211,6 +226,9 @@ fn full_day(
                 let active = counts[0].active + counts[1].active;
                 cleared = elapsed >= MIDNIGHT && active + counts[0].offmap + counts[1].offmap == 0;
                 let terminal = cleared || (second + 1 == LIMIT && sub + 1 == STEPS);
+                if let Some(test) = &mut experiment {
+                    test.observe(steps, terminal, [one, two], net, trips)?;
+                }
                 let sampled = elapsed.is_multiple_of(if elapsed <= MIDNIGHT {
                     300 * STEPS
                 } else {
@@ -326,7 +344,7 @@ fn full_day(
 /// Run each original request through its assigned path. Keep the exact final
 /// rear-clearance step, or persist the unfinished ledger at the safety limit.
 pub fn check(dir: &Path) -> Result<Value, String> {
-    run(dir, None)
+    run(dir, None, None)
 }
 
 /// Follow one zero-based request slot in each direction of the seed-42 day.
@@ -334,10 +352,21 @@ pub fn follow_day(dir: &Path, slots: [u32; 2]) -> Result<Value, String> {
     if slots[0] >= 117_000 || slots[1] >= 114_000 {
         return Err("Expected west slot 0..116999 and east slot 0..113999".into());
     }
-    run(dir, Some(slots))
+    run(dir, Some(slots), None)
 }
 
-fn run(dir: &Path, slots: Option<[u32; 2]>) -> Result<Value, String> {
+/// Keep the workday identical except for discretionary passing permission.
+/// Tracking an odd west slot changes permission only in the toggle case.
+pub fn policy_day(dir: &Path, mode: &str, west_slot: Option<u32>) -> Result<Value, String> {
+    let experiment = policy::Experiment::new(mode, west_slot)?;
+    run(dir, None, Some(experiment))
+}
+
+fn run(
+    dir: &Path,
+    slots: Option<[u32; 2]>,
+    mut experiment: Option<policy::Experiment>,
+) -> Result<Value, String> {
     fs::create_dir(dir).map_err(|e| format!("Create new full-day directory: {e}"))?;
     let start = Instant::now();
     let net = [Network::new(true)?, Network::new(false)?];
@@ -346,7 +375,10 @@ fn run(dir: &Path, slots: Option<[u32; 2]>) -> Result<Value, String> {
     let mut tracks = slots.map(|ids| {
         std::array::from_fn(|i| follow::Track::new(&net[i], &trips[i][ids[i] as usize]))
     });
-    let mut report = full_day(dir, &net, &trips, tracks.as_mut())?;
+    let mut report = full_day(dir, &net, &trips, tracks.as_mut(), experiment.as_mut())?;
+    if let Some(test) = experiment {
+        report["policy"] = test.save(dir, &net, &trips)?;
+    }
     report["run_ns"] = json!(start.elapsed().as_nanos());
     if let Some(tracks) = tracks
         && report["cleared"] == true

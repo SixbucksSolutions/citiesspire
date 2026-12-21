@@ -12,6 +12,9 @@ use crate::{
 };
 use std::collections::VecDeque;
 
+mod passing;
+pub(super) use passing::{LaneEvent, Pass, Policy};
+
 #[cfg(test)]
 mod tests;
 
@@ -61,11 +64,6 @@ impl Body {
             .get(usize::from(self.leg) + 1)
             .copied()
     }
-
-    fn advance(&mut self, limit: i32, following: bool) {
-        self.speed = next_speed(self.speed, self.truck, limit - self.front, following);
-        self.front += self.speed;
-    }
 }
 
 #[derive(Default)]
@@ -79,6 +77,10 @@ struct Lane {
     // turn. A slot check distinguishes it from later arrivals at a merge.
     crossing: Option<(usize, u32)>,
     reserved_exit: bool,
+    // At most one pass reserves a given deck section at a time.
+    locked: bool,
+    changing: Option<u32>,
+    hold: Option<Limit>,
 }
 
 pub(super) struct Road<'a> {
@@ -92,6 +94,8 @@ pub(super) struct Road<'a> {
     pub(super) selected: Option<u32>,
     pub(super) decision: Option<Decision>,
     selected_link: Option<usize>,
+    passing: passing::Passing,
+    pub(super) lane_events: Vec<LaneEvent>,
 }
 
 impl<'a> Road<'a> {
@@ -139,6 +143,8 @@ impl<'a> Road<'a> {
             selected: None,
             decision: None,
             selected_link: None,
+            passing: passing::Passing::new(net, west),
+            lane_events: Vec::new(),
         })
     }
 
@@ -270,8 +276,9 @@ impl<'a> Road<'a> {
     }
 
     fn move_lane(&mut self, link: usize, poses: &mut Vec<Pose>, events: &mut Vec<Event>) -> usize {
-        // Keep selection checks out of the per-body loop on every other lane.
-        if self.selected_link == Some(link) {
+        // Keep observation and lateral holds out of the ordinary hot loop.
+        let lane = &self.lanes[link];
+        if self.selected_link == Some(link) || lane.hold.is_some() || lane.changing.is_some() {
             self.advance_lane::<true>(link, poses, events)
         } else {
             self.advance_lane::<false>(link, poses, events)
@@ -328,13 +335,26 @@ impl<'a> Road<'a> {
         let lead_pose = poses.len();
         let mut following = continuation;
         for body in &mut lane.bodies {
+            // The changing car has one pose. Its pre-movement rear is a
+            // conservative moving limit for the other lane's first follower.
+            if FOLLOW
+                && let Some(held) = lane.hold
+                && body.front <= held.front
+                && held.front < limit.front
+            {
+                limit = held;
+                following = true;
+            }
             let reserved = !following && lane.reserved_exit;
             let before = body.position(link);
-            if reserved {
-                body.front += body.speed;
-            } else {
-                body.advance(limit.front, following);
+            if !reserved {
+                body.speed =
+                    next_speed(body.speed, body.truck, limit.front - body.front, following);
+                if FOLLOW && lane.changing == Some(body.slot) {
+                    body.speed = body.speed.min(passing::longitudinal_cap());
+                }
             }
+            body.front += body.speed;
             if FOLLOW && self.selected == Some(body.slot) {
                 self.decision = Some(Decision {
                     slot: body.slot,
@@ -413,6 +433,11 @@ impl<'a> Road<'a> {
             .filter(|&slot| self.selected_link.is_none() && (slot as usize) < self.requested)
             .map(Decision::wait);
         self.admit(step, events);
+        if self.passing.policy != Policy::Mandatory || !self.active_passes().is_empty() {
+            self.pass(step)?;
+        } else {
+            self.lane_events.clear();
+        }
         self.reserve(step);
         let before = poses.len();
         let mut stopped = 0;

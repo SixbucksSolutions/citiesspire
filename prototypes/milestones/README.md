@@ -44,6 +44,50 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Compare four lane policies
+
+[Pass lab](../../docs/lane-policies.md) compares four native runs. Use
+Python 3.15 from the repository root and a fresh folder with at least
+2 GB free for the recordings. The run and audit can take several minutes.
+
+```powershell
+$case = Join-Path $env:TEMP ("passes-" + [guid]::NewGuid())
+python -B prototypes/milestones/native_policy_run.py "$case" --slot 11753
+if ($LASTEXITCODE) { throw "Check the incomplete comparison before continuing" }
+python -B prototypes/milestones/native_policy_study.py "$case"
+if ($LASTEXITCODE) { throw "Review the recorded evidence" }
+python -B prototypes/milestones/native_policy_demo.py "$case"
+```
+
+The runner builds the frozen release and invokes
+`traffic-case --policy-day MODE NEW_DIRECTORY WEST_SLOT` separately for
+`mandatory`, `mixed`, `all` and `toggle`. Each invocation runs one and two
+workers. The optional slot chooses an odd-numbered westbound request.
+Use the same slot for all four commands. The toggle case alone changes
+permission for that slot. Different slots may produce no pass.
+
+For manual runs use the mode names as subdirectories. Run
+`python -B prototypes/milestones/native_policy_reference.py "$case" --save`
+once to write the audit after all four succeed. Omit `--save` to audit
+again. The study command accepts `--csv NEW_FILE` for a local export of
+693,000 matched trip pairs with full IDs. Keep the raw files private.
+To reproduce the outcome-blind selection, run
+`cargo test --release --frozen -p traffic-case --lib first_morning_opportunity -- --ignored --nocapture`.
+
+1. **Play** pauses at **Before**. The selected car has the same position
+   in both runs. **Pull out** shows the two cyan reservations. Use the
+   arrows to inspect one 1/12-second movement, or play to **Lane clear**.
+2. Compare **Alongside**, **Return** and **Back in**. Each lane change
+   holds two lanes for three seconds. The truck is drawn only during
+   the observed pass. Other traffic is simulated off camera.
+3. At **First exit**, compare the two routes. **Arrivals** shows both
+   trips complete. The lower panels always show full-trip outcomes.
+   **Midnight** and **Clear** show the four complete ledgers.
+4. **Mixed** and **All eligible** compare those policies to required
+   maneuvers only. **One driver** compares mixed with the extra permission.
+   **Check replay** rereads the four day and policy files against their
+   verified receipts. New movement requires a fresh native run.
+
 ## Follow two individual trips
 
 [Trip lab](../../docs/two-commutes.md) replays two vehicles at full

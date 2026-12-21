@@ -19,9 +19,10 @@ and routes. At midnight 761 are still travelling. The last one clears
 [Trip lab](docs/two-commutes.md) follows an individual morning car
 and evening truck. Compare how much room each had to brake and
 check both trips against the headless recording.
-The [next questions](docs/iterations.md#bay-bridge-workday-at-full-resolution)
-are about individual drivers. Did switching lanes help? What did it cost
-the drivers behind them?
+[Pass lab](docs/lane-policies.md) changes one driver’s permission
+to pass. That car arrived 2.75 seconds earlier. The truck it passed
+arrived 5 seconds later. Compare all 231,000 trips across four policies
+in this [synthetic experiment](docs/iterations.md#bay-bridge-workday-at-full-resolution).
 
 **Project stage — early prototypes.** The [standalone Rust reader](docs/native-inputs.md)
 loads four traffic cases and regenerates IDs without a Python runtime.

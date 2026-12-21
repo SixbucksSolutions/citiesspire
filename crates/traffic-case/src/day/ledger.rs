@@ -158,24 +158,26 @@ pub(super) fn frame(
             return Err("Wrong vehicle or stop count at inspection".into());
         }
         // Travel coordinates increase toward the destination on either side.
-        let deck: Vec<_> = net
-            .links
-            .iter()
-            .map(|link| {
-                if !link.key.contains(".deck.") {
-                    return None;
+        // Count a passing driver once, on the lane of their committed
+        // pose. The nominal route lane can differ during an overtake.
+        let mut deck = vec![None; net.links.len()];
+        for (route, path) in net.paths.iter().enumerate() {
+            for &link in path {
+                let key = &net.links[link].key;
+                if !key.contains(".deck.") {
+                    continue;
                 }
-                match link.key.rsplit('.').next()? {
-                    "1" => Some(0),
-                    "2" => Some(3_040_000),
-                    "3" => Some(4_160_000),
-                    _ => None,
-                }
-            })
-            .collect();
+                let start = match key.rsplit('.').next() {
+                    Some("1") => 0,
+                    Some("2") => 3_040_000,
+                    Some("3") => 4_160_000,
+                    _ => return Err("Unknown deck section".into()),
+                };
+                deck[link] = Some((usize::from(net.lane(route) - 1), start));
+            }
+        }
         for p in poses[side] {
-            if let Some(start) = deck[p.link] {
-                let lane = usize::from(net.lane(net.route(p.slot)) - 1);
+            if let Some((lane, start)) = deck[p.link] {
                 let zone =
                     usize::try_from((start + p.front) / 240_000).map_err(|_| "Negative station")?;
                 let cell = flow[side][lane].get_mut(zone).ok_or("Beyond deck")?;

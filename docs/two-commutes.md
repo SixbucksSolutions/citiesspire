@@ -11,7 +11,7 @@ to compare the same trips in a 2D viewer and a headless report.
 The [#0080 day](full-day.md) fixes the routes and demand. These two
 illustrative trips exercise different connections. Differences between
 them do not measure the value of changing lanes. [#0119](iterations.md#iteration-1--measure-who-gains-from-a-lane-change-across-the-workday)
-is the matched policy comparison.
+covers that [matched policy comparison](lane-policies.md).
 
 ## Two recorded trips
 

@@ -7,9 +7,9 @@ lost, and identify assumptions that could change the conclusion. A result
 where an expensive intervention achieves little is worth showing.
 
 Build a little, play a little, then choose what the city needs next.
-The usual planning window holds three upcoming demos. For this final
-Bay Bridge pair, #0081 is up for review and #0119 is the only remaining
-pickup. The follow-up walkthroughs stay in Backlog.
+Terry approved #0081. [Pass lab](lane-policies.md) is the last demo
+for #0056 and is ready for review. The follow-up walkthroughs stay in
+Backlog.
 
 The MVP is road traffic on fixed San Francisco terrain, running entirely in
 memory. Cars and freight trucks connect highway gateways to a shared outside
@@ -1366,53 +1366,52 @@ steps matched between one and two workers.
 **Demo.** [Follow both peaks](../prototypes/milestones/README.md#follow-both-commutes),
 then watch the backlog clear. Inspect total and per-direction counts,
 worker timings and replay evidence. Routes are fixed during this
-baseline. Individual explanations and policy comparisons remain open.
+baseline. The next two studies cover individual trips and passing.
 
 <a id="iteration-3--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
 <a id="iteration-2--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
 <a id="iteration-1--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
 
-## Active demo — Follow one full-day crossing in 2D and headlessly
+<a id="active-demo--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
 
-**#0081.** [Trip lab](two-commutes.md) follows a morning car and an
-evening truck through the same 231,000 departures. The car brakes
-behind a leader. The truck first brakes at the Essex merge. All 62,002
-tagged movements match between one and two workers.
+## Accepted demo — Follow one full-day crossing in 2D and headlessly
+
+**#0081.** Terry approved [Trip lab](two-commutes.md). The morning car
+stopped 2 m behind a leader. The evening truck stopped at the Essex
+merge while it waited for space. The live replay verified 62,002 tagged
+steps and 1,047,427 day movements. The assigned paths stayed fixed.
 
 **Demo.** [Compare the first braking decisions](../prototypes/milestones/README.md#follow-two-individual-trips).
 Inspect the available distance and the next movement. Verify the
 trip records and the closing ledger against the headless audit.
 Both trips stay on their assigned routes. The policy test is separate.
 
-## Ready For Work
-
-One demo remains in this Bay Bridge queue. Approval of #0080 cleared
-its prerequisite. The Bay Bridge walkthrough is back in the backlog.
-
-| Rank | Story | Risk to test |
-| --- | --- | --- |
-| P1 | #0119 · Measure who gains from a lane change across the workday | Would changing one driver’s permission alter their arrival or someone else’s? |
-
 <a id="iteration-3--measure-who-gains-from-a-lane-change-across-the-workday"></a>
 <a id="iteration-2--measure-who-gains-from-a-lane-change-across-the-workday"></a>
+<a id="iteration-1--measure-who-gains-from-a-lane-change-across-the-workday"></a>
 
-## Iteration 1 — Measure who gains from a lane change across the workday
+## Active demo — Measure who gains from a lane change across the workday
 
-**#0119.** Extend the [single approach comparison](#bay-bridge-workday-at-full-resolution)
-to the recorded workday. Compare mandatory maneuvers, discretionary
-lane changes and a mix of driver permissions. Preserve departure times,
-assigned routes, destinations, movement resolution and exit capacities.
+**#0119.** [Pass lab](lane-policies.md) extends the
+[single approach](#accepted-demo--test-discretionary-lane-changes)
+across both commutes. Changing one permission saved the driver 2.75 s
+and cost everyone else 3,986 vehicle-seconds in aggregate. All four
+policies served all 231,000 trips. The direction of the network effect
+depends on the policy and demand.
 
-**Demo.** Repeat one run changing only the selected driver's permission
-to make optional moves. Compare their arrival with the changes for
-others, braking, queues, the midnight backlog and final clearance.
-Verify exact replay within each configuration. Show zero gains and
-losses as well as improvements.
+**Demo.** [Follow car 11,753](../prototypes/milestones/README.md#compare-four-lane-policies)
+through a pass and return, compare exits, then inspect arrivals, queues,
+braking and clearance. Compare each policy’s one- and two-worker replay.
+
+## Ready For Work
+
+The last Bay Bridge story is in review. No additional demos are queued.
+Terry retains approval of #0119 and the #0056 milestone.
 
 ### Bay Bridge stories
 
-These are one-turn experiments. The
-prerequisite column describes dependencies rather than a delivery schedule.
+These experiments are grouped by capability. The prerequisite column
+describes dependencies rather than a delivery schedule.
 The standalone workday engine uses Rust. Keep Python as a small-case
 reference and an optional client.
 
@@ -1546,17 +1545,16 @@ final Bay Bridge pair, keep the remaining queue short and skip refills.
 
 ## Tagged backlog
 
-39 unscheduled cards remain. All remaining P1 [bridge stories](#bay-bridge-stories) are in the demo plan.
-After #0056, the car walkthrough (P2 #0114) precedes the review of messaging
-between workers and the engine (P2 #0112). Discuss the Bay Bridge
-run traces (P2 #0117) next, before the demo architecture
-walkthrough (P2 #0111), followed by the open source traffic engine
-survey for Cities: Skylines 1 feature coverage (P2 #0110).
-P3 #0113 covers UTC closure intervals, all-day closures and daily
-windows that can cross midnight. Test adjoining calendar-day periods
-without briefly reopening the road. This stays outside #0056.
-#0120 tracks a review of technical debt and the foundations for further
-development. The other 32 items are grouped below.
+The final pickup leaves the following work outside the Bay Bridge queue.
+
+- After #0056, follow the car walkthrough (#0114), worker messaging
+  (#0112), run traces (#0117) and architecture (#0111) in dependency order.
+- #0121 scopes the opening minutes of the next milestone. #0123 tracks
+  the post-milestone reviews of documentation (#0124), testing (#0120),
+  code comments (#0125) and technical debt (#0126).
+- #0122 covers [unit and clock preferences](adr/0007-units-and-time.md).
+  #0113 covers UTC closure intervals, including daily windows crossing
+  midnight. The earlier traffic engine survey (#0110) is superseded.
 
 <a id="iteration-3--walk-mvp-logic-and-data-structures-of-one-car-crossing-the-bridge"></a>
 

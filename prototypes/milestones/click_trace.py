@@ -31,6 +31,7 @@ from native_handoff_telemetry import valid_field as native_handoff_valid_field
 from native_merge_telemetry import KEYS as NATIVE_MERGE_KEYS
 from native_merge_telemetry import valid_field as native_merge_valid_field
 from native_peak_telemetry import valid_field as native_peak_valid_field
+from native_policy_telemetry import valid_field as native_policy_valid_field
 from native_queue_telemetry import KEYS as NATIVE_QUEUE_KEYS
 from native_queue_telemetry import valid_field as native_queue_valid_field
 from native_restore_telemetry import valid_field as native_restore_valid_field
@@ -166,6 +167,10 @@ def _valid(row, session_id):
     if row["demo"] == "native_commute":
         return isinstance(state, dict) and all(
             native_commute_valid_field(k, v) for k, v in state.items()
+        )
+    if row["demo"] == "native_policy":
+        return isinstance(state, dict) and all(
+            native_policy_valid_field(k, v) for k, v in state.items()
         )
     if row["demo"] == "native_trip":
         return isinstance(state, dict) and all(
