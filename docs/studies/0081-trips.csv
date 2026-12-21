@@ -1,0 +1,15 @@
+direction,slot,class,route,vehicle,citizen,checkpoint,day_tick,event,before_link,after_link,speed_before_mm_per_step,speed_after_mm_per_step,travel_room_mm,reason,leader_slot
+west,40067,car,14,vehicle_7ca06a1b-edb3-4b2d-a9e1-d32aca513502,citizen_6b557b76-c651-4287-8828-aa5e712164ff,Request,345564,wait,,,,,,offmap,
+west,40067,car,14,vehicle_7ca06a1b-edb3-4b2d-a9e1-d32aca513502,citizen_6b557b76-c651-4287-8828-aa5e712164ff,Admitted,345572,admit,west.meter.9,west.meter.9,1429,1429,39228,leader,40062
+west,40067,car,14,vehicle_7ca06a1b-edb3-4b2d-a9e1-d32aca513502,citizen_6b557b76-c651-4287-8828-aa5e712164ff,First brake,347543,move,west.meter.9,west.meter.9,1429,1426,27478,leader,40062
+west,40067,car,14,vehicle_7ca06a1b-edb3-4b2d-a9e1-d32aca513502,citizen_6b557b76-c651-4287-8828-aa5e712164ff,First stop,347583,move,west.meter.9,west.meter.9,35,0,0,leader,40062
+west,40067,car,14,vehicle_7ca06a1b-edb3-4b2d-a9e1-d32aca513502,citizen_6b557b76-c651-4287-8828-aa5e712164ff,On deck,351052,transfer,west.meter.9,west.deck.D3.part.1,0,18,304,receiver,40057
+west,40067,car,14,vehicle_7ca06a1b-edb3-4b2d-a9e1-d32aca513502,citizen_6b557b76-c651-4287-8828-aa5e712164ff,Exit road,357308,transfer,west.deck.D3.part.3,west.sf.ramp.1,1063,1057,15259,receiver,40057
+west,40067,car,14,vehicle_7ca06a1b-edb3-4b2d-a9e1-d32aca513502,citizen_6b557b76-c651-4287-8828-aa5e712164ff,Arrived,380753,exit,west.sf.ramp.1,,0,,,exit,
+east,83277,truck,9,vehicle_c0b6a2c5-e661-4ab3-afbf-c19a00140c4b,citizen_e5b8bd86-4b3e-4722-912b-6b7e097f42f2,Request,739392,wait,,,,,,offmap,
+east,83277,truck,9,vehicle_c0b6a2c5-e661-4ab3-afbf-c19a00140c4b,citizen_e5b8bd86-4b3e-4722-912b-6b7e097f42f2,Admitted,739400,admit,east.sf.ramp.1,east.sf.ramp.1,1250,1250,164625,leader,83257
+east,83277,truck,9,vehicle_c0b6a2c5-e661-4ab3-afbf-c19a00140c4b,citizen_e5b8bd86-4b3e-4722-912b-6b7e097f42f2,First brake,741843,move,east.sf.ramp.1,east.sf.ramp.1,1250,1241,20889,seam,
+east,83277,truck,9,vehicle_c0b6a2c5-e661-4ab3-afbf-c19a00140c4b,citizen_e5b8bd86-4b3e-4722-912b-6b7e097f42f2,First stop,741876,move,east.sf.ramp.1,east.sf.ramp.1,25,0,0,receiver,82992
+east,83277,truck,9,vehicle_c0b6a2c5-e661-4ab3-afbf-c19a00140c4b,citizen_e5b8bd86-4b3e-4722-912b-6b7e097f42f2,On deck,741884,transfer,east.sf.ramp.1,east.deck.D3.part.1,0,10,47,receiver,82992
+east,83277,truck,9,vehicle_c0b6a2c5-e661-4ab3-afbf-c19a00140c4b,citizen_e5b8bd86-4b3e-4722-912b-6b7e097f42f2,Exit road,758984,transfer,east.deck.D3.part.3,east.gain.3,360,370,17208,receiver,82992
+east,83277,truck,9,vehicle_c0b6a2c5-e661-4ab3-afbf-c19a00140c4b,citizen_e5b8bd86-4b3e-4722-912b-6b7e097f42f2,Arrived,766203,exit,east.oakland.receiving.3,,0,,,exit,

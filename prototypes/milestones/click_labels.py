@@ -2,6 +2,7 @@
 
 DEMO_NAMES = {
     "NativeCommuteWindow": "native_commute",
+    "NativeTripWindow": "native_trip",
     "NativeDayWindow": "native_day",
     "NativePeakWindow": "native_peak",
     "NativeTraceWindow": "native_trace",
@@ -58,6 +59,11 @@ DEMO_NAMES = {
 DEMOS = frozenset(DEMO_NAMES.values())
 SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
+    "Request": "request",
+    "Admitted": "admitted",
+    "First brake": "first_brake",
+    "On deck": "on_deck",
+    "Exit road": "exit_road",
     "AM rush": "am_rush",
     "PM rush": "pm_rush",
     "18:00": "evening",

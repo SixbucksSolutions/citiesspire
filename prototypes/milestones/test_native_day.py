@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from copy import deepcopy
@@ -12,6 +13,9 @@ from native_day_playback import Playback
 from native_day_reference import check
 from native_day_study import MIDNIGHT, Study, read_report, total
 from native_day_telemetry import safe_fields
+from native_trip_playback import Playback as TripPlayback
+from native_trip_study import Study as TripStudy
+from native_trip_telemetry import safe_fields as trip_fields
 from playtest_events import PlaytestReader
 
 
@@ -52,6 +56,77 @@ class DayTests(unittest.TestCase):
             "bd61a9ac50bcef3e3c73450a73ed8797ecf63c6c0589632c2ab1cb56ebe9c851",
         )
         self.assertEqual([len(side) for side in r["route_counts"]], [24, 13])
+
+    def test_follow_both_commutes_against_untagged_day(self):
+        case = self.root / "follow"
+        for command in (
+            [self.cmd[0], "--follow-day", case, "40067", "83277"],
+            [
+                sys.executable,
+                "-B",
+                Path(__file__).with_name("native_trip_reference.py"),
+                case,
+                self.case,
+                "--save",
+            ],
+        ):
+            result = subprocess.run(
+                command,
+                check=False,
+                capture_output=True,
+                creationflags=WINDOW,
+                timeout=600,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr[-500:])
+
+        study = TripStudy(case)
+        self.assertEqual(study.observed["final"], self.report["final"])
+        self.assertEqual(study.observed["sha256"], self.report["receipt"]["sha256"])
+        self.assertEqual(study.starts, [0, 35190])
+        self.assertEqual(study.end, 62001)
+        self.assertEqual([t.stats["route"] for t in study.trips], [14, 9])
+        self.assertEqual([t.stats["stopped_steps"] for t in study.trips], [15505, 5402])
+        play = TripPlayback(study, self.root)
+        self.addCleanup(play.close)
+        reader = PlaytestReader(self.root, play.trace.session_id)
+        self.assertIn("native_trip_phase=request", " ".join(reader.poll()))
+        for (side, label), step in study.holds.items():
+            if step:
+                play.play()
+                while play.running:
+                    play.advance()
+            self.assertEqual(play.step, step, (side, label))
+            data = play.payload()["native_trip"]
+            self.assertEqual(data["side"], side)
+            if label == "First brake":
+                self.assertLess(data["after"], data["before"])
+                self.assertEqual(data["reason"], "leader" if side == "west" else "seam")
+                self.assertGreater(data["room_mm"], 0)
+        self.assertTrue(play.complete)
+        play.verify()
+        self.assertIn("native_trip_verified=1", " ".join(reader.poll()))
+        play.seek(study.starts[1] - 1)
+        self.assertEqual(play.current["event"], "exit")
+        play.seek(play.step + 1)
+        self.assertEqual(play.current["event"], "wait")
+        self.assertEqual(
+            trip_fields({"reason": [], "path": "secret", "after": True, "step": -2}), {}
+        )
+        # Neither stale client summaries nor edits to a skipped movement
+        # can keep the verified state.
+        receipt = case / "headless.json"
+        original = receipt.read_bytes()
+        changed = json.loads(original)
+        changed["trips"][1]["brake_steps"] -= 1
+        receipt.write_text(json.dumps(changed), encoding="utf8")
+        play.verify()
+        self.assertFalse(play.payload()["native_trip"]["passed"])
+        receipt.write_bytes(original)
+        with (case / "west.jsonl").open("r+b") as f:
+            f.seek(1500)
+            f.write(b"!")
+        play.verify()
+        self.assertFalse(play.payload()["native_trip"]["verified"])
 
     def test_read_only_replay_and_feedback(self):
         s = Study(self.case)

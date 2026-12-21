@@ -16,6 +16,9 @@ standalone Rust. All 231,000 vehicles have individual positions, speeds
 and routes. At midnight 761 are still travelling. The last one clears
 14 minutes 45.58 seconds later. Follow both peaks on the optional
 [2D map](prototypes/milestones/README.md#follow-both-commutes).
+[Trip lab](docs/two-commutes.md) follows an individual morning car
+and evening truck. Compare how much room each had to brake and
+check both trips against the headless recording.
 The [next questions](docs/iterations.md#bay-bridge-workday-at-full-resolution)
 are about individual drivers. Did switching lanes help? What did it cost
 the drivers behind them?

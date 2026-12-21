@@ -44,6 +44,51 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Follow two individual trips
+
+[Trip lab](../../docs/two-commutes.md) replays two vehicles at full
+movement resolution. From the repository root, use Python 3.15 and
+allow about 800 MB for two fresh output folders. If you already have a
+completed, untagged #0080 recording, reuse that directory as `$day` and
+skip the `--full-day` command.
+
+```powershell
+cargo build --release --frozen -p traffic-case
+if ($LASTEXITCODE) { throw "Release build failed" }
+$day = Join-Path $env:TEMP ("day-" + [guid]::NewGuid())
+$case = Join-Path $env:TEMP ("follow-" + [guid]::NewGuid())
+./target/release/traffic-case.exe --full-day $day | Out-Null
+if ($LASTEXITCODE) { throw "Incomplete baseline" }
+./target/release/traffic-case.exe --follow-day $case 40067 83277 | Out-Null
+if ($LASTEXITCODE) { throw "Incomplete tagged recording" }
+python -B prototypes/milestones/native_trip_reference.py "$case" "$day" --save
+if ($LASTEXITCODE) { throw "Inspect the first audit failure" }
+python -B prototypes/milestones/native_trip_demo.py "$case"
+```
+
+The arguments are zero-based slots in the westbound and eastbound
+departure lists. Replace either to follow a different vehicle in a
+new run. Valid slots run through 116999 west and 113999 east.
+The two trip files contain one record per movement, including waits and
+the final exit. The headless command compares the recordings and saves
+`headless.json` once. Use `--json` without `--save` to print the receipt
+again. Keep the large native files and local playtest logs out of Git.
+
+1. **Play** moves from **Request** to **Admitted**. The top clock shows
+   the start of the current movement and its day tick. At **Arrived** it
+   shows the end of the last movement. Left and right move a single step.
+   Click the speed chart to seek within the trip. Play skips frames over
+   longer stretches and pauses at the next marked decision.
+2. Choose **First brake** and compare stopping distance with available
+   travel. **First stop** shows the 2 m gap behind the morning leader.
+   **On deck** and **Exit road** mark real transfers. **Arrived** shows
+   the last exit, with the full trip time and stopped time below.
+3. Select **Eastbound** and **First brake**. Look for the pending merge,
+   then **First stop** and **On deck**. A custom trip may skip stops.
+4. Choose **Arrived** and **Check replay**. The viewer rereads the day
+   and both tagged trips and compares their evidence to the saved
+   headless report. Run the native commands again to recompute movement.
+
 ## Follow both commutes
 
 Build and run the headless Rust executable from the repository root.

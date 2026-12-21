@@ -7,7 +7,7 @@ those trips. The busiest instant had 8,379 vehicles on the network,
 including approaches and receiving roads.
 
 This gives [#0056](iterations.md#bay-bridge-workday-at-full-resolution)
-a fixed-route baseline for following a trip across clients (#0081) and
+a fixed-route baseline for [following a trip across clients](two-commutes.md) (#0081) and
 testing who benefits from discretionary lane changes (#0119). The
 [morning test](morning-peak.md) ran a shorter window on five independent
 paths each way. This experiment also changes topology and initial

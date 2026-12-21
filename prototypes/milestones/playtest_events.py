@@ -34,6 +34,7 @@ from native_route_telemetry import safe_fields as native_route_fields
 from native_scaling_telemetry import safe_fields as native_scaling_fields
 from native_telemetry import safe_fields as native_fields
 from native_trace_telemetry import safe_fields as native_trace_fields
+from native_trip_telemetry import safe_fields as native_trip_fields
 from native_weave_telemetry import safe_fields as native_weave_fields
 from oakland_telemetry import safe_fields as oakland_fields
 from passing_telemetry import safe_fields as passing_fields
@@ -267,6 +268,14 @@ class PlaytestReader:
         native_commute = native_commute_fields(_mapping(row.get("native_commute")))
         if (
             native_commute
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
+        native_trip = native_trip_fields(_mapping(row.get("native_trip")))
+        if (
+            native_trip
             and event == "action"
             and row.get("control") in ("pause", "complete")
         ):
@@ -524,6 +533,11 @@ class PlaytestReader:
         if native_commute:
             parts.extend(
                 f"native_commute_{key}={value}" for key, value in native_commute.items()
+            )
+            return " ".join(parts)
+        if native_trip:
+            parts.extend(
+                f"native_trip_{key}={value}" for key, value in native_trip.items()
             )
             return " ".join(parts)
         if native_day:

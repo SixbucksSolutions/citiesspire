@@ -6,10 +6,10 @@ face. Compare alternatives against a baseline, show who gained and who
 lost, and identify assumptions that could change the conclusion. A result
 where an expensive intervention achieves little is worth showing.
 
-Build a little, play a little, then choose what the city needs next. This plan
-keeps three upcoming demos in Ready For Work in addition to the active or
-Ready For Review demo. Refill when a demo is pulled. Each ends with a short
-demo and a decision about what we learned.
+Build a little, play a little, then choose what the city needs next.
+The usual planning window holds three upcoming demos. For this final
+Bay Bridge pair, #0081 is up for review and #0119 is the only remaining
+pickup. The follow-up walkthroughs stay in Backlog.
 
 The MVP is road traffic on fixed San Francisco terrain, running entirely in
 memory. Cars and freight trucks connect highway gateways to a shared outside
@@ -29,7 +29,7 @@ and response remain separate ideas for later.
 
 ## When to reconsider an ECS
 
-Keep **#0104** In Progress alongside #0001 and #0056, outside the demo
+Keep **#0104** In Progress alongside #0056, outside the demo
 queue. At each demo and refill, check whether evidence has changed for a
 particular population. Record material findings on #0104 with the affected
 workload, measured cost and next comparison. Keep the current design when
@@ -51,7 +51,8 @@ The [accepted decision](adr/0006-live-traffic-state.md) still applies.
 
 ## Bay Bridge workday at full resolution
 
-Keep **#0056** in the **In Progress** lane at P1 alongside the rolling plan.
+Keep **#0056** in the **In Progress** lane at P1. Terry retired the separate
+rolling plan card (#0001).
 It occupies no demo slot.
 
 **Our mid-term goal is to follow any driver through a 231,000-trip workday
@@ -130,7 +131,7 @@ The three original briefs (#0057, #0059 and #0058) remain in the archive.
   the full synthetic workday.
 
 At each triage, inspect the cards that block #0056. Which open risk would
-the next demo test? Update the evidence after each playtest and plan only
+the next demo test? Update the evidence after each playtest and plan at most
 three demos ahead. Field validation remains a separate goal.
 
 <a id="iteration-3--set-lane-connections-and-intersection-priority"></a>
@@ -1367,34 +1368,35 @@ then watch the backlog clear. Inspect total and per-direction counts,
 worker timings and replay evidence. Routes are fixed during this
 baseline. Individual explanations and policy comparisons remain open.
 
+<a id="iteration-3--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
+<a id="iteration-2--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
+<a id="iteration-1--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
+
+## Active demo — Follow one full-day crossing in 2D and headlessly
+
+**#0081.** [Trip lab](two-commutes.md) follows a morning car and an
+evening truck through the same 231,000 departures. The car brakes
+behind a leader. The truck first brakes at the Essex merge. All 62,002
+tagged movements match between one and two workers.
+
+**Demo.** [Compare the first braking decisions](../prototypes/milestones/README.md#follow-two-individual-trips).
+Inspect the available distance and the next movement. Verify the
+trip records and the closing ledger against the headless audit.
+Both trips stay on their assigned routes. The policy test is separate.
+
 ## Ready For Work
 
-All three demos have P1 priority. Titles give pickup order.
-Approval of #0080 clears the prerequisite for #0081 and #0119.
-#0114 is the follow-up walkthrough and does not block #0056.
+One demo remains in this Bay Bridge queue. Approval of #0080 cleared
+its prerequisite. The Bay Bridge walkthrough is back in the backlog.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0081 · Follow one full-day crossing in 2D and headlessly | Can both clients explain the same individual trips? |
-| P2 | #0119 · Measure who gains from a lane change across the workday | Would changing one driver’s permission alter their arrival or someone else’s? |
-| P3 | #0114 · Walk MVP logic and data structures of one car crossing the bridge | Can we trace a driver’s decisions back to the state and worker that produced them? |
-
-<a id="iteration-3--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
-<a id="iteration-2--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
-
-## Iteration 1 — Follow one full-day crossing in 2D and headlessly
-
-**#0081.** Follow one driver from each commute through the recorded
-day. Compare ordered records and the closing ledger across worker
-counts and both clients. Keep performance separate from replay.
-
-**Demo.** Explain each selected driver’s gap decisions, braking and
-any detour from departure to exit. Include the traffic mix, route
-choices, lane changes and final clearance in the #0056 review.
+| P1 | #0119 · Measure who gains from a lane change across the workday | Would changing one driver’s permission alter their arrival or someone else’s? |
 
 <a id="iteration-3--measure-who-gains-from-a-lane-change-across-the-workday"></a>
+<a id="iteration-2--measure-who-gains-from-a-lane-change-across-the-workday"></a>
 
-## Iteration 2 — Measure who gains from a lane change across the workday
+## Iteration 1 — Measure who gains from a lane change across the workday
 
 **#0119.** Extend the [single approach comparison](#bay-bridge-workday-at-full-resolution)
 to the recorded workday. Compare mandatory maneuvers, discretionary
@@ -1407,20 +1409,9 @@ others, braking, queues, the midnight backlog and final clearance.
 Verify exact replay within each configuration. Show zero gains and
 losses as well as improvements.
 
-## Iteration 3 — Walk MVP logic and data structures of one car crossing the bridge
-
-**#0114.** Trace a single car from departure to exit. Explain its data,
-routing graph, worker ownership and handoffs, the queues at section
-boundaries and the storage used to find neighboring vehicles.
-
-**Demo.** Follow the actual reads and writes behind acceleration, braking,
-following below the desired speed and changing lanes. Distinguish the
-operations performed on the chosen trip from any separate examples
-needed to explain other cases. Keep this walkthrough outside #0056.
-
 ### Bay Bridge stories
 
-These are one-turn experiments. Only the three above are on deck. The
+These are one-turn experiments. The
 prerequisite column describes dependencies rather than a delivery schedule.
 The standalone workday engine uses Rust. Keep Python as a small-case
 reference and an optional client.
@@ -1509,6 +1500,9 @@ Source brief #0058 is archived.
 
 ## Move the window after each demo
 
+The following rules describe the usual three-demo window. During the
+final Bay Bridge pair, keep the remaining queue short and skip refills.
+
 - Record what worked, what confused the player and what remains. Keep the
   active demo at the head until the player accepts its demo. Keep three other
   demos in Ready For Work and refill on pickup. In Progress and Ready For Review
@@ -1552,16 +1546,32 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-37 unscheduled cards remain. All remaining P1 [bridge stories](#bay-bridge-stories) are in the demo plan.
-After #0056, review language-independent messaging between workers
-and the engine (P2 #0112). Discuss the post-MVP run trace design
-(P2 #0117) alongside the scheduled car walkthrough before the MVP architecture
+39 unscheduled cards remain. All remaining P1 [bridge stories](#bay-bridge-stories) are in the demo plan.
+After #0056, the car walkthrough (P2 #0114) precedes the review of messaging
+between workers and the engine (P2 #0112). Discuss the Bay Bridge
+run traces (P2 #0117) next, before the demo architecture
 walkthrough (P2 #0111), followed by the open source traffic engine
 survey for Cities: Skylines 1 feature coverage (P2 #0110).
 P3 #0113 covers UTC closure intervals, all-day closures and daily
 windows that can cross midnight. Test adjoining calendar-day periods
 without briefly reopening the road. This stays outside #0056.
-The other 32 are grouped below.
+#0120 tracks a review of technical debt and the foundations for further
+development. The other 32 items are grouped below.
+
+<a id="iteration-3--walk-mvp-logic-and-data-structures-of-one-car-crossing-the-bridge"></a>
+
+### Backlog — Walk Bay Bridge demo logic and data structures of one car crossing the bridge
+
+**P2 #0114.** Trace a single car from departure to exit. Explain its data,
+routing graph, worker ownership and handoffs, the queues at section
+boundaries and the storage used to find neighboring vehicles.
+
+**Demo.** Follow the actual reads and writes behind acceleration, braking,
+following below the desired speed and changing lanes. Distinguish the
+operations performed on the chosen trip from any separate examples
+needed to explain other cases. This walkthrough depends on #0056.
+
+### Other backlog items
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
 open questions. Discuss each when it reaches the top of triage before

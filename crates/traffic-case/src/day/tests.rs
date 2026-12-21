@@ -145,3 +145,145 @@ fn retain_first_worker_difference() -> Test {
     fs::remove_dir_all(dir)?;
     Ok(())
 }
+
+#[test]
+fn follow_matches_unobserved_day_through_queues_transfers_and_exit() -> Test {
+    let dir = std::env::temp_dir().join(format!("day-follow-{}", Uuid::now_v7()));
+    fs::create_dir(&dir)?;
+    let mut nets = [Network::new(true)?, Network::new(false)?];
+    for link in nets.iter_mut().flat_map(|net| &mut net.links) {
+        link.length = 45_000;
+    }
+    let requests = [true, false].map(|west| {
+        (0..100)
+            .map(|slot| Request {
+                slot,
+                second: 1,
+                truck: slot % 7 == 0,
+                vehicle: format!("vehicle_{slot}"),
+                driver: format!("citizen_{slot}"),
+                ..trip(west)
+            })
+            .collect::<Vec<_>>()
+    });
+    let slots = [98, 99];
+    let mut tracks = std::array::from_fn(|i| follow::Track::new(&nets[i], &requests[i][slots[i]]));
+    let roads = |observe: bool| -> Result<_, String> {
+        let mut roads = [
+            Road::new(&nets[0], &requests[0], true)?,
+            Road::new(&nets[1], &requests[1], false)?,
+        ];
+        if observe {
+            for i in 0..2 {
+                roads[i].selected = Some(requests[i][slots[i]].slot);
+            }
+        }
+        Ok(roads)
+    };
+    let mut plain = roads(false)?;
+    let mut reference = [Batch::default(), Batch::default()];
+    let mut following = false;
+    let mut braking = false;
+    paired(
+        0..300,
+        roads(true)?,
+        roads(true)?,
+        Batch::run,
+        |second, a, b| {
+            for i in 0..2 {
+                reference[i].run(&mut plain[i], second)?;
+            }
+            for sub in 0..STEPS {
+                let tick = second as usize * STEPS + sub;
+                record::agree(&dir, tick, sub, a, b)?;
+                record::agree(&dir, tick, sub, a, &reference)?;
+                for i in 0..2 {
+                    tracks[i].compare(&dir, tick, &a[i], &b[i])?;
+                    let Some(row) = a[i].decisions[sub] else {
+                        continue;
+                    };
+                    let observed = a[i].poses(sub).iter().find(|p| p.slot == row.slot);
+                    assert_eq!(
+                        row.after
+                            .map(|(_, link, front, speed)| (link, front, speed)),
+                        observed.map(|p| (p.link, p.front, p.speed))
+                    );
+                    if let (Some((_, _, front, speed)), Some((_, _, _, new)), Some(limit)) =
+                        (row.before, row.after, row.limit)
+                    {
+                        let truck = requests[i][slots[i]].truck;
+                        assert_eq!(
+                            new,
+                            crate::peak::motion::next_speed(
+                                speed,
+                                truck,
+                                limit.front - front,
+                                row.following
+                            )
+                        );
+                        following |= row.following && limit.leader.is_some();
+                        braking |= new < speed;
+                    }
+                }
+            }
+            Ok(a.iter().all(|side| side.counts[STEPS - 1].arrived == 100))
+        },
+    )?;
+    assert!(following && braking);
+    let report = follow::save(&dir, &tracks)?;
+    for (i, side) in ["west", "east"].iter().copied().enumerate() {
+        let path = dir.join(format!("{side}.jsonl"));
+        let bytes = fs::read(&path)?;
+        let lines = std::str::from_utf8(&bytes)?
+            .lines()
+            .map(serde_json::from_str)
+            .collect::<Result<Vec<Value>, _>>()?;
+        let route = nets[i].route(tracks[i].slot);
+        assert_eq!(report[side]["slot"], slots[i]);
+        assert_eq!(report[side]["birth"]["route"], route);
+        assert_eq!(report[side]["matched"], lines.len());
+        assert_eq!(report[side]["bytes"], bytes.len());
+        assert_eq!(lines[0]["tick"], STEPS);
+        assert_eq!(lines[0]["event"], "wait");
+        assert_eq!(lines.iter().filter(|v| v["event"] == "admit").count(), 1);
+        assert_eq!(
+            lines.iter().filter(|v| v["event"] == "transfer").count(),
+            nets[i].paths[route].len() - 1
+        );
+        assert_eq!(lines.last().ok_or("No exit")?["event"], "exit");
+    }
+    assert!(follow::save(&dir, &tracks).is_err());
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn follow_rejects_invalid_selection_missing_decisions_and_first_difference() -> Test {
+    let dir = std::env::temp_dir().join(format!("day-follow-diff-{}", Uuid::now_v7()));
+    assert!(follow_day(&dir, [117_000, 0]).is_err());
+    assert!(follow_day(&dir, [0, 114_000]).is_err());
+    assert!(!dir.exists());
+    fs::create_dir(&dir)?;
+    let net = Network::new(true)?;
+    let mut track = follow::Track::new(
+        &net,
+        &Request {
+            second: 0,
+            ..trip(true)
+        },
+    );
+    let mut a = Batch::default();
+    let mut b = Batch::default();
+    assert!(track.compare(&dir, 0, &a, &b).is_err());
+    a.decisions[0] = Some(follow::Decision::wait(0));
+    b.decisions[0] = a.decisions[0];
+    track.compare(&dir, 0, &a, &b)?;
+    a.decisions[1] = a.decisions[0];
+    assert!(track.compare(&dir, 1, &a, &b).is_err());
+    let mismatch: Value = serde_json::from_slice(&fs::read(dir.join("difference.json"))?)?;
+    assert_eq!(mismatch["step"], 1);
+    assert_eq!(mismatch["one_decision"]["event"], "wait");
+    assert_eq!(mismatch["two_decision"], Value::Null);
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}

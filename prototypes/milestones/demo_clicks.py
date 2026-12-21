@@ -7,6 +7,7 @@ from click_trace import ClickLog
 
 _OWNERS = {
     "native_commute": "p",
+    "native_trip": "p",
     "native_day": "p",
     "native_peak": "p",
     "native_trace": "p",
@@ -132,6 +133,8 @@ def _action(app, demo, event, surface, x, y, scale):
     control = _control(app, demo, x, y, scale)
     if control:
         return control
+    if demo == "native_trip" and app.target(event):
+        return "chart"
     if demo in ("adoption", "connected", "policy", "replay"):
         return "control" if 16 <= y <= 52 else "table"
     if demo == "road":
@@ -192,6 +195,7 @@ def _snapshot(app, demo, initial_run):
         "stream",
         "native_handoff",
         "native_commute",
+        "native_trip",
         "native_day",
         "native_peak",
         "native_trace",

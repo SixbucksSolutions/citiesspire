@@ -1,6 +1,10 @@
 //! One acyclic direction. Each link owns a front-to-back queue. A front
 //! crossing a seam changes queues once, retaining its exact overshoot.
-use super::{Counts, network::Network};
+use super::{
+    Counts,
+    follow::{Decision, Limit, Position},
+    network::Network,
+};
 pub(super) use crate::peak::motion::length;
 use crate::{
     peak::motion::{GAP, Meter, next_speed, safe_speed, stop_distance, top_speed},
@@ -35,6 +39,10 @@ struct Body {
 }
 
 impl Body {
+    fn position(&self, link: usize) -> Position {
+        (self.leg, link, self.front, self.speed)
+    }
+
     fn pose(&self, link: usize) -> Pose {
         Pose {
             slot: self.slot,
@@ -81,6 +89,9 @@ pub(super) struct Road<'a> {
     arrived: usize,
     entrance: Meter,
     exit: Meter,
+    pub(super) selected: Option<u32>,
+    pub(super) decision: Option<Decision>,
+    selected_link: Option<usize>,
 }
 
 impl<'a> Road<'a> {
@@ -125,6 +136,9 @@ impl<'a> Road<'a> {
             arrived: 0,
             entrance: Meter::new(if west { 10_800 } else { 12_000 }),
             exit: Meter::new(if west { 6_500 } else { 7_500 }),
+            selected: None,
+            decision: None,
+            selected_link: None,
         })
     }
 
@@ -160,6 +174,9 @@ impl<'a> Road<'a> {
                 leg: 0,
             });
             events.push(Event::Admit(r.slot));
+            if self.selected == Some(r.slot) {
+                self.selected_link = Some(link);
+            }
         }
     }
 
@@ -215,36 +232,72 @@ impl<'a> Road<'a> {
         }
     }
 
-    fn seam_limit(&self, source: usize, target: usize) -> i32 {
+    fn seam_limit(&self, source: usize, target: usize) -> Limit {
         let end = self.net.links[source].length;
         let receiver = &self.lanes[target];
         // Other inlets have independent pavement up to the seam. Until
         // the receiver opens, approach its boundary but do not enter it.
         let mut limit = if receiver.grant == Some(source) {
-            end + receiver
-                .bodies
-                .back()
-                .map_or(self.net.links[target].length, Body::clearance)
-                .max(-1)
+            let tail = receiver.bodies.back();
+            Limit {
+                front: end
+                    + tail
+                        .map_or(self.net.links[target].length, Body::clearance)
+                        .max(-1),
+                reason: "receiver",
+                leader: tail.map(|b| b.slot),
+            }
         } else {
-            end - 1
+            Limit {
+                front: end - 1,
+                reason: "seam",
+                leader: None,
+            }
         };
         if let Some((previous, slot)) = self.lanes[source].crossing
             && let Some(tail) = self.lanes[previous].bodies.back()
             && tail.slot == slot
             && tail.clearance() < 0
+            && end + tail.clearance() < limit.front
         {
-            limit = limit.min(end + tail.clearance());
+            limit = Limit {
+                front: end + tail.clearance(),
+                reason: "crossing",
+                leader: Some(slot),
+            };
         }
         limit
     }
 
     fn move_lane(&mut self, link: usize, poses: &mut Vec<Pose>, events: &mut Vec<Event>) -> usize {
+        // Keep selection checks out of the per-body loop on every other lane.
+        if self.selected_link == Some(link) {
+            self.advance_lane::<true>(link, poses, events)
+        } else {
+            self.advance_lane::<false>(link, poses, events)
+        }
+    }
+
+    fn advance_lane<const FOLLOW: bool>(
+        &mut self,
+        link: usize,
+        poses: &mut Vec<Pose>,
+        events: &mut Vec<Event>,
+    ) -> usize {
         let end = self.net.links[link].length;
         if self.lanes[link].reserved_exit
             && let Some(lead) = self.lanes[link].bodies.front()
             && end + length(lead.truck) - lead.front <= lead.speed.max(1)
         {
+            if FOLLOW && self.selected == Some(lead.slot) {
+                self.decision = Some(Decision {
+                    event: "exit",
+                    before: Some(lead.position(link)),
+                    ..Decision::wait(lead.slot)
+                });
+                self.selected = None;
+                self.selected_link = None;
+            }
             events.push(Event::Exit(lead.slot));
             self.lanes[link].bodies.pop_front();
             self.lanes[link].reserved_exit = false;
@@ -263,7 +316,11 @@ impl<'a> Road<'a> {
             next.inlets.len() == 1 && !next.bodies.is_empty() && next.grant == Some(link)
         });
         let mut limit = target.map_or_else(
-            || end + length(lead.truck) - 1,
+            || Limit {
+                front: end + length(lead.truck) - 1,
+                reason: "terminal",
+                leader: None,
+            },
             |to| self.seam_limit(link, to),
         );
         let mut waiting = 0;
@@ -271,12 +328,32 @@ impl<'a> Road<'a> {
         let lead_pose = poses.len();
         let mut following = continuation;
         for body in &mut lane.bodies {
-            if !following && lane.reserved_exit {
+            let reserved = !following && lane.reserved_exit;
+            let before = body.position(link);
+            if reserved {
                 body.front += body.speed;
             } else {
-                body.advance(limit, following);
+                body.advance(limit.front, following);
             }
-            limit = body.clearance();
+            if FOLLOW && self.selected == Some(body.slot) {
+                self.decision = Some(Decision {
+                    slot: body.slot,
+                    event: if self.decision.is_some() {
+                        "admit"
+                    } else {
+                        "move"
+                    },
+                    before: Some(before),
+                    after: Some(body.position(link)),
+                    following,
+                    limit: (!reserved).then_some(limit),
+                });
+            }
+            limit = Limit {
+                front: body.clearance(),
+                reason: "leader",
+                leader: Some(body.slot),
+            };
             waiting += usize::from(body.speed == 0);
             poses.push(body.pose(link));
             following = true;
@@ -289,6 +366,14 @@ impl<'a> Road<'a> {
             // clearance for its followers above, then change coordinates.
             body.front -= end;
             body.leg += 1;
+            if FOLLOW
+                && self.selected == Some(body.slot)
+                && let Some(row) = self.decision.as_mut()
+            {
+                self.selected_link = Some(to);
+                row.event = "transfer";
+                row.after = Some(body.position(to));
+            }
             lane.crossing = Some((to, body.slot));
             poses[lead_pose] = body.pose(to);
             events.push(Event::Transfer(body.slot, to));
@@ -321,6 +406,12 @@ impl<'a> Road<'a> {
                 self.requested += 1;
             }
         }
+        // An off-map request stays visible even when it has no pose. On
+        // admission its first on-road decision replaces the wait row.
+        self.decision = self
+            .selected
+            .filter(|&slot| self.selected_link.is_none() && (slot as usize) < self.requested)
+            .map(Decision::wait);
         self.admit(step, events);
         self.reserve(step);
         let before = poses.len();

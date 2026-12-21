@@ -1,4 +1,5 @@
 //! Full-resolution Bay Bridge departures and clearance.
+mod follow;
 mod motion;
 mod network;
 
@@ -50,6 +51,7 @@ impl Counts {
 
 #[derive(Default)]
 struct Batch {
+    decisions: [Option<follow::Decision>; STEPS],
     counts: [Counts; STEPS],
     bodies: Vec<Pose>,
     changes: Vec<Event>,
@@ -76,6 +78,7 @@ impl Batch {
                 &mut self.bodies,
                 &mut self.changes,
             )?;
+            self.decisions[sub] = road.decision;
             self.ends[sub] = (self.bodies.len(), self.changes.len());
         }
         Ok(start.elapsed().as_nanos())
@@ -124,12 +127,23 @@ impl Peak {
     }
 }
 
-fn full_day(dir: &Path, net: &[Network; 2], trips: &[Vec<Request>; 2]) -> Result<Value, String> {
+fn full_day(
+    dir: &Path,
+    net: &[Network; 2],
+    trips: &[Vec<Request>; 2],
+    mut tracks: Option<&mut [follow::Track; 2]>,
+) -> Result<Value, String> {
     let make = || -> Result<_, String> {
-        Ok([
+        let mut roads = [
             Road::new(&net[0], &trips[0], true)?,
             Road::new(&net[1], &trips[1], false)?,
-        ])
+        ];
+        if let Some(selected) = &tracks {
+            for (road, track) in roads.iter_mut().zip(selected.iter()) {
+                road.selected = Some(track.slot);
+            }
+        }
+        Ok(roads)
     };
     let setup = json!({"scenario":"full_day","model":"gateway-day-v1","route_policy":"slot-routes-v1","steps_per_tick":STEPS,
     "day_seconds":DAY,"safety_seconds":LIMIT,"networks":net.each_ref().map(ledger::layout)});
@@ -167,6 +181,11 @@ fn full_day(dir: &Path, net: &[Network; 2], trips: &[Vec<Request>; 2]) -> Result
         |second, one, two| {
             for sub in 0..STEPS {
                 record::agree(dir, steps, sub, one, two)?;
+                if let Some(selected) = &mut tracks {
+                    for (d, track) in selected.iter_mut().enumerate() {
+                        track.compare(dir, steps, &one[d], &two[d])?;
+                    }
+                }
                 let counts = one.each_ref().map(|b| b.counts[sub]);
                 births.clear();
                 for d in 0..2 {
@@ -307,19 +326,35 @@ fn full_day(dir: &Path, net: &[Network; 2], trips: &[Vec<Request>; 2]) -> Result
 /// Run each original request through its assigned path. Keep the exact final
 /// rear-clearance step, or persist the unfinished ledger at the safety limit.
 pub fn check(dir: &Path) -> Result<Value, String> {
-    fs::create_dir(dir).map_err(|e| format!("Create new full-day directory: {e}"))?;
-    let start = Instant::now();
-    let mut report = run(dir)?;
-    report["run_ns"] = json!(start.elapsed().as_nanos());
-    record::save(&dir.join("summary.json"), &report)?;
-    Ok(report)
+    run(dir, None)
 }
 
-fn run(dir: &Path) -> Result<Value, String> {
+/// Follow one zero-based request slot in each direction of the seed-42 day.
+pub fn follow_day(dir: &Path, slots: [u32; 2]) -> Result<Value, String> {
+    if slots[0] >= 117_000 || slots[1] >= 114_000 {
+        return Err("Expected west slot 0..116999 and east slot 0..113999".into());
+    }
+    run(dir, Some(slots))
+}
+
+fn run(dir: &Path, slots: Option<[u32; 2]>) -> Result<Value, String> {
+    fs::create_dir(dir).map_err(|e| format!("Create new full-day directory: {e}"))?;
+    let start = Instant::now();
     let net = [Network::new(true)?, Network::new(false)?];
     let trips = demand(1)?;
     compare_inputs(dir, &trips, &demand(2)?)?;
-    full_day(dir, &net, &trips)
+    let mut tracks = slots.map(|ids| {
+        std::array::from_fn(|i| follow::Track::new(&net[i], &trips[i][ids[i] as usize]))
+    });
+    let mut report = full_day(dir, &net, &trips, tracks.as_mut())?;
+    report["run_ns"] = json!(start.elapsed().as_nanos());
+    if let Some(tracks) = tracks
+        && report["cleared"] == true
+    {
+        report["follow"] = follow::save(dir, &tracks)?;
+    }
+    record::save(&dir.join("summary.json"), &report)?;
+    Ok(report)
 }
 
 #[cfg(test)]
