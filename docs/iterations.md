@@ -946,7 +946,7 @@ Reversing insertion order changed the first visitor in every layout.
 An explicit tie-break kept the winner unchanged.
 
 The [review record](studies/0103-review.md) explains the three-way
-decision in [ADR-0006](adr/0006-live-traffic-state.md). Keep the
+decision in [ADR0006](adr/0006-live-traffic-state.md). Keep the
 determinism gate for every candidate. See [the bulk hecs recheck](native-corridor.md#storage-recheck)
 for dynamic lane indexing and contention costs. Check arithmetic
 across supported builds in the native replay work.

@@ -2,7 +2,7 @@
 
 ## Outcome
 
-Terry approved [ADR-0006](../adr/0006-live-traffic-state.md) on 2026-12-20
+Terry approved [ADR0006](../adr/0006-live-traffic-state.md) on 2026-12-20
 after the three-way review. Keep compact records for this MVP traffic path,
 keep replay mandatory and recheck the choice at the first representative
 two-way corridor. No migration or database purchase is required for #0073.

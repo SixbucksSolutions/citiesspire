@@ -1,4 +1,4 @@
-# ADR-0003 · Describe game logic messages in JSON
+# ADR0003 · Describe game logic messages in JSON
 
 **Accepted · 2026-12-19 · 1.0 integration target**
 

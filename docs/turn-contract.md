@@ -104,7 +104,7 @@ The file comparator above still accepts complete recordings.
 
 ## Plugin conformance and consent
 
-These are release acceptance tests for [ADR-0004](adr/0004-plugin-determinism.md).
+These are release acceptance tests for [ADR0004](adr/0004-plugin-determinism.md).
 The current v2 vectors cover stock traffic. The plugin suite is planned.
 
 ### Replay evidence for authors

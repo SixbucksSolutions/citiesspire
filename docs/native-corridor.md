@@ -108,7 +108,7 @@ fresh-process recovery and multicore scaling are separate checks. These
 
 ## Storage recheck
 
-The [ADR-0006](adr/0006-live-traffic-state.md) follow-up uses a
+The [ADR0006](adr/0006-live-traffic-state.md) follow-up uses a
 [separate example](../crates/state-study/examples/corridor.rs) with
 the state study's existing [hecs dependency](../CREDITS.md#entity-storage-study).
 It adds no ECS dependency to the traffic engine. Run it on either file.

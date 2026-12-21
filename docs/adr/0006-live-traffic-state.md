@@ -1,4 +1,4 @@
-# ADR-0006 · Keep live traffic state in compact Rust records
+# ADR0006 · Keep live traffic state in compact Rust records
 
 **Accepted · 2026-12-20 · #0103 · MVP traffic**
 

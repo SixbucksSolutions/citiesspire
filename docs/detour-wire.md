@@ -10,8 +10,8 @@ The future host checks [per-load replay consent](adr/0004-plugin-determinism.md)
 before starting a peer. A valid message, acknowledgment or previous run ID
 can never authorize a load. The prototype has no such loader yet.
 
-For the release contract decisions see [ADR-0002](adr/0002-rest-openapi.md)
-and [ADR-0003](adr/0003-game-logic-messages.md). The examples below are
+For the release contract decisions see [ADR0002](adr/0002-rest-openapi.md)
+and [ADR0003](adr/0003-game-logic-messages.md). The examples below are
 executable prototype fixtures. They do not define the complete 1.0 API.
 
 ## Run the examples

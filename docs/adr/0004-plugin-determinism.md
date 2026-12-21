@@ -1,4 +1,4 @@
-# ADR-0004 · Make replay risk an explicit choice
+# ADR0004 · Make replay risk an explicit choice
 
 **Accepted · 2026-12-19 · Implementation pending in #0053**
 

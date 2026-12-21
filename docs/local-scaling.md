@@ -7,7 +7,7 @@ Keep the next experiment local. The next uncertainty is how much time it
 takes to exchange traffic and queues between workers on a shared network.
 
 [Run the measurement and inspect a tick](../prototypes/milestones/README.md#measure-local-traffic-scaling).
-See [ADR-0001](adr/0001-free-threaded-python.md) for why the prototypes
+See [ADR0001](adr/0001-free-threaded-python.md) for why the prototypes
 use standard CPython and when to reconsider free threading.
 
 ## Seed 42 on Windows

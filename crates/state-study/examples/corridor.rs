@@ -1,4 +1,4 @@
-//! ADR-0006 recheck. Play back actual #0091 lifecycle and claims, with
+//! ADR0006 recheck. Play back actual #0091 lifecycle and claims, with
 //! the same per-step ordered lane index on compact rows and bulk hecs.
 //! This measures storage work in isolation, without physics or parallelism.
 #![forbid(unsafe_code)]

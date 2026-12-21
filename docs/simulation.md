@@ -152,11 +152,18 @@ wall-clock pacing. Use Space for pause and resume, with keys 1, 2 and 3
 for 1×, 2× and 4×. Show both the requested and achieved rates, run every
 tick in sequence and speed back up as work subsides.
 
+## Units and simulation time
+
+[ADR0007](adr/0007-units-and-time.md) keeps physical quantities in SI
+units and uses a 24-hour clock with an explicit day across midnight.
+Preserve the model’s exact ticks and substeps. Clients can display
+different units and clock formats without changing a committed turn.
+
 <a id="world-elevation"></a>
 
 ## World coordinates
 
-For georeferenced 3D positions, [ADR-0005](adr/0005-world-elevation.md)
+For georeferenced 3D positions, [ADR0005](adr/0005-world-elevation.md)
 uses one projected grid per map. X and Y are easting and northing in
 meters. New San Francisco and Bay Bridge maps use
 [CitiesSpire SFCS13 v001 (as published 2026-12-20)](adr/sfcs13-ros8080-m-v001.json).

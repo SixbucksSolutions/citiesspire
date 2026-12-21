@@ -108,13 +108,17 @@ Keep the rules focused on useful diagnostics. Prefer a targeted, explained
 exception for a deliberate test violation over disabling a rule globally.
 Keep these requirements scoped to the temporary prototypes.
 
-[ADR-0001](docs/adr/0001-free-threaded-python.md) settles the free-threaded
+[ADR0001](docs/adr/0001-free-threaded-python.md) settles the free-threaded
 Python question. Keep the standard build unless the profiling criteria
 in that decision are met.
 
 ## Simulation identity and time
 
-Follow [ADR-0004](docs/adr/0004-plugin-determinism.md) for plugin replay
+Write architecture decision IDs as `ADR` followed by four zero-padded
+digits, with no separator. Follow [ADR0007](docs/adr/0007-units-and-time.md)
+for SI units, 24-hour simulation time and client display preferences.
+
+Follow [ADR0004](docs/adr/0004-plugin-determinism.md) for plugin replay
 policy. Keep stock replay deterministic. Unknown or nondeterministic plugins
 require Danger Zone enabled and fresh approval for each plugin and exact
 version **on every load**, including in headless clients. Use a prominent

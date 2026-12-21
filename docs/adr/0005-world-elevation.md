@@ -1,4 +1,4 @@
-# ADR-0005 · Use a fixed horizontal grid per map and WGS 84 ellipsoidal height
+# ADR0005 · Use a fixed horizontal grid per map and WGS 84 ellipsoidal height
 
 **Accepted · 2026-12-20 · Applies to georeferenced 3D positions**
 

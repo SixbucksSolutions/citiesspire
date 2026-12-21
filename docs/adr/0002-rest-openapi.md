@@ -1,4 +1,4 @@
-# ADR-0002 · Publish the REST interface as OpenAPI
+# ADR0002 · Publish the REST interface as OpenAPI
 
 **Accepted · 2026-12-19 · 1.0 integration target**
 

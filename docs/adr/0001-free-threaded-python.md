@@ -1,4 +1,4 @@
-# ADR-0001 · Keep the standard Python build for prototypes
+# ADR0001 · Keep the standard Python build for prototypes
 
 **Accepted · 2026-12-19 · No action scheduled**
 
