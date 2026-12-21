@@ -23,13 +23,15 @@ For example, if every new bridge trace reader has to reconstruct event order ind
 
 ## The order I support
 
-1. **Debrief and hand off to #0114.** Capture Terry’s moment at the controls. The lead and a fresh reviewer each write a finding before discussion. Keep the score from influencing the independent assessment. Look back at how we worked and make the process decision. By the next working day, hand over what shipped, the claim, our confidence and evidence, the process decision and whether to hold, repair or proceed with review. Leave feature options out. The debrief ends there.
-2. **Explain the crossing.** Follow one car (#0114), examine the worker interface (#0112), examine the recording (#0117), then explain the architecture (#0111). That account of the running system supplies the diagram and explanation for the documentation review.
-3. **Review what shipped.** Check documentation and decision records (P3MC01, #0124), tests (P3MC02, #0120) and code usage guidance (P3MC03, #0125), in that order. Draw one dated update (#0128) from the continuing survey (#0127). Report what changes our confidence in existing work and where coverage is missing. Leave future product choices out of the survey and evidence review.
-4. **Pay down debt and verify it (P3MC04, #0126).** Show Terry the measured result before and after the fix and the independent check. Distinguish observed improvement from estimated future savings. If nothing qualifies, show what we examined and why waiting is reasonable over several milestones. Terry must accept the outcome of #0126 before any short-term feature planning starts.
-5. **Only then plan the next demo.** Explore the candidate (#0121), then bring Terry one product scope decision (P3MC90, #0129). Keep #0126 as a direct prerequisite of #0129 as well, so replacing the candidate cannot bypass the debt review.
+At Terry’s request, I’ve renumbered the steps to give **Tech Review** a standing place immediately after the debrief. After each major demo, Terry chooses which parts of the system he wants to understand.
 
-I support this sequence without reservation. The debrief feeds the walkthrough directly. The architecture review feeds #0124. Remove the old requirement that #0121 precede #0124. Keep the survey (#0127) and storage watch (#0104) open independently.
+1. **P3MC00 · Debrief and hand off to #0114.** Capture Terry’s moment at the controls. The lead and a fresh reviewer each write a finding before discussion. Keep the score from influencing the independent assessment. Look back at how we worked and make the process decision. By the next working day, hand over what shipped, the claim, our confidence and evidence, the process decision and whether to hold, repair or proceed with review. Leave feature options out. The debrief ends there.
+2. **P3MC01 · Tech Review.** For the Bay Bridge, follow one car (#0114), examine the worker interface (#0112), examine the recording (#0117), then explain the architecture (#0111). That account of the running system supplies the diagram and explanation for the documentation review.
+3. **Review what shipped.** Check documentation and decision records (P3MC02, #0124), tests (P3MC03, #0120) and code metadata and usage guidance (P3MC04, #0125), in that order. Draw one dated update (P3MC04A, #0128) from the continuing survey (#0127). Report what changes our confidence in existing work and where coverage is missing. Leave future product choices out of the survey and evidence review.
+4. **P3MC05 · Pay down medium- and long-term debt and verify it (#0126).** Show Terry the measured result before and after the fix and the independent check. Distinguish observed improvement from estimated future savings. If nothing qualifies, show what we examined and why waiting is reasonable over several milestones. Terry must accept the outcome of #0126 before any short-term feature planning starts.
+5. **P3MC90 · Plan the next demo (#0129).** Terry asked to fold the former P3MC89 brief (#0121) into a comment on #0129. I’d treat it as one idea to discuss alongside others. No scope has been selected. Terry’s acceptance of #0126 directly gates #0129. Only then do we weigh the options and bring him one product scope decision.
+
+I support this sequence without reservation. The debrief feeds the walkthrough directly. The architecture review feeds #0124. The former candidate card has no place in the dependency chain. Keep the survey (#0127) and storage watch (#0104) open independently.
 
 ## When I return
 
@@ -41,8 +43,8 @@ Before each demo I’ll read all my earlier notes. I’ll watch Terry drive, wri
 
 I support the lead’s one-cycle trial. **The check is automatic. A repair needs evidence.**
 
-1. Protect #0126 until Terry accepts the medium- and long-term debt outcome. Only then begin #0121. Before sizing the first sprint, reserve one engineering day including independent review. Ten available days leave nine for features.
-2. After Terry approves the plan at #0129, the lead and the developer closest to the risk spend 20 minutes at the implementation handoff. Ask which existing weakness the agreed scope makes costly to defer. Record the answer there. No standing ticket, reopening #0129 or second scope vote.
+1. Protect #0126 until Terry accepts the medium- and long-term debt outcome. Only then begin planning under #0129. Before sizing the first sprint, reserve one engineering day including independent review. Ten available days leave nine for features.
+2. **P3MC91 · Implementation handoff.** After Terry approves the plan at #0129, the lead and the developer closest to the risk spend 20 minutes checking which existing weakness the agreed scope makes costly to defer. Record the answer there. No standing ticket, reopening #0129 or second scope vote.
 3. Proceed unless the evidence warrants a repair. If it does, verify the fix before dependent work starts. Bring Terry any tradeoff that exceeds the reserve. Unspent time stays schedule margin and the feature list stays frozen.
 
 After one cycle I’d compare the time reserved with the time used, including review, and ask what risk we retired or missed before deciding whether to keep the allowance. I have no remaining objection to this trial.

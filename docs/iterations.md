@@ -1424,11 +1424,13 @@ Consider compounding costs, future risk and the cost of losing options.
 | Order for this cycle | What the next step needs |
 | --- | --- |
 | P3MC00 · Inside #0123 | Capture Terry’s experience. Record independent findings before discussion, hold the retrospective and make one process decision. Hand the claim and its limits to the walkthrough. |
-| P3MC00A–00D · #0114 → #0112 → #0117 → #0111 | Follow one car, establish who owns its state, trace what is recorded, then explain the running architecture in a diagram and words. |
-| P3MC01–03 · #0124 → #0120 → #0125 | Reconcile documentation and decisions with the system. Test consequential claims and plausible failures. Check whether callers can use changed code correctly. |
-| P3MC03A · #0128 | Use the dated record from #0127 to reassess existing claims. Record gaps. Defer feature choices. |
-| P3MC04 · #0126 | Protect the debt window. Justify and verify paydown, separating measured changes from projected savings. If nothing qualifies, document why waiting is sound. Both outcomes require Terry’s approval. |
-| P3MC89–90 · #0121 → #0129 | After #0126 approval, reserve capacity before sizing the candidate, then bring Terry one product decision. #0126 also directly blocks #0129 if the candidate changes. |
+| P3MC01 · Tech Review · #0114 → #0112 → #0117 → #0111 | Terry selects the topics. This cycle, follow one car, establish who owns its state, trace the recording and explain the architecture. |
+| P3MC02 · Docs Hygiene · #0124 | Reconcile documentation and decision records with the running system. |
+| P3MC03 · Code Quality Hygiene · #0120 | Test consequential claims and plausible failures. |
+| P3MC04 · Code Metadata Hygiene · #0125 | Check whether callers can use changed code correctly. |
+| P3MC04A · State of the Art Survey · #0128 | Use the dated record from #0127 to reassess existing claims. Record gaps. Defer feature choices. |
+| P3MC05 · Tech Debt Paydown · #0126 | Protect the debt window. Justify and verify paydown, separating measured changes from projected savings. If nothing qualifies, document why waiting is sound. Both outcomes require Terry’s approval. |
+| P3MC90 · Plan Next Major Feature Demo · #0129 | Only after #0126 approval, discuss options with Terry. Reserve capacity before sizing features. Bring Terry one scope decision. Ideas in comments remain open for discussion. |
 | P3MC91 · Inside #0123 | Immediately after scope approval, check which deferred risks the agreed work now exposes. Record a decision to proceed or name the affected stories and their repair. |
 
 The six commitments now live on #0123. The debrief hands off by
@@ -1455,7 +1457,7 @@ what the allowance bought after one cycle.
 
 #### What a reviewer should be able to check
 
-Keep the survey in #0127 independent of demo timing. At P3MC03A reuse
+Keep the survey in #0127 independent of demo timing. At P3MC04A reuse
 current sources, check gaps that could change a decision and record
 the coverage date for each source. Flag unsupported claims. A correction
 to a source we rely on deserves a targeted check when we learn of it.
@@ -1619,16 +1621,29 @@ work. Do not refill it during the post-milestone reviews.
 <a id="iteration-3--walk-mvp-logic-and-data-structures-of-one-car-crossing-the-bridge"></a>
 <a id="backlog--walk-bay-bridge-demo-logic-and-data-structures-of-one-car-crossing-the-bridge"></a>
 
-## Post-demo deep dive — Follow one car
+<a id="post-demo-deep-dive--follow-one-car"></a>
 
-**P2 #0114.** Trace a single car from departure to exit. Explain its data,
-routing graph, worker ownership and handoffs, the queues at section
-boundaries and the storage used to find neighboring vehicles.
+## P3MC01 · Tech Review
 
-**Demo.** Follow the actual reads and writes behind acceleration, braking,
-following below the desired speed and changing lanes. Distinguish the
-operations performed on the chosen trip from any separate examples
-needed to explain other cases.
+After each major demo, Terry chooses which parts of the system to
+explore as the L8. Start with his questions and the P3MC00 evidence.
+Show the running system, explain the design tradeoffs and record what
+remains uncertain. Carry the findings into P3MC02.
+
+For the Bay Bridge, follow these four parts of the same ceremony.
+
+1. **#0114 · One car across the Bay Bridge.** Follow the car from
+   departure to exit. Trace its data, routing graph, worker ownership,
+   handoffs, section queues and neighbor lookups. Show which reads and
+   writes accompany acceleration, braking, following below the desired
+   speed and lane changes. Label separate examples for cases this car
+   never encountered.
+2. **#0112 · Worker/Engine Interface.** Identify the writer for each
+   decision and follow the commands and results across worker boundaries.
+3. **#0117 · Run Traces.** Recover the ordered decisions. Explain how
+   an incomplete recording is detected.
+4. **#0111 · Software Architecture.** Bring the evidence together in a
+   diagram and a plain-language account of how the system works.
 
 ## Tagged backlog
 

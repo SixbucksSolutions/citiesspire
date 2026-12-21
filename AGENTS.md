@@ -171,12 +171,16 @@ resuming work.
   Leave completed cards closed.
 
 During the [post-milestone review](docs/iterations.md#post-milestone-order),
-follow #0123 and the agreed dependency order. This review queue is separate
-from the three-demo feature window. Keep the review priorities and links.
+follow #0123 and the agreed dependency order. After P3MC00, Terry chooses
+the areas he wants to understand in P3MC01. Give each deep dive the title
+`P3MC01: Tech Review (topic)`. Use the dependency order for these cards.
+This review queue is separate from the three-demo feature window.
+Keep the review priorities and links.
 Judge technical debt over the medium and long term, including the cost of
 waiting and options that become harder to recover. Short-term feature
 planning, even a provisional sketch, waits for Terry to accept the debt
-outcome. This cycle #0126 directly blocks both #0121 and #0129.
+outcome. This cycle P3MC05 (#0126) directly blocks P3MC90 (#0129).
+Ideas in planning comments are options for discussion, not commitments.
 For the agreed one-cycle trial, reserve one engineering day including
 review before sizing the first sprint. After scope approval, perform
 the P3MC91 check under #0123. Unused time stays schedule margin.
