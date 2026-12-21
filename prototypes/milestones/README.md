@@ -44,6 +44,37 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Inspect the standalone commute
+
+Run the [isolated Rust check](../../docs/native-commute.md#run-without-python)
+first. The optional viewer opens an existing result directory. It
+compares the full runs, both saves and each restored route through the
+recording before drawing anything. It never builds or launches Rust.
+
+```powershell
+$case = ./standalone.ps1
+python -B prototypes/milestones/native_commute_demo.py "$case"
+```
+
+1. Start on **1 → 2** with **Truck 101**. Choose **Play** to pause as
+   it changes from W4 to W3. **Save** shows the last turn in the first
+   process. At 418 the truck has four claims across two lanes and two
+   sections. Cyan outlines show the lane change.
+2. Choose **Resume** to see step 419 from the new two-worker process.
+   Compare **1 worker**, **2 workers** and **2 → 1** at the same step.
+   The truck keeps its speed, identity and claims across schedules.
+   **Clear W4** shows its rear releasing W4 at 458.
+3. Select **Queue** and **Car 0** to see the eastbound backup.
+   **Truck exit** marks the Fremont arrival on the opposite deck.
+   **Release** opens the Oakland exit. **Final** accounts for all 26.
+4. **Check replay** rereads the evidence and compares the viewer’s
+   local turn recording to the selected native history byte for byte.
+   To rerun the simulation, use a new results directory.
+
+The timeline buttons navigate saved evidence. The worker buttons select
+recordings. The bottom table always measures the two uninterrupted runs.
+Play speed affects only how quickly the viewer shows the records.
+
 ## Compare CPU scaling
 
 Run `python -B prototypes/milestones/native_scaling_demo.py` with Rust

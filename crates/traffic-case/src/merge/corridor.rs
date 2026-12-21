@@ -292,6 +292,13 @@ struct Crossing {
 }
 
 impl Crossing {
+    fn setup(&self, duration: usize, east_release: usize) -> Value {
+        json!({"scenario":"native_corridor","steps_per_tick":STEPS,"duration":duration,
+            "layout":self.net.layout,"demand":self.trips,"inputs":{"version":1,"east_ends":EAST_ENDS,
+            "west_ends":WEST_ENDS,"east_release":east_release,"west_release":WEST_OPEN,
+            "truck_target":self.net.target,"change_at":710,"capacity":3}})
+    }
+
     fn new(net: Network, doc: &Value) -> Result<Self, String> {
         let local = (0..net.local.len())
             .map(|i| Local::new(&net, i, doc))
@@ -394,16 +401,10 @@ pub fn run(mode: &str, workers: usize) -> Result<Vec<Value>, String> {
             westbound.get(step),
         )?);
     }
-    let Crossing {
-        net, trips, ledger, ..
-    } = crossing;
-    if ledger.arrived.len() != trips.len() {
+    if crossing.ledger.arrived.len() != crossing.trips.len() {
         return Err("Corridor did not drain".into());
     }
-    turns[0]["setup"] = json!({"scenario":"native_corridor","steps_per_tick":STEPS,"duration":duration,
-        "layout":net.layout,"demand":trips,"inputs":{"version":1,"east_ends":EAST_ENDS,
-        "west_ends":WEST_ENDS,"east_release":if mode=="held"{980}else{0},"west_release":WEST_OPEN,
-        "truck_target":net.target,"change_at":710,"capacity":3}});
+    turns[0]["setup"] = crossing.setup(duration, if mode == "held" { 980 } else { 0 });
     Ok(turns)
 }
 

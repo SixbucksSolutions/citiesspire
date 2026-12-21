@@ -93,11 +93,13 @@ from statistics import median
 with open("docs/studies/0056-python-rust-ticks.csv", newline="") as source:
     rows = list(csv.DictReader(source))
 
+
 def median_run(column):
     totals = [0] * 7
     for row in rows:
         totals[int(row["trial"]) - 1] += int(row[column])
     return median(totals)
+
 
 for case in ("one", "twenty", "twenty_with_frames"):
     ratio = median_run(f"python_{case}_ns") / median_run(f"rust_{case}_ns")

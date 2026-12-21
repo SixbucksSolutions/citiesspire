@@ -21,6 +21,7 @@ from fixture_telemetry import safe_fields as fixture_fields
 from handoff_telemetry import safe_fields as handoff_fields
 from intake_telemetry import safe_fields as intake_fields
 from loop_telemetry import safe_fields as loop_fields
+from native_commute_telemetry import safe_fields as native_commute_fields
 from native_corridor_telemetry import safe_fields as native_corridor_fields
 from native_demand_telemetry import safe_fields as native_demand_fields
 from native_handoff_telemetry import safe_fields as native_handoff_fields
@@ -260,6 +261,14 @@ class PlaytestReader:
         if native and event == "action" and row.get("control") in ("pause", "complete"):
             status = "complete" if row["control"] == "complete" else "paused"
             state.started = state.traffic = True
+        native_commute = native_commute_fields(_mapping(row.get("native_commute")))
+        if (
+            native_commute
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
         native_scaling = native_scaling_fields(_mapping(row.get("native_scaling")))
         if (
             native_scaling
@@ -484,6 +493,11 @@ class PlaytestReader:
             return " ".join(parts)
         if native:
             parts.extend(f"native_{key}={value}" for key, value in native.items())
+            return " ".join(parts)
+        if native_commute:
+            parts.extend(
+                f"native_commute_{key}={value}" for key, value in native_commute.items()
+            )
             return " ".join(parts)
         if native_scaling:
             parts.extend(

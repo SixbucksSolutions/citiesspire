@@ -1297,27 +1297,43 @@ Find the first slowdown, check the slowest tick and memory at the
 fastest median, then test the first differing record. Recheck placement
 and timing under the actual morning load before choosing a worker count.
 
+<a id="iteration-2--prove-the-simulation-core-runs-without-python"></a>
+<a id="iteration-1--prove-the-simulation-core-runs-without-python"></a>
+
+## Active demo — Prove the simulation core runs without Python
+
+**#0094.** A [standalone release](native-commute.md) ran the 26-trip
+commute without a Python runtime or service. One and two workers agreed
+on 1,135 movement records. Both worker switches reproduced all 716
+records after the save.
+
+**Demo.** [Follow truck 101](../prototypes/milestones/README.md#inspect-the-standalone-commute)
+across a process restart. Compare the four claims at 418 and 419, the
+two uninterrupted runs and the viewer’s own recording. Output still
+runs synchronously. Measure its effects on #0115 before the peak.
+
 ## Ready For Work
 
-All three stories inherit P1 from #0056. The titles give pickup order.
-#0079 still requires Terry’s approval of #0094 before work begins.
+All three stories inherit P1 from #0056. Titles give pickup order.
+#0079 requires approval of #0094. #0080 requires approval of #0079.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0094 · Prove the simulation core runs without Python | Can the release binary handle the bounded commute, restore and replay on a clean host? |
+| P1 | #0115 · Keep pre-step JSON trace writes off the simulation clock | Can recording lag without distorting tick measurements or losing records? |
 | P2 | #0079 · Stress the corridor with one morning peak | Where do queues and tick costs grow under concentrated bridge demand? |
-| P3 | #0115 · Keep pre-step JSON trace writes off the simulation clock | Can recording lag without distorting tick measurements or losing records? |
+| P3 | #0080 · Account for both commutes and the final drain | Does every trip reconcile through midnight and the last exit? |
 
-<a id="iteration-2--prove-the-simulation-core-runs-without-python"></a>
+<a id="iteration-3--keep-pre-step-json-trace-writes-off-the-simulation-clock"></a>
 
-## Iteration 1 — Prove the simulation core runs without Python
+## Iteration 1 — Keep pre-step JSON trace writes off the simulation clock
 
-**#0094.** Exercise the complete bounded corridor in a clean environment
-without a Python runtime, bindings or service.
+**#0115.** Queue each owned JSON line in commit order. Let storage lag
+and drain and flush the remainder after the simulation clock stops.
 
-**Demo.** Compare one and two workers and restored and uninterrupted
-JSON. Show the same trip in 2D. Report native time, memory and hardware
-separately. Investigate any mismatch before the morning peak.
+**Demo.** Compare normal and slow storage. Show time through commit,
+encoding, queueing, writing, final flush, total time and peak queue
+memory. Compare the exact bytes with synchronous recording. Exercise
+a write failure and report the incomplete trace.
 
 ## Iteration 2 — Stress the corridor with one morning peak
 
@@ -1329,15 +1345,15 @@ microscopic traffic with the queue reference at equal demand and cutoff.
 vehicles. Find the slowest stage, compare exact replays across worker
 counts and inspect a backed-up exit in 2D.
 
-## Iteration 3 — Keep pre-step JSON trace writes off the simulation clock
+## Iteration 3 — Account for both commutes and the final drain
 
-**#0115.** Queue each owned JSON line in commit order. Let storage lag
-and drain and flush the remainder after the simulation clock stops.
+**#0080.** Feed the complete synthetic day into the standalone corridor
+at the same movement resolution. Preserve vehicle mix and routes when
+changing worker counts.
 
-**Demo.** Compare normal and slow storage. Show time through commit,
-encoding, queueing, writing, final flush, total time and peak queue
-memory. Compare the exact bytes with synchronous recording. Exercise
-a write failure and report the incomplete trace.
+**Demo.** Account for 225,040 cars and 5,960 trucks. Show peak active
+traffic, the midnight backlog, unserved trips, clearance time and cost.
+Report any cutoff, mismatch or capacity shortfall.
 
 ### Bay Bridge stories
 
@@ -1472,7 +1488,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-40 unscheduled cards remain, including 2 P1 stories in the [bridge list](#bay-bridge-stories).
+39 unscheduled cards remain, including one P1 story in the [bridge list](#bay-bridge-stories).
 After #0056, review language-independent messaging between workers
 and the engine (P2 #0112). Trace a car from approach to exit and
 inspect the data behind braking, acceleration, routing, worker changes

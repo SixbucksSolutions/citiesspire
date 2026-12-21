@@ -1,6 +1,7 @@
 """Closed vocabulary for opt-in click diagnostics. Never send arbitrary UI text."""
 
 DEMO_NAMES = {
+    "NativeCommuteWindow": "native_commute",
     "NativeScalingWindow": "native_scaling",
     "NativeRestoreWindow": "native_restore",
     "NativeCorridorWindow": "native_corridor",
@@ -59,6 +60,8 @@ LABELS = {
     "Small": "small",
     "Medium": "medium",
     "Large": "large",
+    "1 → 2": "one_two",
+    "2 → 1": "two_one",
     "1 worker": "one_worker",
     "2 workers": "two_workers",
     "First dip": "first_dip",

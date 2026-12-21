@@ -1,5 +1,6 @@
 //! Committed-boundary recovery for the bounded #0091 crossing.
 //! No prefix, reference output, future poses, clock time or worker handles.
+mod commute;
 use super::{
     Config, Crossing, EAST_ENDS, MERGE, Network, STEPS, Stream, WEST_ENDS, WEST_OPEN, array,
     locate, number, west,
@@ -8,6 +9,7 @@ use crate::{
     input,
     merge::{motion::MotionState, policies::WEST_GATE, receiver, records},
 };
+pub use commute::commute;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -65,37 +67,6 @@ impl Live {
 
     fn done(&self) -> bool {
         self.crossing.ledger.arrived.len() == self.crossing.trips.len()
-    }
-
-    fn advance(&mut self) -> Result<Value, String> {
-        let step = self.next;
-        if self.done() || step >= self.east.cfg.max_steps {
-            return Err("Step outside live corridor".into());
-        }
-        let east = if let Some(frame) = self.east.advance(step, 0)? {
-            let rows = frame
-                .vehicles
-                .iter()
-                .map(|p| records::vehicle(&self.doc, &self.east.cfg, p))
-                .collect::<Result<Vec<_>, _>>()?;
-            let open = step >= self.east.cfg.receiver_release.ok_or("Missing gate")?;
-            let receiver = receiver::measure(&rows, &mut self.prior_receiver, open)?;
-            Some(
-                json!({"vehicles":rows,"events":frame.events,"counts":{"offmap":frame.offmap},"receiver":receiver}),
-            )
-        } else {
-            None
-        };
-        let westbound = self
-            .west
-            .advance(step, WEST_OPEN)?
-            .map(|f| west::project(&self.west.cfg, f))
-            .transpose()?;
-        let turn = self
-            .crossing
-            .commit(step, east.as_ref(), westbound.as_ref())?;
-        self.next += 1;
-        Ok(turn)
     }
 
     /// Rebuild public section ownership from exact body positions. No
@@ -286,26 +257,10 @@ fn envelope(state: Value) -> Result<Value, String> {
 
 /// Step only to the requested commit. A drained run has no suffix to restore.
 pub fn save(after: usize) -> Result<Value, String> {
-    let mut run = Live::new()?;
-    if after >= run.east.cfg.max_steps {
-        return Err("Invalid save boundary".into());
-    }
-    for _ in 0..=after {
-        run.advance()?;
-    }
-    if run.done() {
-        return Err("Save before the last exit".into());
-    }
-    envelope(run.image()?)
+    commute(1, None, Some(after), |_| Ok(()))?.ok_or_else(|| "Missing checkpoint".into())
 }
 
-/// Emit only the new commits. A deliberate branch can postpone an
-/// outstanding Oakland gate command, never rewrite a completed step.
-pub fn resume(
-    data: &[u8],
-    delay: bool,
-    mut emit: impl FnMut(Value) -> Result<(), String>,
-) -> Result<(), String> {
+fn decode(data: &[u8]) -> Result<Live, String> {
     let doc = input::parse(data)?;
     let mut canonical = serde_json::to_vec(&doc).map_err(|e| e.to_string())?;
     canonical.push(b'\n');
@@ -315,17 +270,24 @@ pub fn resume(
     if doc != envelope(doc["state"].clone())? {
         return Err("Invalid checkpoint format or checksum".into());
     }
-    let mut run = Live::restore(&doc["state"])?;
+    Live::restore(&doc["state"])
+}
+
+/// Emit only the new commits. A deliberate branch can postpone an
+/// outstanding Oakland gate command, never rewrite a completed step.
+pub fn resume(
+    data: &[u8],
+    delay: bool,
+    emit: impl FnMut(Value) -> Result<(), String>,
+) -> Result<(), String> {
+    let mut run = decode(data)?;
     if delay {
         if run.next > RELEASE {
             return Err("Oakland gate already released".into());
         }
         run.east.cfg.receiver_release = Some(RELEASE + 1);
     }
-    while !run.done() {
-        emit(run.advance()?)?
-    }
-    Ok(())
+    run.drive(1, None, emit)
 }
 
 #[cfg(test)]
@@ -424,21 +386,98 @@ mod tests {
 
     #[test]
     fn checkpoint_prefix_and_suffix_use_the_corridor_contract() -> Result<(), String> {
-        let reference = super::super::run("held", 2)?;
-        let mut live = Live::new()?;
-        for (step, row) in reference.iter().enumerate() {
-            let mut next = live.advance()?;
-            if step == 0 {
-                next["setup"] = row["setup"].clone();
+        let reference = super::super::run("held", 1)?
+            .iter()
+            .map(encoded)
+            .collect::<Result<Vec<_>, _>>()?;
+        let check = |step: usize, turn: Value| {
+            assert_eq!(turn["tick"], step);
+            if encoded(&turn)? != reference[step] {
+                return Err(format!("Different turn bytes at step {step}"));
             }
-            assert_eq!(&next, row, "step {step}");
-            // Resume across pending admissions, ongoing changes, remaining
-            // scheduled arrivals, occupied receivers and completed streams.
-            if matches!(step, 1 | 74 | 418 | 738 | 869 | 980 | 994 | 1039 | 1133) {
-                live = Live::restore(&live.image()?)?;
-            }
+            Ok(())
+        };
+        for workers in [1, 2] {
+            let mut count = 0;
+            let checkpoint = commute(workers, None, None, |turn| {
+                check(count, turn)?;
+                count += 1;
+                Ok(())
+            })?;
+            assert!(checkpoint.is_none());
+            assert_eq!(count, reference.len());
         }
-        assert!(live.done());
+
+        // Switch workers across pending admissions, ongoing changes, remaining
+        // scheduled arrivals, occupied receivers and completed streams.
+        let mut start = None;
+        let mut next = 0;
+        for (i, step) in [1, 74, 418, 738, 869, 980, 994, 1039, 1133]
+            .into_iter()
+            .enumerate()
+        {
+            let checkpoint = commute(2 - i % 2, start.as_deref(), Some(step), |turn| {
+                check(next, turn)?;
+                next += 1;
+                Ok(())
+            })?
+            .ok_or("Missing checkpoint")?;
+            assert_eq!(next, step + 1);
+            let bytes = encoded(&checkpoint)?;
+            if step == 418 {
+                assert_eq!(bytes, encoded(&save(step)?)?);
+                let mut suffix = next;
+                resume(&bytes, false, |turn| {
+                    check(suffix, turn)?;
+                    suffix += 1;
+                    Ok(())
+                })?;
+                assert_eq!(suffix, reference.len());
+            }
+            start = Some(bytes);
+        }
+        assert!(
+            commute(1, start.as_deref(), None, |turn| {
+                check(next, turn)?;
+                next += 1;
+                Ok(())
+            })?
+            .is_none()
+        );
+        assert_eq!(next, reference.len());
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_requests_and_cancelled_output_stop_immediately() -> Result<(), String> {
+        let start = encoded(&save(1)?)?;
+        for (workers, data, stop) in [
+            (0, None, None),
+            (3, None, None),
+            (2, Some(&start[..start.len() - 1]), None),
+            (1, Some(&start[..]), Some(1)),
+            (2, None, Some(1134)),
+            (1, None, Some(usize::MAX)),
+        ] {
+            let mut count = 0;
+            assert!(
+                commute(workers, data, stop, |_| {
+                    count += 1;
+                    Ok(())
+                })
+                .is_err()
+            );
+            assert_eq!(count, 0);
+        }
+        for workers in [1, 2] {
+            let mut count = 0;
+            let result = commute(workers, None, Some(418), |_| {
+                count += 1;
+                Err("output failed".into())
+            });
+            assert_eq!(result, Err("output failed".into()));
+            assert_eq!(count, 1);
+        }
         Ok(())
     }
 }

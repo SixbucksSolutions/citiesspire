@@ -37,6 +37,11 @@ even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
 
+In [Rust commute](docs/native-commute.md), a standalone Linux release
+drives 26 trips with one and two workers. It saves while a truck is
+changing lanes, then resumes in a fresh process with a different worker
+count. The optional map reads the resulting files after Rust exits.
+
 In [CPU scaling](docs/native-scaling.md), compare one to twenty Rust
 workers on three connected networks. Inspect the slowest tick, memory
 and the first slowdown, then check whether the same trips replay exactly.
