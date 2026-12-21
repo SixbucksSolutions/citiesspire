@@ -1456,14 +1456,39 @@ review. With ten days available, commit at most nine to features. Keep
 scope frozen. Unused time stays schedule margin. Bring overruns or
 exceptions to Terry. Reassess the amount after this cycle. Both blocks recur.
 
-#### What a reviewer should be able to check
-
 **After P3MC**, Terry’s approval of #0131 releases this cycle’s
 Monthly-ish State of the Art Survey (#0128). Keep #0104 and #0127
 independent of demo timing. Reuse current sources from #0127, check gaps
 that could change a decision and record the coverage date for each source.
 Flag unsupported claims. Check corrections to sources we rely on as soon
 as we learn of them.
+
+#### Reporting simulation results
+
+For every consequential simulation result, the author answers four questions
+once in the study or demo record. Link that record from the demo card.
+The independent reviewer checks the conclusion against the evidence.
+Before Ready For Review, the engineering lead checks that all four answers
+are present and narrows or withdraws any unsupported claim.
+
+Here is how the questions apply to the [Bay Bridge passing experiment](lane-policies.md).
+
+1. **What did we observe?** On one synthetic workday we gave one additional
+   westbound driver permission to pass. The driver arrived 2.75 seconds
+   earlier. Across all trips, 92,350 arrival times changed and total travel
+   time rose by 3,983.25 vehicle-seconds.
+2. **What can we conclude?** With the other inputs held fixed, changing that
+   permission affected other drivers in this model. One and two workers
+   reproduced the same movements within each policy.
+3. **What can't we conclude?** We selected a driver with an opportunity to
+   pass. The 231,000 trips shared one simulated day. We cannot infer the
+   typical effect of a pass or predict the impact on the real bridge.
+4. **What evidence would increase our confidence?** Repeat the comparison
+   across different drivers and demand profiles. Vary the assumed exit
+   capacity to check how much it drives the result. Compare modeled queue
+   discharge and recovery with independent observations under similar conditions.
+
+#### What a reviewer should be able to check
 
 For each consequential claim, make it possible to find the inputs,
 units, assumptions, build, reproduction steps and uncertainty. For example,

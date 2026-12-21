@@ -40,7 +40,10 @@ automate decisions or select alternative rules. Record automated orders
 as inputs and make model changes explicit in saves and results. Preserve
 deterministic replay within each configuration. Keep gameplay tuning out of
 planning defaults. State what each experiment can support and where
-real-world validation is missing.
+real-world validation is missing. For every consequential simulation result,
+answer the [four evidence questions](docs/iterations.md#reporting-simulation-results)
+in the study or demo record. The engineering lead checks the answers
+before Ready For Review.
 
 Treat [language-independent extensibility](docs/modding.md#language-independent-extensions)
 as a first-class engine goal. Describe extension points using portable data,
