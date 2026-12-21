@@ -1430,8 +1430,8 @@ Consider compounding costs, future risk and the cost of losing options.
 | P3MC04 · Code Metadata Hygiene · #0125 | Check whether callers can use changed code correctly. |
 | P3MC04A · State of the Art Survey · #0128 | Use the dated record from #0127 to reassess existing claims. Record gaps. Defer feature choices. |
 | P3MC05 · Tech Debt Paydown · #0126 | Protect the debt window. Justify and verify paydown, separating measured changes from projected savings. If nothing qualifies, document why waiting is sound. Both outcomes require Terry’s approval. |
-| P3MC90 · Plan Next Major Feature Demo · #0129 | Only after #0126 approval, discuss options with Terry. Reserve capacity before sizing features. Bring Terry one scope decision. Ideas in comments remain open for discussion. |
-| P3MC91 · Inside #0123 | Immediately after scope approval, check which deferred risks the agreed work now exposes. Record a decision to proceed or name the affected stories and their repair. |
+| P3MC70 · Plan Next Major Feature Demo · #0129 | Only after #0126 approval, discuss options with Terry. Reserve capacity before sizing features. Bring Terry one scope decision. Ideas in comments remain open for discussion. |
+| P3MC90 · Inside #0123 | Immediately after scope approval, check which deferred risks the agreed work now exposes. Record a decision to proceed or name the affected stories and their repair. |
 
 The six commitments now live on #0123. The debrief hands off by
 the next working day with a recommendation to hold, repair or continue

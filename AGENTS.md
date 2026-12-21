@@ -179,11 +179,11 @@ Keep the review priorities and links.
 Judge technical debt over the medium and long term, including the cost of
 waiting and options that become harder to recover. Short-term feature
 planning, even a provisional sketch, waits for Terry to accept the debt
-outcome. This cycle P3MC05 (#0126) directly blocks P3MC90 (#0129).
+outcome. This cycle P3MC05 (#0126) directly blocks P3MC70 (#0129).
 Ideas in planning comments are options for discussion, not commitments.
 For the agreed one-cycle trial, reserve one engineering day including
 review before sizing the first sprint. After scope approval, perform
-the P3MC91 check under #0123. Unused time stays schedule margin.
+the P3MC90 check under #0123. Unused time stays schedule margin.
 
 During feature work keep [three upcoming demos](docs/iterations.md) in
 Ready For Work in addition to the active demo. Set the board priority
