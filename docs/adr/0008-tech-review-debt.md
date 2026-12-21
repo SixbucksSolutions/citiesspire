@@ -1,4 +1,4 @@
-# ADR0008 · Revisit technical debt from deep dives at P3MC05
+# ADR0008 · Revisit technical debt from deep dives at P3MC35
 
 **Accepted · 2026-12-21 · #0123 · First example from #0114**
 
@@ -12,12 +12,12 @@ forget why anyone cared.
 ## Decision
 
 The engineering lead keeps one localswim card per distinct, credible
-concern from [P3MC01](../iterations.md#p3mc01--tech-review). Reuse an
+concern from [P3MC10](../iterations.md#p3mc10--tech-review). Reuse an
 existing card when possible. File a new candidate in **Backlog at P5**.
 Keep the normal P3 default for other backlog work. Escalate a discovered
 correctness failure immediately.
 
-Put `#techdebt` and `#p3mc05` in the description. Name the originating
+Put `#techdebt` and `#p3mc35` in the description. Name the originating
 review and link the candidate to it with `references`. The review can
 continue while the candidate waits. Label the concern **suspected** if
 we can describe a risk, or **established** if we have evidence of a
@@ -33,10 +33,10 @@ cost or failure. Include five short entries.
 
 ## How candidates get a decision
 
-At every [P3MC05 long-term paydown](../iterations.md#post-milestone-order),
+At every [P3MC35 long-term paydown](../iterations.md#post-milestone-order),
 the lead finds open cards carrying both tags, including earlier deferrals.
-Check the trigger against the evidence gathered through P3MC04 and the
-[P3MC04A review](../iterations.md#adr-review-and-groom). Ask
+Check the trigger against the evidence gathered through P3MC25 and the
+[P3MC30 review](../iterations.md#adr-review-and-groom). Ask
 whether we would still fund a repair if the next demo disappeared. For
 custom work, ask “What evidence would convince you to abandon your
 custom implementation?”

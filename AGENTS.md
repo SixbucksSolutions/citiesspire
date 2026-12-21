@@ -178,25 +178,25 @@ resuming work.
   Leave completed cards closed.
 
 During the [post-milestone review](docs/iterations.md#post-milestone-order),
-follow #0123 and the agreed dependency order. After P3MC00, Terry chooses
-the areas he wants to understand in P3MC01. Give each deep dive the title
-`P3MC01: Tech Review (topic)`. Use the dependency order for these cards.
+follow #0123 and the agreed dependency order. After P3MC05, Terry chooses
+the areas he wants to understand in P3MC10. Give each deep dive the title
+`P3MC10: Tech Review (topic)`. Use the dependency order for these cards.
 This review queue is separate from the three-demo feature window.
 Keep the review priorities and links. Protect two separate paydown
 blocks around every major milestone planning session. Give each block
 its own card each cycle.
 
 Follow [ADR0008](docs/adr/0008-tech-review-debt.md) for technical debt
-raised in P3MC01. Capture each distinct candidate in localswim with
-`#techdebt` and `#p3mc05`, and reference the originating review. New
-candidates enter Backlog at P5. At P3MC05 check the evidence and record
+raised in P3MC10. Capture each distinct candidate in localswim with
+`#techdebt` and `#p3mc35`, and reference the originating review. New
+candidates enter Backlog at P5. At P3MC35 check the evidence and record
 whether to act, defer or retire each one.
 
-- **P3MC04A · ADR Review and Groom** gets its own card after P3MC04
+- **P3MC30 · ADR Review and Groom** gets its own card after P3MC25
   every cycle. Check [every ADR](docs/adr) for relevance and evidence of
   compliance. Preserve history, record gaps and send recurring risks to
-  P3MC05. Follow the [review procedure](docs/iterations.md#adr-review-and-groom).
-- **P3MC05 · Tech Debt Paydown (Long Term)** addresses recurring costs
+  P3MC35. Follow the [review procedure](docs/iterations.md#adr-review-and-groom).
+- **P3MC35 · Tech Debt Paydown (Long Term)** addresses recurring costs
   and risks over several milestones. Even a provisional feature sketch
   waits for Terry to accept the verified fix or the case for waiting.
 - **P3MC70 · Plan Next Major Feature Demo** reserves short-term paydown

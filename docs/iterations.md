@@ -1423,13 +1423,13 @@ below follows #0123 and includes Terry’s decisions since
 
 | Order for this cycle | What the next step needs |
 | --- | --- |
-| P3MC00 · Inside #0123 | Capture Terry’s experience. Record independent findings before discussion, hold the retrospective and make one process decision. Hand the claim and its limits to the walkthrough. |
-| P3MC01 · Tech Review · #0114 → #0112 → #0117 → #0111 | Terry selects the topics. This cycle, follow one car, establish who owns its state, trace the recording and explain the architecture. |
-| P3MC02 · Docs Hygiene · #0124 | Reconcile documentation and decision records with the running system. |
-| P3MC03 · Code Quality Hygiene · #0120 | Test consequential claims and plausible failures. |
-| P3MC04 · Code Metadata Hygiene · #0125 | Check whether callers can use changed code correctly. |
-| P3MC04A · [ADR Review and Groom](#adr-review-and-groom) · #0133 | Check every decision against current needs and evidence. Hand unresolved risks to #0126. |
-| P3MC05 · Tech Debt Paydown (Long Term) · #0126 | Would we still fund the fix if we canceled the next demo? Address recurring costs, compounding risks and options we could lose over several milestones. |
+| P3MC05 · Inside #0123 | Capture Terry’s experience. Record independent findings before discussion, hold the retrospective and make one process decision. Hand the claim and its limits to the walkthrough. |
+| P3MC10 · Tech Review · #0114 → #0112 → #0117 → #0111 | Terry selects the topics. This cycle, follow one car, establish who owns its state, trace the recording and explain the architecture. |
+| P3MC15 · Docs Hygiene · #0124 | Reconcile documentation and decision records with the running system. |
+| P3MC20 · Code Quality Hygiene · #0120 | Test consequential claims and plausible failures. |
+| P3MC25 · Code Metadata Hygiene · #0125 | Check whether callers can use changed code correctly. |
+| P3MC30 · [ADR Review and Groom](#adr-review-and-groom) · #0133 | Check every decision against current needs and evidence. Hand unresolved risks to #0126. |
+| P3MC35 · Tech Debt Paydown (Long Term) · #0126 | Would we still fund the fix if we canceled the next demo? Address recurring costs, compounding risks and options we could lose over several milestones. |
 | P3MC70 · Plan Next Major Feature Demo · #0129 | After Terry accepts #0126, discuss options with him. Reserve time for P3MC90 before sizing features. Bring Terry one scope decision. |
 | P3MC90 · Tech Debt Paydown (Short Term) · #0131 | Immediately after Terry approves #0129, address existing weaknesses that the agreed plan makes costly to defer. |
 
@@ -1440,9 +1440,9 @@ chooses only if the team passes. Either can justify keeping the current
 practice. Record the evidence, opportunity cost and success check for
 Terry’s review. Save feature recommendations and commitments for P3MC70.
 
-At P3MC01, capture suspected or established debt using
-[ADR0008](adr/0008-tech-review-debt.md). At P3MC05, the lead checks
-open `#techdebt` candidates tagged `#p3mc05` against their revisit
+At P3MC10, capture suspected or established debt using
+[ADR0008](adr/0008-tech-review-debt.md). At P3MC35, the lead checks
+open `#techdebt` candidates tagged `#p3mc35` against their revisit
 triggers. Link each decision from that cycle’s long-term paydown card.
 
 **Before planning**, keep the entire long-term block separate from
@@ -1479,9 +1479,9 @@ as we learn of them.
 
 #### ADR Review and Groom
 
-Give P3MC04A its own card each cycle, after Code Metadata Hygiene and
-before long-term paydown. P3MC02 checks how well the documentation
-describes the system. P3MC04A asks whether the decisions still make
+Give P3MC30 its own card each cycle, after Code Metadata Hygiene and
+before long-term paydown. P3MC15 checks how well the documentation
+describes the system. P3MC30 asks whether the decisions still make
 sense and whether the system and team follow them.
 
 The engineering lead links one dated review record from the card.
@@ -1500,12 +1500,12 @@ review. Use a short entry for an unchanged decision with current evidence.
    treating them as accepted.
 4. **Follow-up.** For each unresolved gap, name an owner, a next step and
    a linked follow-up. Escalate correctness failures immediately. Send
-   recurring risks to P3MC05 using [ADR0008](adr/0008-tech-review-debt.md).
+   recurring risks to P3MC35 using [ADR0008](adr/0008-tech-review-debt.md).
 
 Before handoff, a fresh reviewer compares the record with the full ADR
 directory again, including additions during review, and challenges the
 evidence. Show Terry the exceptions and decisions needed. His approval
-releases P3MC05.
+releases P3MC35.
 
 #### Reporting simulation results
 
@@ -1695,12 +1695,14 @@ work. Do not refill it during the post-milestone reviews.
 
 <a id="post-demo-deep-dive--follow-one-car"></a>
 
-## P3MC01 · Tech Review
+<a id="p3mc01--tech-review"></a>
+
+## P3MC10 · Tech Review
 
 After each major demo, Terry chooses which parts of the system to
-explore as the L8. Start with his questions and the P3MC00 evidence.
+explore as the L8. Start with his questions and the P3MC05 evidence.
 Show the running system, explain the design tradeoffs and record what
-remains uncertain. Carry the findings into P3MC02.
+remains uncertain. Carry the findings into P3MC15.
 
 For the Bay Bridge, follow these four parts of the same ceremony.
 
@@ -1757,7 +1759,7 @@ deciding whether to adopt it. #0045 remains a discussion in the backlog.
 | Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
 | Import a San Francisco map using [versioned SFCS13](adr/0005-world-elevation.md#san-francisco-horizontal-grid), verify control points and replay (#0101) | `maps` `coordinates` `gis` `replay` |
 | Project Windmills (#0105, P5). After MVP, consider a separate Rust ECS repository only if [#0104](#when-to-reconsider-an-ecs) demonstrates a gap that maintained options cannot reasonably close. A separate decision is required. | `post-mvp` `architecture` `ecs` `rust` `research` |
-| Explore a 128-bit simulation seed (#0132, P5). [Suspected debt from #0114](adr/0008-tech-review-debt.md#example--0132). Revisit if a study needs a wider seed or unique assignment cannot address a demonstrated collision problem. | `techdebt` `p3mc05` `determinism` `replay` |
+| Explore a 128-bit simulation seed (#0132, P5). [Suspected debt from #0114](adr/0008-tech-review-debt.md#example--0132). Revisit if a study needs a wider seed or unique assignment cannot address a demonstrated collision problem. | `techdebt` `p3mc35` `determinism` `replay` |
 | Explore optional procedural terrain in V3 or later | `maps` `world building` |
 | Noise exposure by land use, parks, accessibility, land value and building levels | `neighborhoods` `economy` |
 | Air, soil and water pollution, exposure and citizen health | `neighborhoods` `environment` |
