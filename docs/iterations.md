@@ -1408,7 +1408,36 @@ braking and clearance. Compare each policy’s one- and two-worker replay.
 
 ## Ready For Work
 
-The Bay Bridge queue is complete. No new demo was queued at approval.
+The Bay Bridge demo queue is complete. The next work follows the
+[post-milestone order](#post-milestone-order). A card can be ready for
+work while its prerequisite awaits Terry’s approval.
+
+### Post-milestone order
+
+Follow [Mara’s consultation](mara/2026-12-21-bay-bridge.md) and the
+standing #0123 process after each major milestone. One principle governs
+the order. **Terry must accept the technical debt outcome before any
+short-term feature planning starts.** Evaluate debt over several milestones. Ask
+whether a fix would still be worthwhile if we canceled the next demo.
+Consider compounding costs, future risk and the cost of losing options.
+
+| Order for this cycle | What the next step needs |
+| --- | --- |
+| #0130 · Debrief | Capture Terry’s experience. Record independent findings before discussion, hold the retrospective and make one process decision. Hand the claim and its limits to the walkthrough. |
+| #0114 → #0112 → #0117 → #0111 | Follow one car, establish who owns its state, trace what is recorded, then explain the running architecture in a diagram and words. |
+| #0124 → #0120 → #0125 | Reconcile documentation and decisions with the system. Test consequential claims and plausible failures. Check whether callers can use changed code correctly. |
+| #0128 · Survey | Use the dated update from #0127 to reassess existing claims. Record gaps. Defer feature choices. |
+| #0126 · Debt | Justify and verify paydown, separating measured changes from projected savings. If nothing qualifies, document why waiting is sound. Both outcomes require Terry’s approval. |
+| #0121 → #0129 | After #0126 approval, explore the candidate, then bring Terry one product decision. #0126 also directly blocks #0129 if the candidate changes. |
+
+The six commitments on #0130 span the cycle. The debrief hands off by
+the next working day with a recommendation to hold, repair or continue
+review. The team chooses the process change for the next sprint. The lead
+chooses only if the team passes. Either can justify keeping the current
+practice. Record the evidence, opportunity cost and success check for
+Terry’s review. The next-feature recommendation and commitment happen
+at the end, without holding the debrief open. #0104 and #0127 remain
+independent standing reviews.
 
 ### Bay Bridge stories
 
@@ -1501,8 +1530,8 @@ Source brief #0058 is archived.
 
 ## Move the window after each demo
 
-The following rules describe the usual three-demo window. The final
-Bay Bridge pair finished without refills.
+The following rules describe the usual three-demo window during feature
+work. Do not refill it during the post-milestone reviews.
 
 - Record what worked, what confused the player and what remains. Keep the
   active demo at the head until the player accepts its demo. Keep three other
@@ -1545,24 +1574,10 @@ Bay Bridge pair finished without refills.
   downstream blockage. Broader turn restrictions, yielding across junction
   networks and lane selection ahead of multiple exits remain open.
 
-## Tagged backlog
-
-The following work remains outside the completed Bay Bridge milestone.
-
-- Approval of #0056 cleared the prerequisite for the car walkthrough
-  (#0114). Worker messaging (#0112), run traces (#0117) and architecture
-  (#0111) follow in dependency order.
-- #0121 scopes the opening minutes of the next milestone. The follow-up
-  sequence covers documentation (#0124), testing (#0120), code comments
-  (#0125), the state of the art survey (#0128), technical debt (#0126)
-  and planning the next major demo (#0129).
-- #0122 covers [unit and clock preferences](adr/0007-units-and-time.md).
-  #0113 covers UTC closure intervals, including daily windows crossing
-  midnight. The earlier traffic engine survey (#0110) is superseded.
-
 <a id="iteration-3--walk-mvp-logic-and-data-structures-of-one-car-crossing-the-bridge"></a>
+<a id="backlog--walk-bay-bridge-demo-logic-and-data-structures-of-one-car-crossing-the-bridge"></a>
 
-### Backlog — Walk Bay Bridge demo logic and data structures of one car crossing the bridge
+## Post-demo deep dive — Follow one car
 
 **P2 #0114.** Trace a single car from departure to exit. Explain its data,
 routing graph, worker ownership and handoffs, the queues at section
@@ -1572,6 +1587,12 @@ boundaries and the storage used to find neighboring vehicles.
 following below the desired speed and changing lanes. Distinguish the
 operations performed on the chosen trip from any separate examples
 needed to explain other cases.
+
+## Tagged backlog
+
+#0122 covers [unit and clock preferences](adr/0007-units-and-time.md).
+#0113 covers UTC closure intervals, including daily windows crossing
+midnight. The earlier traffic engine survey (#0110) is superseded.
 
 ### Other backlog items
 

@@ -58,19 +58,13 @@ Use **MaxF** (maximum simulation fidelity) for the most detailed
 simulation supported for a scenario. Follow the [MaxF definition](docs/simulation.md#maxf)
 in documentation and client labels. Preserve existing recording keys.
 
-Use the [full-resolution Bay Bridge workday](docs/iterations.md#bay-bridge-workday-at-full-resolution)
-as the mid-term goal. Keep its P1 epic **#0056** outside the demo slots
-and apply the epic review rule below. At each triage,
-inspect incoming `blocks` relationships on #0056. Link required backlog
-work as `prerequisite blocks #0056`. Also link dependencies between those
-cards. Check direction, cycles, readiness and inherited priority changes
-before assigning the three Ready For Work ranks.
-Keep optional research separate. Update #0056 with evidence as demos land.
-Plan by demonstrated capabilities without forecasting development turns.
-At each refill, identify which gap in end-to-end
-vehicle behavior, corridor coverage, deterministic replay or performance
-each candidate would test. Favor demos that reduce the biggest risks to
-simulating 231,000 trips over one day. Keep the three-demo planning horizon.
+The [full-resolution Bay Bridge workday](docs/iterations.md#bay-bridge-workday-at-full-resolution)
+is the accepted #0056 baseline. Leave it closed. Keep a major demo epic
+outside the demo slots. At each feature triage, inspect incoming `blocks`
+links and connect required work to the epic and to its true prerequisites.
+Check direction, cycles, readiness and inherited priorities. Keep optional
+research separate. Record evidence as demos land and rank work by the
+risks it will test. Plan by capability without forecasting development turns.
 
 Size each P1 story for one development turn and end it with an observable
 demo. Link sibling stories with `relates_to` and true prerequisites with
@@ -176,11 +170,20 @@ resuming work.
 - **Completed** is Terry's alone. Only Terry can approve a card into Completed.
   Leave completed cards closed.
 
-Keep [three upcoming demos](docs/iterations.md) in Ready For Work in addition
-to the active demo. Within this lane, set the board priority to **P1** for
-the first pickup, **P2** for the second and **P3** for the third. Update the
-priorities and iteration labels together after every re-triage. Verify the
-live ranked order. Preserve ticket numbers, dependencies and approval gates.
+During the [post-milestone review](docs/iterations.md#post-milestone-order),
+follow #0123 and the agreed dependency order. This review queue is separate
+from the three-demo feature window. Keep the review priorities and links.
+Judge technical debt over the medium and long term, including the cost of
+waiting and options that become harder to recover. Short-term feature
+planning, even a provisional sketch, waits for Terry to accept the debt
+outcome. This cycle #0126 directly blocks both #0121 and #0129.
+
+During feature work keep [three upcoming demos](docs/iterations.md) in
+Ready For Work in addition to the active demo. Set the board priority
+to **P1** for the first pickup, **P2** for the second and **P3** for
+the third. Update priorities and iteration labels together after every
+re-triage. Verify the live ranked order. Preserve ticket numbers,
+dependencies and approval gates.
 New Backlog cards still default to P3.
 
 Refill on pickup. An In Progress or Ready For Review
@@ -204,6 +207,23 @@ superseded duplicates. Avoid parallel copies in Backlog. Only Terry approves
 completion. Keep the public backlog and private plan in sync with the board.
 
 ## Live playtests
+
+Before **every demo**, bring back Mara, the L7 engineering consultant
+(Astra / XHigh). Have her read **all** her previous writeups in
+`docs/mara/`, beginning with the [Bay Bridge consultation](docs/mara/2026-12-21-bay-bridge.md),
+and her earlier local consultation notes when available. Reuse her
+existing thread where possible. If it is unavailable, brief a fresh
+consultant from that record and disclose the handoff. Keep private
+notes and board material within their authorized scope.
+
+Have Mara observe Terry's run through the existing playtest feed. The
+primary relays the relevant observations. Keep Terry in control and use
+one reader per window. After each demo, get Mara's independent assessment
+before sharing the lead's verdict. Preserve material objections in her
+words and record the lead's ruling. If she missed the live run, identify
+any later review as a replay. The lead decides engineering questions.
+Terry controls product scope and approval. Keep dated consultation notes
+in `docs/mara/`. The full #0123 cycle applies after major milestones.
 
 Keep close parallel lanes for roads that share pavement. Where paths
 separate, draw the ramp peeling away at the split and leveling out.
