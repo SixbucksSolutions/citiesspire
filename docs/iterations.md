@@ -1411,6 +1411,8 @@ braking and clearance. Compare each policy’s one- and two-worker replay.
 The Bay Bridge demo queue is complete. The next work follows the
 [post-milestone order](#post-milestone-order). A card can be ready for
 work while its prerequisite awaits Terry’s approval.
+The [#0056 handoff](handoffs/0056.md) collects the evidence and opening
+question for the Bay Bridge debrief.
 
 ### Post-milestone order
 
