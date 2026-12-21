@@ -83,6 +83,13 @@ Rust and Go without another language decision. Discuss a different native
 engine language with Terry before choosing it. Keep public extension
 contracts language-independent and preserve the Python comparison path.
 
+The engineering lead translates Terry’s design intent into idiomatic Rust.
+Treat examples in conversation as descriptions of intent unless Terry
+specifies an exact contract. Use Rust conventions for naming, module
+boundaries, ownership and error handling. When a convention affects the
+design, explain the tradeoff in plain language and recommend the Rust
+approach that best preserves the intended behavior.
+
 Use the current stable Rust channel with Clippy and rustfmt. For Rust
 changes run `./lint.ps1 -Scope Rust` and
 `cargo test --workspace --all-targets --all-features --frozen` from the
