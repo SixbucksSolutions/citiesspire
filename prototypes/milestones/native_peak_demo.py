@@ -145,7 +145,7 @@ class NativePeakWindow(ComparisonWindow):
         self.box(24, 410, 638, 270, NAVY)
         self.text(44, 434, "Requests per 5 minutes", 17, PAPER, True)
         self.text(44, 551, "Waiting westbound", 17, PAPER, True)
-        for y, names in ((434, ("West", "East")), (551, ("Microscopic", "FIFO"))):
+        for y, names in ((434, ("West", "East")), (551, ("MaxF", "FIFO"))):
             for x, label, color in zip((405, 555), names, (CYAN, GOLD), strict=True):
                 self.box(x, y - 1, 18, 3, color)
                 self.text(x + 26, y, label, 14, PAPER)
@@ -207,9 +207,9 @@ class NativePeakWindow(ComparisonWindow):
         for x, name in ((941, "West"), (1164, "East")):
             self.text(x, 432, name, 16, SLATE, True, "center")
         columns = (
-            (925, "Micro", TEAL),
+            (925, "MaxF", TEAL),
             (1026, "FIFO", RUST),
-            (1149, "Micro", TEAL),
+            (1149, "MaxF", TEAL),
             (1250, "FIFO", RUST),
         )
         for x, label, color in columns:
@@ -287,9 +287,7 @@ class NativePeakWindow(ComparisonWindow):
     def replay(self):
         proof = self.p.proof
         self.box(912, 696, 384, 118, NAVY)
-        self.text(
-            931, 718, "Microscopic replay    /    1 vs 2 workers", 16, PAPER, True
-        )
+        self.text(931, 718, "MaxF replay    /    1 vs 2 workers", 16, PAPER, True)
         if proof and not proof["passed"]:
             status = (
                 "Check unavailable" if proof.get("unavailable") else "Replay mismatch"
@@ -313,7 +311,7 @@ class NativePeakWindow(ComparisonWindow):
         self.text(
             24,
             849,
-            "Lead-in 03:00–04:00 included    ·    Micro counts stopped vehicles. FIFO counts service waits. Peak queue selects the busiest west exit minute.",
+            "Lead-in 03:00–04:00 included    ·    MaxF counts stopped vehicles. FIFO counts service waits. Peak queue selects the busiest west exit minute.",
             15,
             SLATE,
         )

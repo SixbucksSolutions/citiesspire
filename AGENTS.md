@@ -54,9 +54,13 @@ routing, measurable realism, extensibility and deterministic performance.
 Keep other ideas as brief notes to revisit. Brainstorming alone does not
 authorize new work or a change to the demo queue.
 
+Use **MaxF** (maximum simulation fidelity) for the most detailed
+simulation supported for a scenario. Follow the [MaxF definition](docs/simulation.md#maxf)
+in documentation and client labels. Preserve existing recording keys.
+
 Use the [full-resolution Bay Bridge workday](docs/iterations.md#bay-bridge-workday-at-full-resolution)
-as the mid-term goal. Keep its P1 tracker **#0056** In Progress alongside
-the rolling plan (#0001), outside the three demo slots. At each triage,
+as the mid-term goal. Keep its P1 epic **#0056** outside the demo slots
+and apply the epic review rule below. At each triage,
 inspect incoming `blocks` relationships on #0056. Link required backlog
 work as `prerequisite blocks #0056`. Also link dependencies between those
 cards. Check direction, cycles, readiness and inherited priority changes
@@ -72,8 +76,8 @@ Size each P1 story for one development turn and end it with an observable
 demo. Link sibling stories with `relates_to` and true prerequisites with
 `blocks`. Keep a reference to the source epic. Verify full scope coverage,
 ownership, links and priorities before archiving a superseded epic.
-Ensure archived epics do not block live work. Keep #0001 and #0056 as
-standing trackers.
+Ensure archived epics do not block live work. Leave the retired rolling
+plan card #0001 archived.
 
 ## Native code and checks
 
@@ -165,6 +169,10 @@ resuming work.
 - **Ready For Review (RFR)** means the work is ready to demo. Include the demo
   steps and verification results. Cards awaiting only Terry's review or
   approval belong here.
+- Move an **epic** to Ready For Review as soon as all its constituent
+  cards are in Ready For Review or Completed. Check both child cards and
+  stories linked as prerequisites of the epic. Preserve their lanes and
+  links. This review rule leaves the entry gates for dependent work intact.
 - **Completed** is Terry's alone. Only Terry can approve a card into Completed.
   Leave completed cards closed.
 

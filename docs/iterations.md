@@ -29,8 +29,8 @@ and response remain separate ideas for later.
 
 ## When to reconsider an ECS
 
-Keep **#0104** In Progress alongside #0056, outside the demo
-queue. At each demo and refill, check whether evidence has changed for a
+Keep **#0104** In Progress outside the demo queue.
+At each demo and refill, check whether evidence has changed for a
 particular population. Record material findings on #0104 with the affected
 workload, measured cost and next comparison. Keep the current design when
 there is no new evidence.
@@ -51,9 +51,11 @@ The [accepted decision](adr/0006-live-traffic-state.md) still applies.
 
 ## Bay Bridge workday at full resolution
 
-Keep **#0056** in the **In Progress** lane at P1. Terry retired the separate
-rolling plan card (#0001).
-It occupies no demo slot.
+**#0056 is Ready For Review.** At handoff, 36 of its 37 stories were
+Completed and [#0119](lane-policies.md) was Ready For Review. The
+viewer rechecked the records for 4,189,708 movements that matched
+between one and two workers within each policy. Terry retains approval
+of both the story and the epic. The epic occupies no demo slot.
 
 **Our mid-term goal is to follow any driver through a 231,000-trip workday
 and see whether changing lanes actually gets them there sooner.** Use the
@@ -62,7 +64,7 @@ total of 225,040 cars and 5,960 trucks. Measure peak vehicles active at once
 separately. The hourly profile is synthetic.
 
 - **Drive the whole corridor.** Model the lanes feeding and leaving the
-  bridge on both shores. At game simulation resolution, follow each vehicle
+  bridge on both shores. At [MaxF](simulation.md#maxf), follow each vehicle
   from its requested departure through merges, weaving, the crossing and
   the receiving roads to its exit. Resolve following gaps, acceleration,
   braking and lane changes in the engine, including outside the camera view.
@@ -112,6 +114,10 @@ spillback on one approach. Include island junctions in the bounded
 inventory check on #0070 and carry finite storage into #0091.
 
 ### What blocks the goal
+
+Move an epic to Ready For Review when every constituent card is Ready
+For Review or Completed. Keep each prerequisite link in place. Work that
+requires the epic's approval still waits for that approval.
 
 The accepted ramp (#0040) and driver (#0055) experiments provide the
 starting cases. The [bridge stories](#bay-bridge-stories) split the remaining
@@ -1337,9 +1343,9 @@ with writer shutdown, verify the files and inspect the failed prefix.
 ## Accepted demo — Stress the corridor with one morning peak
 
 **#0079.** Terry approved [Peak lab](morning-peak.md). Of 75,858
-requests including the 03:00 lead-in, the microscopic model finished
-67,261 by the 10:00 cutoff. The FIFO model finished 68,001. One and
-two workers agreed on all 302,400 movement steps at each load.
+requests including the 03:00 lead-in, MaxF finished 67,261 by the
+10:00 cutoff. The FIFO model finished 68,001. One and two workers
+agreed on all 302,400 movement steps at each load.
 At 06:36, the westbound exit had 531 stopped vehicles at full demand,
 one at half demand and none at quarter demand.
 
@@ -1475,7 +1481,7 @@ claiming performance at the morning peak or full-day scale.
 | #0087 · Reserve the last merge space in Rust | #0086 | Replay the portable merge. Follow a car and truck competing for one space and compare the owner, gap, braking and exit records at each step. |
 | #0088 · Run lane changes and weaving in Rust | #0087, #0073, #0069 | Replay a voluntary pass and a missed exit. Compare the lane handles, driver times and committed records with the accepted small cases. |
 | #0089 · Make route and exit decisions inside Rust | #0087, #0074 | Change the warning tick. Show the same first changed report, route decision and completed or unserved ledger as the reference. |
-| #0090 · Generate both commutes from the Rust clock | #0085, #0051 | Stream the 231,000 requests twice. Compare IDs, both peaks and daily totals with the accepted reference, including 225,040 cars and 5,960 trucks. No microscopic performance claim yet. |
+| #0090 · Generate both commutes from the Rust clock | #0085, #0051 | Stream the 231,000 requests twice. Compare IDs, both peaks and daily totals with the accepted reference, including 225,040 cars and 5,960 trucks. No MaxF performance claim yet. |
 | #0091 · Drive a bounded two-way corridor in Rust | #0088, #0089, #0070, #0068 | Follow one car and truck in opposite directions through a backed-up exit. Compare the small run against the accepted topology, per-step records and final accounting. |
 | #0092 · Transfer a live lane reservation between Rust workers | #0087, #0076 | Move the partition through a busy merge. Compare one and two native workers for single ownership, exact turn bytes and identical trip totals. Measure cost separately. |
 | #0093 · Restore and compare a Rust run without Python | #0078, #0075, #0088, #0089 | Save during a lane change, resume in a fresh process and compare the suffix byte for byte to uninterrupted execution. Change one command and show the first differing record. |

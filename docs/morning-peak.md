@@ -1,9 +1,9 @@
 # Where does the morning backup form?
 
-At full demand, the individual-vehicle model finished **67,261 of
-75,858 trips** before 10:00. The five-lane FIFO model finished
-**68,001** on the same requests. Of the 740 extra unfinished trips
-in the microscopic model, 611 were westbound.
+At full demand, [MaxF](simulation.md#maxf) (maximum simulation fidelity)
+finished **67,261 of 75,858 trips** before 10:00. The five-lane FIFO
+model finished **68,001** on the same requests. Of the 740 extra
+unfinished trips in MaxF, 611 were westbound.
 
 The westbound exit alone reached **547 stopped vehicles**. At 06:36,
 the busiest minute sample, 531 were stopped along the receiving roads.
@@ -44,17 +44,17 @@ its request second, citizen and vehicle IDs, class and assigned route.
 
 | Model and direction at 10:00 | Requested | Active | Off map | Waiting | Exit queue | Arrived | Unfinished |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Micro west | 48,338 | 5,906 | 1,346 | 3,604 | 489 | 41,086 | 7,252 |
+| MaxF west | 48,338 | 5,906 | 1,346 | 3,604 | 489 | 41,086 | 7,252 |
 | FIFO west | 48,338 | 5,600 | 1,041 | 5,271 | 184 | 41,697 | 6,641 |
-| Micro east | 27,520 | 1,345 | 0 | 5 | 5 | 26,175 | 1,345 |
+| MaxF east | 27,520 | 1,345 | 0 | 5 | 5 | 26,175 | 1,345 |
 | FIFO east | 27,520 | 1,215 | 1 | 1 | 0 | 26,304 | 1,216 |
 
 **Unfinished = active + off map. Requested = arrived + unfinished.**
 Waiting overlaps those categories. Both models count all requests still
-waiting outside the entrance. On the road the microscopic model counts
+waiting outside the entrance. On the road MaxF counts
 vehicles at zero speed. A creeping vehicle is active and moving. FIFO
 counts service delays at the feeder, deck and receiving road. Its exit
-queue counts those ready for final service. Micro counts stopped vehicles
+queue counts those ready for final service. MaxF counts stopped vehicles
 across the whole receiving section. These distinctions explain why
 a lower waiting count can coexist with more unfinished trips.
 
@@ -98,7 +98,7 @@ is required.
 - The [FIFO reference](../crates/traffic-case/src/peak/reference.rs)
   keeps the [#0051 point queues](bay-workday.md#accounting-and-replay),
   finite slots, earliest available deck lane, 1,800 cars/hour per lane,
-  exact service clocks and rounded public events. Micro uses physical
+  exact service clocks and rounded public events. MaxF uses physical
   spacing on its fixed paths in place of the deck service clock.
 
 ## Worker comparison

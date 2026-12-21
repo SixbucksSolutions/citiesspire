@@ -97,12 +97,23 @@ extension interface independent of the engine language.
 Scheduling a calculation on a particular thread or worker cannot determine
 a simulated driver's identity, order or behavior.
 
-The [mid-term benchmark](iterations.md#bay-bridge-workday-at-full-resolution)
-is a complete Bay Bridge workday with microscopic vehicle movement on
-both approaches, across the bridge and through the exits. Use the
-[queue model](bay-workday.md) as a demand and cost reference. Compare the
-two models on matched trips and explain where their predictions diverge.
-Require exact replay within each model.
+### MaxF
+
+**MaxF** means **maximum simulation fidelity**. It is the most detailed
+simulation CitiesSpire supports for the scenario. In the
+[Bay Bridge workday](iterations.md#bay-bridge-workday-at-full-resolution),
+the engine updates each active vehicle’s position and speed twelve times
+per simulated second on the approaches, deck and exits. It applies the
+same rules off camera and in a headless run. A viewer can sample fewer
+frames without changing simulation fidelity.
+
+MaxF describes the model’s detail. Real-world accuracy still requires
+calibration and independent validation. State which behaviors a run
+includes, such as fixed lanes or discretionary passing. Compare MaxF
+with the [FIFO queue model](bay-workday.md) on matched trips and explain
+where their predictions diverge. Require exact replay within each model.
+
+### Replay and performance
 
 Use the 2D overhead map to inspect a simulation that can also run without a
 display. A future 3D view should be able to draw the same committed snapshots.

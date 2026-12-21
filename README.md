@@ -11,10 +11,11 @@ The current traffic prototypes use synthetic scenarios. They can show how
 the model responds to a change. Predicting outcomes on real streets will
 require field data, calibration and independent validation.
 
-[Day lab](docs/full-day.md) runs a synthetic Bay Bridge workday in
-standalone Rust. All 231,000 vehicles have individual positions, speeds
-and routes. At midnight 761 are still travelling. The last one clears
-14 minutes 45.58 seconds later. Follow both peaks on the optional
+[Day lab](docs/full-day.md) runs a synthetic Bay Bridge workday at
+[MaxF](docs/simulation.md#maxf), our term for maximum simulation fidelity.
+The Rust engine tracks each of the 231,000 vehicles individually.
+At midnight 761 are still travelling. The last one clears 14 minutes
+45.58 seconds later. Follow both peaks on the optional
 [2D map](prototypes/milestones/README.md#follow-both-commutes).
 [Trip lab](docs/two-commutes.md) follows an individual morning car
 and evening truck. Compare how much room each had to brake and
