@@ -7,9 +7,8 @@ lost, and identify assumptions that could change the conclusion. A result
 where an expensive intervention achieves little is worth showing.
 
 Build a little, play a little, then choose what the city needs next.
-Terry approved #0081. [Pass lab](lane-policies.md) is the last demo
-for #0056 and is ready for review. The follow-up walkthroughs stay in
-Backlog.
+Terry approved the [Bay Bridge milestone](#bay-bridge-workday-at-full-resolution)
+and its final demo, [Pass lab](lane-policies.md), on 2026-12-21.
 
 The MVP is road traffic on fixed San Francisco terrain, running entirely in
 memory. Cars and freight trucks connect highway gateways to a shared outside
@@ -51,17 +50,14 @@ The [accepted decision](adr/0006-live-traffic-state.md) still applies.
 
 ## Bay Bridge workday at full resolution
 
-**#0056 is Ready For Review.** At handoff, 36 of its 37 stories were
-Completed and [#0119](lane-policies.md) was Ready For Review. The
-viewer rechecked the records for 4,189,708 movements that matched
-between one and two workers within each policy. Terry retains approval
-of both the story and the epic. The epic occupies no demo slot.
+**Completed · #0056 and all 37 linked stories.** Each of four MaxF runs
+served the same [231,000 requests](bay-workday.md) across both commutes,
+including 225,040 cars and 5,960 trucks. The live replay check confirmed
+the records for 4,189,708 movements that matched between one and two
+workers within each policy. The hourly profile is synthetic.
 
-**Our mid-term goal is to follow any driver through a 231,000-trip workday
-and see whether changing lanes actually gets them there sooner.** Use the
-[fixed demand from #0051](bay-workday.md) for both commutes. That is a daily
-total of 225,040 cars and 5,960 trucks. Measure peak vehicles active at once
-separately. The hourly profile is synthetic.
+The milestone tested whether we could follow an individual driver,
+measure the benefit of a pass and account for its cost to everyone else.
 
 - **Drive the whole corridor.** Model the lanes feeding and leaving the
   bridge on both shores. At [MaxF](simulation.md#maxf), follow each vehicle
@@ -136,9 +132,8 @@ The three original briefs (#0057, #0059 and #0058) remain in the archive.
   worker counts and demand. Compare headless and interactive trips across
   the full synthetic workday.
 
-At each triage, inspect the cards that block #0056. Which open risk would
-the next demo test? Update the evidence after each playtest and plan at most
-three demos ahead. Field validation remains a separate goal.
+The milestone establishes reproducible outcomes for these scenarios.
+Field validation remains a separate goal.
 
 <a id="iteration-3--set-lane-connections-and-intersection-priority"></a>
 
@@ -1396,14 +1391,16 @@ Both trips stay on their assigned routes. The policy test is separate.
 <a id="iteration-2--measure-who-gains-from-a-lane-change-across-the-workday"></a>
 <a id="iteration-1--measure-who-gains-from-a-lane-change-across-the-workday"></a>
 
-## Active demo — Measure who gains from a lane change across the workday
+<a id="active-demo--measure-who-gains-from-a-lane-change-across-the-workday"></a>
 
-**#0119.** [Pass lab](lane-policies.md) extends the
+## Accepted demo — Measure who gains from a lane change across the workday
+
+**#0119.** Terry approved [Pass lab](lane-policies.md). It extends the
 [single approach](#accepted-demo--test-discretionary-lane-changes)
 across both commutes. Changing one permission saved the driver 2.75 s
-and cost everyone else 3,986 vehicle-seconds in aggregate. All four
-policies served all 231,000 trips. The direction of the network effect
-depends on the policy and demand.
+and cost the other trips 3,986 vehicle-seconds in aggregate. The change
+affected 92,350 arrival times. All four policies cleared the last trip
+14 minutes 45.58 seconds after midnight.
 
 **Demo.** [Follow car 11,753](../prototypes/milestones/README.md#compare-four-lane-policies)
 through a pass and return, compare exits, then inspect arrivals, queues,
@@ -1411,8 +1408,7 @@ braking and clearance. Compare each policy’s one- and two-worker replay.
 
 ## Ready For Work
 
-The last Bay Bridge story is in review. No additional demos are queued.
-Terry retains approval of #0119 and the #0056 milestone.
+The Bay Bridge queue is complete. No new demo was queued at approval.
 
 ### Bay Bridge stories
 
@@ -1505,8 +1501,8 @@ Source brief #0058 is archived.
 
 ## Move the window after each demo
 
-The following rules describe the usual three-demo window. During the
-final Bay Bridge pair, keep the remaining queue short and skip refills.
+The following rules describe the usual three-demo window. The final
+Bay Bridge pair finished without refills.
 
 - Record what worked, what confused the player and what remains. Keep the
   active demo at the head until the player accepts its demo. Keep three other
@@ -1551,13 +1547,15 @@ final Bay Bridge pair, keep the remaining queue short and skip refills.
 
 ## Tagged backlog
 
-The final pickup leaves the following work outside the Bay Bridge queue.
+The following work remains outside the completed Bay Bridge milestone.
 
-- After #0056, follow the car walkthrough (#0114), worker messaging
-  (#0112), run traces (#0117) and architecture (#0111) in dependency order.
-- #0121 scopes the opening minutes of the next milestone. #0123 tracks
-  the post-milestone reviews of documentation (#0124), testing (#0120),
-  code comments (#0125) and technical debt (#0126).
+- Approval of #0056 cleared the prerequisite for the car walkthrough
+  (#0114). Worker messaging (#0112), run traces (#0117) and architecture
+  (#0111) follow in dependency order.
+- #0121 scopes the opening minutes of the next milestone. The follow-up
+  sequence covers documentation (#0124), testing (#0120), code comments
+  (#0125), the state of the art survey (#0128), technical debt (#0126)
+  and planning the next major demo (#0129).
 - #0122 covers [unit and clock preferences](adr/0007-units-and-time.md).
   #0113 covers UTC closure intervals, including daily windows crossing
   midnight. The earlier traffic engine survey (#0110) is superseded.
@@ -1573,7 +1571,7 @@ boundaries and the storage used to find neighboring vehicles.
 **Demo.** Follow the actual reads and writes behind acceleration, braking,
 following below the desired speed and changing lanes. Distinguish the
 operations performed on the chosen trip from any separate examples
-needed to explain other cases. This walkthrough depends on #0056.
+needed to explain other cases.
 
 ### Other backlog items
 
