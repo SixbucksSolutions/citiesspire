@@ -26,11 +26,11 @@ impl Write for FileSink {
     }
 }
 
-pub(super) struct Log {
+pub(crate) struct Log {
     queue: TraceQueue,
     hash: Sha256,
     matched: usize,
-    poses: usize,
+    poses: u64,
     size: usize,
     peak: usize,
     peak_exit: usize,
@@ -39,10 +39,14 @@ pub(super) struct Log {
 }
 impl Log {
     pub fn new(path: &Path) -> Result<Self, String> {
+        Self::with_limit(path, 4096)
+    }
+
+    pub(crate) fn with_limit(path: &Path, max_lines: usize) -> Result<Self, String> {
         let file = File::create_new(path).map_err(|e| e.to_string())?;
         let queue = TraceQueue::new(
             FileSink(BufWriter::with_capacity(256 * 1024, file)),
-            4096,
+            max_lines,
             16 * 1024 * 1024,
         )
         .map_err(|e| e.to_string())?;
@@ -65,6 +69,26 @@ impl Log {
         pair: [Counts; 2],
         ns: u128,
     ) -> Result<(), String> {
+        let accepted = self.append(
+            one,
+            two,
+            pair[0].active + pair[1].active,
+            pair[0].exit_queue,
+            ns,
+        )?;
+        if !accepted {
+            return Err("Traffic recording incomplete".into());
+        }
+        Ok(())
+    }
+    pub(crate) fn append(
+        &mut self,
+        one: Vec<u8>,
+        two: &[u8],
+        active: usize,
+        west_exit: usize,
+        ns: u128,
+    ) -> Result<bool, String> {
         if one != two {
             return Err(format!(
                 "Canonical JSON mismatch at movement {}",
@@ -72,20 +96,16 @@ impl Log {
             ));
         }
         self.encode_ns += ns;
-        let active = pair[0].active + pair[1].active;
         self.peak = self.peak.max(active);
-        self.peak_exit = self.peak_exit.max(pair[0].exit_queue);
-        self.poses += active;
+        self.peak_exit = self.peak_exit.max(west_exit);
+        self.poses += u64::try_from(active).map_err(|_| "Vehicle count out of range")?;
         self.matched += 1;
         self.size += one.len();
         self.hash.update(two);
         let now = Instant::now();
         let status = self.queue.enqueue(one);
         self.enqueue_ns += now.elapsed().as_nanos();
-        if status.failed {
-            return Err("Peak recording incomplete".into());
-        }
-        Ok(())
+        Ok(!status.failed)
     }
     pub fn finish(self, path: &Path, expected: usize) -> Result<Value, String> {
         let start = Instant::now();
@@ -97,8 +117,8 @@ impl Log {
             || self.matched != expected
         {
             return Err(format!(
-                "Peak trace incomplete: {:?}, {} written of {}",
-                r.error, r.written, expected
+                "Traffic trace incomplete: {:?}, {} written of {}, peak {} lines / {} bytes",
+                r.error, r.written, expected, r.peak_lines, r.peak_bytes
             ));
         }
         let mut disk = File::open(path).map_err(|e| e.to_string())?;
@@ -114,7 +134,7 @@ impl Log {
         }
         let expected_hash = self.hash.finalize();
         if actual.finalize() != expected_hash {
-            return Err("Saved peak bytes changed".into());
+            return Err("Saved traffic bytes changed".into());
         }
         use std::fmt::Write;
         let mut digest = String::new();

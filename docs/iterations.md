@@ -65,7 +65,7 @@ separately. The hourly profile is synthetic.
   from its requested departure through merges, weaving, the crossing and
   the receiving roads to its exit. Resolve following gaps, acceleration,
   braking and lane changes in the engine, including outside the camera view.
-  The current experiment schedules the crossing and measures queues.
+  The [day baseline](full-day.md) uses mandatory connections on fixed routes.
 - **Test who gains.** Begin on one approach (#0055). Compare required
   maneuvers alone, discretionary changes and a mix of drivers. Hold demand
   and route assignments fixed. Compare trip times, braking, queues, unfinished
@@ -1347,35 +1347,39 @@ at the same minute under three loads. Compare active, off-map and
 waiting trips, then inspect the slowest stage. This experiment uses
 fixed lanes. The effect of switching lanes remains open.
 
+<a id="iteration-3--account-for-both-commutes-and-the-final-drain"></a>
+<a id="iteration-2--account-for-both-commutes-and-the-final-drain"></a>
+<a id="iteration-1--account-for-both-commutes-and-the-final-drain"></a>
+
+## Active demo — Account for both commutes and the final drain
+
+**#0080.** The [full day](full-day.md) covers both directions and all
+37 gateway paths. All 225,040 cars and 5,960 trucks reached their
+assigned exits. The maximum on the road at once was 8,379. At midnight
+761 trips were still active. The last rear cleared 14 minutes 45.58
+seconds later. Both worker configurations matched all 1,047,427 movements.
+
+**Demo.** [Follow both peaks](../prototypes/milestones/README.md#follow-both-commutes),
+then watch the backlog clear. Inspect total and per-direction counts,
+worker timings and replay evidence. Routes are fixed during this
+baseline. Individual explanations and policy comparisons remain open.
+
 ## Ready For Work
 
-All three stories inherit P1 from #0056. Titles give pickup order.
-#0080 is next for pickup. Both #0081 and #0119 require approval of #0080.
+All three demos have P1 priority. Titles give pickup order.
+#0081 and #0119 require approval of #0080. #0114 is the follow-up
+walkthrough and does not block #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0080 · Account for both commutes and the final drain | Does every trip reconcile through midnight and the last exit? |
-| P2 | #0081 · Follow one full-day crossing in 2D and headlessly | Can the map and headless runs explain the same individual trips? |
-| P3 | #0119 · Measure who gains from a lane change across the workday | Would changing a driver's permission alter their arrival or someone else's? |
-
-<a id="iteration-3--account-for-both-commutes-and-the-final-drain"></a>
-<a id="iteration-2--account-for-both-commutes-and-the-final-drain"></a>
-
-## Iteration 1 — Account for both commutes and the final drain
-
-**#0080.** Feed the complete synthetic day into the standalone corridor
-at the same movement resolution. Preserve vehicle mix and routes when
-changing worker counts. Carry the #0056 gateway splits, island access,
-merges and legal lane connections into the full corridor. Keep these
-assignments fixed for the later lane-policy comparison.
-
-**Demo.** Account for 225,040 cars and 5,960 trucks. Show peak active
-traffic, the midnight backlog, unserved trips, clearance time and cost.
-Report any cutoff, mismatch or capacity shortfall.
+| P1 | #0081 · Follow one full-day crossing in 2D and headlessly | Can both clients explain the same individual trips? |
+| P2 | #0119 · Measure who gains from a lane change across the workday | Would changing one driver’s permission alter their arrival or someone else’s? |
+| P3 | #0114 · Walk MVP logic and data structures of one car crossing the bridge | Can we trace a driver’s decisions back to the state and worker that produced them? |
 
 <a id="iteration-3--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
+<a id="iteration-2--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
 
-## Iteration 2 — Follow one full-day crossing in 2D and headlessly
+## Iteration 1 — Follow one full-day crossing in 2D and headlessly
 
 **#0081.** Follow one driver from each commute through the recorded
 day. Compare ordered records and the closing ledger across worker
@@ -1385,7 +1389,9 @@ counts and both clients. Keep performance separate from replay.
 any detour from departure to exit. Include the traffic mix, route
 choices, lane changes and final clearance in the #0056 review.
 
-## Iteration 3 — Measure who gains from a lane change across the workday
+<a id="iteration-3--measure-who-gains-from-a-lane-change-across-the-workday"></a>
+
+## Iteration 2 — Measure who gains from a lane change across the workday
 
 **#0119.** Extend the [single approach comparison](#bay-bridge-workday-at-full-resolution)
 to the recorded workday. Compare mandatory maneuvers, discretionary
@@ -1397,6 +1403,17 @@ to make optional moves. Compare their arrival with the changes for
 others, braking, queues, the midnight backlog and final clearance.
 Verify exact replay within each configuration. Show zero gains and
 losses as well as improvements.
+
+## Iteration 3 — Walk MVP logic and data structures of one car crossing the bridge
+
+**#0114.** Trace a single car from departure to exit. Explain its data,
+routing graph, worker ownership and handoffs, the queues at section
+boundaries and the storage used to find neighboring vehicles.
+
+**Demo.** Follow the actual reads and writes behind acceleration, braking,
+following below the desired speed and changing lanes. Distinguish the
+operations performed on the chosen trip from any separate examples
+needed to explain other cases. Keep this walkthrough outside #0056.
 
 ### Bay Bridge stories
 
@@ -1532,12 +1549,10 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-38 unscheduled cards remain. All remaining P1 [bridge stories](#bay-bridge-stories) are in the demo plan.
+37 unscheduled cards remain. All remaining P1 [bridge stories](#bay-bridge-stories) are in the demo plan.
 After #0056, review language-independent messaging between workers
-and the engine (P2 #0112). Trace a car from approach to exit and
-inspect the data behind braking, acceleration, routing, worker changes
-and lane reservations (P2 #0114). Discuss the post-MVP run trace design
-(P2 #0117) alongside that walkthrough before the MVP architecture
+and the engine (P2 #0112). Discuss the post-MVP run trace design
+(P2 #0117) alongside the scheduled car walkthrough before the MVP architecture
 walkthrough (P2 #0111), followed by the open source traffic engine
 survey for Cities: Skylines 1 feature coverage (P2 #0110).
 P3 #0113 covers UTC closure intervals, all-day closures and daily

@@ -1,8 +1,8 @@
 //! Matched morning demand on the five-lane Bay Bridge corridor.
-mod motion;
-mod record;
+pub(crate) mod motion;
+pub(crate) mod record;
 mod reference;
-mod schedule;
+pub(crate) mod schedule;
 use crate::{
     merge::corridor::peak_paths,
     workday::{self, Request},
@@ -107,7 +107,11 @@ fn matched(
     Ok(())
 }
 
-fn compare_inputs(dir: &Path, a: &[Vec<Request>; 2], b: &[Vec<Request>; 2]) -> Result<(), String> {
+pub(crate) fn compare_inputs(
+    dir: &Path,
+    a: &[Vec<Request>; 2],
+    b: &[Vec<Request>; 2],
+) -> Result<(), String> {
     // The two proposal schedules create requests independently. Check the
     // first differing pair in city time, even if it occurs in the east.
     let mismatch = (0..2)

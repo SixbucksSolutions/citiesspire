@@ -25,6 +25,7 @@ from loop_telemetry import KEYS as LOOP_KEYS
 from loop_telemetry import valid_field as loop_valid_field
 from native_commute_telemetry import valid_field as native_commute_valid_field
 from native_corridor_telemetry import valid_field as native_corridor_valid_field
+from native_day_telemetry import valid_field as native_day_valid_field
 from native_demand_telemetry import valid_field as native_demand_valid_field
 from native_handoff_telemetry import valid_field as native_handoff_valid_field
 from native_merge_telemetry import KEYS as NATIVE_MERGE_KEYS
@@ -164,6 +165,10 @@ def _valid(row, session_id):
     if row["demo"] == "native_commute":
         return isinstance(state, dict) and all(
             native_commute_valid_field(k, v) for k, v in state.items()
+        )
+    if row["demo"] == "native_day":
+        return isinstance(state, dict) and all(
+            native_day_valid_field(k, v) for k, v in state.items()
         )
     if row["demo"] == "native_peak":
         return isinstance(state, dict) and all(

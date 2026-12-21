@@ -7,18 +7,18 @@ use std::collections::VecDeque;
 // Positions in mm, speed in mm per 1/12 s, acceleration in mm per step².
 const CAR_SPEED: i32 = 1_429;
 const TRUCK_SPEED: i32 = 1_250;
-const BRAKE: i32 = 38;
-const GAP: i32 = 2_000;
+pub(crate) const BRAKE: i32 = 38;
+pub(crate) const GAP: i32 = 2_000;
 const LANES: [u8; 5] = [1, 2, 3, 4, 5];
 pub(super) const DECK_START: i32 = 180 * 12 * CAR_SPEED;
 pub(super) const EXIT_START: i32 = DECK_START + 7_200_000;
 pub(super) const END: i32 = EXIT_START + DECK_START;
 
-pub(super) const fn length(truck: bool) -> i32 {
+pub(crate) const fn length(truck: bool) -> i32 {
     if truck { 12_000 } else { 4_500 }
 }
 
-fn top_speed(truck: bool) -> i32 {
+pub(crate) fn top_speed(truck: bool) -> i32 {
     if truck { TRUCK_SPEED } else { CAR_SPEED }
 }
 
@@ -37,7 +37,7 @@ struct Body {
 
 // Include the proposed move before any future braking. The sum of positive
 // speeds v, v - BRAKE, ... is the exact stop distance against a fixed wall.
-const fn stop_distance(v: i32) -> i32 {
+pub(crate) const fn stop_distance(v: i32) -> i32 {
     let steps = (v + BRAKE - 1) / BRAKE;
     steps * v - BRAKE * steps * (steps - 1) / 2
 }
@@ -59,12 +59,29 @@ static SAFE_SPEED: [i32; LIMIT] = {
     table
 };
 
-fn safe_speed(room: i32) -> i32 {
+pub(crate) fn safe_speed(room: i32) -> i32 {
     debug_assert!(room >= 0);
     SAFE_SPEED
         .get(room.cast_unsigned() as usize)
         .copied()
         .unwrap_or(CAR_SPEED)
+}
+
+/// Movement shared by fixed peak lanes and the gateway network.
+pub(crate) fn next_speed(old: i32, truck: bool, room: i32, following: bool) -> i32 {
+    let accel = if truck { 10 } else { 18 };
+    // Allow a stopped queue to open up before starting. Use a smaller
+    // threshold on approach so a released vehicle can accelerate.
+    // The first vehicle instead eases right up to the terminal meter.
+    let speed = if following && old == 0 && room < 2_000 {
+        0
+    } else if following && room < 800 && old <= 200 {
+        (old - BRAKE).max(0)
+    } else {
+        top_speed(truck).min(old + accel).min(safe_speed(room))
+    };
+    debug_assert!(speed >= old - BRAKE && stop_distance(speed) <= room);
+    speed
 }
 
 impl Body {
@@ -78,39 +95,27 @@ impl Body {
 
     fn advance(&mut self, leader_limit: Option<i32>) {
         let room = leader_limit.map_or_else(|| self.remaining() - 1, |x| x - self.pose.front);
-        let accel = if self.truck { 10 } else { 18 };
-        let old = self.pose.speed;
-        // Allow a stopped queue to open up before starting. Use a smaller
-        // threshold on approach so a released vehicle can accelerate.
-        // The first vehicle instead eases right up to the terminal meter.
-        let speed = if leader_limit.is_some() && old == 0 && room < 2_000 {
-            0
-        } else if leader_limit.is_some() && room < 800 && old <= 200 {
-            (old - BRAKE).max(0)
-        } else {
-            top_speed(self.truck).min(old + accel).min(safe_speed(room))
-        };
-        debug_assert!(speed >= old - BRAKE && stop_distance(speed) <= room);
+        let speed = next_speed(self.pose.speed, self.truck, room, leader_limit.is_some());
         self.pose.speed = speed;
         self.pose.front += speed;
     }
 }
 
-struct Meter {
+pub(crate) struct Meter {
     rate: u64,
     next: u64,
 }
 
 impl Meter {
-    fn new(rate: u64) -> Self {
+    pub(crate) fn new(rate: u64) -> Self {
         Self { rate, next: 0 }
     }
 
-    fn open(&self, step: u64) -> bool {
+    pub(crate) fn open(&self, step: u64) -> bool {
         step * self.rate >= self.next
     }
 
-    fn serve(&mut self, step: u64, truck: bool) {
+    pub(crate) fn serve(&mut self, step: u64, truck: bool) {
         let now = step * self.rate;
         debug_assert!(self.next <= now);
         // Carry only the fractional overshoot from rounding a service

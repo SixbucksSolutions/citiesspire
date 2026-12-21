@@ -14,6 +14,11 @@ const LOCAL_BASE: usize = 20;
 const EAST_ENDS: [f64; 7] = [380., 760., 900., 1280., 1355., 1430., 1500.];
 const WEST_ENDS: [f64; 5] = [220., 600., 740., 1120., 1500.];
 
+/// The complete #0070 inventory, with all legal gateway paths reconstructed.
+pub(crate) fn workday_layout() -> Result<Value, String> {
+    Ok(Network::load()?.layout)
+}
+
 /// Bind each peak lane to a path reconstructed from the accepted inventory.
 /// The peak uses the workday's distance assumptions along these connections.
 pub(crate) fn peak_paths() -> Result<Value, String> {

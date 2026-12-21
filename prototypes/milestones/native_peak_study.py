@@ -72,7 +72,7 @@ def validate_frame(frame, prior):
     )
 
 
-def timing(row, *, parallel=False):
+def timing(row, *, parallel=False, start=START, end=END):
     require(
         all(
             integer(row[k], 0)
@@ -88,8 +88,8 @@ def timing(row, *, parallel=False):
                 "over_250_ms",
             )
         )
-        and row["ticks"] == END - START
-        and START <= row["worst_second"] < END
+        and row["ticks"] == end - start
+        and start <= row["worst_second"] < end
         and 0 < row["p95_ns"] <= row["worst_ns"] <= row["wall_ns"]
         and row["over_250_ms"] <= row["ticks"]
         and (row["worst_ns"] > 250000000) == (row["over_250_ms"] > 0),

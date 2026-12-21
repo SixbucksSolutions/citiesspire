@@ -11,12 +11,14 @@ The current traffic prototypes use synthetic scenarios. They can show how
 the model responds to a change. Predicting outcomes on real streets will
 require field data, calibration and independent validation.
 
-Our [mid-term goal](docs/iterations.md#bay-bridge-workday-at-full-resolution)
-is to simulate a full Bay Bridge workday, following each of 231,000 trips
-lane by lane. Did switching lanes help that driver? What did it cost the
-drivers behind them? Before the first full morning peak, the
-[standalone Rust core](docs/iterations.md#standalone-rust-core) must run
-without Python. Python remains useful for reference cases and the map.
+[Day lab](docs/full-day.md) runs a synthetic Bay Bridge workday in
+standalone Rust. All 231,000 vehicles have individual positions, speeds
+and routes. At midnight 761 are still travelling. The last one clears
+14 minutes 45.58 seconds later. Follow both peaks on the optional
+[2D map](prototypes/milestones/README.md#follow-both-commutes).
+The [next questions](docs/iterations.md#bay-bridge-workday-at-full-resolution)
+are about individual drivers. Did switching lanes help? What did it cost
+the drivers behind them?
 
 **Project stage — early prototypes.** The [standalone Rust reader](docs/native-inputs.md)
 loads four traffic cases and regenerates IDs without a Python runtime.

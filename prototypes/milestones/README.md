@@ -44,6 +44,42 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Follow both commutes
+
+Build and run the headless Rust executable from the repository root.
+Use a new directory with at least 400 MB free for the recording.
+The two Python 3.15 commands are optional after Rust exits. The first
+reconstructs trip histories and checks them against #0051 and #0070.
+The second opens the saved [day](../../docs/full-day.md).
+
+```powershell
+cargo build --release --frozen -p traffic-case
+$day = Join-Path $env:TEMP ("day-" + [guid]::NewGuid())
+./target/release/traffic-case.exe --full-day $day | Out-Null
+if ($LASTEXITCODE) { throw "Inspect the output directory and error before continuing" }
+python -B prototypes/milestones/native_day_reference.py "$day"
+if ($LASTEXITCODE) { throw "Check the first reported ledger difference" }
+python -B prototypes/milestones/native_day_demo.py "$day"
+```
+
+1. **Play** advances through recorded samples to **AM rush**, the
+   end of the peak westbound departure hour at 05:00. Each shaded
+   block counts vehicle fronts in 240 m of a deck lane. A salmon
+   stripe marks at least one stopped vehicle. The ramps have their
+   own counts. Vehicles can merge onto their assigned paths.
+2. Choose **Peak active** for the exact busiest movement. Compare
+   west and east, then select **PM rush** at 14:00 and **18:00**
+   to see the afternoon demand reach the bridge.
+3. Choose **Midnight**. Departures have stopped. Compare the two
+   directions, cars, trucks, unfinished trips and unserved trips.
+   Select **+5 min**, then **Last exit** to see the remaining traffic
+   clear. A safety cutoff replaces the last exit if clearance fails.
+4. **Check replay** rereads the recorded evidence and checks it
+   against the native comparison. A fresh simulation needs a new
+   directory. The arrow keys move one sample. Samples are five minutes
+   apart before midnight and one minute apart afterwards, with extra
+   samples at the exact peak and last exit.
+
 ## Inspect the morning peak
 
 Run the native simulation from the repository root. Use a new directory

@@ -1,6 +1,7 @@
 //! Standalone reader for versioned CitiesSpire traffic cases.
 #![forbid(unsafe_code)]
 
+pub mod day;
 pub mod identity;
 pub mod input;
 pub mod leader;

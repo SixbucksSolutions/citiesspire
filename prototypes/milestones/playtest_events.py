@@ -23,6 +23,7 @@ from intake_telemetry import safe_fields as intake_fields
 from loop_telemetry import safe_fields as loop_fields
 from native_commute_telemetry import safe_fields as native_commute_fields
 from native_corridor_telemetry import safe_fields as native_corridor_fields
+from native_day_telemetry import safe_fields as native_day_fields
 from native_demand_telemetry import safe_fields as native_demand_fields
 from native_handoff_telemetry import safe_fields as native_handoff_fields
 from native_merge_telemetry import safe_fields as native_merge_fields
@@ -266,6 +267,14 @@ class PlaytestReader:
         native_commute = native_commute_fields(_mapping(row.get("native_commute")))
         if (
             native_commute
+            and event == "action"
+            and row.get("control") in ("pause", "complete")
+        ):
+            status = "complete" if row["control"] == "complete" else "paused"
+            state.started = state.traffic = True
+        native_day = native_day_fields(_mapping(row.get("native_day")))
+        if (
+            native_day
             and event == "action"
             and row.get("control") in ("pause", "complete")
         ):
@@ -515,6 +524,11 @@ class PlaytestReader:
         if native_commute:
             parts.extend(
                 f"native_commute_{key}={value}" for key, value in native_commute.items()
+            )
+            return " ".join(parts)
+        if native_day:
+            parts.extend(
+                f"native_day_{key}={value}" for key, value in native_day.items()
             )
             return " ".join(parts)
         if native_peak:

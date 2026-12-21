@@ -113,7 +113,7 @@ bounded queue throughout the workday. Do not accumulate an entire day in
 memory. Track the high-water mark, sustained lag, first error and final
 flush. If a required recording is incomplete, preserve it for diagnosis,
 correct the storage constraint and rerun before accepting replay results.
-The small commute cannot establish a workday-sized memory budget.
+The [full-day run](full-day.md) tests this policy with smaller lines and a separate line limit.
 
 ## Check the files
 

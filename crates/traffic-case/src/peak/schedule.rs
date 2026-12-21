@@ -43,9 +43,8 @@ struct Cost {
     other: u128,
 }
 impl Cost {
-    fn add(&mut self, elapsed: u128, frames: &[Batch; 2], parallel: bool) {
+    fn add(&mut self, elapsed: u128, west: u128, east: u128, parallel: bool) {
         self.ticks.push(elapsed);
-        let (west, east) = (frames[0].ns, frames[1].ns);
         self.west += west;
         self.east += east;
         self.other += elapsed.saturating_sub(if parallel {
@@ -54,7 +53,7 @@ impl Cost {
             west + east
         });
     }
-    fn report(mut self) -> Value {
+    fn report(mut self, start: u32) -> Value {
         let wall: u128 = self.ticks.iter().sum();
         let worst = self
             .ticks
@@ -73,7 +72,7 @@ impl Cost {
         }
         json!({"ticks":self.ticks.len(),"wall_ns":wall,"west_ns":self.west,"east_ns":self.east,
       "coord_ns":self.other,"p95_ns":self.ticks[p95],"worst_ns":self.ticks.last(),
-      "worst_second":u64::from(START)+u64::try_from(worst).unwrap_or_default(),
+      "worst_second":u64::from(start)+u64::try_from(worst).unwrap_or_default(),
       "slowest":stage, "over_250_ms":self.ticks.iter().filter(|&&n|n>250_000_000).count()})
     }
 }
@@ -85,47 +84,78 @@ pub(super) fn compare(
     end: u32,
     mut observe: impl FnMut(u32, &[Batch; 2], &[Batch; 2]) -> Result<(), String>,
 ) -> Result<Value, String> {
-    if end <= START {
-        return Err("Empty peak".into());
+    let roads = || -> Result<_, String> {
+        Ok([
+            Road::new(&requests[0], true)?,
+            Road::new(&requests[1], false)?,
+        ])
+    };
+    paired(
+        START..end,
+        roads()?,
+        roads()?,
+        |batch: &mut Batch, road, sec| {
+            batch.run(road, sec)?;
+            Ok(batch.ns)
+        },
+        |sec, a, b| {
+            observe(sec, a, b)?;
+            Ok(false)
+        },
+    )
+}
+
+/// Advance independent directions in one- and two-worker schedules. A
+/// consumer can stop after the exact final movement of a draining run.
+pub(crate) fn paired<R: Send, B: Default + Send>(
+    range: std::ops::Range<u32>,
+    [mut west, mut east]: [R; 2],
+    [mut left, mut right]: [R; 2],
+    advance: impl Fn(&mut B, &mut R, u32) -> Result<u128, String> + Sync,
+    mut observe: impl FnMut(u32, &[B; 2], &[B; 2]) -> Result<bool, String>,
+) -> Result<Value, String> {
+    if range.is_empty() {
+        return Err("Empty traffic interval".into());
     }
-    let mut west = Road::new(&requests[0], true)?;
-    let mut east = Road::new(&requests[1], false)?;
-    let mut left = Road::new(&requests[0], true)?;
-    let mut right = Road::new(&requests[1], false)?;
-    let mut serial = [Batch::default(), Batch::default()];
-    let mut parallel = [Batch::default(), Batch::default()];
+    let start = range.start;
+    let mut serial = [B::default(), B::default()];
+    let mut parallel = [B::default(), B::default()];
+    let advance = &advance;
     let (mut one, mut two) = (Cost::default(), Cost::default());
     thread::scope(|scope| {
-        let (tx, rx) = sync_channel::<(u32, Batch)>(0);
+        let (tx, rx) = sync_channel::<(u32, B)>(0);
         let (reply, back) = sync_channel(0);
         let child = thread::Builder::new()
-            .name("east-peak".into())
+            .name("east-traffic".into())
             .spawn_scoped(scope, move || {
                 while let Ok((second, mut batch)) = rx.recv() {
-                    let result = batch.run(&mut right, second).map(|()| batch);
+                    let result = advance(&mut batch, &mut right, second).map(|time| (batch, time));
                     if reply.send(result).is_err() {
                         break;
                     }
                 }
             })
             .map_err(|e| e.to_string())?;
-        let mut run = || -> Result<(), String> {
-            for second in START..end {
+        let run = || -> Result<(), String> {
+            for second in range {
                 for paired in [second % 2 == 1, second % 2 == 0] {
                     let t = Instant::now();
                     if paired {
                         tx.send((second, std::mem::take(&mut parallel[1])))
                             .map_err(|_| "East worker stopped")?;
-                        parallel[0].run(&mut left, second)?;
-                        parallel[1] = back.recv().map_err(|_| "Missing east result")??;
-                        two.add(t.elapsed().as_nanos(), &parallel, true);
+                        let w = advance(&mut parallel[0], &mut left, second)?;
+                        let (batch, e) = back.recv().map_err(|_| "Missing east result")??;
+                        parallel[1] = batch;
+                        two.add(t.elapsed().as_nanos(), w, e, true);
                     } else {
-                        serial[0].run(&mut west, second)?;
-                        serial[1].run(&mut east, second)?;
-                        one.add(t.elapsed().as_nanos(), &serial, false);
+                        let w = advance(&mut serial[0], &mut west, second)?;
+                        let e = advance(&mut serial[1], &mut east, second)?;
+                        one.add(t.elapsed().as_nanos(), w, e, false);
                     }
                 }
-                observe(second, &serial, &parallel)?;
+                if observe(second, &serial, &parallel)? {
+                    break;
+                }
             }
             Ok(())
         };
@@ -134,5 +164,5 @@ pub(super) fn compare(
         child.join().map_err(|_| "East worker panicked")?;
         result
     })?;
-    Ok(json!({"one":one.report(),"two":two.report()}))
+    Ok(json!({"one":one.report(start),"two":two.report(start)}))
 }
