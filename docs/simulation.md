@@ -404,13 +404,43 @@ traffic state in Rust. No per-vehicle database call is required.
 
 ### Why locality is optional
 
-Terry's experience working on SpatialOS informed this design. Improbable's
-[public demonstration](https://www.youtube.com/watch?v=XXhxI4dKU_E&t=47s)
-shows colored groups of entities assigned to physics engines. A spatial
-split can suit local interactions. As interest expands across the whole
-world, maintaining every neighbor's updates can dominate the work.
-Treat entity counts as a possible first estimate. Compare measured work,
-communication and synchronization costs before changing the split.
+When Terry saw a car cross a worker boundary in a Bay Bridge prototype,
+he asked whether we still met an early requirement. The engine must be
+free to assign cars to workers independently of geography. His experience
+with SpatialOS prompted the question.
+Improbable's [public demonstration](https://www.youtube.com/watch?v=XXhxI4dKU_E)
+shows pedestrians among buildings colored by physics engine. Its claim
+of [a million entities](https://www.youtube.com/watch?v=XXhxI4dKU_E&t=10s)
+leaves a question for anyone building a different
+simulation. **How much does each entity need to know, and how often?**
+
+Consider two drivers. A fast car crosses several regions while following
+one leader. A stopped driver can reconsider a route because of a closure
+across the bay. The first may change owners often. The second may need
+fresh information from a distant owner without moving a meter. Measure
+transfers and cross-worker reads separately. Smaller regions can make
+both more frequent. Keep geography available as an optimization. Traffic
+rules must also work when a scheduler groups cars by something else.
+
+**Who learns about the closure first?** Suppose two runs have identical
+inputs. In one, a worker's reply arrives just before a driver decides.
+In the other, it arrives just after. If arrival time selects the route,
+we have accidentally made machine scheduling part of driver behavior.
+A study of warning delays can deliberately vary the simulated time at
+which the news reaches a driver. The host must preserve that time even
+when it has to wait. Recording the winning message order can reproduce
+one run while leaving the next controlled comparison unreliable.
+
+That is why we require determinism from the start. Once traffic rules
+depend on incidental timing, restoring determinism means finding every
+decision that used that timing. A missed deadline costs playback speed.
+Treating a missing reply as a clear road can change the result.
+
+The [fixed-boundary handoff](worker-handoff.md) checked that a car kept
+both lane reservations while ownership changed. Its workers took turns
+on shared state. The [full workday](full-day.md#cost-on-terrys-laptop)
+measured traffic on one machine. Neither establishes how arbitrary
+assignments or frequent distant reads would perform.
 
 The [busy merge](busy-merge.md) exercises a scheduled transfer on shared
 state. It does not test a demand-driven scheduler or a message transport.

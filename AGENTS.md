@@ -119,6 +119,10 @@ Write architecture decision IDs as `ADR` followed by four zero-padded
 digits, with no separator. Follow [ADR0007](docs/adr/0007-units-and-time.md)
 for SI units, 24-hour simulation time and client display preferences.
 
+Read [why locality is optional](docs/simulation.md#why-locality-is-optional)
+before changing worker assignment or cross-worker reads. A worker boundary
+must never decide which facts a driver can use or when they take effect.
+
 Follow [ADR0004](docs/adr/0004-plugin-determinism.md) for plugin replay
 policy. Keep stock replay deterministic. Unknown or nondeterministic plugins
 require Danger Zone enabled and fresh approval for each plugin and exact
