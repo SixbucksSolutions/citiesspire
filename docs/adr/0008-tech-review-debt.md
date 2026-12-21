@@ -35,7 +35,8 @@ cost or failure. Include five short entries.
 
 At every [P3MC05 long-term paydown](../iterations.md#post-milestone-order),
 the lead finds open cards carrying both tags, including earlier deferrals.
-Check the trigger against the evidence gathered through P3MC04. Ask
+Check the trigger against the evidence gathered through P3MC04 and the
+[P3MC04A review](../iterations.md#adr-review-and-groom). Ask
 whether we would still fund a repair if the next demo disappeared. For
 custom work, ask “What evidence would convince you to abandon your
 custom implementation?”

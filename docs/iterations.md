@@ -1428,6 +1428,7 @@ below follows #0123 and includes Terry’s decisions since
 | P3MC02 · Docs Hygiene · #0124 | Reconcile documentation and decision records with the running system. |
 | P3MC03 · Code Quality Hygiene · #0120 | Test consequential claims and plausible failures. |
 | P3MC04 · Code Metadata Hygiene · #0125 | Check whether callers can use changed code correctly. |
+| P3MC04A · [ADR Review and Groom](#adr-review-and-groom) · #0133 | Check every decision against current needs and evidence. Hand unresolved risks to #0126. |
 | P3MC05 · Tech Debt Paydown (Long Term) · #0126 | Would we still fund the fix if we canceled the next demo? Address recurring costs, compounding risks and options we could lose over several milestones. |
 | P3MC70 · Plan Next Major Feature Demo · #0129 | After Terry accepts #0126, discuss options with him. Reserve time for P3MC90 before sizing features. Bring Terry one scope decision. |
 | P3MC90 · Tech Debt Paydown (Short Term) · #0131 | Immediately after Terry approves #0129, address existing weaknesses that the agreed plan makes costly to defer. |
@@ -1450,6 +1451,14 @@ results from projected savings. If nothing qualifies, explain why waiting
 is sound. Terry must accept the outcome before even a provisional feature
 sketch. Ideas in planning comments stay open for discussion.
 
+**Check ADR adherence** during paydown and planning. Before recommending
+a repair, deferral or sprint item, the lead identifies the applicable
+decisions and explains how the proposal honors them. Say when none apply.
+Include Terry’s suggestions. Carry unresolved risks into planning and
+recheck changed scope before approval. If a proposal conflicts with an
+ADR, revise the proposal or bring Terry an explicit decision on changing
+the ADR first. Plan approval alone never overrides an ADR.
+
 **After planning**, the lead and the developer closest to the risk spend
 20 minutes identifying what changed. Use the reserved time to make and
 independently verify the smallest justified repair. If nothing qualifies,
@@ -1467,6 +1476,36 @@ independent of demo timing. Reuse current sources from #0127, check gaps
 that could change a decision and record the coverage date for each source.
 Flag unsupported claims. Check corrections to sources we rely on as soon
 as we learn of them.
+
+#### ADR Review and Groom
+
+Give P3MC04A its own card each cycle, after Code Metadata Hygiene and
+before long-term paydown. P3MC02 checks how well the documentation
+describes the system. P3MC04A asks whether the decisions still make
+sense and whether the system and team follow them.
+
+The engineering lead links one dated review record from the card.
+Include every [ADR](adr), even if it has not changed since the last
+review. Use a short entry for an unchanged decision with current evidence.
+
+1. **Relevance.** Record the ID, status and which assumptions still hold.
+   For historical decisions, check the disposition and successor links.
+2. **Compliance.** For each applicable obligation, cite current code,
+   tests, run results or a process record. Mark it honored, violated or
+   unverified. Explain exceptions. For example, check ADR0008 against
+   actual backlog cards and paydown decisions when those decisions are due.
+3. **Disposition.** Explain why to keep, clarify, supersede or retire the
+   decision. Correct stale guidance. Preserve the original rationale and
+   link replacements both ways. Bring changes of intent to Terry before
+   treating them as accepted.
+4. **Follow-up.** For each unresolved gap, name an owner, a next step and
+   a linked follow-up. Escalate correctness failures immediately. Send
+   recurring risks to P3MC05 using [ADR0008](adr/0008-tech-review-debt.md).
+
+Before handoff, a fresh reviewer compares the record with the full ADR
+directory again, including additions during review, and challenges the
+evidence. Show Terry the exceptions and decisions needed. His approval
+releases P3MC05.
 
 #### Reporting simulation results
 

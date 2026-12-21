@@ -192,6 +192,10 @@ raised in P3MC01. Capture each distinct candidate in localswim with
 candidates enter Backlog at P5. At P3MC05 check the evidence and record
 whether to act, defer or retire each one.
 
+- **P3MC04A · ADR Review and Groom** gets its own card after P3MC04
+  every cycle. Check [every ADR](docs/adr) for relevance and evidence of
+  compliance. Preserve history, record gaps and send recurring risks to
+  P3MC05. Follow the [review procedure](docs/iterations.md#adr-review-and-groom).
 - **P3MC05 · Tech Debt Paydown (Long Term)** addresses recurring costs
   and risks over several milestones. Even a provisional feature sketch
   waits for Terry to accept the verified fix or the case for waiting.
@@ -202,7 +206,13 @@ whether to act, defer or retire each one.
   makes costly to defer, or record why it is safe to proceed. Unused time
   stays schedule margin. Reassess the one-day allowance after this cycle.
 
-This cycle, #0126 blocks #0129, which blocks #0131. The separate
+Check ADR adherence before recommending repairs, deferrals or sprint plans,
+including Terry’s suggestions. Cite the applicable ADRs and explain how
+each item complies. Recheck changed scope before approval. Resolve
+conflicts explicitly. Approving a plan never silently changes an ADR.
+
+This cycle, #0125 blocks #0133, which blocks #0126. Then #0126
+blocks #0129, which blocks #0131. The separate
 post-P3MC survey (#0128) waits for Terry to approve #0131.
 
 During feature work keep [three upcoming demos](docs/iterations.md) in
