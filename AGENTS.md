@@ -186,6 +186,12 @@ Keep the review priorities and links. Protect two separate paydown
 blocks around every major milestone planning session. Give each block
 its own card each cycle.
 
+Follow [ADR0008](docs/adr/0008-tech-review-debt.md) for technical debt
+raised in P3MC01. Capture each distinct candidate in localswim with
+`#techdebt` and `#p3mc05`, and reference the originating review. New
+candidates enter Backlog at P5. At P3MC05 check the evidence and record
+whether to act, defer or retire each one.
+
 - **P3MC05 · Tech Debt Paydown (Long Term)** addresses recurring costs
   and risks over several milestones. Even a provisional feature sketch
   waits for Terry to accept the verified fix or the case for waiting.

@@ -1439,6 +1439,11 @@ chooses only if the team passes. Either can justify keeping the current
 practice. Record the evidence, opportunity cost and success check for
 Terry’s review. Save feature recommendations and commitments for P3MC70.
 
+At P3MC01, capture suspected or established debt using
+[ADR0008](adr/0008-tech-review-debt.md). At P3MC05, the lead checks
+open `#techdebt` candidates tagged `#p3mc05` against their revisit
+triggers. Link each decision from that cycle’s long-term paydown card.
+
 **Before planning**, keep the entire long-term block separate from
 first-sprint capacity. Independently verify the fix and separate measured
 results from projected savings. If nothing qualifies, explain why waiting
@@ -1713,6 +1718,7 @@ deciding whether to adopt it. #0045 remains a discussion in the backlog.
 | Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
 | Import a San Francisco map using [versioned SFCS13](adr/0005-world-elevation.md#san-francisco-horizontal-grid), verify control points and replay (#0101) | `maps` `coordinates` `gis` `replay` |
 | Project Windmills (#0105, P5). After MVP, consider a separate Rust ECS repository only if [#0104](#when-to-reconsider-an-ecs) demonstrates a gap that maintained options cannot reasonably close. A separate decision is required. | `post-mvp` `architecture` `ecs` `rust` `research` |
+| Explore a 128-bit simulation seed (#0132, P5). [Suspected debt from #0114](adr/0008-tech-review-debt.md#example--0132). Revisit if a study needs a wider seed or unique assignment cannot address a demonstrated collision problem. | `techdebt` `p3mc05` `determinism` `replay` |
 | Explore optional procedural terrain in V3 or later | `maps` `world building` |
 | Noise exposure by land use, parks, accessibility, land value and building levels | `neighborhoods` `economy` |
 | Air, soil and water pollution, exposure and citizen health | `neighborhoods` `environment` |
