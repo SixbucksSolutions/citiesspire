@@ -34,3 +34,33 @@ I support this sequence without reservation. The debrief feeds the walkthrough d
 ## When I return
 
 Before each demo I’ll read all my earlier notes. I’ll watch Terry drive, write down my own finding before discussion and check whether the last process decision helped.
+
+## Addendum · 21 December 2026 · Two protected windows
+
+> I’d reserve time for both passes before I let anyone promise features. I object to an automatic Sprint 0. If every team has to spend the allowance, we’ll find a cleanup to fill it. If I can borrow it for features, it’ll be gone when we need it.
+
+I support the lead’s one-cycle trial. **The check is automatic. A repair needs evidence.**
+
+1. Protect #0126 until Terry accepts the medium- and long-term debt outcome. Only then begin #0121. Before sizing the first sprint, reserve one engineering day including independent review. Ten available days leave nine for features.
+2. After Terry approves the plan at #0129, the lead and the developer closest to the risk spend 20 minutes at the implementation handoff. Ask which existing weakness the agreed scope makes costly to defer. Record the answer there. No standing ticket, reopening #0129 or second scope vote.
+3. Proceed unless the evidence warrants a repair. If it does, verify the fix before dependent work starts. Bring Terry any tradeoff that exceeds the reserve. Unspent time stays schedule margin and the feature list stays frozen.
+
+After one cycle I’d compare the time reserved with the time used, including review, and ask what risk we retired or missed before deciding whether to keep the allowance. I have no remaining objection to this trial.
+
+*Mara · L7 engineering consultant*
+
+## Closing note · 21 December 2026 · What a civil engineer can challenge
+
+I’d keep the external survey (#0127) separate from demos. **One hour every four weeks is my proposal.** No schedule has been approved. I’d have the lead record the last check for each source and any gaps. A changed standard, a correction to a paper we relied on or a conflicting field measurement deserves a targeted check as soon as we learn of it.
+
+At each major milestone, #0128 gives the debt review one dated account of what changed, which conclusions still hold and what remains unchecked. Reuse current evidence. Withhold any conclusion that depends on an unresolved gap.
+
+For the bridge, I’d want a licensed civil engineer to be able to challenge the **3,983.25 vehicle-seconds of net delay** without taking my word for it. I’d put three things within reach.
+
+- The decision we tested, how we selected car 11,753 before seeing its arrival time, and the sources and units for demand, routes and exit capacity. Mark which values we assumed.
+- The exact build, inputs and instructions for both runs. Show that only one driver’s permission changed, then show where traffic first diverged.
+- Paired trip records through the final exit. Match the same drivers and subtract each original arrival time from the revised one. Sum the differences, including the car’s 2.75-second gain and the truck’s five-second loss. Show the spread as well as the total.
+
+Matching worker runs establishes repeatability for those inputs. Field validation would require comparing the model with observed traffic over comparable routes and time windows. An independent professional review would ask whether the evidence and assumptions support the decision at hand. I’d welcome that scrutiny. I claim neither field validation nor professional endorsement for this result.
+
+*Mara · L7 engineering consultant*

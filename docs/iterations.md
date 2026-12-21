@@ -1423,14 +1423,15 @@ Consider compounding costs, future risk and the cost of losing options.
 
 | Order for this cycle | What the next step needs |
 | --- | --- |
-| #0130 · Debrief | Capture Terry’s experience. Record independent findings before discussion, hold the retrospective and make one process decision. Hand the claim and its limits to the walkthrough. |
-| #0114 → #0112 → #0117 → #0111 | Follow one car, establish who owns its state, trace what is recorded, then explain the running architecture in a diagram and words. |
-| #0124 → #0120 → #0125 | Reconcile documentation and decisions with the system. Test consequential claims and plausible failures. Check whether callers can use changed code correctly. |
-| #0128 · Survey | Use the dated update from #0127 to reassess existing claims. Record gaps. Defer feature choices. |
-| #0126 · Debt | Justify and verify paydown, separating measured changes from projected savings. If nothing qualifies, document why waiting is sound. Both outcomes require Terry’s approval. |
-| #0121 → #0129 | After #0126 approval, explore the candidate, then bring Terry one product decision. #0126 also directly blocks #0129 if the candidate changes. |
+| P3MC00 · Inside #0123 | Capture Terry’s experience. Record independent findings before discussion, hold the retrospective and make one process decision. Hand the claim and its limits to the walkthrough. |
+| P3MC00A–00D · #0114 → #0112 → #0117 → #0111 | Follow one car, establish who owns its state, trace what is recorded, then explain the running architecture in a diagram and words. |
+| P3MC01–03 · #0124 → #0120 → #0125 | Reconcile documentation and decisions with the system. Test consequential claims and plausible failures. Check whether callers can use changed code correctly. |
+| P3MC03A · #0128 | Use the dated record from #0127 to reassess existing claims. Record gaps. Defer feature choices. |
+| P3MC04 · #0126 | Protect the debt window. Justify and verify paydown, separating measured changes from projected savings. If nothing qualifies, document why waiting is sound. Both outcomes require Terry’s approval. |
+| P3MC89–90 · #0121 → #0129 | After #0126 approval, reserve capacity before sizing the candidate, then bring Terry one product decision. #0126 also directly blocks #0129 if the candidate changes. |
+| P3MC91 · Inside #0123 | Immediately after scope approval, check which deferred risks the agreed work now exposes. Record a decision to proceed or name the affected stories and their repair. |
 
-The six commitments on #0130 span the cycle. The debrief hands off by
+The six commitments now live on #0123. The debrief hands off by
 the next working day with a recommendation to hold, repair or continue
 review. The team chooses the process change for the next sprint. The lead
 chooses only if the team passes. Either can justify keeping the current
@@ -1438,6 +1439,47 @@ practice. Record the evidence, opportunity cost and success check for
 Terry’s review. The next-feature recommendation and commitment happen
 at the end, without holding the debrief open. #0104 and #0127 remain
 independent standing reviews.
+
+**Two protected windows, one-cycle trial.** Keep the long-horizon
+paydown window separate from the first sprint. Reserve one engineering
+day in that sprint, including independent review, before estimating
+features. With ten days available, commit at most nine to features.
+After scope approval the lead and the developer closest to the risk
+spend 20 minutes checking for a changed assumption that makes an
+existing weakness costly to defer. A repair needs evidence. Only
+affected stories wait for its verification and Terry’s approval.
+
+Unused time stays schedule margin. Keep scope frozen and bring overruns
+or exceptions to Terry. Use Sprint 0 only for a shared blocker. Review
+what the allowance bought after one cycle.
+
+#### What a reviewer should be able to check
+
+Keep the survey in #0127 independent of demo timing. At P3MC03A reuse
+current sources, check gaps that could change a decision and record
+the coverage date for each source. Flag unsupported claims. A correction
+to a source we rely on deserves a targeted check when we learn of it.
+
+For each consequential claim, make it possible to find the inputs,
+units, assumptions, build, reproduction steps and uncertainty. For example,
+an engineer checking the Bay Bridge result can do the following.
+
+1. Separate the [Caltrans counts](bay-workday.md#what-caltrans-measured)
+   from the synthetic hourly demand and the [assumed westbound exit
+   capacity](full-day.md#what-each-vehicle-does) of 6,500 service units per hour.
+2. Use the [recorded build](https://github.com/SixbucksSolutions/citiesspire/commit/78d871b9f0edd935270a11ac8ec7b2efbad89601)
+   and [run instructions](../prototypes/milestones/README.md#compare-four-lane-policies).
+   Compare the same requests with one permission changed. Check the
+   [first differing move](lane-policies.md#where-the-effect-spread).
+3. In the [paired totals](studies/0119-effects.csv), subtract 5,173,390
+   steps gained from 5,221,189 lost. At 12 steps per second that is
+   **3,983.25 vehicle-seconds of net delay**. The CSV expresses savings,
+   so its signed value is −47,799 steps. Inspect the
+   [distribution by hour](studies/0119-hours.csv) as well.
+
+Report the limits with the result. Reproducing the arithmetic does not
+establish accuracy on real roads. That needs independent observations,
+matched conditions and a report of where the predictions missed.
 
 ### Bay Bridge stories
 

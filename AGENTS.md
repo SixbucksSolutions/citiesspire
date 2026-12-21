@@ -177,6 +177,9 @@ Judge technical debt over the medium and long term, including the cost of
 waiting and options that become harder to recover. Short-term feature
 planning, even a provisional sketch, waits for Terry to accept the debt
 outcome. This cycle #0126 directly blocks both #0121 and #0129.
+For the agreed one-cycle trial, reserve one engineering day including
+review before sizing the first sprint. After scope approval, perform
+the P3MC91 check under #0123. Unused time stays schedule margin.
 
 During feature work keep [three upcoming demos](docs/iterations.md) in
 Ready For Work in addition to the active demo. Set the board priority
