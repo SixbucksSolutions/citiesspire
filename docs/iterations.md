@@ -1300,42 +1300,44 @@ and timing under the actual morning load before choosing a worker count.
 <a id="iteration-2--prove-the-simulation-core-runs-without-python"></a>
 <a id="iteration-1--prove-the-simulation-core-runs-without-python"></a>
 
-## Active demo — Prove the simulation core runs without Python
+<a id="active-demo--prove-the-simulation-core-runs-without-python"></a>
 
-**#0094.** A [standalone release](native-commute.md) ran the 26-trip
-commute without a Python runtime or service. One and two workers agreed
-on 1,135 movement records. Both worker switches reproduced all 716
-records after the save.
+## Accepted demo — Prove the simulation core runs without Python
 
-**Demo.** [Follow truck 101](../prototypes/milestones/README.md#inspect-the-standalone-commute)
-across a process restart. Compare the four claims at 418 and 419, the
-two uninterrupted runs and the viewer’s own recording. Output still
-runs synchronously. Measure its effects on #0115 before the peak.
+**#0094.** Terry approved the [standalone release](native-commute.md).
+Rust finished all 26 trips without Python. Both worker switches matched
+all 716 records after the save. The [viewer](../prototypes/milestones/README.md#inspect-the-standalone-commute)
+verified all 1,135 records after restarting from two workers to one.
+
+<a id="iteration-3--keep-pre-step-json-trace-writes-off-the-simulation-clock"></a>
+<a id="iteration-1--keep-pre-step-json-trace-writes-off-the-simulation-clock"></a>
+
+## Active demo — Keep pre-step JSON trace writes off the simulation clock
+
+**#0115.** The [native writer](native-trace.md) accepts owned lines
+in commit order and drains the remaining queue after traffic stops.
+On the 26-trip commute, both normal and delayed writes preserved
+5,669,878 bytes. An injected write error left 419 complete lines.
+All trips finished even when recording failed.
+
+**Demo.** [Compare the clocks](../prototypes/milestones/README.md#compare-trace-costs).
+Watch the gap between traffic and disk output. Compare the last commit
+with writer shutdown, verify the files and inspect the failed prefix.
 
 ## Ready For Work
 
 All three stories inherit P1 from #0056. Titles give pickup order.
-#0079 requires approval of #0094. #0080 requires approval of #0079.
+#0080 requires approval of #0079. #0081 requires approval of #0080.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0115 · Keep pre-step JSON trace writes off the simulation clock | Can recording lag without distorting tick measurements or losing records? |
-| P2 | #0079 · Stress the corridor with one morning peak | Where do queues and tick costs grow under concentrated bridge demand? |
-| P3 | #0080 · Account for both commutes and the final drain | Does every trip reconcile through midnight and the last exit? |
+| P1 | #0079 · Stress the corridor with one morning peak | Where do queues and tick costs grow under concentrated bridge demand? |
+| P2 | #0080 · Account for both commutes and the final drain | Does every trip reconcile through midnight and the last exit? |
+| P3 | #0081 · Follow one full-day crossing in 2D and headlessly | Can the map and headless runs explain the same individual trips? |
 
-<a id="iteration-3--keep-pre-step-json-trace-writes-off-the-simulation-clock"></a>
+<a id="iteration-2--stress-the-corridor-with-one-morning-peak"></a>
 
-## Iteration 1 — Keep pre-step JSON trace writes off the simulation clock
-
-**#0115.** Queue each owned JSON line in commit order. Let storage lag
-and drain and flush the remainder after the simulation clock stops.
-
-**Demo.** Compare normal and slow storage. Show time through commit,
-encoding, queueing, writing, final flush, total time and peak queue
-memory. Compare the exact bytes with synchronous recording. Exercise
-a write failure and report the incomplete trace.
-
-## Iteration 2 — Stress the corridor with one morning peak
+## Iteration 1 — Stress the corridor with one morning peak
 
 **#0079.** Use the approved morning profile with an explicit lead-in.
 Raise demand in stages on the same standalone Rust network. Compare
@@ -1345,7 +1347,9 @@ microscopic traffic with the queue reference at equal demand and cutoff.
 vehicles. Find the slowest stage, compare exact replays across worker
 counts and inspect a backed-up exit in 2D.
 
-## Iteration 3 — Account for both commutes and the final drain
+<a id="iteration-3--account-for-both-commutes-and-the-final-drain"></a>
+
+## Iteration 2 — Account for both commutes and the final drain
 
 **#0080.** Feed the complete synthetic day into the standalone corridor
 at the same movement resolution. Preserve vehicle mix and routes when
@@ -1354,6 +1358,16 @@ changing worker counts.
 **Demo.** Account for 225,040 cars and 5,960 trucks. Show peak active
 traffic, the midnight backlog, unserved trips, clearance time and cost.
 Report any cutoff, mismatch or capacity shortfall.
+
+## Iteration 3 — Follow one full-day crossing in 2D and headlessly
+
+**#0081.** Follow one driver from each commute through the recorded
+day. Compare ordered records and the closing ledger across worker
+counts and both clients. Keep performance separate from replay.
+
+**Demo.** Explain each selected driver’s gap decisions, braking and
+any detour from departure to exit. Include the traffic mix, route
+choices, lane changes and final clearance in the #0056 review.
 
 ### Bay Bridge stories
 
@@ -1488,7 +1502,7 @@ Source brief #0058 is archived.
 
 ## Tagged backlog
 
-39 unscheduled cards remain, including one P1 story in the [bridge list](#bay-bridge-stories).
+38 unscheduled cards remain. All remaining P1 [bridge stories](#bay-bridge-stories) are in the demo plan.
 After #0056, review language-independent messaging between workers
 and the engine (P2 #0112). Trace a car from approach to exit and
 inspect the data behind braking, acceleration, routing, worker changes

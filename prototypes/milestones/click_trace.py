@@ -37,6 +37,7 @@ from native_route_telemetry import valid_field as native_route_valid_field
 from native_scaling_telemetry import valid_field as native_scaling_valid_field
 from native_telemetry import KEYS as NATIVE_KEYS
 from native_telemetry import valid_field as native_valid_field
+from native_trace_telemetry import valid_field as native_trace_valid_field
 from native_weave_telemetry import KEYS as NATIVE_WEAVE_KEYS
 from native_weave_telemetry import valid_field as native_weave_valid_field
 from oakland_telemetry import KEYS as OAKLAND_KEYS
@@ -162,6 +163,10 @@ def _valid(row, session_id):
     if row["demo"] == "native_commute":
         return isinstance(state, dict) and all(
             native_commute_valid_field(k, v) for k, v in state.items()
+        )
+    if row["demo"] == "native_trace":
+        return isinstance(state, dict) and all(
+            native_trace_valid_field(k, v) for k, v in state.items()
         )
     if row["demo"] == "native_scaling":
         return isinstance(state, dict) and all(

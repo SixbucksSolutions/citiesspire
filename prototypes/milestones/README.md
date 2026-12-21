@@ -44,6 +44,40 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Compare trace costs
+
+Use the Rust release to generate a new measurement directory. Run the
+following from the repository root in PowerShell. The Python viewer is
+optional. It reads the completed study without running the simulation.
+
+```powershell
+cargo build --release --frozen -p traffic-case
+$trace = Join-Path $env:TEMP ("trace-" + [guid]::NewGuid())
+./target/release/traffic-case.exe --trace-check 1 $trace | Out-Null
+if ($LASTEXITCODE) { throw "Trace study failed" }
+python -B prototypes/milestones/native_trace_demo.py "$trace"
+```
+
+- Start on **Slow disk**. Choose **Play** to advance to the next
+  recorded pause. **Checkpoint** shows step 418. Gold counts committed
+  movements and cyan counts complete lines written. The vertical gap
+  is the number of unwritten records.
+- **Peak memory** shows the highest buffer charge. **Last commit**
+  stops after all 26 trips finish. **Finish** shows the result after
+  the writer joins. No vehicle takes another step.
+- **Check replay** rereads the evidence. Compare **Normal disk** with
+  **Slow disk**. Each has its own synchronous run with the same storage
+  settings. Timings are for the full runs throughout playback.
+- **Write failure** jumps to the first missing movement. Select
+  **Finish** and **Check replay**. Only the first 419 lines are
+  verifiable. The incomplete recording cannot pass as a full replay.
+
+See [timing definitions and limits](../../docs/native-trace.md).
+The previous **Rust commute** viewer also accepts new queued runs.
+Its Output column measures encoding, enqueue, the remaining wait and
+flush, plus checkpoint output where applicable. Concurrent write time
+appears separately in the trace study.
+
 ## Inspect the standalone commute
 
 Run the [isolated Rust check](../../docs/native-commute.md#run-without-python)

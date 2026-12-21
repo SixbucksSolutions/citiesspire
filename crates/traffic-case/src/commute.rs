@@ -1,6 +1,6 @@
 //! A process boundary for every schedule, save and restart. The simulator
 //! receives only its own worker count and (on restart) one checkpoint.
-use super::{HELP, emit, read, write_turn};
+use super::{HELP, emit, read, trace::capture};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::env;
@@ -9,18 +9,17 @@ use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use traffic_case::{
     input,
-    merge::corridor::recovery,
     stream_compare::{compare, compare_suffix, lines},
 };
 
-const AFTER: usize = 418;
-const LAST: usize = 1134;
+pub(super) const AFTER: usize = 418;
+pub(super) const LAST: usize = 1134;
 // Accepted #0091 and #0093 bytes for this one fixed model, including LF.
 // In addition to pairwise equality, catch the same regression in every run.
-const HELD: &str = "f55440661c4de018baca9ec97cd92f338d9aed4f86091d12f8f0d63bff2dd978";
+pub(super) const HELD: &str = "f55440661c4de018baca9ec97cd92f338d9aed4f86091d12f8f0d63bff2dd978";
 const SAVE: &str = "1402c61dfa9bcc8b26bf7fc392b1b7ab24a74b6e705bbcf03235ef93bd46af0b";
 
 fn create(p: &Path) -> Result<BufWriter<File>, String> {
@@ -58,28 +57,26 @@ fn simulate(workers: usize, destination: &Path, options: &[OsString]) -> Result<
         [op, path] if op == "--save" => (None, Some(Path::new(path))),
         _ => return Err(HELP.into()),
     };
-    let mut out = create(destination)?;
+    let file = File::create_new(destination).map_err(|e| e.to_string())?;
     let mut snapshot = saving.map(create).transpose()?;
-    let first = if start.is_some() { AFTER + 1 } else { 0 };
-    let last = if saving.is_some() { AFTER } else { LAST };
-    let mut steps = 0;
-    let mut output = Duration::ZERO;
-    let elapsed = Instant::now();
-    let checkpoint = recovery::commute(workers, start.as_deref(), saving.map(|_| AFTER), |turn| {
-        if turn["tick"] != first + steps || first + steps > last {
-            return Err("Unexpected commute step".into());
-        }
-        steps += 1;
-        let writing = Instant::now();
-        write_turn(&mut out, &turn)?;
-        output += writing.elapsed();
-        Ok(())
-    })?;
-    let finish = Instant::now();
-    if steps != last - first + 1 {
-        return Err("Incomplete commute".into());
+    let recording = capture(
+        workers,
+        start.as_deref(),
+        saving.is_some(),
+        Some(file),
+        "queued",
+        false,
+    )?;
+    let mut metrics = recording.metrics;
+    if metrics["complete"] != true {
+        emit(&mut io::stdout().lock(), &metrics)?;
+        return Err(format!(
+            "Incomplete commute recording: {}",
+            metrics["error"]
+        ));
     }
-    match (&mut snapshot, checkpoint) {
+    let saving_clock = Instant::now();
+    match (&mut snapshot, recording.checkpoint) {
         (Some(file), Some(value)) => {
             emit(file, &value)?;
             flush(file)?;
@@ -87,18 +84,20 @@ fn simulate(workers: usize, destination: &Path, options: &[OsString]) -> Result<
         (None, None) => {}
         _ => return Err("Invalid save boundary".into()),
     }
-    flush(&mut out)?;
-    output += finish.elapsed();
-    let native = elapsed
-        .elapsed()
-        .checked_sub(output)
-        .ok_or("Invalid output clock")?;
-    let peak = peak_kib();
-    emit(
-        &mut io::stdout().lock(),
-        &json!({"workers":workers,"first":first,"last":last,"steps":steps,
-   "native_ns":native.as_nanos(),"output_ns":output.as_nanos(),"peak_kib":peak}),
-    )
+    let checkpoint_ns = if saving.is_some() {
+        saving_clock.elapsed().as_nanos()
+    } else {
+        0
+    };
+    metrics["checkpoint_output_ns"] = json!(checkpoint_ns);
+    // Producer work and the final join are disjoint. Background writes overlap both.
+    let mut output = checkpoint_ns;
+    for name in ["encode_ns", "enqueue_ns", "drain_ns", "flush_ns"] {
+        output += u128::from(metrics[name].as_u64().ok_or("Invalid output interval")?);
+    }
+    metrics["output_ns"] = json!(output);
+    metrics["peak_kib"] = json!(peak_kib());
+    emit(&mut io::stdout().lock(), &metrics)
 }
 
 struct Stage {
@@ -172,7 +171,7 @@ fn stages() -> [Stage; 6] {
     ]
 }
 
-fn hex(bytes: &[u8]) -> Result<String, String> {
+pub(super) fn hex(bytes: &[u8]) -> Result<String, String> {
     use std::fmt::Write;
     let mut s = String::with_capacity(bytes.len() * 2);
     for b in bytes {

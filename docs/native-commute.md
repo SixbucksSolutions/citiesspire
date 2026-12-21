@@ -106,6 +106,14 @@ a new reference review. These checks provide regression evidence only.
 
 ## Time and memory
 
+The following numbers describe the original synchronous #0094 run.
+The [queued trace writer](native-trace.md) now handles turn output in
+`--commute-run` and `--commute-check`. For new results, Native sums the
+movement intervals through commit. Output sums encoding, enqueue,
+post-loop wait and flush plus any checkpoint write. It excludes the
+overlapping background write interval. Wall still covers the child
+process. These definitions differ from the historical ones below.
+
 One execution per stage on the i7-13700H, Linux x86-64 under WSL,
 20 logical processors available, Rust 1.100.1 release with musl.
 Both runs wrote synchronous JSONL files to the Windows-mounted output
@@ -127,8 +135,8 @@ both measurements.
   The save runs also construct their checkpoint. The initial file open
   and read of a restart file are outside this interval.
 - **Output** covers synchronous JSON encoding, writes and final buffer
-  flushes. The native timer subtracts those intervals. A slow write can
-  still delay the next step. #0115 will test moving writes off the loop.
+  flushes. The native timer subtracts those intervals. In this original run a slow write could
+  delay the next step.
 - **Wall** measures the child process from launch to exit, including
   setup, native work and output. Parent verification, viewer startup
   and drawing are separate. Peak MiB is the child’s reported Linux

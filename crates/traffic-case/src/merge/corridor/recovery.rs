@@ -9,7 +9,7 @@ use crate::{
     input,
     merge::{motion::MotionState, policies::WEST_GATE, receiver, records},
 };
-pub use commute::commute;
+pub use commute::{commute, timed_commute};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
@@ -278,7 +278,7 @@ fn decode(data: &[u8]) -> Result<Live, String> {
 pub fn resume(
     data: &[u8],
     delay: bool,
-    emit: impl FnMut(Value) -> Result<(), String>,
+    mut emit: impl FnMut(Value) -> Result<(), String>,
 ) -> Result<(), String> {
     let mut run = decode(data)?;
     if delay {
@@ -287,7 +287,7 @@ pub fn resume(
         }
         run.east.cfg.receiver_release = Some(RELEASE + 1);
     }
-    run.drive(1, None, emit)
+    run.drive(1, None, |turn, _| emit(turn))
 }
 
 #[cfg(test)]

@@ -15,8 +15,9 @@ mod handoff;
 mod replay;
 mod restore;
 mod scaling;
+mod trace;
 
-const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case PLAN --stream 1|2\ntraffic-case PLAN --replay OTHER_PLAN NEW_DIRECTORY\ntraffic-case --commute-check NEW_DIR\ntraffic-case --commute-verify CASE_DIR NEW_RESULT_DIR\ntraffic-case --commute-run 1|2 NEW_JSONL [--save NEW_CHECKPOINT | --resume CHECKPOINT]\ntraffic-case --scale LINKS WORKERS\ntraffic-case --scale-check LINKS WORKERS EXISTING_DIR [--inject]\ntraffic-case --corridor open|held 1|2\ntraffic-case --save-corridor STEP NEW_FILE\ntraffic-case --resume-corridor FILE [--delay-gate]\ntraffic-case --compare-suffix REFERENCE CANDIDATE FIRST END NEW_DIR\ntraffic-case --restore-check NEW_DIR\ntraffic-case --workday 1|2 [--seed N]\ntraffic-case --handoff one|fixed|shifted [--seed N] [--audit NEW_FILE]\ntraffic-case --handoff-check NEW_DIRECTORY [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case PLAN --stream 1|2\ntraffic-case PLAN --replay OTHER_PLAN NEW_DIRECTORY\ntraffic-case --commute-check NEW_DIR\ntraffic-case --commute-verify CASE_DIR NEW_RESULT_DIR\ntraffic-case --commute-run 1|2 NEW_JSONL [--save NEW_CHECKPOINT | --resume CHECKPOINT]\ntraffic-case --trace-check 1|2 NEW_DIR\ntraffic-case --trace-run sync|queued|sync_slow|slow|failed 1|2 NEW_JSONL\ntraffic-case --scale LINKS WORKERS\ntraffic-case --scale-check LINKS WORKERS EXISTING_DIR [--inject]\ntraffic-case --corridor open|held 1|2\ntraffic-case --save-corridor STEP NEW_FILE\ntraffic-case --resume-corridor FILE [--delay-gate]\ntraffic-case --compare-suffix REFERENCE CANDIDATE FIRST END NEW_DIR\ntraffic-case --restore-check NEW_DIR\ntraffic-case --workday 1|2 [--seed N]\ntraffic-case --handoff one|fixed|shifted [--seed N] [--audit NEW_FILE]\ntraffic-case --handoff-check NEW_DIRECTORY [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
 
 /// v2 uses Python's shortest decimal with scientific notation below 1e-4
 /// and two digits for small exponents. Keep the underlying f64 unchanged.
@@ -133,6 +134,9 @@ fn execute() -> Result<(), String> {
             ) =>
         {
             return commute::execute(&args);
+        }
+        [flag, ..] if flag == "--trace-check" || flag == "--trace-run" => {
+            return trace::execute(&args);
         }
         [flag, ..] if flag == "--scale" || flag == "--scale-check" => {
             return scaling::execute(&args);

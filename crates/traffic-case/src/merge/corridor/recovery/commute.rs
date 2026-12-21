@@ -3,6 +3,7 @@ use super::{Live, RELEASE, Stream, WEST_OPEN, decode, envelope, receiver, record
 use serde_json::{Value, json};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::thread;
+use std::time::{Duration, Instant};
 
 // #0091's setup advertises the last committed step. Check this against
 // the actual drain below. The ledger, not this number, retires the trips.
@@ -71,7 +72,7 @@ impl Live {
         &mut self,
         workers: usize,
         stop_after: Option<usize>,
-        mut emit: impl FnMut(Value) -> Result<(), String>,
+        mut emit: impl FnMut(Value, Duration) -> Result<(), String>,
     ) -> Result<(), String> {
         let mut steps = |mut west: West<'_>| {
             while self.crossing.ledger.arrived.len() != self.crossing.trips.len() {
@@ -79,6 +80,7 @@ impl Live {
                 if step >= self.east.cfg.max_steps {
                     return Err("Step outside live corridor".into());
                 }
+                let started = Instant::now();
                 if let West::Worker(dispatch, _) = &west {
                     dispatch.send(step).map_err(|_| "West worker stopped")?;
                 }
@@ -96,7 +98,10 @@ impl Live {
                     turn["setup"] = self.crossing.setup(HELD_DURATION, RELEASE);
                 }
                 self.next += 1;
-                emit(turn)?;
+                // Close the simulation interval before any recording callback.
+                // Neither this observation nor the output schedule enters a turn.
+                let elapsed = started.elapsed();
+                emit(turn, elapsed)?;
                 if stop_after == Some(step) {
                     break;
                 }
@@ -119,7 +124,18 @@ pub fn commute(
     workers: usize,
     start: Option<&[u8]>,
     stop_after: Option<usize>,
-    emit: impl FnMut(Value) -> Result<(), String>,
+    mut emit: impl FnMut(Value) -> Result<(), String>,
+) -> Result<Option<Value>, String> {
+    timed_commute(workers, start, stop_after, |turn, _| emit(turn))
+}
+
+/// Same crossing with dispatch-through-commit time per movement step.
+/// Recording, initialization and checkpoint generation are outside each interval.
+pub fn timed_commute(
+    workers: usize,
+    start: Option<&[u8]>,
+    stop_after: Option<usize>,
+    emit: impl FnMut(Value, Duration) -> Result<(), String>,
 ) -> Result<Option<Value>, String> {
     let mut run = start.map_or_else(Live::new, decode)?;
     if stop_after.is_some_and(|step| !(run.next..HELD_DURATION).contains(&step)) {

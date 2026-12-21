@@ -71,7 +71,7 @@ Worst tick and peak memory use maxima. Trials start at 1 and ticks at 0.
   33.61 ms outside the loop in the process interval and 5.13 ms in the
   adapter. Individual medians need not add up to the median total.
   Replay encoding, byte comparison, rendering and trace writes are
-  outside the timed simulation. The queued trace writer remains #0115.
+  outside the timed simulation. See the [separate trace study](native-trace.md) for output costs.
 - Peak memory is the fresh child's lifetime peak working set on Windows,
   or peak RSS from wait4 on Linux. Missing readings leave a gap.
   This includes setup and thread costs. It cannot isolate storage

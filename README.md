@@ -37,6 +37,10 @@ even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
 
+[Trace lab](docs/native-trace.md) measures how long a slow disk can
+keep writing after traffic stops. Compare synchronous and queued output
+on the same trips, then see how the engine reports a failed recording.
+
 In [Rust commute](docs/native-commute.md), a standalone Linux release
 drives 26 trips with one and two workers. It saves while a truck is
 changing lanes, then resumes in a fresh process with a different worker
