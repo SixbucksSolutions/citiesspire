@@ -1314,13 +1314,15 @@ verified all 1,135 records after restarting from two workers to one.
 
 <a id="active-demo--keep-pre-step-json-trace-writes-off-the-simulation-clock"></a>
 
-## Awaiting review — Keep pre-step JSON trace writes off the simulation clock
+<a id="awaiting-review--keep-pre-step-json-trace-writes-off-the-simulation-clock"></a>
 
-**#0115.** The [native writer](native-trace.md) accepts owned lines
-in commit order and drains the remaining queue after traffic stops.
-On the 26-trip commute, both normal and delayed writes preserved
-5,669,878 bytes. An injected write error left 419 complete lines.
-All trips finished even when recording failed.
+## Accepted demo — Keep pre-step JSON trace writes off the simulation clock
+
+**#0115.** Terry approved the [native writer](native-trace.md).
+In the slow-disk playtest all 26 trips finished with 831 lines still
+pending. The writer drained and flushed without another movement.
+All 1,135 records matched. After an injected write failure only the
+first 419 lines verified, and the replay remained incomplete.
 
 **Demo.** [Compare the clocks](../prototypes/milestones/README.md#compare-trace-costs).
 Watch the gap between traffic and disk output. Compare the last commit
@@ -1329,12 +1331,16 @@ with writer shutdown, verify the files and inspect the failed prefix.
 <a id="iteration-2--stress-the-corridor-with-one-morning-peak"></a>
 <a id="iteration-1--stress-the-corridor-with-one-morning-peak"></a>
 
-## Active demo — Stress the corridor with one morning peak
+<a id="active-demo--stress-the-corridor-with-one-morning-peak"></a>
 
-**#0079.** [Peak lab](morning-peak.md) runs the synthetic morning in
-Rust. Of 75,858 requests including the 03:00 lead-in, the microscopic
-model finished 67,261 by the 10:00 cutoff. The FIFO model finished
-68,001. One and two workers agreed at every movement in each load test.
+## Accepted demo — Stress the corridor with one morning peak
+
+**#0079.** Terry approved [Peak lab](morning-peak.md). Of 75,858
+requests including the 03:00 lead-in, the microscopic model finished
+67,261 by the 10:00 cutoff. The FIFO model finished 68,001. One and
+two workers agreed on all 302,400 movement steps at each load.
+At 06:36, the westbound exit had 531 stopped vehicles at full demand,
+one at half demand and none at quarter demand.
 
 **Demo.** [Inspect a westbound backup](../prototypes/milestones/README.md#inspect-the-morning-peak)
 at the same minute under three loads. Compare active, off-map and
@@ -1344,7 +1350,7 @@ fixed lanes. The effect of switching lanes remains open.
 ## Ready For Work
 
 All three stories inherit P1 from #0056. Titles give pickup order.
-#0080 requires approval of #0079. Both #0081 and #0119 require #0080.
+#0080 is next for pickup. Both #0081 and #0119 require approval of #0080.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
