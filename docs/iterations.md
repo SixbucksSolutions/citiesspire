@@ -1721,6 +1721,18 @@ For the Bay Bridge, follow these four parts of the same ceremony.
 
 ## Tagged backlog
 
+In localswim, search **Backlog** with description search enabled.
+Use either `#futurefeature` or `#featurecandidate` to find the same
+feature ideas. Debt candidates carry both `#techdebt` and `#p3mc35`
+for [long-term review](adr/0008-tech-review-debt.md). A card can carry
+all four tags. These tags preserve the existing priorities and approval gates.
+
+| Candidate tags | Tickets |
+| --- | --- |
+| Feature | #0014, #0015, #0016, #0019, #0020, #0021, #0022, #0023, #0035, #0037, #0042, #0043, #0044, #0047, #0048, #0054, #0060, #0101, #0113, #0122 |
+| Feature and debt | #0045, #0046, #0053, #0106, #0109 |
+| Debt | #0082, #0095, #0096, #0097, #0099, #0100, #0105, #0107, #0108, #0132 |
+
 #0122 covers [unit and clock preferences](adr/0007-units-and-time.md).
 #0113 covers UTC closure intervals, including daily windows crossing
 midnight. The earlier traffic engine survey (#0110) is superseded.
@@ -1752,20 +1764,20 @@ deciding whether to adopt it. #0045 remains a discussion in the backlog.
 | Investigate bottlenecks with speed heat maps and vehicle replays (#0044) | `discussion` `traffic` `visualization` `debugging` `education` |
 | Consider calibrating and validating a corridor against field observations (#0046) | `discussion` `traffic` `research` `calibration` `education` |
 | Explore an I-66-style express lane policy experiment (#0047) | `discussion` `traffic` `routing` `pricing` `research` |
-| After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction | `driving` `incidents` `traffic` |
+| After MVP, explore traffic accidents, lane clearance and how drivers respond to the obstruction (#0037) | `driving` `incidents` `traffic` |
 | Replay service budget cuts, 911 call surges and staffing choices (#0035) | `services` `dispatch` `economy` `metrics` `education` `replay` |
 | Run a classroom budget challenge and automatically score submitted saves (#0048) | `education` `scenarios` `replay` `budgets` `metrics` |
-| Add population and infrastructure achievements through rule packs | `regional` `modding` |
-| Import real-world terrain, shoreline, trees and grassland | `maps` `world building` |
+| Add population and infrastructure achievements through rule packs (#0014) | `regional` `modding` |
+| Import real-world terrain, shoreline, trees and grassland (#0015) | `maps` `world building` |
 | Import a San Francisco map using [versioned SFCS13](adr/0005-world-elevation.md#san-francisco-horizontal-grid), verify control points and replay (#0101) | `maps` `coordinates` `gis` `replay` |
 | Project Windmills (#0105, P5). After MVP, consider a separate Rust ECS repository only if [#0104](#when-to-reconsider-an-ecs) demonstrates a gap that maintained options cannot reasonably close. A separate decision is required. | `post-mvp` `architecture` `ecs` `rust` `research` |
 | Explore a 128-bit simulation seed (#0132, P5). [Suspected debt from #0114](adr/0008-tech-review-debt.md#example--0132). Revisit if a study needs a wider seed or unique assignment cannot address a demonstrated collision problem. | `techdebt` `p3mc35` `determinism` `replay` |
-| Explore optional procedural terrain in V3 or later | `maps` `world building` |
-| Noise exposure by land use, parks, accessibility, land value and building levels | `neighborhoods` `economy` |
-| Air, soil and water pollution, exposure and citizen health | `neighborhoods` `environment` |
-| Walking, cycling and transit, measured against the cars-only baseline | `mobility` `environment` `metrics` |
-| Rail and boat connections for passengers and goods | `mobility` `regional` |
-| Evaluate 3D rendering, camera controls and engine options on SF terrain | `maps` `performance` |
+| Explore optional procedural terrain in V3 or later (#0016) | `maps` `world building` |
+| Noise exposure by land use, parks, accessibility, land value and building levels (#0019) | `neighborhoods` `economy` |
+| Air, soil and water pollution, exposure and citizen health (#0020) | `neighborhoods` `environment` |
+| Walking, cycling and transit, measured against the cars-only baseline (#0021) | `mobility` `environment` `metrics` |
+| Rail and boat connections for passengers and goods (#0022) | `mobility` `regional` |
+| Evaluate 3D rendering, camera controls and engine options on SF terrain (#0023) | `maps` `performance` |
 
 **Difficulty goal for the full game.** Make it easy to get started. Expect
 even experienced city builders to struggle with the tradeoffs of sustaining
