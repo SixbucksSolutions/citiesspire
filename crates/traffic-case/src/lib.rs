@@ -5,6 +5,7 @@ pub mod identity;
 pub mod input;
 pub mod leader;
 pub mod merge;
+pub mod peak;
 pub mod queue;
 pub mod stream_compare;
 pub mod trace_queue;

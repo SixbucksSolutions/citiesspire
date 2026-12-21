@@ -1312,7 +1312,9 @@ verified all 1,135 records after restarting from two workers to one.
 <a id="iteration-3--keep-pre-step-json-trace-writes-off-the-simulation-clock"></a>
 <a id="iteration-1--keep-pre-step-json-trace-writes-off-the-simulation-clock"></a>
 
-## Active demo — Keep pre-step JSON trace writes off the simulation clock
+<a id="active-demo--keep-pre-step-json-trace-writes-off-the-simulation-clock"></a>
+
+## Awaiting review — Keep pre-step JSON trace writes off the simulation clock
 
 **#0115.** The [native writer](native-trace.md) accepts owned lines
 in commit order and drains the remaining queue after traffic stops.
@@ -1324,42 +1326,50 @@ All trips finished even when recording failed.
 Watch the gap between traffic and disk output. Compare the last commit
 with writer shutdown, verify the files and inspect the failed prefix.
 
+<a id="iteration-2--stress-the-corridor-with-one-morning-peak"></a>
+<a id="iteration-1--stress-the-corridor-with-one-morning-peak"></a>
+
+## Active demo — Stress the corridor with one morning peak
+
+**#0079.** [Peak lab](morning-peak.md) runs the synthetic morning in
+Rust. Of 75,858 requests including the 03:00 lead-in, the microscopic
+model finished 67,261 by the 10:00 cutoff. The FIFO model finished
+68,001. One and two workers agreed at every movement in each load test.
+
+**Demo.** [Inspect a westbound backup](../prototypes/milestones/README.md#inspect-the-morning-peak)
+at the same minute under three loads. Compare active, off-map and
+waiting trips, then inspect the slowest stage. This experiment uses
+fixed lanes. The effect of switching lanes remains open.
+
 ## Ready For Work
 
 All three stories inherit P1 from #0056. Titles give pickup order.
-#0080 requires approval of #0079. #0081 requires approval of #0080.
+#0080 requires approval of #0079. Both #0081 and #0119 require #0080.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
-| P1 | #0079 · Stress the corridor with one morning peak | Where do queues and tick costs grow under concentrated bridge demand? |
-| P2 | #0080 · Account for both commutes and the final drain | Does every trip reconcile through midnight and the last exit? |
-| P3 | #0081 · Follow one full-day crossing in 2D and headlessly | Can the map and headless runs explain the same individual trips? |
-
-<a id="iteration-2--stress-the-corridor-with-one-morning-peak"></a>
-
-## Iteration 1 — Stress the corridor with one morning peak
-
-**#0079.** Use the approved morning profile with an explicit lead-in.
-Raise demand in stages on the same standalone Rust network. Compare
-microscopic traffic with the queue reference at equal demand and cutoff.
-
-**Demo.** Account for requested, active, waiting, arrived and unfinished
-vehicles. Find the slowest stage, compare exact replays across worker
-counts and inspect a backed-up exit in 2D.
+| P1 | #0080 · Account for both commutes and the final drain | Does every trip reconcile through midnight and the last exit? |
+| P2 | #0081 · Follow one full-day crossing in 2D and headlessly | Can the map and headless runs explain the same individual trips? |
+| P3 | #0119 · Measure who gains from a lane change across the workday | Would changing a driver's permission alter their arrival or someone else's? |
 
 <a id="iteration-3--account-for-both-commutes-and-the-final-drain"></a>
+<a id="iteration-2--account-for-both-commutes-and-the-final-drain"></a>
 
-## Iteration 2 — Account for both commutes and the final drain
+## Iteration 1 — Account for both commutes and the final drain
 
 **#0080.** Feed the complete synthetic day into the standalone corridor
 at the same movement resolution. Preserve vehicle mix and routes when
-changing worker counts.
+changing worker counts. Carry the #0056 gateway splits, island access,
+merges and legal lane connections into the full corridor. Keep these
+assignments fixed for the later lane-policy comparison.
 
 **Demo.** Account for 225,040 cars and 5,960 trucks. Show peak active
 traffic, the midnight backlog, unserved trips, clearance time and cost.
 Report any cutoff, mismatch or capacity shortfall.
 
-## Iteration 3 — Follow one full-day crossing in 2D and headlessly
+<a id="iteration-3--follow-one-full-day-crossing-in-2d-and-headlessly"></a>
+
+## Iteration 2 — Follow one full-day crossing in 2D and headlessly
 
 **#0081.** Follow one driver from each commute through the recorded
 day. Compare ordered records and the closing ledger across worker
@@ -1368,6 +1378,19 @@ counts and both clients. Keep performance separate from replay.
 **Demo.** Explain each selected driver’s gap decisions, braking and
 any detour from departure to exit. Include the traffic mix, route
 choices, lane changes and final clearance in the #0056 review.
+
+## Iteration 3 — Measure who gains from a lane change across the workday
+
+**#0119.** Extend the [single approach comparison](#bay-bridge-workday-at-full-resolution)
+to the recorded workday. Compare mandatory maneuvers, discretionary
+lane changes and a mix of driver permissions. Preserve departure times,
+assigned routes, destinations, movement resolution and exit capacities.
+
+**Demo.** Repeat one run changing only the selected driver's permission
+to make optional moves. Compare their arrival with the changes for
+others, braking, queues, the midnight backlog and final clearance.
+Verify exact replay within each configuration. Show zero gains and
+losses as well as improvements.
 
 ### Bay Bridge stories
 
@@ -1456,6 +1479,7 @@ Source brief #0058 is archived.
 | #0079 · Stress the corridor with one morning peak | #0077, #0078, #0070, #0068, #0094 | Run in standalone Rust. Show requested, active, waiting, arrived and unfinished vehicles at the same cutoff. Locate the slowest stage, compare worker runs for exact replay and inspect one backed-up exit in 2D. |
 | #0080 · Account for both commutes and the final drain | #0079 | Reconcile 225,040 cars and 5,960 trucks. Show peak simultaneous traffic, midnight backlog, unserved trips, clearance and cost. Report any cutoff, mismatch or capacity shortfall explicitly. |
 | #0081 · Follow one full-day crossing in 2D and headlessly | #0080 | Trace each vehicle from request to exit, including its gap choices, braking and any detour. Match committed turns and the final ledger across clients and worker counts. Show the evidence for the #0056 review. |
+| #0119 · Measure who gains from a lane change across the workday | #0080 | Hold demand and routes fixed. Change one driver’s discretionary permission and measure the effects on them and the rest of the network. |
 
 ## Move the window after each demo
 

@@ -2,6 +2,7 @@
 
 DEMO_NAMES = {
     "NativeCommuteWindow": "native_commute",
+    "NativePeakWindow": "native_peak",
     "NativeTraceWindow": "native_trace",
     "NativeScalingWindow": "native_scaling",
     "NativeRestoreWindow": "native_restore",
@@ -56,6 +57,12 @@ DEMO_NAMES = {
 DEMOS = frozenset(DEMO_NAMES.values())
 SURFACES = frozenset({"main", "map", "left", "right", "detail"})
 LABELS = {
+    "25%": "quarter",
+    "50%": "half",
+    "100%": "full",
+    "Lead-in": "lead_in",
+    "Rush starts": "rush",
+    "05:00": "hour_end",
     "Normal disk": "normal_disk",
     "Slow disk": "slow_disk",
     "Write failure": "write_failure",

@@ -14,7 +14,7 @@ const CITIZEN: &str = "citizen";
 
 /// One committed request. Both entities enter at the requested second,
 /// before any admission or interaction with an actual road.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Request {
     pub second: u32,
     pub direction: &'static str,

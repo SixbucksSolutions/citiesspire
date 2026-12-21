@@ -37,6 +37,11 @@ even when the simulation starts with the same two claims.
 
 The desktop demos use Python 3.15 or newer with Tkinter.
 
+[Peak lab](docs/morning-peak.md) compares individual vehicle movement
+with the earlier queue model on the same morning requests. Inspect
+the westbound exit at three demand levels and see how many trips
+remain on the road or outside it at 10:00.
+
 [Trace lab](docs/native-trace.md) measures how long a slow disk can
 keep writing after traffic stops. Compare synchronous and queued output
 on the same trips, then see how the engine reports a failed recording.

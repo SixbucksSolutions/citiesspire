@@ -14,6 +14,59 @@ const LOCAL_BASE: usize = 20;
 const EAST_ENDS: [f64; 7] = [380., 760., 900., 1280., 1355., 1430., 1500.];
 const WEST_ENDS: [f64; 5] = [220., 600., 740., 1120., 1500.];
 
+/// Bind each peak lane to a path reconstructed from the accepted inventory.
+/// The peak uses the workday's distance assumptions along these connections.
+pub(crate) fn peak_paths() -> Result<Value, String> {
+    let net = Network::load()?;
+    let west = net
+        .west
+        .iter()
+        .map(|&k| net.path(k))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut east = Vec::new();
+    for (i, sink) in [
+        "east.oakland.receiving.1",
+        "east.oakland.receiving.2",
+        "east.oakland.receiving.3",
+        "east.oakland.ramp.1",
+        "east.branch.1",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let source = format!("east.sf.approach.{}", i + 1);
+        let path = net.layout["paths"]
+            .as_array()
+            .ok_or("Missing paths")?
+            .iter()
+            .filter_map(Value::as_array)
+            .find(|path| {
+                path.first().is_some_and(|k| k == &source)
+                    && path.last().is_some_and(|k| k == *sink)
+            })
+            .ok_or("Unreachable peak exit")?;
+        east.push(path.as_slice());
+    }
+    let mut used = BTreeSet::new();
+    for (side, paths) in [("west", &west), ("east", &east)] {
+        for (i, path) in paths.iter().enumerate() {
+            let deck = format!("{side}.deck.D{}.part.2", i + 1);
+            if !path.iter().any(|k| k == &deck)
+                || path
+                    .iter()
+                    .any(|k| k.as_str().is_none_or(|name| !used.insert(name)))
+            {
+                return Err("Peak schedules require disjoint verified paths".into());
+            }
+        }
+    }
+    let ids = used
+        .into_iter()
+        .map(|key| (key.to_owned(), net.layout["links"][key]["id"].clone()))
+        .collect::<serde_json::Map<_, _>>();
+    Ok(json!({"west":west,"east":east,"ids":ids}))
+}
+
 fn array(v: &Value) -> Result<&[Value], String> {
     v.as_array()
         .map(Vec::as_slice)

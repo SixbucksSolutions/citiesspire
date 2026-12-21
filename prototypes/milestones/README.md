@@ -44,6 +44,40 @@ and a safe gap to change lanes.
 These shapes are schematic. The distances and steps in recordings
 come from the simulation.
 
+## Inspect the morning peak
+
+Run the native simulation from the repository root. Use a new directory
+with at least 300 MB free. The release executable runs all three demand
+levels without Python. The last two commands run the optional external
+comparison and open the 2D viewer after Rust exits.
+
+```powershell
+cargo build --release --frozen -p traffic-case
+$peak = Join-Path $env:TEMP ("morning-" + [guid]::NewGuid())
+./target/release/traffic-case.exe --morning-peak $peak
+if ($LASTEXITCODE) { throw "Check the first peak mismatch or recording error" }
+python -B prototypes/milestones/native_peak_reference.py "$peak"
+if ($LASTEXITCODE) { throw "Check the matched departures and FIFO samples" }
+python -B prototypes/milestones/native_peak_demo.py "$peak"
+```
+
+1. **Lead-in** starts on empty roads at 03:00. **Play** pauses at
+   **Rush starts** at 04:00. **05:00** includes the first full hour of
+   morning departures. The cumulative counts include the lead-in.
+2. On **100%**, choose **Peak queue**. The map shows actual sampled
+   positions in the last 300 m heading west. The full receiving
+   section extends farther. Red vehicles have stopped.
+3. Choose **50%** and **25%** while keeping the same minute.
+   Select **100%** again, then **Cutoff**. Compare both models at
+   10:00. Waiting overlaps other counts. Do not add it to unfinished.
+4. **Check replay** rereads the saved evidence from all three load
+   levels. The native check compared every active position and each
+   compact movement record across worker counts during the run.
+
+Arrow keys move one minute. The results show a time series of minute
+samples. Use the [method and measurements](../../docs/morning-peak.md)
+to interpret the worker times and the FIFO comparison.
+
 ## Compare trace costs
 
 Use the Rust release to generate a new measurement directory. Run the
