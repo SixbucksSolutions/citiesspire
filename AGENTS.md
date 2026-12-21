@@ -175,15 +175,22 @@ follow #0123 and the agreed dependency order. After P3MC00, Terry chooses
 the areas he wants to understand in P3MC01. Give each deep dive the title
 `P3MC01: Tech Review (topic)`. Use the dependency order for these cards.
 This review queue is separate from the three-demo feature window.
-Keep the review priorities and links.
-Judge technical debt over the medium and long term, including the cost of
-waiting and options that become harder to recover. Short-term feature
-planning, even a provisional sketch, waits for Terry to accept the debt
-outcome. This cycle P3MC05 (#0126) directly blocks P3MC70 (#0129).
-Ideas in planning comments are options for discussion, not commitments.
-For the agreed one-cycle trial, reserve one engineering day including
-review before sizing the first sprint. After scope approval, perform
-the P3MC90 check under #0123. Unused time stays schedule margin.
+Keep the review priorities and links. Protect two separate paydown
+blocks around every major milestone planning session. Give each block
+its own card each cycle.
+
+- **P3MC05 · Tech Debt Paydown (Long Term)** addresses recurring costs
+  and risks over several milestones. Even a provisional feature sketch
+  waits for Terry to accept the verified fix or the case for waiting.
+- **P3MC70 · Plan Next Major Feature Demo** reserves short-term paydown
+  capacity before sizing features. Ideas in comments remain open for discussion.
+- **P3MC90 · Tech Debt Paydown (Short Term)** starts immediately after
+  plan approval. Fix and independently verify debt that the agreed scope
+  makes costly to defer, or record why it is safe to proceed. Unused time
+  stays schedule margin. Reassess the one-day allowance after this cycle.
+
+This cycle, #0126 blocks #0129, which blocks #0131. The separate
+post-P3MC survey (#0128) waits for Terry to approve #0131.
 
 During feature work keep [three upcoming demos](docs/iterations.md) in
 Ready For Work in addition to the active demo. Set the board priority

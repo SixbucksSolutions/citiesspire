@@ -1414,12 +1414,10 @@ work while its prerequisite awaits Terry’s approval.
 
 ### Post-milestone order
 
-Follow [Mara’s consultation](mara/2026-12-21-bay-bridge.md) and the
-standing #0123 process after each major milestone. One principle governs
-the order. **Terry must accept the technical debt outcome before any
-short-term feature planning starts.** Evaluate debt over several milestones. Ask
-whether a fix would still be worthwhile if we canceled the next demo.
-Consider compounding costs, future risk and the cost of losing options.
+**Protect two tech debt paydown blocks around every major milestone
+planning session.** Give each block its own card each cycle. The order
+below follows #0123 and includes Terry’s decisions since
+[Mara’s consultation](mara/2026-12-21-bay-bridge.md).
 
 | Order for this cycle | What the next step needs |
 | --- | --- |
@@ -1428,39 +1426,42 @@ Consider compounding costs, future risk and the cost of losing options.
 | P3MC02 · Docs Hygiene · #0124 | Reconcile documentation and decision records with the running system. |
 | P3MC03 · Code Quality Hygiene · #0120 | Test consequential claims and plausible failures. |
 | P3MC04 · Code Metadata Hygiene · #0125 | Check whether callers can use changed code correctly. |
-| P3MC04A · State of the Art Survey · #0128 | Use the dated record from #0127 to reassess existing claims. Record gaps. Defer feature choices. |
-| P3MC05 · Tech Debt Paydown · #0126 | Protect the debt window. Justify and verify paydown, separating measured changes from projected savings. If nothing qualifies, document why waiting is sound. Both outcomes require Terry’s approval. |
-| P3MC70 · Plan Next Major Feature Demo · #0129 | Only after #0126 approval, discuss options with Terry. Reserve capacity before sizing features. Bring Terry one scope decision. Ideas in comments remain open for discussion. |
-| P3MC90 · Inside #0123 | Immediately after scope approval, check which deferred risks the agreed work now exposes. Record a decision to proceed or name the affected stories and their repair. |
+| P3MC05 · Tech Debt Paydown (Long Term) · #0126 | Would we still fund the fix if we canceled the next demo? Address recurring costs, compounding risks and options we could lose over several milestones. |
+| P3MC70 · Plan Next Major Feature Demo · #0129 | After Terry accepts #0126, discuss options with him. Reserve time for P3MC90 before sizing features. Bring Terry one scope decision. |
+| P3MC90 · Tech Debt Paydown (Short Term) · #0131 | Immediately after Terry approves #0129, address existing weaknesses that the agreed plan makes costly to defer. |
 
 The six commitments now live on #0123. The debrief hands off by
 the next working day with a recommendation to hold, repair or continue
 review. The team chooses the process change for the next sprint. The lead
 chooses only if the team passes. Either can justify keeping the current
 practice. Record the evidence, opportunity cost and success check for
-Terry’s review. The next-feature recommendation and commitment happen
-at the end, without holding the debrief open. #0104 and #0127 remain
-independent standing reviews.
+Terry’s review. Save feature recommendations and commitments for P3MC70.
 
-**Two protected windows, one-cycle trial.** Keep the long-horizon
-paydown window separate from the first sprint. Reserve one engineering
-day in that sprint, including independent review, before estimating
-features. With ten days available, commit at most nine to features.
-After scope approval the lead and the developer closest to the risk
-spend 20 minutes checking for a changed assumption that makes an
-existing weakness costly to defer. A repair needs evidence. Only
-affected stories wait for its verification and Terry’s approval.
+**Before planning**, keep the entire long-term block separate from
+first-sprint capacity. Independently verify the fix and separate measured
+results from projected savings. If nothing qualifies, explain why waiting
+is sound. Terry must accept the outcome before even a provisional feature
+sketch. Ideas in planning comments stay open for discussion.
 
-Unused time stays schedule margin. Keep scope frozen and bring overruns
-or exceptions to Terry. Use Sprint 0 only for a shared blocker. Review
-what the allowance bought after one cycle.
+**After planning**, the lead and the developer closest to the risk spend
+20 minutes identifying what changed. Use the reserved time to make and
+independently verify the smallest justified repair. If nothing qualifies,
+record why it is safe to proceed. Only affected stories wait for repair
+verification and Terry’s approval. Use Sprint 0 only for a shared blocker.
+
+This cycle, reserve one engineering day for short-term paydown including
+review. With ten days available, commit at most nine to features. Keep
+scope frozen. Unused time stays schedule margin. Bring overruns or
+exceptions to Terry. Reassess the amount after this cycle. Both blocks recur.
 
 #### What a reviewer should be able to check
 
-Keep the survey in #0127 independent of demo timing. At P3MC04A reuse
-current sources, check gaps that could change a decision and record
-the coverage date for each source. Flag unsupported claims. A correction
-to a source we rely on deserves a targeted check when we learn of it.
+**After P3MC**, Terry’s approval of #0131 releases this cycle’s
+Monthly-ish State of the Art Survey (#0128). Keep #0104 and #0127
+independent of demo timing. Reuse current sources from #0127, check gaps
+that could change a decision and record the coverage date for each source.
+Flag unsupported claims. Check corrections to sources we rely on as soon
+as we learn of them.
 
 For each consequential claim, make it possible to find the inputs,
 units, assumptions, build, reproduction steps and uncertainty. For example,
