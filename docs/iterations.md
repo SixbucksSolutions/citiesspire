@@ -1730,14 +1730,29 @@ all four tags. These tags preserve the existing priorities and approval gates.
 | Candidate tags | Tickets |
 | --- | --- |
 | Feature | #0014, #0015, #0016, #0019, #0020, #0021, #0022, #0023, #0035, #0037, #0042, #0043, #0044, #0047, #0048, #0054, #0060, #0101, #0113, #0122 |
-| Feature and debt | #0045, #0046, #0053, #0106, #0109 |
+| Feature and debt | #0045, #0046, #0053, #0106, #0109, #0134, #0135 |
 | Debt | #0082, #0095, #0096, #0097, #0099, #0100, #0105, #0107, #0108, #0132 |
+
+### Independent traffic engine and demand generator
+
+During the first-car walkthrough (#0114), Terry asked to keep the
+generator and engine independently usable. [ADR0009](adr/0009-traffic-engine-and-demand.md)
+records the decision. Search for `#terrydirectedchange` to find the
+requested changes or `#p3mc10` for their review context.
+
+- **#0134 · P2** · Define portable departure requests and admission
+  outcomes before another producer depends on the bridge's slot scheme.
+- **#0135 · P2** · After #0134, separate traffic simulation from Bay
+  Bridge demand generation. Verify each component alone and both together
+  while preserving the original workday replay.
+
+Both remain in Backlog. The review queue and #0056 baseline are unchanged.
+
+### Other backlog items
 
 #0122 covers [unit and clock preferences](adr/0007-units-and-time.md).
 #0113 covers UTC closure intervals, including daily windows crossing
 midnight. The earlier traffic engine survey (#0110) is superseded.
-
-### Other backlog items
 
 The [traffic analysis ideas](traffic-measures.md) on #0042–#0047 are
 open questions. Discuss each when it reaches the top of triage before

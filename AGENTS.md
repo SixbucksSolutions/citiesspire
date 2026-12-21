@@ -35,6 +35,11 @@ Keep it usable without the game. A third party should be able to replace
 the entire interface without changing the engine. Keep authoritative rules
 and measurements in the engine. Check that identical inputs produce the same
 committed turns through interactive and headless clients.
+Follow [ADR0009](docs/adr/0009-traffic-engine-and-demand.md). Keep demand
+generation independently usable. The engine must accept individual requests
+from any conforming producer and own safe admission. Keep scenario choices
+such as Bay Bridge slot rotation out of the general contract.
+
 The Windows game may simplify controls,
 automate decisions or select alternative rules. Record automated orders
 as inputs and make model changes explicit in saves and results. Preserve

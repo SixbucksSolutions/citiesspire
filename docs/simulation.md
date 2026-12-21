@@ -20,6 +20,12 @@ should be able to build its own interface without installing the game.
 These are possible uses of the engine. The planner interface could come
 from a third party. The current prototypes have no stable public client API.
 
+[ADR0009](adr/0009-traffic-engine-and-demand.md) applies the same test
+to demand. A planner should be able to feed recorded trips to the engine
+or use the demand generator with another simulator. In the Bay Bridge
+example, the scenario chooses the volume and hourly curve. The engine
+decides when each requested vehicle can safely enter the road.
+
 ### What crosses the boundary
 
 - **Inputs.** A client supplies a versioned scenario, initial state, seed,
