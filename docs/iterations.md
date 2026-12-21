@@ -1351,13 +1351,16 @@ fixed lanes. The effect of switching lanes remains open.
 <a id="iteration-2--account-for-both-commutes-and-the-final-drain"></a>
 <a id="iteration-1--account-for-both-commutes-and-the-final-drain"></a>
 
-## Active demo — Account for both commutes and the final drain
+<a id="active-demo--account-for-both-commutes-and-the-final-drain"></a>
 
-**#0080.** The [full day](full-day.md) covers both directions and all
-37 gateway paths. All 225,040 cars and 5,960 trucks reached their
-assigned exits. The maximum on the road at once was 8,379. At midnight
-761 trips were still active. The last rear cleared 14 minutes 45.58
-seconds later. Both worker configurations matched all 1,047,427 movements.
+## Accepted demo — Account for both commutes and the final drain
+
+**#0080.** Terry approved the [full-day baseline](full-day.md). All
+225,040 cars and 5,960 trucks reached their assigned exits across 37
+fixed paths. The on-road population peaked at 8,379. The playtest
+showed 761 still driving at midnight and 475 at 00:05. The last vehicle
+cleared at 00:14:45.58. The replay check verified all 1,047,427 movement
+steps matched between one and two workers.
 
 **Demo.** [Follow both peaks](../prototypes/milestones/README.md#follow-both-commutes),
 then watch the backlog clear. Inspect total and per-direction counts,
@@ -1367,8 +1370,8 @@ baseline. Individual explanations and policy comparisons remain open.
 ## Ready For Work
 
 All three demos have P1 priority. Titles give pickup order.
-#0081 and #0119 require approval of #0080. #0114 is the follow-up
-walkthrough and does not block #0056.
+Approval of #0080 clears the prerequisite for #0081 and #0119.
+#0114 is the follow-up walkthrough and does not block #0056.
 
 | Rank | Story | Risk to test |
 | --- | --- | --- |
