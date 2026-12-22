@@ -86,7 +86,8 @@ across components. Keep the interface small. A packaging change alone
 cannot satisfy these checks.
 
 The [independent prototypes](../independent-traffic.md) exercise this
-boundary on direct links. The bridge still owns its workday assumptions
+boundary on small networks and, since #0145, on the full bridge day. The
+bridge still owns its workday assumptions
 and accepts an external plan through a scenario adapter.
 [ADR0010](0010-words-matter.md) names the planned trip
 `VehicleTrip` and distinguishes desired departure from actual entry.

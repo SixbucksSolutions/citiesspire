@@ -1817,10 +1817,11 @@ are unchanged.
   byte for byte.
   Accepted 2026-12-22.
 - **#0142** · [Submit trips while the clock is running](independent-traffic.md#submit-a-trip-while-the-clock-is-running).
-- **#0141** · The Bay Bridge is now a client of the traffic simulation, in
-  three stories. #0143 moved merges, metering and lane changes into it.
+- **#0141** · The full Bay Bridge day is now a client of the traffic
+  simulation, in three stories. #0143 moved merges, metering and lane changes into it.
   #0144 runs [connected, multi-lane roads](independent-traffic.md#try-a-road-that-is-not-the-bridge).
-  #0145 runs the full bridge day as one simulation with one clock.
+  #0145 runs the full bridge day as one simulation with one clock. The
+  older queue, merge and morning-peak studies still move their own vehicles.
 
 ## Tagged backlog
 

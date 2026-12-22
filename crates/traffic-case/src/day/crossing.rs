@@ -7,7 +7,7 @@ use crate::workday::{self, DemandEvent};
 pub(super) use citiesspire_traffic_sim::traffic::{Decision, Event, LaneChange, Pass, Pose};
 use citiesspire_traffic_sim::{
     Connection, Gate, Lane, Link, Node, Passing, RoadNetwork, RunRules, SimulationRun,
-    traffic::Limit,
+    admission::Status, traffic::Limit,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -284,6 +284,18 @@ impl<'a> Crossing<'a> {
             let start = Instant::now();
             self.run.step(workers)?;
             elapsed += start.elapsed().as_nanos();
+            // The first movement reports every trip the run cannot serve.
+            if self.run.latest().step == 0
+                && let Some(trip) = self
+                    .run
+                    .outcomes()
+                    .find(|trip| matches!(trip.status, Status::Rejected(_)))
+            {
+                return Err(format!(
+                    "Refused bridge trip {}: {:?}",
+                    trip.id.key, trip.status
+                ));
+            }
             self.record(out, sub)?;
         }
         Ok(elapsed)

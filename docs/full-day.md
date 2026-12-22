@@ -83,6 +83,9 @@ continues at twelve steps per simulated second even away from the camera.
 
 ## Cost on Terry’s laptop
 
+**These figures describe the bridge’s own movement code, before #0145.**
+See [the cost as a client](#cost-as-a-client-of-the-simulation) for the change.
+
 One Windows x86-64 release run on the Core i7-13700H with Rust 1.100.1
 gave these results. Each timed tick advances both directions by one
 simulated second, including all twelve substeps, dispatch and collection.
@@ -106,12 +109,19 @@ The writer peaked at 224 pending lines and took 160 ms to finish.
 The separate Python audit and playback ran afterward. Scheduling,
 processor load and disk speed can change the measurements.
 
+## Cost as a client of the simulation
+
+PERF
+
 ## What we verified
 
-The [scheduler](../crates/traffic-case/src/peak/schedule.rs) runs two
-independent copies, alternating which goes first each second. One worker
-processes both directions serially. Two workers split east and west,
-synchronizing at the end of each second.
+The [bridge client](../crates/traffic-case/src/day/crossing.rs) runs the whole
+crossing as one [simulation run](words-that-matter.md#what-is-one-run) with
+one clock for both directions. The
+[scheduler](../crates/traffic-case/src/peak/schedule.rs) advances two
+independent runs, alternating which goes first each second. In one, a single
+worker moves both directions. In the other, two workers take one direction
+each and meet after every movement.
 
 1. Compare demand manifests and original IDs. For each movement, compare
    every active vehicle’s directional slot, current link, front and speed.

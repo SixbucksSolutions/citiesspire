@@ -249,6 +249,19 @@ fn rejects_bad_source_order_and_sections_too_short_to_brake() -> Test {
     Ok(())
 }
 
+#[test]
+fn a_trip_the_run_refuses_stops_the_study() -> Test {
+    let nets = nets()?;
+    let roads = road_network(&nets)?;
+    let mut twins = events(0, 2);
+    twins[1].driver = twins[0].driver.clone();
+    let trips = [twins, vec![]];
+    let mut crossing = Crossing::new(&roads, &nets, &trips, Policy::Mandatory)?;
+    let error = crossing.second(&mut <[Batch; 2]>::default(), 1);
+    assert!(error.is_err_and(|e| e.contains("west.000001") && e.contains("identity_conflict")));
+    Ok(())
+}
+
 /// Select by departure window, then opportunity time and stable slot, without
 /// reading arrivals.
 #[test]
