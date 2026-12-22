@@ -14,7 +14,7 @@ field accuracy or equivalence to a published model.
 
 | Driver question | CitiesSpire example | Where its evidence stops |
 | --- | --- | --- |
-| **Car following.** Why did I slow down? | [Trip lab](two-commutes.md#read-a-braking-decision) · Compare the room behind the leader with the distance needed to stop. | Reconstructs a specific braking decision. The gaps and braking parameters lack field validation. |
+| **Car following.** Why did I slow down? | [Trip lab](two-commutes.md#read-a-braking-decision) · Compare the room behind the leader with the distance needed to stop. | Reconstructs a specific braking decision. The gaps and braking parameters lack field validation. Drivers react at the next movement, 1/12 of a second later, and have no human reaction time (#0150). |
 | **Lane changing.** What if I stop halfway across? | [Driving lab](driving-comparison.md#seed-42-results) · Compare a fixed sideways increment with a maneuver constrained by distance traveled. | Tests movement and occupancy. Prescribed releases leave the choice of gap open. |
 | **Passing.** Why did I accept this opportunity? | [Pass lab](lane-policies.md#what-counts-as-a-safe-opportunity) · Inspect permission, the truck ahead, room to return and competing reservations. | A narrow rule for cars behind cruising trucks. A selected opportunity on one synthetic day cannot predict a typical gain. |
 | **Junctions.** Why did I wait when another driver could cross? | [Driving lab](driving-comparison.md#junction-comparisons) · Compare the same arrivals with an open and a full receiving lane. | One junction and a given priority policy. A vehicle can leave the network through the wrong exit. |
