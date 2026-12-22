@@ -136,6 +136,8 @@ pub struct SimulationRun<'net> {
     latest: Movement,
     /// Reused between movements, one per piece of road.
     moved: Vec<Moved>,
+    /// The second worker's poses, kept for its next movement.
+    others: Vec<Pose>,
     crew: Option<Crew>,
     /// An internal failure during a movement. The state is no longer whole.
     failure: Option<String>,
@@ -203,10 +205,16 @@ impl<'net> SimulationRun<'net> {
             vehicles: rules.vehicles,
             travelers: rules.travelers,
         })?;
+        let mut first = 0;
         let traffic = roads
             .pieces
             .iter()
-            .map(|piece| Traffic::new(piece.map.clone(), &piece.exit_rates))
+            .map(|piece| {
+                let mut traffic = Traffic::new(piece.map.clone(), &piece.exit_rates)?;
+                traffic.number_from(first);
+                first += piece.places.len();
+                Ok::<_, String>(traffic)
+            })
             .collect::<Result<_, _>>()?;
         let meters = controls.entry_gates.iter();
         Ok(Self {
@@ -227,6 +235,7 @@ impl<'net> SimulationRun<'net> {
             watched: BTreeSet::new(),
             latest: Movement::default(),
             moved: Vec::new(),
+            others: Vec::new(),
             crew: None,
             failure: None,
         })
@@ -345,6 +354,7 @@ impl<'net> SimulationRun<'net> {
             watched: BTreeSet::new(),
             latest: Movement::default(),
             moved: Vec::new(),
+            others: Vec::new(),
             crew: None,
             failure: None,
         })
@@ -480,14 +490,10 @@ impl<'net> SimulationRun<'net> {
         latest.arrivals.clear();
         latest.stopped = 0;
         latest.step = self.enter(&mut latest.events, &mut latest.entries)?;
-        self.move_traffic(latest.step, workers)?;
+        self.move_traffic(latest.step, workers, &mut latest.vehicles)?;
         self.each_piece(|i, first| {
             // Number lanes across the pieces.
             let (moved, traffic) = (&self.moved[i], &self.state.traffic[i]);
-            latest.vehicles.extend(moved.poses.iter().map(|p| Pose {
-                lane: first + p.lane,
-                ..*p
-            }));
             latest.events.extend(moved.events.iter().map(|&e| match e {
                 Event::Transfer(vehicle, lane) => Event::Transfer(vehicle, first + lane),
                 other => other,
@@ -595,11 +601,16 @@ impl<'net> SimulationRun<'net> {
         Ok(step)
     }
 
-    fn move_traffic(&mut self, step: u32, workers: usize) -> Result<(), String> {
+    fn move_traffic(
+        &mut self,
+        step: u32,
+        workers: usize,
+        poses: &mut Vec<Pose>,
+    ) -> Result<(), String> {
         let traffic = &mut self.state.traffic;
         self.moved.resize_with(traffic.len(), Moved::default);
         if workers == 1 || traffic.len() == 1 {
-            return move_all(traffic, &mut self.moved, step);
+            return move_all(traffic, &mut self.moved, poses, step);
         }
         let crew = match &mut self.crew {
             Some(crew) => crew,
@@ -610,13 +621,16 @@ impl<'net> SimulationRun<'net> {
             step,
             traffic: traffic.split_off(middle),
             moved: self.moved.split_off(middle),
+            poses: std::mem::take(&mut self.others),
         };
         crew.start(share)?;
-        let own = move_all(traffic, &mut self.moved, step);
+        let own = move_all(traffic, &mut self.moved, poses, step);
         // Take the other half back before reporting a failure in this one.
         let share = crew.finish()?;
         traffic.extend(share.traffic);
         self.moved.extend(share.moved);
+        poses.extend_from_slice(&share.poses);
+        self.others = share.poses;
         own
     }
 
@@ -679,16 +693,19 @@ impl<'net> SimulationRun<'net> {
 /// What one movement did on one piece of road.
 #[derive(Debug, Default)]
 struct Moved {
-    poses: Vec<Pose>,
     events: Vec<Event>,
     stopped: usize,
 }
 
-fn move_all(traffic: &mut [Traffic], moved: &mut [Moved], step: u32) -> Result<(), String> {
+fn move_all(
+    traffic: &mut [Traffic],
+    moved: &mut [Moved],
+    poses: &mut Vec<Pose>,
+    step: u32,
+) -> Result<(), String> {
     for (traffic, moved) in traffic.iter_mut().zip(moved) {
-        moved.poses.clear();
         moved.events.clear();
-        moved.stopped = traffic.step(u64::from(step), &mut moved.poses, &mut moved.events)?;
+        moved.stopped = traffic.step(u64::from(step), poses, &mut moved.events)?;
     }
     Ok(())
 }
@@ -698,6 +715,7 @@ struct Share {
     step: u32,
     traffic: Vec<Traffic>,
     moved: Vec<Moved>,
+    poses: Vec<Pose>,
 }
 
 /// A second worker that lives as long as the run. It holds its share of the
@@ -717,7 +735,13 @@ impl Crew {
             .name("traffic".into())
             .spawn(move || {
                 while let Ok(mut share) = todo.recv() {
-                    let result = move_all(&mut share.traffic, &mut share.moved, share.step);
+                    share.poses.clear();
+                    let result = move_all(
+                        &mut share.traffic,
+                        &mut share.moved,
+                        &mut share.poses,
+                        share.step,
+                    );
                     if reply.send(result.map(|()| share)).is_err() {
                         break;
                     }

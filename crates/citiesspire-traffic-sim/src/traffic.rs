@@ -141,6 +141,8 @@ struct Watch {
 #[derive(Clone, Debug)]
 pub struct Traffic {
     map: Arc<LaneMap>,
+    // Added to lanes in poses, so callers can number several roads together.
+    first_lane: usize,
     // Shared, because a copy of the road needs no copy of its routes.
     routes: Arc<Vec<Vec<usize>>>,
     lanes: Vec<Lane>,
@@ -167,6 +169,7 @@ impl Traffic {
         Ok(Self {
             lanes: vec![Lane::default(); map.lanes.len()],
             map,
+            first_lane: 0,
             routes: Arc::default(),
             exits: exits.collect::<Result<_, _>>()?,
             clock: None,
@@ -177,6 +180,11 @@ impl Traffic {
             passes: Vec::new(),
             changes: Vec::new(),
         })
+    }
+
+    /// Report lanes in poses as if the first one had this number.
+    pub(crate) fn number_from(&mut self, first_lane: usize) {
+        self.first_lane = first_lane;
     }
 
     pub fn map(&self) -> &LaneMap {
@@ -498,6 +506,7 @@ impl Traffic {
             limit = held;
         }
         let mut stopped = 0;
+        let first_lane = self.first_lane;
         let lane = &mut self.lanes[index];
         let lead_pose = poses.len();
         let mut following = continuation;
@@ -545,7 +554,7 @@ impl Traffic {
                 leader: Some(body.number),
             };
             stopped += usize::from(body.speed == 0);
-            poses.push(body.pose(index));
+            poses.push(body.pose(first_lane + index));
             following = true;
         }
         if let Some(to) = target
@@ -566,7 +575,7 @@ impl Traffic {
                 }
             }
             lane.crossing = Some((to, body.number));
-            poses[lead_pose] = body.pose(to);
+            poses[lead_pose] = body.pose(first_lane + to);
             events.push(Event::Transfer(body.number, to));
             let receiver = &mut self.lanes[to];
             debug_assert_eq!(receiver.grant, Some(index));
