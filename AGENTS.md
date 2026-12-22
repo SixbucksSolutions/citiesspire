@@ -49,6 +49,9 @@ ownership and checks. Use a fresh non-author for independent review and
 review every contribution before committing. Keep delegation one level
 deep and follow the existing ticket gates and concurrency limits.
 
+**Every commit MUST be pushed immediately.** This is Terry's standing order
+of 2026-12-22. It needs no further approval.
+
 ## Development focus
 
 Prioritize real-world planning utility in the [simulation engine](docs/simulation.md#planning-engine-and-game).
