@@ -165,8 +165,8 @@ travelers. School / b waits **(2 − 0) / 2 = 1 second**. The example
 measures no arrivals, traffic capacity or real-world delays.
 
 Run the reference with Python 3.15 from the repository root. The
-[Rust proposal binding](../crates/traffic-trip/src/lib.rs) and
-[engine admission example](../crates/traffic-engine/src/admission.rs)
+[Rust proposal binding](../crates/citiesspire-traffic-trip/src/lib.rs) and
+[engine admission example](../crates/citiesspire-traffic-sim/src/admission.rs)
 read the same data independently.
 
 ```powershell

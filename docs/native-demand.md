@@ -46,7 +46,7 @@ and 2,941 east.
 The [workday adapter](../crates/traffic-case/src/workday/source.rs)
 uses the same fixed inputs as the [approved Python generator](../prototypes/milestones/day_demand.py).
 Integer largest remainders allocate the totals. Earlier hours win ties.
-The [legacy scheduler](../crates/traffic-demand/src/sequential.rs)
+The [legacy scheduler](../crates/citiesspire-traffic-demand/src/sequential.rs)
 uses separate draws to choose seconds within the hour and the unique
 truck slots. The implementation matches the Python 3.15 selection rule
 for these two large populations. Recheck that rule before changing the

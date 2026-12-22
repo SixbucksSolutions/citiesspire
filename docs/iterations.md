@@ -1806,6 +1806,16 @@ are unchanged.
 - **#0137** · [Reconstruct the two trip intervals](two-commutes.md#reading-the-clocks)
   from the same recording in Trip lab and the headless report.
 
+### Road networks and simulation runs
+
+- **#0140** · Terry directed this change from the #0114 walkthrough, so
+  that transportation engineers recognize the engine's main types.
+  [Describe a road network once and run it with a seed](independent-traffic.md#describe-the-roads-then-run).
+  The [glossary](words-that-matter.md#what-do-the-roads-look-like-to-the-engine)
+  defines the terms. This changes names and structure. The direct-link
+  turns and the full Bay Bridge day still match their earlier recordings
+  byte for byte.
+
 ## Tagged backlog
 
 In localswim, search **Backlog** with description search enabled.

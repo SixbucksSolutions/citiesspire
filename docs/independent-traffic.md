@@ -5,10 +5,10 @@ an unknown entry point. What happens to each request? Run this small case
 from the repository root with stable Rust and the locked dependencies.
 
 ```powershell
-cargo run --quiet --frozen -p traffic-engine --example run_trips
+cargo run --quiet --frozen -p citiesspire-traffic-sim --example run_trips
 ```
 
-The [standalone client](../crates/traffic-engine/examples/run_trips.rs)
+The [standalone client](../crates/citiesspire-traffic-sim/examples/run_trips.rs)
 supplies individual [VehicleTrip v1](vehicle-trip.md) proposals in memory.
 Read `desired_departure_time` beside the outcome. The two cars ask to leave
 at step 0. The first enters immediately. The other enters at step 5, when
@@ -19,40 +19,61 @@ A rejected trip has no actual departure time or final delay.
 
 | Need | Rust package | What it owns |
 | --- | --- | --- |
-| Exchange a trip list | [traffic-trip](../crates/traffic-trip/src/lib.rs) | The journey, logical source key and strict JSON binding. |
-| Generate trips without a simulation | [traffic-demand](../crates/traffic-demand/src/lib.rs) | Per-interval counts and deterministic departure times. |
-| Run traffic without a generator | [traffic-engine](../crates/traffic-engine/src/lib.rs) | Identity, admission, movement, observations and an in-memory checkpoint for the direct-link case. |
+| Exchange a trip list | [citiesspire-traffic-trip](../crates/citiesspire-traffic-trip/src/lib.rs) | The journey, logical source key and strict JSON binding. |
+| Generate trips without a simulation | [citiesspire-traffic-demand](../crates/citiesspire-traffic-demand/src/lib.rs) | Per-interval counts and deterministic departure times. |
+| Run traffic without a generator | [citiesspire-traffic-sim](../crates/citiesspire-traffic-sim/src/lib.rs) | The road network, identity, admission, movement, observations and an in-memory checkpoint for the direct-link case. |
 | Run the bridge or compare the components | [traffic-case](../crates/traffic-case/src/lib.rs) | Scenario geometry, fixed route selection, study rules, legacy compatibility and commands. |
 
-Both peer libraries depend on `traffic-trip`. Neither depends on the other,
-the game or the study runner. A Rust client can pass proposals directly to
-`RoadRun::new`, advance the clock with `advance`, and inspect `outcomes`.
-The client decides when to stop. The engine decides when it is safe to
-enter. The game, generators and workers do not advance separate clocks.
+Both peer libraries depend on `citiesspire-traffic-trip`. Neither depends
+on the other, the game or the study runner. The game, generators and workers
+do not advance separate clocks.
+
+## Describe the roads, then run
+
+A Rust client works in this order. [Words That Matter](words-that-matter.md#what-do-the-roads-look-like-to-the-engine)
+defines the terms.
+
+1. Build a [`RoadNetwork`](../crates/citiesspire-traffic-sim/src/network.rs)
+   from nodes and links. It is checked once and read-only afterwards.
+2. Start a [`SimulationRun`](../crates/citiesspire-traffic-sim/src/run.rs)
+   with `SimulationRun::new(&network, rules, seed)`. The `RunRules` name the
+   world and the accepted sources, vehicle types, vehicles and travelers.
+   Several runs can borrow the same network.
+3. Hand it trips with `submit`, in one call or several, before the first
+   movement. Together they form VehicleTrip v1's [one closed batch](vehicle-trip.md#resolve-one-closed-batch).
+   The first movement closes it, and a later `submit` is refused.
+4. Call `advance` for each movement and read `outcomes`. The client decides
+   when to stop. The engine decides when it is safe to enter.
+
+**What a run can move today.** A `RoadNetwork` can describe connected and
+multi-lane roads. `SimulationRun` currently moves traffic only on
+**unconnected links with a single lane**. It refuses any other network
+when the run is created. The Bay Bridge still uses its own network
+and motion code in `traffic-case`.
 
 ## Try the generator alone
 
-The [school profile](../crates/traffic-demand/examples/generate_trips.rs)
+The [school profile](../crates/citiesspire-traffic-demand/examples/generate_trips.rs)
 requests two cars, then zero, then one over three one-step intervals.
 Use PowerShell 7.4 or later for byte-preserving native stdout redirection.
 Choose a fresh directory for the examples.
 
 ```powershell
 $work = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("cities-trips-" + [guid]::NewGuid()))
-cargo run --quiet --frozen -p traffic-demand --example generate_trips > "$work/school.jsonl"
+cargo run --quiet --frozen -p citiesspire-traffic-demand --example generate_trips > "$work/school.jsonl"
 python -B -c "import json,sys; print([json.loads(x)['trip']['desired_departure_time'] for x in open(sys.argv[1],encoding='utf8')])" "$work/school.jsonl"
 ```
 
 The independent reader prints `[0, 0, 2]`. The list contains no assigned
 vehicle IDs. Each profile uses a distinct source, and the key identifies
-the zero-based interval and ordinal. [The generator](../crates/traffic-demand/src/lib.rs)
+the zero-based interval and ordinal. [The generator](../crates/citiesspire-traffic-demand/src/lib.rs)
 divides each interval by its count and selects a time within each part
 using the simulation seed, source and key. Equal times remain legal.
 
 ## Combine them and check replay
 
 ```powershell
-cargo run --quiet --frozen -p traffic-engine --example run_trips -- "$work/school.jsonl"
+cargo run --quiet --frozen -p citiesspire-traffic-sim --example run_trips -- "$work/school.jsonl"
 cargo run --quiet --frozen -p traffic-case --example compare_trips -- "$work/first-difference.json"
 ```
 
@@ -71,10 +92,10 @@ fresh path. A [negative test](../crates/traffic-case/tests/trip_independence.rs)
 changes one departure, detects the difference at step 2 and checks that
 a subsequent failure cannot overwrite the evidence.
 
-The [direct-link profile](../crates/traffic-engine/src/road.rs) uses one
+The [direct-link profile](../crates/citiesspire-traffic-sim/src/run.rs) uses one
 one-way lane per entry, car and truck types, twelve movements per second
 and free exits. The caller supplies a length in millimeters for each link.
-The engine shares [braking and following rules](../crates/traffic-engine/src/motion.rs)
+The engine shares [braking and following rules](../crates/citiesspire-traffic-sim/src/motion.rs)
 with the bridge. It stages each movement, reports creation separately
 from admission and removes a vehicle after its rear clears. One entry can
 admit at most one vehicle per movement. Trips retain their identity claims
@@ -82,9 +103,10 @@ for this closed batch. The command-line example caps input at 256 proposals
 and execution at 3,600 steps. It fails if trips remain unfinished.
 
 Checkpoints copy the live state, including pending identities and lane
-occupancy. They can resume in another run object in the same process.
+occupancy. `SimulationRun::restore` resumes one as a new run in the same
+process, with a new run ID. It refuses a different road network.
 This small case tests producer and worker independence. It provides no
-durable checkpoint format, arbitrary road graph, inter-worker merge or
+durable checkpoint format, traffic on connected roads, inter-worker merge or
 large-network performance guarantee.
 
 ## Bridge compatibility and migration
@@ -98,10 +120,14 @@ translate the old records using [the scenario mapping](vehicle-trip.md#preserve-
 | Python `day_demand.Request` | `DemandSample` | A sampled second, slot and truck flag. The scenario supplies the direction and endpoints. |
 | Rust `workday::Request` | `DemandEvent` | Committed demand with driver and vehicle IDs. It does not establish road entry. |
 | Planned journey in either language | `VehicleTrip` inside `TripProposal` | Endpoints, type, desired departure and optional existing references, with a stable submission key. |
+| Rust `RoadRun` | `SimulationRun` on a `RoadNetwork` | One execution with one seed. The roads are now a separate value that runs can share. |
+| Crate `traffic-engine` | `citiesspire-traffic-sim` | The traffic simulation. |
+| Crate `traffic-demand` | `citiesspire-traffic-demand` | The optional trip generator. |
+| Crate `traffic-trip` | `citiesspire-traffic-trip` | The shared VehicleTrip contract. |
 
-The old type names remain aliases. The existing workday command, event
-keys, IDs, route assignments and recordings retain their meanings. The
-bridge profile retains [its original draw sequence](../crates/traffic-demand/src/sequential.rs).
+The two `Request` names remain aliases. `RoadRun` and the old crate names
+do not. The existing workday command, event keys, IDs, route assignments
+and recordings retain their meanings. The bridge profile retains [its original draw sequence](../crates/citiesspire-traffic-demand/src/sequential.rs).
 Keep this compatibility behavior distinct from the general profile.
 
 Run the following after creating `$work` above. Use Python 3.15. Stop on
@@ -157,3 +183,16 @@ generate both views with 42. Never resubmit the committed view as demand.
 - **Stronger evidence.** Independently vary entrance constraints and
   demand profiles. Check replay across additional topologies and compare
   traffic claims with observations held out of calibration.
+
+## What could come next
+
+Deciding to travel happens outside the engine. **The engine's job starts
+when it is handed a trip.** Two further steps are unscheduled and need
+Terry's direction.
+
+- **Move the bridge onto these types.** `SimulationRun` would first need
+  connected links, several lanes, merges and lane changes. The accepted
+  recordings give us a day to compare against.
+- **Accept trips after the clock starts.** VehicleTrip v1 closes its batch
+  before movement 0. Later submissions need a contract change that says
+  when a new trip takes effect, so that replay stays exact.

@@ -171,8 +171,8 @@ and CPython contributors for the [Python 3.15 random module](https://docs.python
 We implemented the sampling behavior independently for the two fixed
 populations. No CPython source is bundled or translated.
 
-The [independent generator](crates/traffic-demand/src/lib.rs) uses a
-per-trip draw for new profiles. The [legacy scheduler](crates/traffic-demand/src/sequential.rs)
+The [independent generator](crates/citiesspire-traffic-demand/src/lib.rs) uses a
+per-trip draw for new profiles. The [legacy scheduler](crates/citiesspire-traffic-demand/src/sequential.rs)
 retains the Python-compatible sequence for the [bridge scenario](crates/traffic-case/src/workday/source.rs).
 We use [rand_mt 6.1.0](https://docs.rs/rand_mt/6.1.0/rand_mt/struct.Mt.html)
 by the rust-mersenne-twister developers and Ryan Lopopolo, and
@@ -330,6 +330,12 @@ including Richard W. Rothery’s [Car Following Models](https://ocw.mit.edu/cour
 and the University of Washington’s [CEE 320 route choice slides](https://courses.washington.edu/cee320ag/Lecture/Route_Choice.pdf#page=2).
 The guide links to these teaching materials. The worked examples use
 CitiesSpire recordings.
+
+Our [road network terms](docs/words-that-matter.md#what-do-the-roads-look-like-to-the-engine)
+also draw on the Zephyr Foundation's [General Modeling Network Specification](https://github.com/zephyr-data-specs/GMNS),
+the [Eclipse SUMO documentation](https://sumo.dlr.de/docs/Networks/SUMO_Road_Networks.html)
+and the Federal Highway Administration's [microsimulation guidelines](https://ops.fhwa.dot.gov/publications/fhwahop18036/index.htm).
+We use their vocabulary. No code or data is included.
 
 The [traffic measures exercise](docs/traffic-measures.md) draws on the
 Federal Highway Administration's [Traffic Analysis Toolbox](https://ops.fhwa.dot.gov/trafficanalysistools/tat_vol3/sect6.htm)

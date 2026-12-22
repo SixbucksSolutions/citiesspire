@@ -30,6 +30,67 @@ illustrates the distinction for household vehicles. CitiesSpire uses
 the vehicle counting convention for trucks too. See also the distinction
 between vehicles and individuals in [Aimsun Next](https://docs.aimsun.com/next/26.0.0/UsersManual/ODMatrixEditing.html).
 
+## What do the roads look like to the engine?
+
+The modeled Bay Bridge has **five lanes in each direction**. Its workday
+scenario divides each direction's deck into three consecutive parts. Part 1
+is 3,040 m long. In the terms below, westbound part 1 is **one link with
+five lanes**, and the westbound deck is **3 links**, each with five lanes.
+Both directions together make 6 links, because a link carries traffic
+one way.
+
+| Term | Definition |
+| --- | --- |
+| **Road network** (`RoadNetwork`) | The nodes and links that vehicles can travel on, without any traffic. It never changes during a run, and several runs can share it. Its `network_` ID derives from its contents, so the same roads always have the same ID. |
+| **Node** (`Node`) | A place where links start, end or meet, such as an intersection, a ramp split or the edge of the modeled area. A vehicle trip names nodes as its origin and destination. |
+| **Link** (`Link`) | One stretch of road in one direction, from one node to another. It has a length and holds its lanes. A two-way street is two links. |
+| **Lane** (`Lane`) | One lane of a link. Count from **1 at the driver's left**. |
+
+MIT's introductory lecture draws [streets as links and intersections as
+nodes](https://ocw.mit.edu/courses/1-225j-transportation-flow-systems-fall-2002/resources/lec4networks2/)
+(1.225J, Lecture 4, pages 3 and 4). FHWA's [microsimulation guidelines](https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter3.htm)
+also use links and nodes. Ideally each link has uniform geometry, so a
+node can also mark where the road changes shape.
+
+**Translate these when exchanging data.**
+
+- [GMNS](https://github.com/zephyr-data-specs/GMNS), a shared format for
+  routable networks, also uses nodes and links and [numbers the leftmost
+  through lane 1](https://github.com/zephyr-data-specs/GMNS/blob/main/docs/spec/lane.md).
+  It gives left-turn lanes negative numbers. A GMNS segment is a portion of a link.
+- [SUMO](https://sumo.dlr.de/docs/Networks/SUMO_Road_Networks.html) calls
+  a link an **edge** and a node a **junction**. Its edges are one-way and
+  contain lanes, like our links. It numbers lanes from **0 at the right**.
+  In a five-lane link, our lane 1 is SUMO's lane 4.
+- Earlier CitiesSpire records and designs say **segment** or `road_segment_`
+  for a link. Use link in new work.
+- In the bridge workday (`traffic-case`), the Rust type `Link` and the
+  recorded `links` field mean one section of a **single lane**. The five
+  parallel sections `west.deck.D1.part.1` through `west.deck.D5.part.1`
+  make what this glossary calls one link with five lanes. Recorded keys
+  keep their names. `D1` to `D5` are diagram positions. They are not lane
+  numbers counted from the driver's left. Bridge trips also name these
+  sections, instead of nodes, as origin and destination.
+
+## What is one run?
+
+| Term | Definition |
+| --- | --- |
+| **Simulation run** (`SimulationRun`) | One execution of the simulation on a road network. It has exactly one seed and its own rules, trips, clock and vehicles. Its `run_` ID is new each time, including after a restore, and never enters a committed turn or checkpoint. |
+
+Suppose we want to know whether a passing rule helps on the westbound
+deck. Run the current rule and the new rule on one road network, both with
+seed 42. That is **one network, two runs and one seed value**. The two runs
+face the same demand, so the rule is the intended difference. To ask
+whether the result was luck, repeat the pair with seeds 43 and 44. That
+makes **six runs**, each with one seed. FHWA's guidelines likewise call for
+[several runs with different random number seeds](https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter6.htm)
+when analyzing alternatives.
+
+A `session_` ID in a recording labels one opening of a demo window. One
+session can cover many runs, because Restart begins another. Sessions
+belong to the client. The engine has no such concept.
+
 ## How much travel is requested?
 
 | Term | Definition |
@@ -96,7 +157,7 @@ comparing it with the zero-speed count above.
 
 | Term | Definition in CitiesSpire |
 | --- | --- |
-| **Seed** (`seed`) | The recorded value that selects the simulation's random draws together with their keys. Each simulation MUST have exactly one, shared across all stochastic components. Its width is a separate question. |
+| **Seed** (`seed`) | The recorded value that selects the simulation's random draws together with their keys. Each [simulation run](#what-is-one-run) MUST have exactly one, shared across all stochastic components. Use the same seed to compare two policies. Use different seeds to check whether a result is luck. Its width is a separate question. |
 | **Draw** | One pseudorandom sample for a declared purpose. |
 | **Draw key** | Stable information identifying which sample a decision uses. It can include a driver, an opportunity and a purpose. It adds no seed or independent source of randomness. |
 | **Stochastic behavior** | A model uses probabilities to choose among possible actions. A given choice can still replay exactly. |
