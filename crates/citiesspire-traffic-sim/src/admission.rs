@@ -308,6 +308,10 @@ impl AdmissionBatch {
         if self.due.first().is_some_and(|(at, _)| *at < step) || self.heads().next().is_some() {
             return Err(format!("A trip needs the road before movement {step}"));
         }
+        // The first skipped movement would have reported new submissions.
+        if self.next != Some(step) {
+            self.fresh.clear();
+        }
         self.next = Some(step);
         Ok(())
     }

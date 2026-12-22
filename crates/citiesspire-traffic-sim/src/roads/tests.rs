@@ -167,3 +167,38 @@ fn connections_must_join_real_lanes_at_a_shared_node() -> Test {
     }
     Ok(())
 }
+
+#[test]
+fn a_long_corridor_is_one_route() -> Test {
+    let links: Vec<_> = (0..300)
+        .map(|i| Link {
+            key: format!("{i:03}"),
+            from: format!("n{i:03}"),
+            to: format!("n{:03}", i + 1),
+            length_mm: 50_000,
+            lanes: Lane::numbered(1),
+        })
+        .collect();
+    let connections = links
+        .windows(2)
+        .map(|pair| Connection {
+            from_link: pair[0].key.clone(),
+            from_lane: 1,
+            to_link: pair[1].key.clone(),
+            to_lane: 1,
+        })
+        .collect();
+    let nodes = (0..=300)
+        .map(|i| Node {
+            key: format!("n{i:03}"),
+        })
+        .collect();
+    let net = RoadNetwork::connected(nodes, links, connections)?;
+    let roads = Roads::new(&net, &[])?;
+    let route = roads.route("n000", "n300", 42, ["people", "a"]);
+    let route = route.ok_or("No way along the corridor")?;
+    assert_eq!(route.lanes.len(), 300);
+    let mut road = crate::traffic::Traffic::new(roads.pieces[0].map.clone(), &[])?;
+    road.add_route(&route.lanes)?;
+    Ok(())
+}

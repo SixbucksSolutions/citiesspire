@@ -174,7 +174,7 @@ struct Side {
     /// Position of each section in the original movement order.
     rank: Vec<usize>,
     /// Sections of a trip already entered, by slot.
-    legs: Vec<u8>,
+    legs: Vec<u16>,
 }
 
 pub(super) struct Crossing<'a> {
@@ -371,7 +371,7 @@ impl<'a> Crossing<'a> {
         }
         for decision in &movement.decisions {
             let (side, slot) = slots[decision.vehicle as usize];
-            let section = |(leg, lane, front, speed): (u8, usize, i32, i32)| {
+            let section = |(leg, lane, front, speed): (u16, usize, i32, i32)| {
                 (leg, sections[lane].1, front, speed)
             };
             out[side].decisions[sub] = Some(Decision {

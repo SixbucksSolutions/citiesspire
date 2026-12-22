@@ -73,3 +73,19 @@ pub(crate) fn draw(seed: i64, purpose: &str, key: &[&str], choices: usize) -> us
     let pick = ((u128::from(u64::from_be_bytes(bytes)) * choices as u128) >> 64) as usize;
     pick
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Reference draws for other bindings. Changing one changes every run.
+    #[test]
+    fn draws_are_pinned() {
+        let draws = |seed, key: &str| {
+            [2, 3, 5, 1_000_000].map(|n| draw(seed, "route-choice", &["people", key, "1"], n))
+        };
+        assert_eq!(draws(42, "a"), [1, 2, 4, 916642]);
+        assert_eq!(draws(42, "b"), [1, 2, 4, 922415]);
+        assert_eq!(draws(-7, "a"), [1, 2, 4, 844765]);
+    }
+}

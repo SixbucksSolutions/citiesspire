@@ -193,6 +193,10 @@ fn a_slow_exit_backs_traffic_up_past_the_merge() -> TestResult {
         .filter(|p| p.speed == 0)
         .map(|p| lanes[p.lane])
         .collect();
+    for turn in &turns {
+        let still = turn.vehicles.iter().filter(|p| p.speed == 0).count();
+        assert_eq!(turn.stopped, still);
+    }
     let last = turns.last().ok_or("No turns")?.step;
     for link in ["d.onward", "c.middle", "b.onramp"] {
         assert!(stopped.contains(link), "{link} never queued");
@@ -356,5 +360,143 @@ fn skipping_an_empty_road_changes_nothing_later() -> TestResult {
         assert_eq!(walked.advance(1)?, skipped.advance(2)?);
     }
     assert!(skipped.finished());
+    Ok(())
+}
+
+#[test]
+fn skipping_settles_trips_like_the_movements_it_replaces() -> TestResult {
+    let net = highway()?;
+    let mut run = SimulationRun::new(&net, rules(), 42)?;
+    run.submit([trip("a", "farm", "mill", false, 100)])?;
+    run.skip_to(50)?;
+    assert_eq!(run.outcomes().count(), 1);
+    // Too late to change a trip that movement 0 would have reported.
+    assert!(run.submit([trip("a", "farm", "mill", false, 120)]).is_err());
+    assert_eq!(run.submissions().len(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_driver_keeps_the_gap_behind_a_trip_that_starts_ahead() -> TestResult {
+    let link = |key: &str, from: &str, to: &str, length_mm| Link {
+        key: key.into(),
+        from: from.into(),
+        to: to.into(),
+        length_mm,
+        lanes: Lane::numbered(1),
+    };
+    let net = RoadNetwork::connected(
+        ["x", "m", "y"].map(|key| Node { key: key.into() }).into(),
+        vec![link("a", "x", "m", 100_000), link("b", "m", "y", 48_000)],
+        vec![Connection {
+            from_link: "a".into(),
+            from_lane: 1,
+            to_link: "b".into(),
+            to_lane: 1,
+        }],
+    )?;
+    for offset in (0..900).step_by(20) {
+        let slow = RunRules {
+            exit_gates: vec![Gate {
+                nodes: ["y".into()].into(),
+                cars_per_hour: 300,
+            }],
+            ..rules()
+        };
+        let mut run = SimulationRun::new(&net, slow, 42)?;
+        run.submit((0..14).map(|i| trip(&format!("{i:02}"), "m", "y", i % 2 == 0, 30 * i)))?;
+        run.submit([trip("through", "x", "y", false, offset)])?;
+        while !run.finished() {
+            assert!(run.next_step() < Some(LIMIT), "Traffic never cleared");
+            let turn = run.step(1)?.clone();
+            // Lane 0 is the second link, which moves first.
+            let ahead = turn.vehicles.iter().rfind(|p| p.lane == 0);
+            let behind = turn.vehicles.iter().find(|p| p.lane == 1);
+            if let (Some(ahead), Some(behind)) = (ahead, behind) {
+                let (key, _) = run.on_road(ahead.vehicle).ok_or("Unknown vehicle")?;
+                let truck = run.trip(key).ok_or("Unknown trip")?.vehicle_type == "truck";
+                let rear = 100_000 + ahead.front - if truck { 12_000 } else { 4_500 };
+                assert!(behind.front <= rear - 2_000, "At {}", turn.step);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn one_exit_gate_spans_roads_that_never_meet() -> TestResult {
+    let net = highway()?;
+    let shared = RunRules {
+        exit_gates: vec![Gate {
+            nodes: ["mill".into(), "town".into()].into(),
+            cars_per_hour: 720,
+        }],
+        ..rules()
+    };
+    let mut run = SimulationRun::new(&net, shared, 42)?;
+    run.submit((0..4).flat_map(|i| {
+        [
+            // The street is shorter, so its cars reach the gate together with
+            // those from the ramp.
+            trip(&format!("a{i}"), "farm", "mill", false, 1_120 + i * 30),
+            trip(&format!("b{i}"), "ramp", "town", false, i * 30),
+        ]
+    }))?;
+    let mut exits = vec![];
+    while !run.finished() {
+        assert!(run.next_step() < Some(LIMIT), "Traffic never cleared");
+        let turn = run.step(2)?;
+        exits.extend(turn.arrivals.iter().map(|_| turn.step));
+    }
+    // One car per 60 movements, whichever road it comes from.
+    assert_eq!(exits.len(), 8);
+    assert!(exits.windows(2).all(|w| w[1] - w[0] >= 60), "{exits:?}");
+    Ok(())
+}
+
+#[test]
+fn a_movement_numbers_lanes_across_separate_roads() -> TestResult {
+    let long = |key: &str, from: &str, to: &str| Link {
+        key: key.into(),
+        from: from.into(),
+        to: to.into(),
+        length_mm: 4_000_000,
+        lanes: Lane::numbered(2),
+    };
+    let net = RoadNetwork::new(
+        ["a", "b", "c", "d"]
+            .map(|key| Node { key: key.into() })
+            .into(),
+        vec![long("first", "a", "b"), long("second", "c", "d")],
+    )?;
+    let passing = Passing::Everyone;
+    let mut run = SimulationRun::new(&net, RunRules { passing, ..rules() }, 42)?;
+    run.submit((0..12).map(|i| trip(&format!("{i:02}"), "c", "d", i % 4 == 0, i * 24)))?;
+    let watched = trip("01", "c", "d", false, 24).id;
+    run.watch(watched.clone());
+    let lanes: Vec<_> = run.lanes().map(|lane| lane.link).collect();
+    let (mut passes, mut told) = (0, 0);
+    while !run.finished() {
+        assert!(run.next_step() < Some(LIMIT), "Traffic never cleared");
+        let possible = run.opportunities();
+        let turn = run.step(2)?.clone();
+        for pass in turn.passes {
+            assert_eq!([lanes[pass.home], lanes[pass.away]], ["second"; 2]);
+            if pass.start == u64::from(turn.step) {
+                assert!(possible.contains(&pass));
+                passes += 1;
+            }
+        }
+        for change in turn.lane_changes {
+            assert_eq!([lanes[change.from], lanes[change.to]], ["second"; 2]);
+        }
+        for decision in turn.decisions {
+            let place = decision.after.or(decision.before).ok_or("No place")?;
+            assert_eq!(lanes[place.1], "second");
+            told += 1;
+        }
+    }
+    assert!(passes > 0 && told > 0);
+    assert!(run.has_entered(&watched));
     Ok(())
 }

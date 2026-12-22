@@ -4,6 +4,8 @@ pub const CAR_SPEED: i32 = 1_429;
 const TRUCK_SPEED: i32 = 1_250;
 pub const BRAKE: i32 = 38;
 pub const GAP: i32 = 2_000;
+// A slow follower brakes to a stop once it has less room than this.
+pub(crate) const CREEP: i32 = 800;
 
 pub const fn length(truck: bool) -> i32 {
     if truck { 12_000 } else { 4_500 }
@@ -59,7 +61,7 @@ pub fn next_speed(old: i32, truck: bool, room: i32, following: bool) -> i32 {
     // The first vehicle instead eases right up to the terminal meter.
     let speed = if following && old == 0 && room < 2_000 {
         0
-    } else if following && room < 800 && old <= 200 {
+    } else if following && room < CREEP && old <= 200 {
         (old - BRAKE).max(0)
     } else {
         top_speed(truck).min(old + accel).min(safe_speed(room))

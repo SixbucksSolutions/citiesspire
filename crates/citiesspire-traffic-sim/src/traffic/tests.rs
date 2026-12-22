@@ -11,7 +11,7 @@ fn lane(length_mm: i32) -> LaneSpec {
     }
 }
 
-fn body(number: u32, front: i32, speed: i32, route: usize, leg: u8) -> Body {
+fn body(number: u32, front: i32, speed: i32, route: usize, leg: u16) -> Body {
     Body {
         number,
         front,

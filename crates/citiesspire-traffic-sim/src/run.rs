@@ -115,6 +115,8 @@ pub struct Checkpoint {
     controls: Controls,
     state: State,
     submissions: Vec<Submission>,
+    /// Why the run it came from had already failed, if it had.
+    failure: Option<String>,
 }
 
 /// One execution on a [`RoadNetwork`], with exactly one seed. The run holds
@@ -270,6 +272,7 @@ impl<'net> SimulationRun<'net> {
     /// version of a trip submitted before an earlier movement. A trip the run
     /// cannot serve is not an error: read its rejection in [`Self::outcomes`].
     pub fn submit(&mut self, trips: impl IntoIterator<Item = TripProposal>) -> Result<(), String> {
+        self.check()?;
         let next = self.next_step();
         let seed = self.seed();
         let State {
@@ -327,12 +330,16 @@ impl<'net> SimulationRun<'net> {
             controls: self.controls.clone(),
             state: self.state.clone(),
             submissions: self.submissions.clone(),
+            failure: self.failure.clone(),
         }
     }
 
     /// Continue from a checkpoint as a new run, with its own ID, on the same
-    /// network.
+    /// network. Refuses a checkpoint taken after the run had failed.
     pub fn restore(network: &'net RoadNetwork, checkpoint: Checkpoint) -> Result<Self, String> {
+        if let Some(why) = &checkpoint.failure {
+            return Err(format!("Checkpoint was taken after a failure: {why}"));
+        }
         if checkpoint.network != network.id() {
             return Err(format!(
                 "Checkpoint needs {}, not {}",
@@ -397,9 +404,7 @@ impl<'net> SimulationRun<'net> {
     /// Jump the clock over an empty road, to a movement before which no trip is
     /// due. Everything after it is the same as if each movement had run.
     pub fn skip_to(&mut self, step: u32) -> Result<(), String> {
-        if let Some(why) = &self.failure {
-            return Err(format!("This run failed earlier: {why}"));
-        }
+        self.check()?;
         if !self.state.traveling.is_empty() {
             return Err("There is still traffic on the road".into());
         }
@@ -408,6 +413,14 @@ impl<'net> SimulationRun<'net> {
             traffic.skip_to(u64::from(step))?;
         }
         Ok(())
+    }
+
+    /// A failed run has lost part of its state and refuses more work.
+    fn check(&self) -> Result<(), String> {
+        match &self.failure {
+            Some(why) => Err(format!("This run failed earlier: {why}")),
+            None => Ok(()),
+        }
     }
 
     /// The most recent movement.
@@ -461,14 +474,12 @@ impl<'net> SimulationRun<'net> {
     /// clock stops a run.
     ///
     /// Refusing the call leaves the run unchanged. If a movement itself fails,
-    /// the run cannot continue. Restore a checkpoint instead.
+    /// the run cannot continue. Restore a checkpoint taken before it instead.
     pub fn step(&mut self, workers: usize) -> Result<&Movement, String> {
         if !matches!(workers, 1 | 2) {
             return Err("Expected one or two workers".into());
         }
-        if let Some(why) = &self.failure {
-            return Err(format!("This run failed earlier: {why}"));
-        }
+        self.check()?;
         if self.next_step().is_none() {
             return Err("Trip clock exhausted".into());
         }
@@ -838,6 +849,43 @@ mod tests {
         assert_eq!(run.submit([trip("a"), trip("b")]), Err(exhausted.into()));
         run.submit([trip("a")])?;
         assert_eq!(format!("{run:?}"), before);
+        Ok(())
+    }
+
+    #[test]
+    fn a_failed_movement_leaves_nothing_to_continue_from() -> Result<(), String> {
+        let link = |key: &str, from: &str, to: &str| Link {
+            key: key.into(),
+            from: from.into(),
+            to: to.into(),
+            length_mm: 300_000,
+            lanes: Lane::numbered(1),
+        };
+        let network = RoadNetwork::new(
+            ["a", "b", "c", "d"]
+                .map(|key| Node { key: key.into() })
+                .into(),
+            vec![link("p", "a", "b"), link("q", "c", "d")],
+        )?;
+        for broken in 0..2 {
+            for workers in [1, 2] {
+                let mut run = SimulationRun::new(
+                    &network,
+                    RunRules {
+                        world: "sample".into(),
+                        ..Default::default()
+                    },
+                    42,
+                )?;
+                run.step(workers)?;
+                // One piece of road has lost track of time.
+                run.state.traffic[broken].step(1, &mut vec![], &mut vec![])?;
+                assert!(run.step(workers).is_err());
+                assert!(run.step(1).is_err() && run.skip_to(9).is_err());
+                assert!(run.submit([]).is_err());
+                assert!(SimulationRun::restore(&network, run.checkpoint()).is_err());
+            }
+        }
         Ok(())
     }
 }

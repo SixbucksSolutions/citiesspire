@@ -4,7 +4,7 @@
 //! changes queues once, retaining its exact overshoot. Lanes that lead into
 //! the same lane take turns. The caller decides who enters, which route each
 //! vehicle follows and who may pass. This module decides how they move.
-use crate::motion::{GAP, length, next_speed, safe_speed, stop_distance, top_speed};
+use crate::motion::{CREEP, GAP, length, next_speed, safe_speed, stop_distance, top_speed};
 use std::{collections::VecDeque, sync::Arc};
 
 mod lanes;
@@ -49,7 +49,7 @@ pub enum Event {
 }
 
 /// Zero-based position along the route, lane, front and speed.
-pub type Position = (u8, usize, i32, i32);
+pub type Position = (u16, usize, i32, i32);
 
 /// The nearest thing a driver must not pass, and what put it there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,7 +79,7 @@ struct Body {
     front: i32,
     speed: i32,
     route: usize,
-    leg: u8,
+    leg: u16,
     truck: bool,
     may_pass: bool,
 }
@@ -197,8 +197,8 @@ impl Traffic {
         if let Some(known) = self.routes.iter().position(|r| r == lanes) {
             return Ok(known);
         }
-        if lanes.is_empty() || lanes.len() > usize::from(u8::MAX) {
-            return Err("A route needs 1 to 255 lanes".into());
+        if lanes.is_empty() || lanes.len() > usize::from(u16::MAX) {
+            return Err("A route needs 1 to 65,535 lanes".into());
         }
         if lanes[0] >= self.map.lanes.len() {
             return Err(format!("Unknown lane {}", lanes[0]));
@@ -224,8 +224,9 @@ impl Traffic {
     }
 
     /// Clear length a new vehicle would have ahead of it, in mm. Negative
-    /// means it cannot enter yet, because it does not fit or because the
-    /// space is promised to a vehicle about to cross into the lane.
+    /// means it cannot enter yet, because it does not fit, because the space
+    /// is promised to a vehicle about to cross into the lane, or because it
+    /// could stall at the boundary, too close to a driver waiting there.
     pub fn entry_room(&self, lane: usize, truck: bool) -> i32 {
         if self.lanes[lane].grant.is_some() {
             return -1;
@@ -236,7 +237,13 @@ impl Traffic {
         let open = spec.exit_gate.map_or(i32::MAX, |_| spec.length_mm);
         let open = overhang(&self.lanes, lane)
             .map_or(open, |tail| open.min(spec.length_mm + tail.clearance()));
-        self.lanes[lane].bodies.back().map_or(open, Body::clearance) - length(truck)
+        let room = self.lanes[lane].bodies.back().map_or(open, Body::clearance) - length(truck);
+        // Where other lanes lead here, a driver may be about to stop at the
+        // boundary. Wait until the new vehicle can move a full gap past it.
+        if !self.map.inlets[lane].is_empty() && room < GAP + CREEP {
+            return -1;
+        }
+        room
     }
 
     /// Put a vehicle at the start of its route, already moving as fast as the
