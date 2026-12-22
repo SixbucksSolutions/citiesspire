@@ -1815,6 +1815,9 @@ are unchanged.
   defines the terms. This changes names and structure. The direct-link
   turns and the full Bay Bridge day still match their earlier recordings
   byte for byte.
+  Accepted 2026-12-22. Two [further steps](independent-traffic.md#what-could-come-next)
+  carry over unscheduled. The bridge still uses its own network and motion
+  code, and a run accepts trips only before its first movement.
 
 ## Tagged backlog
 
