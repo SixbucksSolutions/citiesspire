@@ -1425,7 +1425,7 @@ below follows #0123 and includes Terry’s decisions since
 | --- | --- |
 | P3MC05 · Inside #0123 | Capture Terry’s experience. Record independent findings before discussion, hold the retrospective and make one process decision. Hand the claim and its limits to the walkthrough. |
 | P3MC10 · Tech Review · #0114 → #0112 → #0117 → #0111 | Terry selects the topics. This cycle, follow one car, establish who owns its state, trace the recording and explain the architecture. |
-| P3MC15 · Docs Hygiene · #0124 | Reconcile documentation and decision records with the running system. |
+| P3MC15 · Docs Hygiene · #0124 | Reconcile documentation and decision records with the running system. Groom [Words That Matter](words-that-matter.md#keeping-definitions-current) and verify a count and a timing example with a fresh reader. |
 | P3MC20 · Code Quality Hygiene · #0120 | Test consequential claims and plausible failures. |
 | P3MC25 · Code Metadata Hygiene · #0125 | Check whether callers can use changed code correctly. |
 | P3MC30 · [ADR Review and Groom](#adr-review-and-groom) · #0133 | Check every decision against current needs and evidence. Hand unresolved risks to #0126. |

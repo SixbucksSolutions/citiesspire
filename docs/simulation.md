@@ -27,7 +27,8 @@ example, the scenario chooses the volume and hourly curve. The engine
 decides when each requested vehicle can safely enter the road.
 Use [ADR0010’s vehicle trip terminology](adr/0010-words-matter.md) to
 distinguish the desired departure time in the plan from actual departure
-in the simulation. Report the delay before entry separately.
+in the simulation. Report the delay before entry separately. See
+[Words That Matter](words-that-matter.md) for definitions and examples.
 
 ### What crosses the boundary
 

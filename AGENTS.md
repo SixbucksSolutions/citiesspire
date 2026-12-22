@@ -44,6 +44,10 @@ Follow [ADR0010 · Words Matter (and Use Theirs)](docs/adr/0010-words-matter.md)
 Use established domain terms consistently in APIs, clients and studies.
 Check primary sources, explain ambiguous terms with a worked example
 and preserve compatibility when improving a name.
+Use [Words That Matter](docs/words-that-matter.md) as the authority for
+one term and definition per concept. At P3MC15 Docs Hygiene, reconcile
+competing names, verify definitions against current usage and have a fresh
+reader reproduce one count and one timing calculation.
 
 The Windows game may simplify controls,
 automate decisions or select alternative rules. Record automated orders

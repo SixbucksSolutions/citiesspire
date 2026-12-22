@@ -9,6 +9,13 @@ should recognize the same quantity in an API, an exported study and a
 map. A name that makes sense only to the author of a demo is a poor
 choice for a reusable interface.
 
+Choose **one canonical term and definition per concept**. Maintain
+[Words That Matter](../words-that-matter.md) as the single source of
+truth. Map legacy and external names to that vocabulary at boundaries.
+Language-specific casing can vary. Review the glossary at every
+P3MC15 Docs Hygiene. Use introductory course materials to find the
+vocabulary practitioners learn first.
+
 ### How to choose and verify a name
 
 1. Define the thing being counted or the event being timed. State the
@@ -45,14 +52,8 @@ The name is our API choice. A trip can be planned without knowing the
 route or whether it will be served. Keep the trip distinct from the
 vehicle, its occupants and the command that submits it.
 
-| Term | Meaning in CitiesSpire |
-| --- | --- |
-| Origin and destination | Where the trip is intended to start and end. |
-| Route | The path chosen between them. A different route can serve the same trip. |
-| Desired departure time (`desired_departure_time`) | When the source wants the vehicle to start. |
-| Actual departure time (`actual_departure_time`) | When the vehicle enters the modeled road network. The engine calls this admission. |
-| Departure delay | Actual minus desired departure time, measured before entry. |
-| Arrival time | When the trip ends under the stated exit rule. In the bridge study the rear must clear. |
+Use the [glossary’s timing definitions](../words-that-matter.md#when-does-the-clock-start)
+for desired departure time, actual departure time and departure delay.
 
 For a pending or rejected trip, show the outcome and leave unobserved
 event times unset. An unknown departure delay is different from zero.
