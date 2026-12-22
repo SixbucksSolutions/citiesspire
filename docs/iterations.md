@@ -1731,7 +1731,7 @@ all four tags. These tags preserve the existing priorities and approval gates.
 | --- | --- |
 | Feature | #0014, #0015, #0016, #0019, #0020, #0021, #0022, #0023, #0035, #0037, #0042, #0043, #0044, #0047, #0048, #0054, #0060, #0101, #0113, #0122 |
 | Feature and debt | #0045, #0046, #0053, #0106, #0109, #0134, #0135 |
-| Debt | #0082, #0095, #0096, #0097, #0099, #0100, #0105, #0107, #0108, #0132 |
+| Debt | #0082, #0095, #0096, #0097, #0099, #0100, #0105, #0107, #0108, #0132, #0136, #0137 |
 
 ### Independent traffic engine and demand generator
 
@@ -1740,13 +1740,27 @@ generator and engine independently usable. [ADR0009](adr/0009-traffic-engine-and
 records the decision. Search for `#terrydirectedchange` to find the
 requested changes or `#p3mc10` for their review context.
 
-- **#0134 · P2** · Define portable departure requests and admission
-  outcomes before another producer depends on the bridge's slot scheme.
+- **#0134 · P2** · Define the portable `VehicleTrip` contract and
+  admission outcomes before another producer depends on the bridge’s
+  slot scheme. Use [ADR0010](adr/0010-words-matter.md) for terminology.
 - **#0135 · P2** · After #0134, separate traffic simulation from Bay
   Bridge demand generation. Verify each component alone and both together
   while preserving the original workday replay.
 
-Both remain in Backlog. The review queue and #0056 baseline are unchanged.
+### Vehicle trips and departure times
+
+[ADR0010 · Words Matter (and Use Theirs)](adr/0010-words-matter.md)
+distinguishes a planned trip from the event of entering the network.
+
+- **#0136 · P2** · After #0134, refactor the Rust and Python workday
+  records and their callers. Preserve the Bay Bridge identity mapping
+  and replay bytes. Coordinate with #0135 on the shared interface.
+- **#0137 · P2** · Align Trip lab and headless reporting. Show how much
+  time a vehicle spent waiting to enter and how much it spent on the
+  road. This can be checked against existing recordings independently.
+
+All four cards remain in Backlog. The review queue and #0056 baseline
+are unchanged.
 
 ### Other backlog items
 

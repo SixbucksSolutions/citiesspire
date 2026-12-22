@@ -40,6 +40,11 @@ generation independently usable. The engine must accept individual requests
 from any conforming producer and own safe admission. Keep scenario choices
 such as Bay Bridge slot rotation out of the general contract.
 
+Follow [ADR0010 · Words Matter (and Use Theirs)](docs/adr/0010-words-matter.md).
+Use established domain terms consistently in APIs, clients and studies.
+Check primary sources, explain ambiguous terms with a worked example
+and preserve compatibility when improving a name.
+
 The Windows game may simplify controls,
 automate decisions or select alternative rules. Record automated orders
 as inputs and make model changes explicit in saves and results. Preserve

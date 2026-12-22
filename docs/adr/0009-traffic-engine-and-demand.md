@@ -84,5 +84,7 @@ across components. Keep the interface small. A packaging change alone
 cannot satisfy these checks.
 
 This is the design direction. The prototype still uses its workday
-assumptions. Exact Rust names, crate boundaries and the wire format
-remain open. No new transport or seed migration is required.
+assumptions. [ADR0010](0010-words-matter.md) names the planned trip
+`VehicleTrip` and distinguishes desired departure from actual entry.
+Crate boundaries and the wire format remain open. No new transport or
+seed migration is required.
