@@ -140,6 +140,11 @@ Keep unsafe code denied by default. Use `#![forbid(unsafe_code)]` for
 pure Rust simulation crates. Limit the existing exception to the Python
 buffer adapter. Ordinary Rust logic takes safe slices.
 
+**Prefer faster running over faster compiling.** Terry's standing order of
+2026-12-22. A release is compiled once and run many times. For release
+builds, choose the setting that measures faster at run time, even when the
+build takes longer. Verify that recorded turns stay byte-identical.
+
 When changing the leader lookup, also run the Python suite below and
 `python -B prototypes/milestones/native_lab.py --seed 42 --inject`.
 Verify both [replay parity and mismatch detection](docs/native-leader.md).
