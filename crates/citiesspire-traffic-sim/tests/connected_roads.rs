@@ -1,0 +1,328 @@
+//! Traffic on a small highway: two lanes, an on-ramp, an exit and a separate
+//! street. None of it resembles the Bay Bridge.
+#![forbid(unsafe_code)]
+use citiesspire_traffic_sim::{
+    Connection, Gate, Lane, Link, Movement, Node, Passing, RoadNetwork, RunRules, SimulationRun,
+    TripKey, TripProposal, VehicleTrip, admission::Status, traffic::Event,
+};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+
+const TRIPS: u32 = 84;
+/// Every case here clears well within this many movements.
+const LIMIT: u32 = 12_000;
+
+fn highway() -> Result<RoadNetwork, String> {
+    let link = |key: &str, from: &str, to: &str, metres: i32, lanes| Link {
+        key: key.into(),
+        from: from.into(),
+        to: to.into(),
+        length_mm: metres * 1_000,
+        lanes: Lane::numbered(lanes),
+    };
+    let join = |from_link: &str, from_lane, to_link: &str, to_lane| Connection {
+        from_link: from_link.into(),
+        from_lane,
+        to_link: to_link.into(),
+        to_lane,
+    };
+    RoadNetwork::connected(
+        [
+            "north", "ramp", "merge", "split", "south", "town", "farm", "mill",
+        ]
+        .map(|key| Node { key: key.into() })
+        .into(),
+        vec![
+            link("a.approach", "north", "merge", 400, 2),
+            link("b.onramp", "ramp", "merge", 200, 1),
+            link("c.middle", "merge", "split", 1_500, 2),
+            link("d.onward", "split", "south", 400, 2),
+            link("e.offramp", "split", "town", 200, 1),
+            link("f.street", "farm", "mill", 300, 1),
+        ],
+        vec![
+            join("a.approach", 1, "c.middle", 1),
+            join("a.approach", 2, "c.middle", 2),
+            join("b.onramp", 1, "c.middle", 2),
+            join("c.middle", 1, "d.onward", 1),
+            join("c.middle", 2, "d.onward", 2),
+            join("c.middle", 2, "e.offramp", 1),
+        ],
+    )
+}
+
+fn rules() -> RunRules {
+    RunRules {
+        world: "highway".into(),
+        sources: ["people".into()].into(),
+        vehicle_types: ["car".into(), "truck".into()].into(),
+        ..Default::default()
+    }
+}
+
+fn trip(key: &str, from: &str, to: &str, truck: bool, at: u32) -> TripProposal {
+    TripProposal {
+        id: TripKey {
+            source: "people".into(),
+            key: key.into(),
+        },
+        trip: VehicleTrip {
+            origin: from.into(),
+            destination: to.into(),
+            vehicle_type: if truck { "truck" } else { "car" }.into(),
+            desired_departure_time: at,
+            vehicle_id: None,
+            traveler_ids: vec![],
+        },
+    }
+}
+
+/// A busy stretch from every origin to everywhere it can reach.
+fn busy() -> Vec<TripProposal> {
+    let ways = [
+        ("north", "south"),
+        ("ramp", "south"),
+        ("north", "town"),
+        ("farm", "mill"),
+        ("ramp", "town"),
+        ("north", "south"),
+        // Starts partway along, where traffic may already be passing.
+        ("merge", "south"),
+    ];
+    (0..TRIPS)
+        .map(|i| {
+            let (from, to) = ways[i as usize % ways.len()];
+            trip(&format!("{i:03}"), from, to, i % 9 == 0, i * 7)
+        })
+        .collect()
+}
+
+#[test]
+fn everyone_arrives_and_nobody_touches() -> TestResult {
+    let net = highway()?;
+    let mut run = SimulationRun::new(&net, rules(), 42)?;
+    run.submit(busy())?;
+    let lanes: Vec<_> = run.lanes().map(|l| (l.link.to_owned(), l.lane)).collect();
+    let mut length = BTreeMap::new();
+    let mut arrived = 0;
+    let mut shared = false;
+    while !run.finished() {
+        assert!(run.next_step() < Some(LIMIT), "Traffic never cleared");
+        let turn = run.step(1)?.clone();
+        for event in &turn.events {
+            if let Event::Admit(number) = event {
+                let (key, _) = run.on_road(*number).ok_or("Unknown entry")?;
+                let trip = run.trip(key).ok_or("Unknown trip")?;
+                let truck = trip.vehicle_type == "truck";
+                length.insert(*number, if truck { 12_000 } else { 4_500 });
+            }
+        }
+        // Consecutive vehicles in a lane keep their gap, listed front to back.
+        for pair in turn.vehicles.windows(2) {
+            if pair[0].lane == pair[1].lane {
+                let rear = pair[0].front - length[&pair[0].vehicle];
+                assert!(pair[1].front <= rear - 2_000, "At {}", turn.step);
+            }
+        }
+        let middle: BTreeSet<_> = turn
+            .vehicles
+            .iter()
+            .filter(|p| lanes[p.lane].0 == "c.middle")
+            .map(|p| lanes[p.lane].1)
+            .collect();
+        shared |= middle.len() == 2;
+        arrived += turn.arrivals.len();
+    }
+    assert_eq!((length.len(), arrived), (TRIPS as usize, TRIPS as usize));
+    assert!(shared, "Both middle lanes carry traffic");
+    Ok(())
+}
+
+/// Every movement, and the final description of every trip.
+fn play(mut workers: usize, restore: bool, rules: &RunRules) -> TestResult<(Vec<Movement>, Value)> {
+    let net = highway()?;
+    let mut run = SimulationRun::new(&net, rules.clone(), 42)?;
+    run.submit(busy())?;
+    let mut out = vec![];
+    while !run.finished() {
+        assert!(run.next_step() < Some(LIMIT), "Traffic never cleared");
+        out.push(run.step(workers)?.clone());
+        if restore && out.len() % 53 == 0 {
+            run = SimulationRun::restore(&net, run.checkpoint())?;
+            workers = 3 - workers;
+        }
+    }
+    Ok((out, run.advance(workers)?))
+}
+
+fn controlled() -> RunRules {
+    let gate = |nodes: &[&str], cars_per_hour| Gate {
+        nodes: nodes.iter().map(|&n| n.into()).collect(),
+        cars_per_hour,
+    };
+    RunRules {
+        passing: Passing::Everyone,
+        entry_gates: vec![gate(&["north", "ramp"], 6_000)],
+        exit_gates: vec![gate(&["south", "town"], 1_200), gate(&["mill"], 600)],
+        ..rules()
+    }
+}
+
+#[test]
+fn workers_and_restore_never_change_a_turn() -> TestResult {
+    for rules in [rules(), controlled()] {
+        let expected = play(1, false, &rules)?;
+        for (workers, restore) in [(2, false), (1, true), (2, true)] {
+            assert!(play(workers, restore, &rules)? == expected);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_slow_exit_backs_traffic_up_past_the_merge() -> TestResult {
+    let net = highway()?;
+    let run = SimulationRun::new(&net, controlled(), 42)?;
+    let lanes: Vec<_> = run.lanes().map(|l| l.link).collect();
+    let (turns, _) = play(1, false, &controlled())?;
+    let stopped: BTreeSet<_> = turns
+        .iter()
+        .flat_map(|turn| &turn.vehicles)
+        .filter(|p| p.speed == 0)
+        .map(|p| lanes[p.lane])
+        .collect();
+    let last = turns.last().ok_or("No turns")?.step;
+    for link in ["d.onward", "c.middle", "b.onramp"] {
+        assert!(stopped.contains(link), "{link} never queued");
+    }
+    // Trucks count twice at the shared exit gate.
+    let through: u32 = busy()
+        .iter()
+        .filter(|t| t.trip.destination != "mill")
+        .map(|t| if t.trip.vehicle_type == "truck" { 2 } else { 1 })
+        .sum();
+    assert!(last >= (through - 2) * 3_600 * 12 / 1_200);
+    Ok(())
+}
+
+#[test]
+fn one_gate_serves_the_earliest_trip_with_room() -> TestResult {
+    let net = highway()?;
+    let slow = RunRules {
+        entry_gates: vec![Gate {
+            nodes: ["north".into(), "ramp".into()].into(),
+            cars_per_hour: 3_600,
+        }],
+        ..rules()
+    };
+    let mut run = SimulationRun::new(&net, slow, 42)?;
+    run.submit([
+        trip("c", "north", "south", false, 0),
+        trip("a", "ramp", "south", true, 0),
+        trip("b", "ramp", "south", false, 0),
+        trip("d", "farm", "mill", false, 0),
+    ])?;
+    while !run.finished() {
+        run.advance(1)?;
+    }
+    // One car a second, and the truck uses two seconds. The street is free.
+    // Both waiting cars then follow, whichever has room first.
+    let entered: Vec<_> = run.outcomes().map(|o| o.status).collect();
+    assert_eq!(entered[0], Status::Admitted(0));
+    assert_eq!(entered[3], Status::Admitted(0));
+    let mut others = [&entered[1], &entered[2]].map(|s| match s {
+        Status::Admitted(at) => *at,
+        _ => u32::MAX,
+    });
+    others.sort_unstable();
+    assert_eq!(others, [24, 36]);
+    Ok(())
+}
+
+#[test]
+fn only_cars_with_permission_pass_a_truck() -> TestResult {
+    let net = RoadNetwork::new(
+        ["x", "y"].map(|key| Node { key: key.into() }).into(),
+        vec![Link {
+            key: "long".into(),
+            from: "x".into(),
+            to: "y".into(),
+            length_mm: 4_000_000,
+            lanes: Lane::numbered(2),
+        }],
+    )?;
+    let passers = |passing| -> TestResult<BTreeSet<String>> {
+        let mut run = SimulationRun::new(&net, RunRules { passing, ..rules() }, 42)?;
+        let trips = (0..12).map(|i| trip(&format!("{i:02}"), "x", "y", i % 4 == 0, i * 24));
+        run.submit(trips)?;
+        let mut out = BTreeSet::new();
+        let mut half_changes = 0;
+        while !run.finished() {
+            assert!(run.next_step() < Some(LIMIT), "Traffic never cleared");
+            let changes = run.step(1)?.lane_changes.clone();
+            half_changes += changes.len();
+            for change in changes {
+                let (key, _) = run.on_road(change.vehicle).ok_or("Unknown passer")?;
+                out.insert(key.key.clone());
+            }
+        }
+        // A pass starts and finishes one change out and one change back.
+        assert_eq!(half_changes % 4, 0);
+        Ok(out)
+    };
+    assert!(passers(Passing::Nobody)?.is_empty());
+    let everyone = passers(Passing::Everyone)?;
+    let first = everyone.first().ok_or("Nobody passed")?.clone();
+    let only = TripKey {
+        source: "people".into(),
+        key: first.clone(),
+    };
+    assert_eq!(passers(Passing::Only([only].into()))?, [first].into());
+    Ok(())
+}
+
+#[test]
+fn a_turn_names_links_and_lanes() -> TestResult {
+    let net = highway()?;
+    let mut run = SimulationRun::new(&net, rules(), 42)?;
+    run.submit([trip("a", "ramp", "town", false, 0)])?;
+    let turn = run.advance(1)?;
+    assert_eq!(turn["schema"], "citiesspire.road-step.v2");
+    assert_eq!(turn["vehicles"][0]["link"], "b.onramp");
+    assert_eq!(turn["vehicles"][0]["lane"], 1);
+    assert_eq!(
+        turn["vehicles"][0]["vehicle_id"],
+        turn["creations"][0]["id"]
+    );
+    assert_eq!(turn["lane_changes"], serde_json::json!([]));
+    Ok(())
+}
+
+#[test]
+fn bad_gates_are_refused() -> TestResult {
+    let net = highway()?;
+    let gate = |nodes: &[&str], cars_per_hour| Gate {
+        nodes: nodes.iter().map(|&n| n.into()).collect(),
+        cars_per_hour,
+    };
+    for gates in [
+        vec![gate(&["south"], 0)],
+        vec![gate(&[], 100)],
+        vec![gate(&["nowhere"], 100)],
+        vec![gate(&["merge"], 100), gate(&["merge"], 200)],
+    ] {
+        let entry = RunRules {
+            entry_gates: gates.clone(),
+            ..rules()
+        };
+        let exit = RunRules {
+            exit_gates: gates,
+            ..rules()
+        };
+        assert!(SimulationRun::new(&net, entry, 42).is_err());
+        assert!(SimulationRun::new(&net, exit, 42).is_err());
+    }
+    Ok(())
+}

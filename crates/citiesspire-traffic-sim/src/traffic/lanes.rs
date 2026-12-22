@@ -13,26 +13,26 @@ pub struct LaneSpec {
     pub exit_gate: Option<usize>,
 }
 
-/// Lanes, the routes through them and the order to move them in. Validated
-/// once and read-only afterwards. Every index refers to `lanes`.
+/// Lanes, which lead to which, and the order to move them in. Validated once
+/// and read-only afterwards. Every index refers to `lanes`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LaneMap {
     pub(super) lanes: Vec<LaneSpec>,
-    pub(super) routes: Vec<Vec<usize>>,
     pub(super) order: Vec<usize>,
-    /// Lanes that lead into each lane on some route.
+    /// Lanes that lead into each lane.
     pub(super) inlets: Vec<Vec<usize>>,
-    /// Lanes where some route ends, grouped by exit gate.
+    /// Lanes of each exit gate.
     pub(super) exits: Vec<Vec<usize>>,
 }
 
 impl LaneMap {
-    /// `routes` list lanes from entry to exit. `order` names every lane once,
-    /// each after all the lanes it leads to, so space opening downstream is
-    /// visible upstream within the same movement. Routes cannot form a loop.
+    /// `connections` pair a lane with one it leads to. `order` names every
+    /// lane once, each after all the lanes it leads to, so space opening
+    /// downstream is visible upstream within the same movement. Lanes
+    /// therefore cannot form a loop.
     pub fn new(
         lanes: Vec<LaneSpec>,
-        routes: Vec<Vec<usize>>,
+        connections: &[(usize, usize)],
         order: Vec<usize>,
     ) -> Result<Self, String> {
         let n = lanes.len();
@@ -62,40 +62,34 @@ impl LaneMap {
         let mut inlets = vec![Vec::new(); n];
         let gates = lanes.iter().filter_map(|l| l.exit_gate).max();
         let mut exits = vec![Vec::new(); gates.map_or(0, |g| g + 1)];
-        for (r, route) in routes.iter().enumerate() {
-            if route.is_empty() || route.len() > usize::from(u8::MAX) {
-                return Err(format!("Route {r} needs 1 to 255 lanes"));
+        // One boundary must suffice to hold both the longest tail and all
+        // stopping room. This also rules out two crossings in one step.
+        let minimum = length(true) + GAP + stop_distance(top_speed(false));
+        for &(from, to) in connections {
+            if from >= n || to >= n {
+                return Err(format!("Lane {from} to {to} uses an unknown lane"));
             }
-            if route.iter().any(|&lane| lane >= n) {
-                return Err(format!("Route {r} uses an unknown lane"));
+            if rank[to] >= rank[from] {
+                return Err(format!("Lane {from} must move after lane {to}"));
             }
-            for edge in route.windows(2) {
-                let (from, to) = (edge[0], edge[1]);
-                if rank[to] >= rank[from] {
-                    return Err(format!("Lane {from} must move after lane {to}"));
-                }
-                if !inlets[to].contains(&from) {
-                    inlets[to].push(from);
-                }
+            if inlets[to].contains(&from) {
+                return Err(format!("Lane {from} to {to} is repeated"));
             }
-            // One boundary must suffice to hold both the longest tail and all
-            // stopping room. This also rules out two crossings in one step.
-            let minimum = length(true) + GAP + stop_distance(top_speed(false));
-            if route.len() > 1
-                && let Some(lane) = route.iter().find(|&&i| lanes[i].length_mm <= minimum)
+            inlets[to].push(from);
+            if let Some(lane) = [from, to]
+                .into_iter()
+                .find(|&i| lanes[i].length_mm <= minimum)
             {
                 return Err(format!("Lane {lane} is too short to brake in"));
             }
-            let last = route[route.len() - 1];
-            if let Some(gate) = lanes[last].exit_gate
-                && !exits[gate].contains(&last)
-            {
-                exits[gate].push(last);
+        }
+        for (i, lane) in lanes.iter().enumerate() {
+            if let Some(gate) = lane.exit_gate {
+                exits[gate].push(i);
             }
         }
         Ok(Self {
             lanes,
-            routes,
             order,
             inlets,
             exits,
@@ -106,11 +100,12 @@ impl LaneMap {
         &self.lanes
     }
 
-    pub fn routes(&self) -> &[Vec<usize>] {
-        &self.routes
+    pub(crate) fn order(&self) -> &[usize] {
+        &self.order
     }
 
-    pub(super) fn after(&self, route: usize, leg: u8) -> Option<usize> {
-        self.routes[route].get(usize::from(leg) + 1).copied()
+    /// Whether a vehicle on `from` may continue on `to`.
+    pub fn leads_to(&self, from: usize, to: usize) -> bool {
+        self.inlets.get(to).is_some_and(|i| i.contains(&from))
     }
 }

@@ -107,6 +107,7 @@ fn an_open_run_matches_the_portable_vectors_however_calls_are_divided() -> TestR
             vehicle_types: serde_json::from_value(case["vehicle_types"].clone())?,
             vehicles: serde_json::from_value(case["vehicles"].clone())?,
             travelers: serde_json::from_value(case["travelers"].clone())?,
+            ..Default::default()
         };
         let seed = case["seed"].as_i64().ok_or("Missing seed")?;
         let mut run = SimulationRun::new(&network, rules, seed)?;

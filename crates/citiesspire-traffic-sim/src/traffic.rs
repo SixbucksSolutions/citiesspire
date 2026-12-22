@@ -17,7 +17,8 @@ pub use lanes::{LaneMap, LaneSpec};
 pub use meter::Meter;
 pub use passing::{LaneChange, Pass};
 
-/// A vehicle ready to enter at the start of its route. Numbers are the
+/// A vehicle ready to enter at the start of a route from
+/// [`Traffic::add_route`]. Numbers are the
 /// caller's own and must be unique among vehicles on the road. The lower
 /// number wins an exact tie.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,6 +68,9 @@ pub struct Decision {
     pub limit: Option<Limit>,
 }
 
+/// Lanes from entry to exit, by route number.
+type Routes = [Vec<usize>];
+
 #[derive(Clone, Debug)]
 struct Body {
     number: u32,
@@ -95,8 +99,8 @@ impl Body {
         self.front - length(self.truck) - GAP
     }
 
-    fn next(&self, map: &LaneMap) -> Option<usize> {
-        map.after(self.route, self.leg)
+    fn next(&self, routes: &Routes) -> Option<usize> {
+        routes[self.route].get(usize::from(self.leg) + 1).copied()
     }
 }
 
@@ -126,6 +130,8 @@ struct Watch {
 #[derive(Clone, Debug)]
 pub struct Traffic {
     map: Arc<LaneMap>,
+    // Shared, because a copy of the road needs no copy of its routes.
+    routes: Arc<Vec<Vec<usize>>>,
     lanes: Vec<Lane>,
     exits: Vec<Meter>,
     arrived: usize,
@@ -145,6 +151,7 @@ impl Traffic {
         Ok(Self {
             lanes: vec![Lane::default(); map.lanes.len()],
             map,
+            routes: Arc::default(),
             exits: exit_rates.iter().copied().map(Meter::new).collect(),
             arrived: 0,
             watch: None,
@@ -158,19 +165,49 @@ impl Traffic {
         &self.map
     }
 
+    /// Register a way through the lanes, from entry to exit, and return its
+    /// number. The same lanes always give the same number.
+    pub fn add_route(&mut self, lanes: &[usize]) -> Result<usize, String> {
+        if let Some(known) = self.routes.iter().position(|r| r == lanes) {
+            return Ok(known);
+        }
+        if lanes.is_empty() || lanes.len() > usize::from(u8::MAX) {
+            return Err("A route needs 1 to 255 lanes".into());
+        }
+        if lanes[0] >= self.map.lanes.len() {
+            return Err(format!("Unknown lane {}", lanes[0]));
+        }
+        if let Some(gap) = lanes.windows(2).find(|w| !self.map.leads_to(w[0], w[1])) {
+            return Err(format!("Lane {} does not lead to lane {}", gap[0], gap[1]));
+        }
+        Arc::make_mut(&mut self.routes).push(lanes.to_vec());
+        Ok(self.routes.len() - 1)
+    }
+
+    /// The lane where a route starts.
+    pub fn start(&self, route: usize) -> Result<usize, String> {
+        let lanes = self.routes.get(route);
+        lanes
+            .map(|r| r[0])
+            .ok_or_else(|| format!("Unknown route {route}"))
+    }
+
     /// Vehicles that have left the road so far.
     pub fn arrived(&self) -> usize {
         self.arrived
     }
 
     /// Clear length a new vehicle would have ahead of it, in mm. Negative
-    /// means it does not fit yet.
+    /// means it cannot enter yet, because it does not fit or because the
+    /// space is promised to a vehicle about to cross into the lane.
     pub fn entry_room(&self, lane: usize, truck: bool) -> i32 {
-        self.lanes[lane]
-            .bodies
-            .back()
-            .map_or(self.map.lanes[lane].length_mm, Body::clearance)
-            - length(truck)
+        if self.lanes[lane].grant.is_some() {
+            return -1;
+        }
+        let spec = &self.map.lanes[lane];
+        // An empty lane with a free exit has nothing ahead to brake for.
+        let open = spec.exit_gate.map_or(i32::MAX, |_| spec.length_mm);
+        self.lanes[lane].bodies.back().map_or(open, Body::clearance) - length(truck)
     }
 
     /// Put a vehicle at the start of its route, already moving as fast as the
@@ -181,11 +218,7 @@ impl Traffic {
             truck,
             route,
         } = vehicle;
-        let lane = self
-            .map
-            .routes
-            .get(route)
-            .ok_or_else(|| format!("Unknown route {route}"))?[0];
+        let lane = self.start(route)?;
         let room = self.entry_room(lane, truck);
         if room < 0 {
             return Err(format!("No room for vehicle {number} on lane {lane}"));
@@ -262,8 +295,9 @@ impl Traffic {
                 .filter_map(|&source| {
                     let lead = self.lanes[source].bodies.front()?;
                     let room = map.lanes[source].length_mm - lead.front;
-                    (room <= stop_distance(top_speed(lead.truck)) && lead.next(map) == Some(target))
-                        .then_some((room, lead.number, source))
+                    (room <= stop_distance(top_speed(lead.truck))
+                        && lead.next(&self.routes) == Some(target))
+                    .then_some((room, lead.number, source))
                 })
                 .min();
             self.lanes[target].grant = choice.map(|(_, _, source)| source);
@@ -278,7 +312,7 @@ impl Traffic {
                 .filter_map(|&lane| {
                     let lead = self.lanes[lane].bodies.front()?;
                     let room = map.lanes[lane].length_mm + length(lead.truck) - lead.front;
-                    lead.next(map)
+                    lead.next(&self.routes)
                         .is_none()
                         .then_some((room, lead.number, lane, lead))
                 })
@@ -388,7 +422,7 @@ impl Traffic {
         let Some(lead) = self.lanes[index].bodies.front() else {
             return 0;
         };
-        let target = lead.next(map);
+        let target = lead.next(&self.routes);
         let free_exit = target.is_none() && map.lanes[index].exit_gate.is_none();
         // On a single-inlet continuation the same pavement and leader
         // carry across the boundary. At a merge the other approach owns

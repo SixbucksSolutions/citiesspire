@@ -26,10 +26,13 @@ fn body(number: u32, front: i32, speed: i32, route: usize, leg: u8) -> Body {
 fn merge() -> Result<Traffic, String> {
     let map = LaneMap::new(
         vec![lane(200_000); 4],
-        vec![vec![0, 2, 3], vec![1, 2, 3]],
+        &[(0, 2), (1, 2), (2, 3)],
         vec![3, 2, 0, 1],
     )?;
-    Traffic::new(Arc::new(map), &[])
+    let mut road = Traffic::new(Arc::new(map), &[])?;
+    assert_eq!(road.add_route(&[0, 2, 3])?, 0);
+    assert_eq!(road.add_route(&[1, 2, 3])?, 1);
+    Ok(road)
 }
 
 #[test]
@@ -83,12 +86,13 @@ fn a_free_exit_never_slows_the_lead_and_a_gate_meters_departures() -> Test {
                     ..lane(100_000)
                 },
             ],
-            vec![vec![0, 1]],
+            &[(0, 1)],
             vec![1, 0],
         )?;
         // One car per 60 movements through the gate.
         let rates: &[u64] = if gate.is_some() { &[720] } else { &[] };
         let mut road = Traffic::new(Arc::new(map), rates)?;
+        road.add_route(&[0, 1])?;
         let (mut poses, mut events) = (vec![], vec![]);
         let (mut next, mut exits) = (0, vec![]);
         for step in 0..2_000 {
@@ -135,6 +139,11 @@ fn entering_needs_room_and_a_known_route() -> Test {
         route,
     };
     assert!(road.enter(car(1, 2)).is_err());
+    assert!(road.add_route(&[]).is_err());
+    assert!(road.add_route(&[4]).is_err());
+    assert!(road.add_route(&[0, 1]).is_err());
+    assert!(road.add_route(&[0, 3]).is_err());
+    assert_eq!(road.add_route(&[1, 2, 3])?, 1);
     road.enter(car(1, 0))?;
     assert!(road.entry_room(0, false) < 0);
     assert!(road.enter(car(2, 0)).is_err());
@@ -144,29 +153,26 @@ fn entering_needs_room_and_a_known_route() -> Test {
 
 #[test]
 fn a_map_rejects_lanes_that_cannot_be_moved_safely() {
-    let new = |lanes: Vec<LaneSpec>, routes: &[&[usize]], order: &[usize]| {
-        LaneMap::new(
-            lanes,
-            routes.iter().map(|r| r.to_vec()).collect(),
-            order.to_vec(),
-        )
+    let new = |lanes: Vec<LaneSpec>, connections: &[(usize, usize)], order: &[usize]| {
+        LaneMap::new(lanes, connections, order.to_vec())
     };
     let two = || vec![lane(100_000); 2];
-    assert!(new(two(), &[&[0, 1]], &[1, 0]).is_ok());
+    assert!(new(two(), &[(0, 1)], &[1, 0]).is_ok());
     // Upstream first, a loop, and orders that miss, repeat or invent lanes.
-    assert!(new(two(), &[&[0, 1]], &[0, 1]).is_err());
-    assert!(new(two(), &[&[0, 1], &[1, 0]], &[1, 0]).is_err());
-    assert!(new(two(), &[&[0, 1]], &[1]).is_err());
-    assert!(new(two(), &[&[0, 1]], &[1, 1]).is_err());
-    assert!(new(two(), &[&[0, 1]], &[1, 2]).is_err());
-    assert!(new(two(), &[&[]], &[1, 0]).is_err());
-    assert!(new(two(), &[&[0, 2]], &[1, 0]).is_err());
+    assert!(new(two(), &[(0, 1)], &[0, 1]).is_err());
+    assert!(new(two(), &[(0, 1), (1, 0)], &[1, 0]).is_err());
+    assert!(new(two(), &[(0, 0)], &[1, 0]).is_err());
+    assert!(new(two(), &[(0, 1)], &[1]).is_err());
+    assert!(new(two(), &[(0, 1)], &[1, 1]).is_err());
+    assert!(new(two(), &[(0, 1)], &[1, 2]).is_err());
+    assert!(new(two(), &[(0, 2)], &[1, 0]).is_err());
+    assert!(new(two(), &[(0, 1), (0, 1)], &[1, 0]).is_err());
     // A connected lane must hold the longest tail and all stopping room.
     let shortest = length(true) + GAP + stop_distance(top_speed(false)) + 1;
-    assert!(new(vec![lane(shortest); 2], &[&[0, 1]], &[1, 0]).is_ok());
-    assert!(new(vec![lane(shortest - 1); 2], &[&[0, 1]], &[1, 0]).is_err());
-    assert!(new(vec![lane(shortest - 1); 2], &[&[0], &[1]], &[1, 0]).is_ok());
-    assert!(new(vec![lane(length(true) - 1)], &[&[0]], &[0]).is_err());
+    assert!(new(vec![lane(shortest); 2], &[(0, 1)], &[1, 0]).is_ok());
+    assert!(new(vec![lane(shortest - 1); 2], &[(0, 1)], &[1, 0]).is_err());
+    assert!(new(vec![lane(shortest - 1); 2], &[], &[1, 0]).is_ok());
+    assert!(new(vec![lane(length(true) - 1)], &[], &[0]).is_err());
     // Neighbours must agree about each other and match in length.
     for (a, b, left, right) in [
         (100_000, 100_000, vec![1], vec![]),
@@ -178,7 +184,7 @@ fn a_map_rejects_lanes_that_cannot_be_moved_safely() {
             beside,
             ..lane(length_mm)
         };
-        assert!(new(vec![spec(a, left), spec(b, right)], &[&[0], &[1]], &[1, 0]).is_err());
+        assert!(new(vec![spec(a, left), spec(b, right)], &[], &[1, 0]).is_err());
     }
 }
 
@@ -198,11 +204,13 @@ fn deck() -> Result<Traffic, String> {
             ..lane(LENGTH)
         })
         .collect();
-    let routes = (0..5).map(|i| vec![i, i + 5]).collect();
-    Traffic::new(
-        Arc::new(LaneMap::new(lanes, routes, (0..10).rev().collect())?),
-        &[],
-    )
+    let connections: Vec<_> = (0..5).map(|i| (i, i + 5)).collect();
+    let map = LaneMap::new(lanes, &connections, (0..10).rev().collect())?;
+    let mut road = Traffic::new(Arc::new(map), &[])?;
+    for i in 0..5 {
+        assert_eq!(road.add_route(&[i, i + 5])?, i);
+    }
+    Ok(road)
 }
 
 fn place(road: &mut Traffic, number: u32, truck: bool, front: i32, speed: i32) -> usize {

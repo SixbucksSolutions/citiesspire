@@ -17,6 +17,7 @@ fn rules() -> RunRules {
         vehicle_types: ["car".into(), "truck".into()].into(),
         vehicles: Default::default(),
         travelers: Default::default(),
+        ..Default::default()
     }
 }
 
@@ -167,32 +168,18 @@ fn validate_physical_inputs_and_avoid_negative_wrap() -> TestResult {
 }
 
 #[test]
-fn a_network_describes_roads_that_runs_refuse_to_oversimplify() -> TestResult {
-    let two_lanes = Link {
-        lanes: Lane::numbered(2),
-        ..road()
-    };
-    for (links, reason) in [
-        (vec![], "at least one link"),
-        (vec![two_lanes], "several lanes"),
-        (
-            vec![road(), link("elm", "home", "clinic")],
-            "starts more than one link",
-        ),
-        (
-            vec![road(), link("elm", "school", "clinic")],
-            "leads into another link",
-        ),
-        (
-            vec![link("ring", "home", "home")],
-            "leads into another link",
-        ),
-    ] {
-        let net = network(links)?;
-        let error =
-            SimulationRun::new(&net, rules(), SEED).expect_err("accepted unsupported roads");
-        assert!(error.contains(reason), "{error}");
-    }
+fn links_that_meet_without_a_connection_do_not_continue() -> TestResult {
+    assert!(SimulationRun::new(&network(vec![])?, rules(), SEED).is_err());
+    let net = network(vec![road(), link("elm", "school", "clinic")])?;
+    let mut run = SimulationRun::new(&net, rules(), SEED)?;
+    let mut through = trip("a", "car", 0);
+    through.trip.destination = "clinic".into();
+    run.submit([through, trip("b", "car", 0)])?;
+    run.advance(1)?;
+    assert_eq!(
+        run.outcomes().map(|o| o.status).collect::<Vec<_>>(),
+        [Status::Rejected("invalid_destination"), Status::Admitted(0)]
+    );
     Ok(())
 }
 

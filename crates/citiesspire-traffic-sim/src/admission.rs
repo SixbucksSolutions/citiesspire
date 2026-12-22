@@ -120,6 +120,25 @@ struct Record {
     trip: Option<VehicleTrip>,
     status: Status,
     vehicle: Option<String>,
+    /// Where the run will move it. The batch only keeps it.
+    way: Way,
+    /// Order in which vehicles were created or reserved, from zero.
+    number: u32,
+}
+
+/// A piece of road and a route through it.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub(crate) struct Way {
+    pub piece: usize,
+    pub route: usize,
+}
+
+/// A trip that has been claimed, as the run needs it to enter the road.
+pub(crate) struct Ready<'a> {
+    pub trip: &'a VehicleTrip,
+    pub vehicle: &'a str,
+    pub number: u32,
+    pub way: Way,
 }
 
 /// Each entry references its immutable request. Only the engine owns mutable state.
@@ -136,6 +155,7 @@ pub struct AdmissionBatch {
     queues: BTreeMap<String, VecDeque<(u32, TripKey)>>,
     /// Each claimed vehicle and traveler, with the trip that holds it.
     claims: BTreeMap<String, TripKey>,
+    claimed: u32,
     next: Option<u32>,
 }
 
@@ -147,7 +167,7 @@ impl AdmissionBatch {
         proposals: impl IntoIterator<Item = TripProposal>,
     ) -> Result<Self, String> {
         let mut batch = Self::open(scenario)?;
-        batch.submit(proposals, |_| true)?;
+        batch.submit(proposals, |_, _| Some(Way::default()))?;
         Ok(batch)
     }
 
@@ -160,6 +180,7 @@ impl AdmissionBatch {
             fresh: BTreeSet::new(),
             due: BTreeSet::new(),
             claims: BTreeMap::new(),
+            claimed: 0,
             queues: BTreeMap::new(),
             next: Some(0),
         })
@@ -168,14 +189,14 @@ impl AdmissionBatch {
     /// Add proposals that take effect at the next movement. However they are
     /// divided or ordered between two movements, the same proposals leave the
     /// same state. An error changes nothing. A known destination still has to
-    /// be reachable from the requested entry, which `connected` decides.
+    /// be reachable from the requested entry, which `find_way` decides.
     ///
     /// Returns the proposals that changed something. That leaves out exact
     /// retries and further versions of a key that already conflicts.
     pub(crate) fn submit(
         &mut self,
         proposals: impl IntoIterator<Item = TripProposal>,
-        connected: impl Fn(&VehicleTrip) -> bool,
+        mut find_way: impl FnMut(&TripKey, &VehicleTrip) -> Option<Way>,
     ) -> Result<Vec<TripProposal>, String> {
         let proposals: Vec<_> = proposals.into_iter().collect();
         for proposal in &proposals {
@@ -197,14 +218,22 @@ impl AdmissionBatch {
                         trip: None,
                         vehicle: None,
                         status: Status::Rejected("conflicting_key"),
+                        way: Way::default(),
+                        number: 0,
                     });
                 }
                 Entry::Vacant(e) => {
-                    let status = self
-                        .scenario
-                        .rejection(id, trip)
-                        .or_else(|| (!connected(trip)).then_some("invalid_destination"))
-                        .map_or(Status::Scheduled, Status::Rejected);
+                    let mut way = Way::default();
+                    let status = match self.scenario.rejection(id, trip) {
+                        Some(reason) => Status::Rejected(reason),
+                        None => match find_way(id, trip) {
+                            Some(found) => {
+                                way = found;
+                                Status::Scheduled
+                            }
+                            None => Status::Rejected("invalid_destination"),
+                        },
+                    };
                     if status == Status::Scheduled {
                         self.due.insert((trip.desired_departure_time, id.clone()));
                     }
@@ -213,6 +242,8 @@ impl AdmissionBatch {
                         vehicle: trip.vehicle_id.clone(),
                         trip: Some(trip.clone()),
                         status,
+                        way,
+                        number: 0,
                     });
                 }
             }
@@ -294,12 +325,32 @@ impl AdmissionBatch {
         if !blocked.is_subset(&self.scenario.origins) {
             return Err("Unknown blocked origin".into());
         }
-        self.advance_when(|trip| !blocked.contains(&trip.origin))
+        self.begin()?;
+        let granted: Vec<_> = self
+            .heads()
+            .filter(|(_, _, ready)| !blocked.contains(&ready.trip.origin))
+            .map(|(at, id, _)| (at, id.clone()))
+            .collect();
+        self.admit(granted)
     }
 
-    pub(crate) fn entry(&self, id: &TripKey) -> Option<(&VehicleTrip, &str)> {
+    /// A trip that has come due and was not rejected.
+    pub(crate) fn ready(&self, id: &TripKey) -> Option<Ready<'_>> {
         let record = self.records.get(id)?;
-        Some((record.trip.as_ref()?, record.vehicle.as_deref()?))
+        Some(Ready {
+            trip: record.trip.as_ref()?,
+            vehicle: record.vehicle.as_deref()?,
+            number: record.number,
+            way: record.way,
+        })
+    }
+
+    /// The first trip waiting at each origin, with its desired departure.
+    pub(crate) fn heads(&self) -> impl Iterator<Item = (u32, &TripKey, Ready<'_>)> {
+        self.queues.values().filter_map(|queue| {
+            let (at, id) = queue.front()?;
+            Some((*at, id, self.ready(id)?))
+        })
     }
 
     /// A conflict has no unique planned trip. Its outcome still names its key.
@@ -312,10 +363,9 @@ impl AdmissionBatch {
         self.fresh.is_empty() && self.due.is_empty() && self.queues.values().all(VecDeque::is_empty)
     }
 
-    pub(crate) fn advance_when(
-        &mut self,
-        has_room: impl Fn(&VehicleTrip) -> bool,
-    ) -> Result<Vec<TripKey>, String> {
+    /// Open the next movement. Trips that come due claim their vehicle and
+    /// travelers and start waiting, in (desired time, source, key) order.
+    pub(crate) fn begin(&mut self) -> Result<u32, String> {
         let now = self.next.ok_or("Trip clock exhausted")?;
         self.fresh.clear();
         while let Some((at, id)) = self.due.first() {
@@ -347,6 +397,11 @@ impl AdmissionBatch {
                     .extend(people.iter().map(|p| (p.clone(), id.clone())));
                 record.vehicle = Some(vehicle);
                 record.status = Status::Waiting;
+                record.number = self.claimed;
+                self.claimed = self
+                    .claimed
+                    .checked_add(1)
+                    .ok_or("Too many vehicles for one run")?;
                 self.queues
                     .entry(trip.origin.clone())
                     .or_default()
@@ -354,29 +409,31 @@ impl AdmissionBatch {
             }
             self.due.pop_first();
         }
-        let mut eligible: Vec<_> = self
-            .queues
-            .values_mut()
-            .filter(|queue| {
-                queue
-                    .front()
-                    .and_then(|(_, id)| self.records.get(id))
-                    .and_then(|r| r.trip.as_ref())
-                    .is_some_and(&has_room)
-            })
-            .filter_map(VecDeque::pop_front)
-            .collect();
-        eligible.sort_unstable();
-        let mut granted = Vec::with_capacity(eligible.len());
-        for (_, id) in eligible {
-            self.records
-                .get_mut(&id)
-                .ok_or("Missing pending trip")?
-                .status = Status::Admitted(now);
-            granted.push(id);
+        Ok(now)
+    }
+
+    /// Let these waiting trips enter and close the movement. Each must be the
+    /// first at its origin. Grants follow (desired time, source, key) order.
+    pub(crate) fn admit(
+        &mut self,
+        mut granted: Vec<(u32, TripKey)>,
+    ) -> Result<Vec<TripKey>, String> {
+        let now = self.next.ok_or("Trip clock exhausted")?;
+        granted.sort_unstable();
+        for (_, id) in &granted {
+            let record = self.records.get_mut(id).ok_or("Missing pending trip")?;
+            let trip = record.trip.as_ref().ok_or("Missing pending trip data")?;
+            let first = self
+                .queues
+                .get_mut(&trip.origin)
+                .and_then(VecDeque::pop_front);
+            if first.is_none_or(|(_, first)| first != *id) {
+                return Err("Granted a trip out of turn".into());
+            }
+            record.status = Status::Admitted(now);
         }
         self.next = now.checked_add(1);
-        Ok(granted)
+        Ok(granted.into_iter().map(|(_, id)| id).collect())
     }
 
     /// An arrival ends the vehicle's trip. Free the vehicle and its travelers

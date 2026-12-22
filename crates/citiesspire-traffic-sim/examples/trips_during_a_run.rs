@@ -39,6 +39,7 @@ fn start(network: &RoadNetwork) -> Result<SimulationRun<'_>> {
         vehicle_types: ["car".into()].into(),
         vehicles: [(CAR.into(), "car".into())].into(),
         travelers: [CITIZEN.into()].into(),
+        ..Default::default()
     };
     Ok(SimulationRun::new(network, rules, SEED)?)
 }

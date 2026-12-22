@@ -83,6 +83,7 @@ fn main() -> Result<()> {
         vehicle_types: ["car".into(), "truck".into()].into(),
         vehicles: Default::default(),
         travelers: Default::default(),
+        ..Default::default()
     };
     let mut run = SimulationRun::new(&network, rules, 42)?;
     run.submit(plans()?)?;

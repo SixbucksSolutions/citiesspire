@@ -92,6 +92,7 @@ fn rules() -> RunRules {
         vehicle_types: ["car".into()].into(),
         vehicles: Default::default(),
         travelers: Default::default(),
+        ..Default::default()
     }
 }
 

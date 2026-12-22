@@ -5,7 +5,10 @@ use super::{Counts, network::Network};
 use crate::workday::DemandEvent;
 pub(super) use citiesspire_traffic_sim::traffic::{Decision, Event, LaneChange, Pass, Pose};
 use citiesspire_traffic_sim::traffic::{LaneMap, LaneSpec, Meter, Traffic, Vehicle};
-use std::{collections::VecDeque, sync::Arc};
+use std::{
+    collections::{BTreeSet, VecDeque},
+    sync::Arc,
+};
 
 #[cfg(test)]
 mod tests;
@@ -76,7 +79,13 @@ fn lane_map(net: &Network) -> Result<LaneMap, String> {
         let &last = path.last().ok_or("Empty workday path")?;
         lanes[last].exit_gate = Some(0);
     }
-    LaneMap::new(lanes, net.paths.clone(), net.order.clone())
+    let connections: BTreeSet<_> = net
+        .paths
+        .iter()
+        .flat_map(|path| path.windows(2).map(|edge| (edge[0], edge[1])))
+        .collect();
+    let connections: Vec<_> = connections.into_iter().collect();
+    LaneMap::new(lanes, &connections, net.order.clone())
 }
 
 pub(super) struct Road<'a> {
@@ -109,10 +118,16 @@ impl<'a> Road<'a> {
             ));
         }
         let exit_rate = if west { 6_500 } else { 7_500 };
+        let mut traffic = Traffic::new(Arc::new(lane_map(net)?), &[exit_rate])?;
+        for (route, path) in net.paths.iter().enumerate() {
+            if traffic.add_route(path)? != route {
+                return Err("Two workday routes use the same lanes".into());
+            }
+        }
         Ok(Self {
             net,
             demand,
-            traffic: Traffic::new(Arc::new(lane_map(net)?), &[exit_rate])?,
+            traffic,
             pending: vec![VecDeque::new(); net.links.len()],
             requested: 0,
             offmap: 0,
