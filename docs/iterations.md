@@ -1816,8 +1816,8 @@ are unchanged.
   turns and the full Bay Bridge day still match their earlier recordings
   byte for byte.
   Accepted 2026-12-22. Two [further steps](independent-traffic.md#what-could-come-next)
-  carry over unscheduled. The bridge still uses its own network and motion
-  code, and a run accepts trips only before its first movement.
+  carry over in Backlog. #0141 moves the bridge onto these types. #0142
+  accepts trips after the clock starts.
 
 ## Tagged backlog
 
@@ -1829,8 +1829,8 @@ all four tags. These tags preserve the existing priorities and approval gates.
 
 | Candidate tags | Tickets |
 | --- | --- |
-| Feature | #0014, #0015, #0016, #0019, #0020, #0021, #0022, #0023, #0035, #0037, #0042, #0043, #0044, #0047, #0048, #0054, #0060, #0101, #0113, #0122 |
-| Feature and debt | #0045, #0046, #0053, #0106, #0109 |
+| Feature | #0014, #0015, #0016, #0019, #0020, #0021, #0022, #0023, #0035, #0037, #0042, #0043, #0044, #0047, #0048, #0054, #0060, #0101, #0113, #0122, #0142 |
+| Feature and debt | #0045, #0046, #0053, #0106, #0109, #0141 |
 | Debt | #0082, #0095, #0096, #0097, #0099, #0100, #0105, #0107, #0108, #0132, #0138 |
 
 **#0138 · P5 · [Driver draw isolation](adr/0011-stochastic-driver-replay.md)**.

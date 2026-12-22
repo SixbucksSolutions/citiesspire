@@ -197,9 +197,9 @@ Deciding to travel happens outside the engine. **The engine's job starts
 when it is handed a trip.** Two further steps are unscheduled and need
 Terry's direction.
 
-- **Move the bridge onto these types.** `SimulationRun` would first need
+- **#0141 · Move the bridge onto these types.** `SimulationRun` would first need
   connected links, several lanes, merges and lane changes. The accepted
   recordings give us a day to compare against.
-- **Accept trips after the clock starts.** VehicleTrip v1 closes its batch
+- **#0142 · Accept trips after the clock starts.** VehicleTrip v1 closes its batch
   before movement 0. Later submissions need a contract change that says
   when a new trip takes effect, so that replay stays exact.
