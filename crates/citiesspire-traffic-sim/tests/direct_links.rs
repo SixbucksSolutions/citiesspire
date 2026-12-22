@@ -111,7 +111,8 @@ fn mixed_queue_respects_gap_and_preserves_identity_from_creation() -> TestResult
 fn disconnected_destination_never_creates_a_vehicle() -> TestResult {
     let mut plan = trip("a", "car", 0);
     plan.trip.destination = "factory".into();
-    let net = network(vec![road()])?;
+    // Both places are known to the run. No link joins them.
+    let net = network(vec![road(), link("elm", "clinic", "factory")])?;
     let mut run = SimulationRun::new(&net, rules(), SEED)?;
     run.submit([plan])?;
     let frame = run.advance(1)?;
@@ -188,10 +189,58 @@ fn a_network_describes_roads_that_runs_refuse_to_oversimplify() -> TestResult {
         ),
     ] {
         let net = network(links)?;
-        let error = SimulationRun::new(&net, rules(), SEED)
-            .err()
-            .ok_or("Accepted unsupported roads")?;
+        let error =
+            SimulationRun::new(&net, rules(), SEED).expect_err("accepted unsupported roads");
         assert!(error.contains(reason), "{error}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_two_way_street_is_two_independent_links() -> TestResult {
+    let net = network(vec![road(), link("oak.back", "school", "home")])?;
+    let mut back = trip("b", "car", 0);
+    back.trip.origin = "school".into();
+    back.trip.destination = "home".into();
+    let mut run = SimulationRun::new(&net, rules(), SEED)?;
+    run.submit([trip("a", "car", 0), back])?;
+    let mut exits = 0;
+    while !run.finished() {
+        exits += run.advance(2)?["arrivals"].as_array().map_or(0, Vec::len);
+    }
+    assert_eq!(exits, 2);
+    Ok(())
+}
+
+#[test]
+fn each_vehicle_follows_its_own_link_when_keys_and_origins_sort_differently() -> TestResult {
+    let long = Link {
+        length_mm: 60_000,
+        ..link("a", "home", "school")
+    };
+    let net = network(vec![long, link("b", "clinic", "factory")])?;
+    let mut short_trip = trip("b", "car", 0);
+    short_trip.trip.origin = "clinic".into();
+    short_trip.trip.destination = "factory".into();
+    for workers in [1, 2] {
+        let mut run = SimulationRun::new(&net, rules(), SEED)?;
+        run.submit([trip("a", "car", 0), short_trip.clone()])?;
+        let mut exits = vec![];
+        for step in 0.. {
+            if run.finished() {
+                break;
+            }
+            let turn = run.advance(workers)?;
+            if step == 0 {
+                assert_eq!(turn["vehicles"][0]["origin"], "clinic");
+                assert_eq!(turn["vehicles"][1]["origin"], "home");
+            }
+            if turn["arrivals"].as_array().is_some_and(|a| !a.is_empty()) {
+                exits.push(step);
+            }
+        }
+        // ceil(30,000 / 1,429) = 21 movements and ceil(60,000 / 1,429) = 42.
+        assert_eq!(exits, [20, 41]);
     }
     Ok(())
 }

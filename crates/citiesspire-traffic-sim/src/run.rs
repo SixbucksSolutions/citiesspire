@@ -1,9 +1,9 @@
 //! One execution of traffic on a road network, from its first movement on.
 //!
-//! This version moves traffic on unconnected one-way links with a single lane,
-//! one entry per link and free downstream exits. It has no turns, merges,
-//! rerouting, signals or lane changes. It uses the same longitudinal motion as
-//! the bridge.
+//! This version moves each trip along one single-lane link, with one link
+//! starting at each node and free downstream exits. A two-way street works as
+//! two links. It has no turns, merges, rerouting, signals or lane changes. It
+//! uses the same longitudinal motion as the bridge.
 use crate::{
     TripKey, TripProposal, VehicleTrip,
     admission::{AdmissionBatch, Outcome, Scenario},
@@ -32,7 +32,7 @@ pub struct RunRules {
     pub travelers: BTreeSet<String>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct Body {
     id: String,
     truck: bool,
@@ -47,7 +47,7 @@ impl Body {
 }
 
 /// The vehicles on one link, front to back.
-#[derive(Clone, Default)]
+#[derive(Clone, Debug, Default)]
 struct Traffic {
     bodies: VecDeque<Body>,
 }
@@ -91,7 +91,7 @@ impl Traffic {
 }
 
 /// Everything a movement can change. `traffic` is parallel to the run's links.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 struct State {
     admissions: AdmissionBatch,
     traffic: Vec<Traffic>,
@@ -100,7 +100,7 @@ struct State {
 /// An immutable in-process snapshot. Includes pending requests, reservations,
 /// positions, identities, time, the seed and the rules. It names the network
 /// it needs, and captures neither the worker layout nor the run's ID.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Checkpoint {
     network: String,
     state: State,
@@ -110,6 +110,7 @@ pub struct Checkpoint {
 /// the clock, the trips and every vehicle. It only reads the network, so
 /// several runs can share the same roads. Callers choose when to step and
 /// observe.
+#[derive(Debug)]
 pub struct SimulationRun<'net> {
     id: String,
     network: &'net RoadNetwork,
@@ -319,12 +320,15 @@ fn supported(network: &RoadNetwork) -> Result<Origins<'_>, String> {
             return Err(format!("Node {} starts more than one link", link.from));
         }
     }
-    if let Some(link) = links
-        .iter()
-        .find(|link| by_origin.contains_key(link.to.as_str()))
-    {
+    // A vehicle leaves the network at the end of its link. Allow the opposite
+    // side of the same street, and refuse any road it should have continued on.
+    if let Some(link) = links.iter().find(|link| {
+        by_origin
+            .get(link.to.as_str())
+            .is_some_and(|&next| link.from == link.to || links[next].to != link.from)
+    }) {
         return Err(format!(
-            "Link {} leads into another link. Runs support unconnected links",
+            "Link {} leads into another link. Runs cannot continue onto it yet",
             link.key
         ));
     }

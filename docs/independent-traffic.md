@@ -46,10 +46,16 @@ defines the terms.
    when to stop. The engine decides when it is safe to enter.
 
 **What a run can move today.** A `RoadNetwork` can describe connected and
-multi-lane roads. `SimulationRun` currently moves traffic only on
-**unconnected links with a single lane**. It refuses any other network
-when the run is created. The Bay Bridge still uses its own network
-and motion code in `traffic-case`.
+multi-lane roads. In a `SimulationRun` each trip currently follows **one
+link with a single lane**, and at most one link starts at each node. A
+two-way street works as two links. A run refuses any network with several
+lanes or a link that leads onto a different road. The Bay Bridge still uses
+its own network and motion code in `traffic-case`.
+
+A run accepts a destination only if some link ends there. A trip to any
+other node is rejected as `invalid_destination`, even if its vehicle or
+travelers are also invalid. `RoadRun` callers could register a place that
+no link reached and see the later reason instead.
 
 ## Try the generator alone
 
