@@ -125,14 +125,14 @@ median results on 2026-12-22. Every run reproduced the recorded day.
 | Peak memory for both schedules | 98 MiB | 747 MiB |
 
 - **One worker is about 18% slower.** The three pairs ranged from 6% to 18%,
-  because the server's own speed varied. Compare only runs made together. In a
+  because one run of the old build was slower. Compare only runs made together. In a
   separate test, shrinking each vehicle's record from 24 to 16 bytes saved
   about 6%. We have not explained the rest.
 - **A second worker no longer helps.** The workers now meet after every
   movement instead of every second. On a road this small, waiting costs more
   than sharing saves. Two workers remain useful as a check on replay.
 - **Memory** holds every trip, vehicle and citizen as text, once for each of
-  the two runs. That is about 1.4 KiB per trip.
+  the two runs. That adds about 1.4 KiB per trip to each run.
 - The time is not divided by direction, because one run moves both. The
   summary reports all of it as `coord_ns`.
 

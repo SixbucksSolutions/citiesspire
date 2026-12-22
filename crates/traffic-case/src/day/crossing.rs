@@ -220,6 +220,11 @@ impl<'a> Crossing<'a> {
             entry_gates: gates(nets, ENTRY_RATES, <[usize]>::first),
             exit_gates: gates(nets, EXIT_RATES, <[usize]>::last),
         };
+        // A second use would only be refused when that trip comes due.
+        let total = trips[0].len() + trips[1].len();
+        if rules.vehicles.len() != total || rules.travelers.len() != total {
+            return Err("Two bridge trips name the same vehicle or driver".into());
+        }
         let mut run = SimulationRun::new(roads, rules, SEED)?;
         for (side, trips) in trips.iter().enumerate() {
             let plan = trips.iter().map(|r| workday::assigned(nets, side, r));

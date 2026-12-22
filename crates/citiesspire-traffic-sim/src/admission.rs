@@ -138,23 +138,28 @@ impl Record {
     }
 }
 
-/// Any fixed order will do for the versions of a conflict.
+/// Any fixed order will do for the versions of a conflict, if it covers every
+/// field. A new field fails to compile here until it is added.
 fn order(a: &VehicleTrip, b: &VehicleTrip) -> std::cmp::Ordering {
-    let key = |t: &VehicleTrip| {
+    fn key(trip: &VehicleTrip) -> impl Ord + '_ {
+        let VehicleTrip {
+            origin,
+            destination,
+            vehicle_type,
+            desired_departure_time,
+            vehicle_id,
+            traveler_ids,
+        } = trip;
         (
-            t.desired_departure_time,
-            t.origin.clone(),
-            t.destination.clone(),
+            desired_departure_time,
+            origin,
+            destination,
+            vehicle_type,
+            vehicle_id,
+            traveler_ids,
         )
-    };
-    let rest = |t: &VehicleTrip| {
-        (
-            t.vehicle_type.clone(),
-            t.vehicle_id.clone(),
-            t.traveler_ids.clone(),
-        )
-    };
-    key(a).cmp(&key(b)).then_with(|| rest(a).cmp(&rest(b)))
+    }
+    key(a).cmp(&key(b))
 }
 
 /// A piece of road and a route through it.
@@ -252,10 +257,7 @@ impl AdmissionBatch {
                     let record = e.get();
                     // Retries change nothing. The check above leaves nothing
                     // else for a settled key, except a settled conflict.
-                    if !self.fresh.contains(e.key())
-                        || record.trip.as_ref() == Some(&trip)
-                        || record.versions.contains(&trip)
-                    {
+                    if !self.fresh.contains(e.key()) || record.trip.as_ref() == Some(&trip) {
                         continue;
                     }
                     if let Some(prior) = e.get_mut().trip.take() {
@@ -267,8 +269,9 @@ impl AdmissionBatch {
                         record.way = Way::default();
                     }
                     let versions = &mut e.get_mut().versions;
-                    versions.push(trip);
-                    versions.sort_by(order);
+                    if let Err(place) = versions.binary_search_by(|v| order(v, &trip)) {
+                        versions.insert(place, trip);
+                    }
                 }
                 Entry::Vacant(e) => {
                     let id = e.key();
@@ -323,8 +326,8 @@ impl AdmissionBatch {
         self.records.get(id).filter(|_| !self.fresh.contains(id))
     }
 
-    /// A settled key accepts exact retries only, at any time. A conflict kept
-    /// no version to compare, so any retry of it leaves the rejection standing.
+    /// A settled key accepts exact retries only, at any time. A conflict has
+    /// no canonical version, so any retry of it leaves the rejection standing.
     /// A new trip cannot ask to depart before the next movement.
     fn check_time_and_version(&self, proposal: &TripProposal) -> Result<(), String> {
         let TripProposal { id, trip } = proposal;

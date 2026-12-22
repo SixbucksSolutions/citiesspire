@@ -253,12 +253,22 @@ fn rejects_bad_source_order_and_sections_too_short_to_brake() -> Test {
 fn a_trip_the_run_refuses_stops_the_study() -> Test {
     let nets = nets()?;
     let roads = road_network(&nets)?;
-    let mut twins = events(0, 2);
+    // The run would refuse the second trip only when it comes due.
+    let mut twins = vec![event(0, 0, 0, false), event(0, 1, 30, false)];
     twins[1].driver = twins[0].driver.clone();
     let trips = [twins, vec![]];
+    let error = Crossing::new(&roads, &nets, &trips, Policy::Mandatory).err();
+    assert!(error.is_some_and(|e| e.contains("same vehicle or driver")));
+
+    // Close the way out of the first trip's entrance.
+    let trips = [events(0, 1), vec![]];
+    let entrance = &nets[0].links[nets[0].paths[nets[0].route(0)][0]].key;
+    let open = roads.connections().iter();
+    let open = open.filter(|c| c.from_link != *entrance).cloned().collect();
+    let roads = RoadNetwork::connected(roads.nodes().to_vec(), roads.links().to_vec(), open)?;
     let mut crossing = Crossing::new(&roads, &nets, &trips, Policy::Mandatory)?;
     let error = crossing.second(&mut <[Batch; 2]>::default(), 1);
-    assert!(error.is_err_and(|e| e.contains("west.000001") && e.contains("identity_conflict")));
+    assert!(error.is_err_and(|e| e.contains("west.000000") && e.contains("invalid_destination")));
     Ok(())
 }
 

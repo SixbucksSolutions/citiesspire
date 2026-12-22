@@ -530,3 +530,32 @@ fn one_car_makes_many_trips_and_holds_its_claim_on_each() -> TestResult {
     assert!(run.finished());
     Ok(())
 }
+
+#[test]
+fn the_record_lists_every_version_of_a_conflict_in_one_order() -> TestResult {
+    let network = street()?;
+    let car = trip("a", 3);
+    let mut versions = vec![car.clone(); 4];
+    versions[1].trip.vehicle_type = "truck".into();
+    // These two differ only in the order of the travelers.
+    versions[2].trip.traveler_ids = vec![ANA.into(), BEN.into()];
+    versions[3].trip.traveler_ids = vec![BEN.into(), ANA.into()];
+    let mut records = vec![];
+    for first in 0..versions.len() {
+        let mut order = versions.clone();
+        order.rotate_left(first);
+        let retries = order.clone();
+        for order in [order.clone(), order.into_iter().rev().collect()] {
+            let mut run = start(&network)?;
+            run.submit(order)?;
+            run.submit(retries.clone())?;
+            run.advance(1)?;
+            run.submit(retries.clone())?;
+            records.push(run.submissions());
+        }
+    }
+    assert_eq!((records[0].len(), records[0][0].trips.len()), (1, 4));
+    assert!(versions.iter().all(|v| records[0][0].trips.contains(v)));
+    assert!(records.iter().all(|record| *record == records[0]));
+    Ok(())
+}
