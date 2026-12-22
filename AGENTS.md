@@ -145,6 +145,15 @@ buffer adapter. Ordinary Rust logic takes safe slices.
 builds, choose the setting that measures faster at run time, even when the
 build takes longer. Verify that recorded turns stay byte-identical.
 
+**Prefer clean, maintainable code over speed.** Terry's standing order of
+2026-12-22. The engine serves many uses and is not tuned for one demo.
+
+- When a trade between clarity and speed is close, clarity MUST win.
+- We MUST NOT knowingly make the engine harder to read to gain speed. The
+  one exception is a change it needs to stay within its real-time limit,
+  shown by measurement.
+- A speedup that keeps the code as clear is welcome. Keep looking for waste.
+
 When changing the leader lookup, also run the Python suite below and
 `python -B prototypes/milestones/native_lab.py --seed 42 --inject`.
 Verify both [replay parity and mismatch detection](docs/native-leader.md).
