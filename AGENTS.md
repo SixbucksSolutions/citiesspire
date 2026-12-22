@@ -12,25 +12,36 @@ observations and historical quotes intact.
 
 ## Worker models
 
-Terry authorizes **Astra** for all CitiesSpire roles previously assigned
-to Sol or Gemini Neon. This standing project rule supersedes the earlier
-model defaults and per-turn Astra approval requirement for this project.
-Use Codex agents. The primary may choose **Medium** (`medium`), **High**
-(`high`) or **XHigh** (`xhigh`) for any Astra assignment, including its
-own work, without further approval. Choose the effort that best fits
-each task. The table gives starting points.
+Terry moved CitiesSpire from Codex to Claude on 2026-12-22. This standing
+project rule supersedes the earlier Codex model defaults. Use Claude
+agents. Delegated work MUST use a model and effort from this table.
 
-| Role | Model | Effort |
+| Model | Allowed effort | Use |
 | --- | --- | --- |
-| Primary and turn leads | `gpt-6.3-astra` | High |
-| Ordinary implementation, planning, tests and independent review | `gpt-6.3-astra` | Medium |
-| Architecture, concurrency, recovery, authentication and transaction work or review | `gpt-6.3-astra` | High |
-| Optional reading and visual tasks | `gpt-6.1-terra` | Medium |
-| Optional very basic automation only | `gpt-6-luna` | Light (`low`) |
+| Opus | `medium`, `high`, `xhigh` | Any role |
+| Sonnet | `low`, `medium`, `high` | Any role except independent code review |
+| Haiku | `low`, `medium` | Basic automation or reading only |
+
+**Independent code review MUST run at `Opus/high` or `Opus/xhigh`.**
+
+Write a model as `Model/effort`. A name without a version means the latest
+version of that model. The primary may choose any allowed combination
+without further approval. Choose the one that best fits each task. These
+are starting points.
+
+| Role | Start with |
+| --- | --- |
+| Primary, architect and turn leads | `Opus/high` |
+| Independent code review | `Opus/high` |
+| Architecture, concurrency, recovery, authentication and transaction work | `Opus/high` |
+| Ordinary implementation, planning and tests | `Opus/medium` |
+| Optional reading and visual tasks | `Sonnet/medium` |
+| Optional very basic automation only | `Haiku/low` |
 
 Specify model and effort explicitly for each delegated task. Use names
-such as `Astra High 0093 Recovery Review` and record the exact model and
-effort in the current plan. Preserve historical assignments and credit.
+such as `Opus High 0093 Recovery Review`. In the current plan, record the
+exact version and effort that did the work, such as `Opus 5.6/high`.
+Preserve historical assignments and credit.
 
 The primary owns coordination, integration, verification, Git, board
 updates and demo handoff. Give each worker the authorized scope, file
@@ -296,7 +307,7 @@ completion. Keep the public backlog and private plan in sync with the board.
 ## Live playtests
 
 Before **every demo**, bring back Mara, the L7 engineering consultant
-(Astra / XHigh). Have her read **all** her previous writeups in
+(`Opus/xhigh`). Have her read **all** her previous writeups in
 `docs/mara/`, beginning with the [Bay Bridge consultation](docs/mara/2026-12-21-bay-bridge.md),
 and her earlier local consultation notes when available. Reuse her
 existing thread where possible. If it is unavailable, brief a fresh
