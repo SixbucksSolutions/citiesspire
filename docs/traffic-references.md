@@ -42,6 +42,12 @@ point changes the answer.
   Start with FHWA's [guidelines for applying traffic microsimulation](https://rosap.ntl.bts.gov/view/dot/43570/dot_43570_DS1.pdf)
   (2019, FHWA-HOP-18-036) and its [multiresolution modeling guidebook](https://rosap.ntl.bts.gov/view/dot/60726/dot_60726_DS1.pdf)
   (2022, FHWA-HRT-22-055).
+- **Finding measured US data.** Browse the [Bureau of Transportation
+  Statistics](https://www.bts.gov/). Its Freight Analysis Framework
+  estimates freight by origin and destination region, and its National
+  Transportation Atlas Database maps [the freight road network](https://rosap.ntl.bts.gov/view/dot/67910).
+  Both are regional or national. Check the date, coverage and terms of a
+  dataset before using it to replace a synthetic input.
 - **Finding the academic field.** Search for transportation engineering
   within [civil engineering](https://discovery.berkeley.edu/node/211).
   Compare [UW’s transportation research](https://www.ce.washington.edu/research/transportation)
