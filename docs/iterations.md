@@ -1825,10 +1825,14 @@ are unchanged.
   older queue, merge and morning-peak studies still move their own vehicles.
   Accepted 2026-12-22 with all three stories, after Terry sent #0145 back to
   cut its memory. The paired study now peaks at
-  [195 MiB instead of 748](full-day.md#cost-as-a-client-of-the-simulation).
+  195 MiB instead of 748. See [the current cost](full-day.md#cost-as-a-client-of-the-simulation).
   His feedback set a rule for the engine: clear, maintainable code comes
   before speed. #0139 carries the remaining slowdown and #0146 holds his idea
   for trips that start and end at parking lots and driveways.
+- **#0147** · Terry directed this change from the #0114 walkthrough. Every
+  engine ID is a [native UUID with its own type](../crates/citiesspire-id/src/lib.rs)
+  and a readable prefix. A trip [names each end](vehicle-trip.md#name-a-place)
+  by ID or by an optional unique name. Bridge recordings match byte for byte.
 
 ## Tagged backlog
 
