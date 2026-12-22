@@ -75,7 +75,7 @@ pub struct RunRules {
 pub struct Submission {
     /// The movement they were submitted before.
     pub at: u32,
-    /// In order of delivery, which has no effect on the turns.
+    /// By key.
     pub trips: Vec<TripProposal>,
 }
 
@@ -114,7 +114,6 @@ pub struct Checkpoint {
     network: String,
     controls: Controls,
     state: State,
-    submissions: Vec<Submission>,
     /// Why the run it came from had already failed, if it had.
     failure: Option<String>,
 }
@@ -132,7 +131,6 @@ pub struct SimulationRun<'net> {
     entry_gate: BTreeMap<String, usize>,
     controls: Controls,
     state: State,
-    submissions: Vec<Submission>,
     /// Trips to explain through [`Movement::decisions`].
     watched: BTreeSet<TripKey>,
     latest: Movement,
@@ -233,7 +231,6 @@ impl<'net> SimulationRun<'net> {
             roads,
             entry_gate,
             controls,
-            submissions: Vec::new(),
             watched: BTreeSet::new(),
             latest: Movement::default(),
             moved: Vec::new(),
@@ -260,8 +257,8 @@ impl<'net> SimulationRun<'net> {
 
     /// Hand the run trips at any time between movements, all at once or in
     /// parts. They take effect at the next movement. Between two movements,
-    /// neither the parts nor their order affects the turns. The record in
-    /// [`Self::submissions`] does keep the order of delivery.
+    /// neither the parts nor their order affects the turns or the record in
+    /// [`Self::submissions`].
     ///
     /// Each trip takes the shortest way to its destination. If several lanes
     /// are equally short, a draw from the seed and the trip's key picks one.
@@ -273,7 +270,6 @@ impl<'net> SimulationRun<'net> {
     /// cannot serve is not an error: read its rejection in [`Self::outcomes`].
     pub fn submit(&mut self, trips: impl IntoIterator<Item = TripProposal>) -> Result<(), String> {
         self.check()?;
-        let next = self.next_step();
         let seed = self.seed();
         let State {
             admissions,
@@ -281,7 +277,7 @@ impl<'net> SimulationRun<'net> {
             ..
         } = &mut self.state;
         let (roads, entry_gate) = (&self.roads, &self.entry_gate);
-        let changed = admissions.submit(trips, |id, trip| {
+        admissions.submit(trips, |id, trip| {
             let key = [id.source.as_str(), id.key.as_str()];
             let found = roads.route(&trip.origin, &trip.destination, seed, key)?;
             let route = traffic[found.piece].add_route(&found.lanes).ok()?;
@@ -291,16 +287,7 @@ impl<'net> SimulationRun<'net> {
                 start: found.lanes[0],
                 entry_gate: entry_gate.get(&trip.origin).copied(),
             })
-        })?;
-        if let Some(at) = next
-            && !changed.is_empty()
-        {
-            match self.submissions.last_mut() {
-                Some(last) if last.at == at => last.trips.extend(changed),
-                _ => self.submissions.push(Submission { at, trips: changed }),
-            }
-        }
-        Ok(())
+        })
     }
 
     /// Every submitted trip that changed this run, grouped by movement in
@@ -311,11 +298,11 @@ impl<'net> SimulationRun<'net> {
     /// Retries that changed nothing are left out. A restored run keeps the
     /// record from the start of the original.
     ///
-    /// Trips within a group are in the order they were delivered, so two runs
-    /// with identical turns can hold different records. Compare the turns they
-    /// replay, never the records themselves.
-    pub fn submissions(&self) -> &[Submission] {
-        &self.submissions
+    /// Builds the record from the trips the run holds, so keep the result
+    /// rather than asking again.
+    pub fn submissions(&self) -> Vec<Submission> {
+        let groups = self.state.admissions.submitted().into_iter();
+        groups.map(|(at, trips)| Submission { at, trips }).collect()
     }
 
     /// The movement the next [`Self::advance`] performs, and the earliest
@@ -329,7 +316,6 @@ impl<'net> SimulationRun<'net> {
             network: self.network.id().to_owned(),
             controls: self.controls.clone(),
             state: self.state.clone(),
-            submissions: self.submissions.clone(),
             failure: self.failure.clone(),
         }
     }
@@ -357,7 +343,6 @@ impl<'net> SimulationRun<'net> {
             entry_gate: gate_of(&controls.entry_gates, &origins)?,
             controls,
             state: checkpoint.state,
-            submissions: checkpoint.submissions,
             watched: BTreeSet::new(),
             latest: Movement::default(),
             moved: Vec::new(),

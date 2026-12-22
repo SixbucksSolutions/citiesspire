@@ -338,7 +338,7 @@ fn play(
         turns.push(run.advance(workers)?.to_string());
     }
     assert!(run.finished());
-    Ok((turns, run.submissions().to_vec()))
+    Ok((turns, run.submissions()))
 }
 
 #[test]

@@ -134,7 +134,7 @@ fn main() -> Result<()> {
             println!("  {}  {}", clock(group.at), trip.id.key);
         }
     }
-    let again = replay(&network, run.submissions(), turns.len())?;
+    let again = replay(&network, &run.submissions(), turns.len())?;
     if let Some(step) = (0..turns.len()).find(|&i| turns.get(i) != again.get(i)) {
         return Err(format!("The replay first differs at movement {step}").into());
     }
