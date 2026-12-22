@@ -107,8 +107,11 @@ impl Body {
     }
 }
 
+/// The vehicles in one lane right now, front to back, and the claims on its
+/// space. The road itself is a [`network::Lane`](crate::network::Lane), which
+/// never changes.
 #[derive(Clone, Debug, Default)]
-struct Lane {
+struct LaneTraffic {
     bodies: VecDeque<Body>,
     // Incoming lane whose lead may cross. Never revoke a braking commitment.
     grant: Option<usize>,
@@ -124,7 +127,7 @@ struct Lane {
 
 /// The last vehicle to cross out of a lane, while its rear or its gap still
 /// occupies the end of it.
-fn overhang(lanes: &[Lane], lane: usize) -> Option<&Body> {
+fn overhang(lanes: &[LaneTraffic], lane: usize) -> Option<&Body> {
     let (next, number) = lanes[lane].crossing?;
     let tail = lanes[next].bodies.back()?;
     (tail.number == number && tail.clearance() < 0).then_some(tail)
@@ -145,7 +148,7 @@ pub struct Traffic {
     first_lane: usize,
     // Shared, because a copy of the road needs no copy of its routes.
     routes: Arc<Vec<Vec<usize>>>,
-    lanes: Vec<Lane>,
+    lanes: Vec<LaneTraffic>,
     exits: Vec<Meter>,
     arrived: usize,
     watch: Option<Watch>,
@@ -167,7 +170,7 @@ impl Traffic {
         }
         let exits = exit_rates.iter().map(|&rate| Meter::new(rate));
         Ok(Self {
-            lanes: vec![Lane::default(); map.lanes.len()],
+            lanes: vec![LaneTraffic::default(); map.lanes.len()],
             map,
             first_lane: 0,
             routes: Arc::default(),
@@ -280,7 +283,7 @@ impl Traffic {
     /// Explain one vehicle's movements through [`Self::decision`], from now or
     /// from its entry until it leaves. Watching never changes how it moves.
     pub fn watch(&mut self, number: u32) {
-        let here = |lane: &Lane| lane.bodies.iter().any(|b| b.number == number);
+        let here = |lane: &LaneTraffic| lane.bodies.iter().any(|b| b.number == number);
         self.watch = Some(Watch {
             number,
             lane: self.lanes.iter().position(here),

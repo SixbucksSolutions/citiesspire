@@ -3,7 +3,7 @@
 //! A pass starts only when the complete excursion can be reserved inside one
 //! link. Permission changes neither the route nor any commitment to cross a
 //! boundary or exit.
-use super::{GAP, Lane, Limit, Traffic, length, stop_distance, top_speed};
+use super::{GAP, LaneTraffic, Limit, Traffic, length, stop_distance, top_speed};
 
 /// One half of a lane change, before the movement it applies to. A start
 /// occupies both lanes and leaves the pose on `from`. A finish releases
@@ -53,7 +53,7 @@ impl Pass {
 /// linear until then, then worst with that leader stopped. Check both ends.
 /// Treat the last possible tail across the downstream boundary as a fixed wall.
 fn cruise(
-    lane: &Lane,
+    lane: &LaneTraffic,
     ahead: usize,
     end: i32,
     mut front: i32,
