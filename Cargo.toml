@@ -1,5 +1,11 @@
 [workspace]
-members = ["crates/traffic-case", "crates/state-study", "prototypes/milestones"]
+members = [
+    "crates/traffic-case",
+    "crates/traffic-engine",
+    "crates/traffic-trip",
+    "crates/state-study",
+    "prototypes/milestones",
+]
 default-members = ["crates/traffic-case", "prototypes/milestones"]
 resolver = "3"
 

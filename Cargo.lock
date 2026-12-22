@@ -932,6 +932,26 @@ dependencies = [
  "serde_core",
  "serde_json",
  "sha2",
+ "traffic-engine",
+ "traffic-trip",
+ "uuid",
+]
+
+[[package]]
+name = "traffic-engine"
+version = "0.1.0"
+dependencies = [
+ "blake2s_simd",
+ "serde_json",
+ "traffic-trip",
+ "uuid",
+]
+
+[[package]]
+name = "traffic-trip"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
  "uuid",
 ]
 

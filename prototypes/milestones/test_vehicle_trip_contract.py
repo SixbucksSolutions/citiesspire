@@ -1,0 +1,145 @@
+"""Conformance checks for the portable VehicleTrip v1 examples."""
+
+import json
+import tempfile
+import unittest
+from copy import deepcopy
+from itertools import permutations
+from pathlib import Path
+
+from coverage_network import Corridor
+from native_day_reference import STEPS, _route
+from native_demand_reference import reference
+from sim_identity import json_bytes
+from vehicle_trip_contract import FIXTURE, evaluate, load, verify
+
+
+class TripTests(unittest.TestCase):
+    def setUp(self):
+        self.case = load()
+        self.school, _, _, self.clinic, *_ = self.case["commands"]
+
+    def test_expected_snapshots_and_first_mismatch(self):
+        verify(self.case)
+        steps = self.case["steps"]
+        steps[1]["expected"][2]["departure_delay"] = 0
+        with self.assertRaisesRegex(ValueError, "movement 1"):
+            verify(self.case)
+
+    def test_retries_and_order(self):
+        commands = self.case["commands"]
+        for batch in [commands[::-1], commands[::2] + commands[1::2], commands * 2]:
+            verify(self.case | {"commands": batch})
+        # Exercise every order of an identical retry mixed with a conflict.
+        for batch in permutations([commands[1], commands[1], commands[-1]]):
+            outcomes = evaluate(self.case | {"commands": list(batch)})[0]
+            self.assertEqual(len(outcomes), 1)
+            self.assertEqual(outcomes[0]["reason"], "conflicting_key")
+
+    def test_waiting_claims_identity_and_earlier_time_beats_key(self):
+        early = deepcopy(self.clinic)
+        early["key"] = "z"
+        early["trip"]["desired_departure_time"] = 0
+        self.case["steps"][0]["blocked"] = ["elm.entry"]
+        for field, substitute in [("vehicle_id", None), ("traveler_ids", [])]:
+            later = deepcopy(self.clinic)
+            later["trip"][field] = substitute
+            steps = evaluate(self.case | {"commands": [later, early]})
+            self.assertEqual([r["status"] for r in steps[0]], ["scheduled", "waiting"])
+            self.assertEqual(steps[1][0]["reason"], "identity_conflict")
+            self.assertEqual(steps[1][1]["departure_delay"], 1)
+            self.assertEqual(steps[1][1]["vehicle_id"], early["trip"]["vehicle_id"])
+
+    def test_vehicle_and_travelers_claimed_together(self):
+        first, second, third = (deepcopy(self.clinic) for _ in range(3))
+        first["trip"]["traveler_ids"] = []
+        second["key"], third["key"] = "b", "c"
+        third["trip"]["vehicle_id"] = None
+        for batch in permutations([first, second, third]):
+            rows = evaluate(self.case | {"commands": list(batch)})[1]
+            self.assertEqual(
+                [r["status"] for r in rows], ["admitted", "rejected", "waiting"]
+            )
+            self.assertEqual(rows[1]["reason"], "identity_conflict")
+
+    def test_semantic_rejections(self):
+        for field, value, expected in [
+            ("destination", "missing", "invalid_destination"),
+            ("vehicle_type", "missing", "invalid_vehicle_type"),
+            ("vehicle_type", "car", "invalid_vehicle"),
+            ("traveler_ids", self.case["travelers"] * 2, "invalid_traveler"),
+        ]:
+            command = deepcopy(self.clinic)
+            command["trip"][field] = value
+            self.assertEqual(
+                evaluate(self.case | {"commands": [command]})[0][0]["reason"], expected
+            )
+        for field, empty, expected in [
+            ("sources", [], "invalid_source"),
+            ("vehicles", {}, "invalid_vehicle"),
+            ("travelers", [], "invalid_traveler"),
+        ]:
+            row = evaluate(self.case | {field: empty, "commands": [self.clinic]})[0][0]
+            self.assertEqual(row["reason"], expected)
+
+    def test_shape_and_time_errors_abort_batch(self):
+        for change in [{"version": True}, {"version": 2}, {"key": "a b"}, {"seed": 42}]:
+            with self.assertRaises(ValueError):
+                evaluate(self.case | {"commands": [self.school, self.clinic | change]})
+        for change in [
+            {"desired_departure_time": t} for t in [False, -1, 0.5, 2**32]
+        ] + [
+            {"seed": 42},
+            {"vehicle_id": self.case["travelers"][0]},
+            {"traveler_ids": None},
+        ]:
+            bad = self.clinic | {"trip": self.clinic["trip"] | change}
+            with self.assertRaises(ValueError):
+                evaluate(self.case | {"commands": [bad]})
+        for step in [{"at": 1, "blocked": []}, {"at": 0, "blocked": ["missing"]}]:
+            with self.assertRaises(ValueError):
+                evaluate(self.case | {"steps": [step]})
+
+    def test_invalid_json_and_registries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "example.json"
+            for text in ['{"trip":{"key":"a","key":"b"}}', '{"at":-0}']:
+                path.write_text(text, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    load(path)
+        for change in [
+            {"seed": 2**53},
+            {"steps_per_second": 0},
+            {"vehicles": {"van": "car"}},
+            {"travelers": ["unknown"]},
+            {"sources": ["bad token"]},
+        ]:
+            with self.assertRaises(ValueError):
+                evaluate(self.case | change)
+
+    def test_legacy_view_of_first_westbound_trip(self):
+        example = load(FIXTURE.with_name("bridge-v1.json"))
+        line = next(reference(example["seed"]))
+        self.assertEqual(line, json_bytes(example["legacy"]) + b"\n")
+        record = json.loads(line)
+        side, slot = record["direction"], record["slot"]
+        paths = [
+            p for p in Corridor(example["seed"]).paths if p[0].startswith(side + ".")
+        ]
+        route = paths[_route(side, slot)]
+        self.assertEqual(example["route"], list(route))
+        self.assertEqual(example["steps_per_second"], STEPS)
+        proposal = {
+            "version": 1,
+            "source": example["world"] + "-v1",
+            "key": f"{side}.{slot:06d}",
+            "trip": {
+                "origin": route[0],
+                "destination": route[-1],
+                "vehicle_type": record["class"],
+                "desired_departure_time": record["second"] * STEPS,
+                "vehicle_id": record["vehicle"]["id"],
+                "traveler_ids": [record["driver"]["id"]],
+            },
+        }
+        self.assertEqual(json_bytes(example["proposal"]), json_bytes(proposal))

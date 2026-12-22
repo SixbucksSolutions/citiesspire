@@ -1,0 +1,27 @@
+{
+  "world": "bay-workday",
+  "seed": 42,
+  "steps_per_second": 12,
+  "legacy": {
+    "second": 0,
+    "direction": "west",
+    "slot": 0,
+    "class": "car",
+    "vehicle": {"created_tick": 0, "created_substep": 0, "type": "vehicle", "id": "vehicle_f2be827b-7cc5-4b3d-96fb-70c94d61366e"},
+    "driver": {"created_tick": 0, "created_substep": 0, "type": "citizen", "id": "citizen_ac867dee-50db-4f61-85d4-5e5540fa51fc"}
+  },
+  "route": ["west.meter.1", "west.deck.D1.part.1", "west.ybi.exit"],
+  "proposal": {
+    "version": 1,
+    "source": "bay-workday-v1",
+    "key": "west.000000",
+    "trip": {
+      "origin": "west.meter.1",
+      "destination": "west.ybi.exit",
+      "vehicle_type": "car",
+      "desired_departure_time": 0,
+      "vehicle_id": "vehicle_f2be827b-7cc5-4b3d-96fb-70c94d61366e",
+      "traveler_ids": ["citizen_ac867dee-50db-4f61-85d4-5e5540fa51fc"]
+    }
+  }
+}

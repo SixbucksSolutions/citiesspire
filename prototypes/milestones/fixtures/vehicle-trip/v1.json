@@ -1,0 +1,55 @@
+{
+  "world": "town",
+  "seed": 42,
+  "steps_per_second": 2,
+  "sources": ["school", "clinic"],
+  "origins": ["oak.entry", "elm.entry"],
+  "destinations": ["campus.exit", "hospital.exit"],
+  "vehicle_types": ["car", "van"],
+  "vehicles": {"vehicle_20231002-c045-4884-9712-81933fe47943": "van"},
+  "travelers": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478", "citizen_b60dbac4-d4c8-4a60-9bd4-91881614bb55"],
+  "commands": [
+    {"version": 1, "source": "school", "key": "b", "trip": {"origin": "oak.entry", "destination": "campus.exit", "vehicle_type": "car", "desired_departure_time": 0, "vehicle_id": null, "traveler_ids": []}},
+    {"version": 1, "source": "school", "key": "c", "trip": {"origin": "oak.entry", "destination": "campus.exit", "vehicle_type": "car", "desired_departure_time": 0, "vehicle_id": null, "traveler_ids": []}},
+    {"version": 1, "source": "school", "key": "a", "trip": {"origin": "oak.entry", "destination": "campus.exit", "vehicle_type": "car", "desired_departure_time": 0, "vehicle_id": null, "traveler_ids": []}},
+    {"version": 1, "source": "clinic", "key": "a", "trip": {"origin": "elm.entry", "destination": "hospital.exit", "vehicle_type": "van", "desired_departure_time": 1, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478", "citizen_b60dbac4-d4c8-4a60-9bd4-91881614bb55"]}},
+    {"version": 1, "source": "school", "key": "d", "trip": {"origin": "missing.entry", "destination": "campus.exit", "vehicle_type": "car", "desired_departure_time": 0, "vehicle_id": null, "traveler_ids": []}},
+    {"version": 1, "source": "school", "key": "a", "trip": {"origin": "oak.entry", "destination": "campus.exit", "vehicle_type": "car", "desired_departure_time": 0, "vehicle_id": null, "traveler_ids": []}},
+    {"version": 1, "source": "school", "key": "c", "trip": {"origin": "oak.entry", "destination": "hospital.exit", "vehicle_type": "car", "desired_departure_time": 0, "vehicle_id": null, "traveler_ids": []}}
+  ],
+  "steps": [
+    {
+      "at": 0,
+      "blocked": [],
+      "expected": [
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 0, "status": "scheduled", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478", "citizen_b60dbac4-d4c8-4a60-9bd4-91881614bb55"], "actual_departure_time": null, "departure_delay": null},
+        {"version": 1, "source": "school", "key": "a", "observed_at": 0, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "b", "observed_at": 0, "status": "waiting", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": null, "departure_delay": null},
+        {"version": 1, "source": "school", "key": "c", "observed_at": 0, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null},
+        {"version": 1, "source": "school", "key": "d", "observed_at": 0, "status": "rejected", "reason": "invalid_origin", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
+      ]
+    },
+    {
+      "at": 1,
+      "blocked": ["oak.entry"],
+      "expected": [
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 1, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478", "citizen_b60dbac4-d4c8-4a60-9bd4-91881614bb55"], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "a", "observed_at": 1, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "b", "observed_at": 1, "status": "waiting", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": null, "departure_delay": null},
+        {"version": 1, "source": "school", "key": "c", "observed_at": 1, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null},
+        {"version": 1, "source": "school", "key": "d", "observed_at": 1, "status": "rejected", "reason": "invalid_origin", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
+      ]
+    },
+    {
+      "at": 2,
+      "blocked": [],
+      "expected": [
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 2, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478", "citizen_b60dbac4-d4c8-4a60-9bd4-91881614bb55"], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "a", "observed_at": 2, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "b", "observed_at": 2, "status": "admitted", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": 2, "departure_delay": 2},
+        {"version": 1, "source": "school", "key": "c", "observed_at": 2, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null},
+        {"version": 1, "source": "school", "key": "d", "observed_at": 2, "status": "rejected", "reason": "invalid_origin", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
+      ]
+    }
+  ]
+}
