@@ -34,34 +34,59 @@ A Rust client works in this order. [Words That Matter](words-that-matter.md#what
 defines the terms.
 
 1. Build a [`RoadNetwork`](../crates/citiesspire-traffic-sim/src/network.rs)
-   from nodes and links. It is checked once and read-only afterwards.
+   from nodes, links and connections, which say where each lane leads. It is
+   checked once and read-only afterwards.
 2. Start a [`SimulationRun`](../crates/citiesspire-traffic-sim/src/run.rs)
    with `SimulationRun::new(&network, rules, seed)`. The `RunRules` name the
    world and the accepted sources, vehicle types, vehicles and travelers.
+   They also say who may pass and which nodes share a metered rate.
    Several runs can borrow the same network.
 3. Hand it trips with `submit`, before the first movement or between any two
    movements. They take effect at the next movement, in one call or several.
    The rules for [an open run](vehicle-trip.md#keep-a-run-open) cover
    retries, changed versions and departure times that have passed.
-4. Call `advance` for each movement and read `outcomes`. The client decides
+4. Call `advance` for each movement and read `outcomes`. A long study can
+   call `step` instead, which reports the movement without describing every
+   trip again. The client decides
    when to stop. The engine decides when it is safe to enter. `finished`
    says that no trip is scheduled, waiting or on the road right now. The
    clock can keep running, and a later trip makes it false again.
 5. Read `submissions` to replay the run. It lists the trips the run was
    given, rejected ones included, with the movement each group took effect at.
 
-**What a run can move today.** A `RoadNetwork` can describe connected and
-multi-lane roads. In a `SimulationRun` each trip currently follows **one
-link with a single lane**, and at most one link starts at each node. A
-two-way street works as two links. A run refuses any network with several
-lanes or a link that leads onto a different road. The Bay Bridge still uses
-its own network and motion code in `traffic-case`.
+**What a run can move today.** Vehicles follow connected links with several
+lanes. They keep their gap across links, take turns where lanes merge, queue
+back from a slow exit and can pass a slower truck inside a link.
+
+- Each trip takes the shortest way from its origin to its destination. When
+  several lanes are equally short, a draw from the seed and the trip's own
+  key picks one. Another trip cannot change that choice.
+- **Roads cannot loop.** A run refuses lanes that lead back to themselves,
+  so it cannot yet move traffic around a city block.
+- A driver keeps the lanes chosen at the start. There is no lane change to
+  reach a turn, no rerouting and no signal.
+- A connected link must be longer than about 42 m, enough for a truck to
+  clear the boundary and the next car to brake.
 
 A run accepts a destination only if some link ends there. If its source
 and origin are valid, a trip to any other node is rejected as
 `invalid_destination`, even if its vehicle type, vehicle or travelers are
 also invalid. `RoadRun` callers could register a place that
 no link reached and see the later reason instead.
+
+## Try a road that is not the bridge
+
+Would metering a busy on-ramp help the drivers already on the highway?
+
+```powershell
+cargo run --quiet --release --frozen -p citiesspire-traffic-sim --example highway_ramp
+```
+
+The [example](../crates/citiesspire-traffic-sim/examples/highway_ramp.rs)
+sends 600 vehicles downtown twice, with the same trips and seed. Metering the
+ramp cuts the highway drivers' average from 5.2 minutes to 3.8 and raises the
+ramp drivers' from 4.3 to 9.0. The road clears 5 minutes later. Those numbers
+describe this synthetic model. They do not predict a real ramp.
 
 ## Submit a trip while the clock is running
 
@@ -120,7 +145,7 @@ fresh path. A [negative test](../crates/traffic-case/tests/trip_independence.rs)
 changes one departure, detects the difference at step 2 and checks that
 a subsequent failure cannot overwrite the evidence.
 
-The [direct-link profile](../crates/citiesspire-traffic-sim/src/run.rs) uses one
+The two streets in this comparison use one
 one-way lane per entry, car and truck types, twelve movements per second
 and free exits. The caller supplies a length in millimeters for each link.
 The engine shares [braking and following rules](../crates/citiesspire-traffic-sim/src/motion.rs)
@@ -136,8 +161,8 @@ occupancy and the record of submissions. `SimulationRun::restore` resumes
 one as a new run in the same process, with a new run ID. It refuses a
 different road network.
 This small case tests producer and worker independence. It provides no
-durable checkpoint format, traffic on connected roads, inter-worker merge or
-large-network performance guarantee.
+durable checkpoint format, inter-worker merge or large-network performance
+guarantee.
 
 ## Bridge compatibility and migration
 
@@ -206,8 +231,8 @@ generate both views with 42. Never resubmit the committed view as demand.
   tagged streams and the headless receipt. The [one-driver passing
   comparison](lane-policies.md#one-permission-changes) with westbound
   slot 11,753 reproduced its original day and policy records byte for byte.
-- **Limits.** The bridge still uses its own route mapping and motion
-  loop. Only the small direct links exercised restore across producers.
+- **Limits.** The bridge chooses its own route mapping. Only small networks
+  exercised restore across producers.
   Matching this synthetic day does not establish field accuracy or a
   performance gain.
 - **Stronger evidence.** Independently vary entrance constraints and
@@ -217,9 +242,6 @@ generate both views with 42. Never resubmit the committed view as demand.
 ## What could come next
 
 Deciding to travel happens outside the engine. **The engine's job starts
-when it is handed a trip.** One further step is unscheduled and needs
-Terry's direction.
-
-- **#0141 · Move the bridge onto these types.** `SimulationRun` would first need
-  connected links, several lanes, merges and lane changes. The accepted
-  recordings give us a day to compare against.
+when it is handed a trip.** The next limits to lift are roads that loop and
+lane changes to reach a turn. Neither is scheduled. Both need Terry's
+direction.

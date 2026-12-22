@@ -45,6 +45,7 @@ one way.
 | **Node** (`Node`) | A place where links start, end or meet, such as an intersection, a ramp split or the edge of the modeled area. A vehicle trip names nodes as its origin and destination. |
 | **Link** (`Link`) | One stretch of road in one direction, from one node to another. It has a length and holds its lanes. A two-way street is two links. |
 | **Lane** (`Lane`) | One lane of a link. Count from **1 at the driver's left**. |
+| **Connection** (`Connection`) | Permission to continue from one lane to another where their links meet. A lane without one leads out of the network. SUMO uses the same word. GMNS calls it a movement. |
 
 MIT's introductory lecture draws [streets as links and intersections as
 nodes](https://ocw.mit.edu/courses/1-225j-transportation-flow-systems-fall-2002/resources/lec4networks2/)
@@ -70,8 +71,12 @@ node can also mark where the road changes shape.
   parallel sections `west.deck.D1.part.1` through `west.deck.D5.part.1`
   make what this glossary calls one link with five lanes. Recorded keys
   keep their names. `D1` to `D5` are diagram positions. They are not lane
-  numbers counted from the driver's left. Bridge trips also name these
-  sections, instead of nodes, as origin and destination.
+  numbers counted from the driver's left.
+- The bridge's `RoadNetwork` does use five-lane links, but its lanes keep the
+  `D` numbers. Eastbound D1 is at the driver's left. **Westbound D1 is at the
+  driver's right.** A driver free to pass on either side takes the lower
+  number, so a westbound driver goes right. Renumbering would change the
+  accepted recordings.
 
 ## What is one run?
 

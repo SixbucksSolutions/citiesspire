@@ -1815,9 +1815,12 @@ are unchanged.
   defines the terms. This changes names and structure. The direct-link
   turns and the full Bay Bridge day still match their earlier recordings
   byte for byte.
-  Accepted 2026-12-22. Two [further steps](independent-traffic.md#what-could-come-next)
-  carry over in Backlog. #0141 moves the bridge onto these types. #0142
-  accepts trips after the clock starts.
+  Accepted 2026-12-22.
+- **#0142** · [Submit trips while the clock is running](independent-traffic.md#submit-a-trip-while-the-clock-is-running).
+- **#0141** · The Bay Bridge is now a client of the traffic simulation, in
+  three stories. #0143 moved merges, metering and lane changes into it.
+  #0144 runs [connected, multi-lane roads](independent-traffic.md#try-a-road-that-is-not-the-bridge).
+  #0145 runs the full bridge day as one simulation with one clock.
 
 ## Tagged backlog
 
@@ -1829,8 +1832,8 @@ all four tags. These tags preserve the existing priorities and approval gates.
 
 | Candidate tags | Tickets |
 | --- | --- |
-| Feature | #0014, #0015, #0016, #0019, #0020, #0021, #0022, #0023, #0035, #0037, #0042, #0043, #0044, #0047, #0048, #0054, #0060, #0101, #0113, #0122, #0142 |
-| Feature and debt | #0045, #0046, #0053, #0106, #0109, #0141 |
+| Feature | #0014, #0015, #0016, #0019, #0020, #0021, #0022, #0023, #0035, #0037, #0042, #0043, #0044, #0047, #0048, #0054, #0060, #0101, #0113, #0122 |
+| Feature and debt | #0045, #0046, #0053, #0106, #0109 |
 | Debt | #0082, #0095, #0096, #0097, #0099, #0100, #0105, #0107, #0108, #0132, #0138 |
 
 **#0138 · P5 · [Driver draw isolation](adr/0011-stochastic-driver-replay.md)**.
