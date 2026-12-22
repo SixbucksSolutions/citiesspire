@@ -52,9 +52,10 @@ two-way street works as two links. A run refuses any network with several
 lanes or a link that leads onto a different road. The Bay Bridge still uses
 its own network and motion code in `traffic-case`.
 
-A run accepts a destination only if some link ends there. A trip to any
-other node is rejected as `invalid_destination`, even if its vehicle or
-travelers are also invalid. `RoadRun` callers could register a place that
+A run accepts a destination only if some link ends there. If its source
+and origin are valid, a trip to any other node is rejected as
+`invalid_destination`, even if its vehicle type, vehicle or travelers are
+also invalid. `RoadRun` callers could register a place that
 no link reached and see the later reason instead.
 
 ## Try the generator alone
