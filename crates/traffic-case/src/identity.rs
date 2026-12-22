@@ -1,6 +1,7 @@
 //! Kinds of things that only these studies identify, and a check of the
 //! identities in their input files.
-pub use citiesspire_id::{Id, Kind, RunId, SessionId, TravelerId, Vehicle, VehicleId};
+use citiesspire_id::kinds::Vehicle;
+pub use citiesspire_id::{Id, Kind, RunId, SessionId, TravelerId, VehicleId};
 use serde_json::{Value, json};
 use std::{fmt, str::FromStr};
 
@@ -25,7 +26,9 @@ impl Kind for Segment {
 }
 pub type SegmentId = Id<Segment>;
 
-/// A stretch of road in the bridge inventory.
+/// A stretch of road in the bridge inventory. Read these IDs from the
+/// inventory. It derives them from `road-segment`, with a hyphen, so
+/// [`Id::create`] gives different ones.
 pub enum RoadSegment {}
 impl Kind for RoadSegment {
     const PREFIX: &'static str = "road_segment";

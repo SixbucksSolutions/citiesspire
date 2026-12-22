@@ -57,7 +57,8 @@ class TripTests(unittest.TestCase):
                     text = command["trip"][end]
                     command["trip"][end] = form.get(text, text)
             verify(case | {"commands": commands})
-        for bad in ({"oak.entry": "oak"}, {"no spaces": nodes["oak.entry"]}):
+        oak, elm = nodes["oak.entry"], nodes["elm.entry"]
+        for bad in ({"oak.entry": "oak"}, {"no spaces": oak}, {elm: oak}):
             with self.assertRaises(ValueError):
                 verify(case | {"nodes": bad})
 

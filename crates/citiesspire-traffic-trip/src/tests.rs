@@ -106,7 +106,9 @@ fn an_endpoint_is_an_id_or_a_name() -> Result<(), String> {
     // Only an exact ID is one. A name must not be mistaken for one later.
     let shouted = id.to_string().to_uppercase();
     assert_eq!(Endpoint::from(shouted.clone()), Endpoint::Name(shouted));
-    proposal.trip.origin = Endpoint::Name(id.to_string());
-    assert!(proposal.validate().is_err());
+    for name in [id.to_string(), "no spaces".into(), String::new()] {
+        proposal.trip.origin = Endpoint::Name(name);
+        assert!(proposal.validate().is_err());
+    }
     Ok(())
 }

@@ -455,3 +455,15 @@ fn a_node_id_and_its_name_are_the_same_place() -> TestResult {
     assert_eq!(kept.destination, "nowhere".into());
     Ok(())
 }
+
+/// An origin says where a vehicle is only while a single road leaves it.
+#[test]
+fn two_roads_from_one_origin_need_the_link_in_the_turn() -> TestResult {
+    let net = network(vec![road(), link("elm", "home", "clinic")])?;
+    let mut run = SimulationRun::new(&net, rules(), SEED)?;
+    run.submit([trip("a", "car", 0)])?;
+    let turn = run.advance(1)?;
+    assert_eq!(turn["schema"], "citiesspire.road-step.v2");
+    assert_eq!(turn["vehicles"][0]["link"], "oak");
+    Ok(())
+}

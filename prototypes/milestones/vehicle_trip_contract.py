@@ -39,6 +39,14 @@ def _token(value: object) -> bool:
     )
 
 
+def _is_node_id(text: str) -> bool:
+    try:
+        parse_id(text, "node")
+    except ValueError:
+        return False
+    return True
+
+
 def _step(value: object) -> bool:
     return type(value) is int and 0 <= value < 2**32
 
@@ -147,8 +155,10 @@ def _validate_context(case: dict) -> None:
     nodes = case.get("nodes", {})
     if not isinstance(nodes, dict) or not all(map(_token, nodes)):
         raise ValueError("Invalid nodes registry")
-    for node in nodes.values():
+    for name, node in nodes.items():
         parse_id(node, "node")
+        if _is_node_id(name):
+            raise ValueError("A node name reads as an ID")
     for vehicle, kind in case["vehicles"].items():
         parse_id(vehicle, "vehicle")
         if kind not in case["vehicle_types"]:

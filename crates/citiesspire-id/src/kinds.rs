@@ -1,4 +1,7 @@
 //! Every kind of thing the engine identifies, with the prefix people read.
+//!
+//! Each kind is an empty enum: a type that has no values. It is only a label
+//! that lets the compiler tell a [`VehicleId`] from a [`NodeId`].
 use crate::{Id, Kind};
 
 /// A vehicle, for as long as the simulated world remembers it.

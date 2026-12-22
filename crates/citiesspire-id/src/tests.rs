@@ -59,6 +59,10 @@ fn known_reference_ids() -> Result<(), String> {
             VehicleId::create(42, "bay-workday", &json!(["west", 0]))?.to_string(),
             "vehicle_f2be827b-7cc5-4b3d-96fb-70c94d61366e",
         ),
+        (
+            VehicleId::create(-7, "世界", &json!(["café", -2]))?.to_string(),
+            "vehicle_75d54d36-f0b4-41d2-ae8b-9e0b3433c638",
+        ),
     ] {
         assert_eq!(id, text);
     }

@@ -217,7 +217,8 @@ and commit order in the engine. Vary worker assignments in replay tests.
   see it, it MUST read as its prefix, an underscore and the UUID. Never show a
   bare UUID.
 - The prefix is for people. It belongs to the type, is stored once per type
-  and takes no part in comparing IDs. It is not a namespace.
+  and takes no part in comparing IDs. It is not a namespace. New IDs are
+  derived from it, so a prefix in use MUST NOT change.
 - A name is a label beside the ID. Planners write names and the engine looks
   up the ID. Renaming a thing MUST NOT change its ID.
 - Use UUIDv7 for recordings, because it contains the wall-clock time. Use the

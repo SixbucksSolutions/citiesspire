@@ -98,6 +98,15 @@ fn matches_in_either_order(case: &Value) -> TestResult {
     Ok(())
 }
 
+#[test]
+fn a_node_name_must_not_read_as_an_id() -> TestResult {
+    let (mut scenario, requests) = inputs(&parse(NODE_IDS)?)?;
+    let [oak, elm] = ["oak.entry", "elm.entry"].map(|name| scenario.names[name]);
+    scenario.names.insert(elm.to_string(), oak);
+    assert!(AdmissionBatch::new(scenario, requests).is_err());
+    Ok(())
+}
+
 /// The run decides for itself when an entry is occupied and when a vehicle
 /// arrives. These road lengths make it agree with the vectors' `blocked` and
 /// `arrivals`: Oak stays occupied until movement 5, and the clinic car that

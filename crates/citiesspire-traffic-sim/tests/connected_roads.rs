@@ -508,6 +508,40 @@ fn a_movement_numbers_lanes_across_separate_roads() -> TestResult {
     Ok(())
 }
 
+/// People read a turn, so its vehicles follow the names of the roads, then the
+/// lane, front to back, whatever order the IDs have.
+#[test]
+fn a_turn_lists_vehicles_by_road_name() -> TestResult {
+    let net = highway()?;
+    let links = net.links().iter();
+    let from: BTreeMap<_, _> = links.map(|l| (l.label(), l.from)).collect();
+    let nodes = net.nodes().iter();
+    let names: BTreeMap<_, _> = nodes.map(|n| (n.id, n.label())).collect();
+    let mut run = SimulationRun::new(&net, controlled(), 42)?;
+    run.submit(busy())?;
+    let mut most = 0;
+    while !run.finished() {
+        let turn = run.advance(1)?;
+        let vehicles = turn["vehicles"].as_array().ok_or("Missing vehicles")?;
+        let order = |row: &Value| {
+            let link = row["link"].as_str()?.to_owned();
+            let front = std::cmp::Reverse(row["front_mm"].as_i64()?);
+            Some((
+                names[&from[&link]].clone(),
+                link,
+                row["lane"].as_u64()?,
+                front,
+            ))
+        };
+        let order: Option<Vec<_>> = vehicles.iter().map(order).collect();
+        let order = order.ok_or("Incomplete vehicle")?;
+        assert!(order.is_sorted());
+        most = most.max(order.len());
+    }
+    assert!(most > 10);
+    Ok(())
+}
+
 /// Names are labels. Without them, or with others, the same vehicles are in
 /// the same places at every movement.
 #[test]

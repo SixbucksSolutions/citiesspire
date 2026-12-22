@@ -41,9 +41,9 @@ one way.
 
 | Term | Definition |
 | --- | --- |
-| **Road network** (`RoadNetwork`) | The nodes and links that vehicles can travel on, without any traffic. It never changes during a run, and several runs can share it. Its `network_` ID derives from its contents, so the same roads always have the same ID. |
+| **Road network** (`RoadNetwork`) | The nodes and links that vehicles can travel on, without any traffic. It never changes during a run, and several runs can share it. Its `network_` ID derives from its contents, names included, so the same network always has the same ID. |
 | **Node** (`Node`) | A place where links start, end or meet, such as an intersection, a ramp split or the edge of the modeled area. A vehicle trip starts at one node and ends at another. |
-| **ID** and **name** | A node or link always has an ID, such as `node_` and a UUID. It never changes. It can also have a **name**, a label for people that no other node or link of the same network shares. Renaming a road changes no ID and no traffic. |
+| **ID** and **name** | A node or link always has an ID, such as `node_` and a UUID. It never changes. It can also have a **name**, a label for people that no other node or link of the same network shares. Renaming a road changes neither its ID nor any traffic. The network gets a new `network_` ID, because its contents changed. |
 | **Link** (`Link`) | One stretch of road in one direction, from one node to another. It has a length and holds its lanes. A two-way street is two links. |
 | **Lane** (`Lane`) | One lane of a link. Count from **1 at the driver's left**. |
 | **Connection** (`Connection`) | Permission to continue from one lane to another where their links meet. A lane without one leads out of the network. SUMO uses the same word. GMNS calls it a movement. |

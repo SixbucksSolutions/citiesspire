@@ -29,15 +29,27 @@
 //! let end: NodeId = LinkId::named("downtown", "main-street");
 //! ```
 //!
+//! Nor can a recording's ID, which contains the time, enter a simulation, or
+//! a simulated thing take one. Both fail to build, though `cargo check` alone
+//! does not notice:
+//!
+//! ```compile_fail,E0080
+//! citiesspire_id::RunId::of(b"content");
+//! ```
+//!
+//! ```compile_fail,E0080
+//! citiesspire_id::VehicleId::now();
+//! ```
+//!
 //! Memory (#0145): the same ID as text takes 44 bytes plus its bookkeeping.
 //! Storing vehicles and travelers this way saves about 130 MiB on the Bay
 //! Bridge day, which is 231,000 trips in each of two runs.
 #![forbid(unsafe_code)]
 
-mod kinds;
+pub mod kinds;
 mod text;
 
-pub use kinds::*;
+pub use kinds::{LinkId, NetworkId, NodeId, RunId, SessionId, TravelerId, VehicleId};
 use serde_json::{Value, json};
 use std::{
     cmp::Ordering,
@@ -49,6 +61,9 @@ use uuid::{Uuid, Variant, Version};
 /// A kind of thing that has an identity.
 pub trait Kind {
     /// What a person reads before the UUID. Stored once, for the type.
+    ///
+    /// [`Id::create`] and [`Id::named`] also derive the UUID from it, so
+    /// changing a prefix changes every ID of that kind.
     const PREFIX: &'static str;
 
     /// True for records of when something ran, such as a session. Their IDs

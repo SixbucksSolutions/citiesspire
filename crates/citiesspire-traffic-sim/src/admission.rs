@@ -37,6 +37,8 @@ impl Scenario {
                 .flatten()
                 .chain(self.names.keys())
                 .any(|s| !is_token(s))
+            // Text that reads as an ID would be taken for one.
+            || self.names.keys().any(|name| name.parse::<NodeId>().is_ok())
             || self
                 .vehicles
                 .values()
