@@ -338,6 +338,13 @@ and the Federal Highway Administration's [microsimulation guidelines](https://ro
 and [multiresolution modeling guidebook](https://rosap.ntl.bts.gov/view/dot/60726/dot_60726_DS1.pdf).
 We use their vocabulary. No code or data is included.
 
+The reading guide's note on Bay Area freight regions relies on this source.
+No FAF6 data is included in CitiesSpire or used by the simulation.
+
+> U.S. Department of Transportation, Bureau of Transportation Statistics
+> (BTS). (2022) Freight Analysis Framework, FAF6 [datasets].
+> <https://doi.org/10.21949/fhgm-g335>
+
 The [traffic measures exercise](docs/traffic-measures.md) draws on the
 Federal Highway Administration's [Traffic Analysis Toolbox](https://ops.fhwa.dot.gov/trafficanalysistools/tat_vol3/sect6.htm)
 and the Virginia Department of Transportation's [I-495 NEXT analysis](https://495next.vdot.virginia.gov/documents/studies/2022-01-14_final_signed_copy_of_i-495_next_ijr_addendum.pdf#page=16).
