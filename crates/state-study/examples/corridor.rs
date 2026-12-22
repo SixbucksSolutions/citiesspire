@@ -3,6 +3,7 @@
 //! This measures storage work in isolation, without physics or parallelism.
 #![forbid(unsafe_code)]
 
+use citiesspire_id::{Id, Kind, VehicleId};
 use serde::Deserialize;
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,9 +26,25 @@ struct Sample {
 #[derive(Deserialize)]
 struct Vehicle {
     slot: usize,
-    id: String,
+    id: VehicleId,
     x: f64,
-    held: Vec<String>,
+    held: Vec<Section>,
+}
+
+enum Lane {}
+impl Kind for Lane {
+    const PREFIX: &'static str = "lane";
+}
+enum RoadSegment {}
+impl Kind for RoadSegment {
+    const PREFIX: &'static str = "road_segment";
+}
+/// A recording lists single lanes and whole ramps together.
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(untagged)]
+enum Section {
+    Lane(Id<Lane>),
+    Ramp(Id<RoadSegment>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,11 +80,11 @@ fn read(input: &str) -> Result<Vec<Step>, String> {
                 return Err("Expected a unique live slot, front and held lanes".into());
             }
             if !active.contains(&v.slot)
-                && (ids.contains_key(&v.slot) || ids.values().any(|id| id == &v.id))
+                && (ids.contains_key(&v.slot) || ids.values().any(|&id| id == v.id))
             {
                 return Err("Reused identity".into());
             }
-            if ids.entry(v.slot).or_insert_with(|| v.id.clone()) != &v.id {
+            if *ids.entry(v.slot).or_insert(v.id) != v.id {
                 return Err("ID changed".into());
             }
             let mut mask = 0;
@@ -286,11 +303,24 @@ mod tests {
     use super::*;
     #[test]
     fn claim_then_release_and_drain() -> Result<(), String> {
-        let input = r#"{"tick":0,"state":{"sample":{"vehicles":[{"slot":2,"id":"a","x":0.0,"held":["a","b"]},{"slot":1,"id":"b","x":5.0,"held":["b"]}]}}}
-{"tick":1,"state":{"sample":{"vehicles":[{"slot":1,"id":"b","x":6.0,"held":["c"]}]}}}
-{"tick":2,"state":{"sample":{"vehicles":[]}}}"#;
-        assert_eq!(verify(&read(input)?)?, (4, 1));
-        assert!(read(&input.replace("\"c\"", "\"c\",\"c\"")).is_err());
+        let [first, second] = ["2", "1"].map(|slot| VehicleId::named("test", slot));
+        let [a, b] = ["a", "b"].map(|name| Id::<Lane>::named("test", name));
+        let c = Id::<RoadSegment>::named("test", "c");
+        let row = |tick: usize, vehicles| {
+            json!({"tick":tick,"state":{"sample":{"vehicles":vehicles}}}).to_string()
+        };
+        let mut lines = [
+            row(
+                0,
+                json!([{"slot":2,"id":first,"x":0.0,"held":[a,b]},
+                    {"slot":1,"id":second,"x":5.0,"held":[b]}]),
+            ),
+            row(1, json!([{"slot":1,"id":second,"x":6.0,"held":[c]}])),
+            row(2, json!([])),
+        ];
+        assert_eq!(verify(&read(&lines.join("\n"))?)?, (4, 1));
+        lines[1] = row(1, json!([{"slot":1,"id":second,"x":6.0,"held":[c,c]}]));
+        assert!(read(&lines.join("\n")).is_err());
         Ok(())
     }
 }

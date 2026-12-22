@@ -43,7 +43,7 @@ submitting it. The route is a separate path between the endpoints.
 | --- | --- |
 | `version` | Integer 1 for this proposal and its outcomes. |
 | `source`, `key` | Two tokens. The logical source owns its namespace. The key names one journey there for the run. Keep both stable across retries, producer replacements and worker changes. |
-| `origin`, `destination` | Tokens naming the network entry and exit points in the scenario. Each resolves to a specific location, including direction, lane and longitudinal offset in meters where applicable. The town uses the upstream end of each entry and the downstream end of each exit. |
+| `origin`, `destination` | The entry and exit points in the scenario. Give each as a node's ID or its unique name. See [name a place](#name-a-place). Each resolves to a specific location, including direction, lane and longitudinal offset in meters where applicable. The town uses the upstream end of each entry and the downstream end of each exit. |
 | `vehicle_type` | Token naming a scenario type. The type catalog owns physical parameters, including lengths in meters and speeds in meters per second. |
 | `desired_departure_time` | Movement index when the vehicle first wants to enter the network. |
 | `vehicle_id` | Existing vehicle reference or `null` for engine assignment. |
@@ -51,7 +51,7 @@ submitting it. The route is a separate path between the endpoints.
 
 All fields are required, including nulls and empty arrays. Tokens are
 case-sensitive, nonempty ASCII strings matching `[A-Za-z0-9._-]+` in
-full. References use `vehicle_` or `citizen_` followed by a canonical
+full. References use `vehicle_`, `citizen_` or `node_` followed by a canonical
 lowercase UUID with the [v4 layout](turn-contract.md#identity).
 Indices and durations are integers from 0 through 4,294,967,295.
 For JSON use UTF-8 and decimal integer tokens, without fractions,
@@ -66,6 +66,31 @@ simulated seconds after the origin. Count across midnight. In the town
 example, step 0 starts at 08:00:00 and step 1 starts at 08:00:00.5.
 See [ADR0007](adr/0007-units-and-time.md). Client clocks and playback
 speed do not enter the calculation.
+
+## Name a place
+
+An origin or destination is a node, given in either of two ways.
+
+| Form | Example | Suits |
+| --- | --- | --- |
+| Its ID | `node_8b288d61-2267-4ab6-8ca9-6790763367c2` | Software that generates trips |
+| Its name | `oak.entry` | A person who writes trips by hand |
+
+- Text that reads exactly as a node ID **MUST** be taken as an ID.
+  Anything else is a name.
+- A node may have no name. Two nodes of one network **MUST NOT** share a
+  name, and a name **MUST NOT** read as an ID. The engine **MUST** refuse a
+  network that breaks either rule.
+- The engine **MUST** look names up before it compares or records a trip. A
+  name and its node's ID are the same place, so sending one trip in both
+  forms is a retry. They share one queue.
+- The record keeps the ID. Renaming the node later does not change it.
+- An unknown name or ID is rejected as `invalid_origin` or
+  `invalid_destination`, and its outcome does not stop other trips.
+
+The [node ID fixture](../prototypes/milestones/fixtures/vehicle-trip/node-ids-v1.json)
+covers each rule for trips. Its `nodes` object maps each name to its ID.
+Fixtures without one use names only.
 
 ## Resolve one closed batch
 

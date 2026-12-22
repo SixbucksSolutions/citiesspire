@@ -68,6 +68,13 @@ The file comparator above still accepts complete recordings.
   `decision_` and derives its key from the bare vehicle UUID and fork
   tick. Use full IDs for all references, including dictionary keys.
   Parse by expected kind, since the prefix itself can contain underscores.
+- For a node or link of a map written by hand, encode
+  `["named-v1",map,type,name]` instead. A map has no seed. Compute the ID when
+  the road is first added and save it beside the name, so that renaming the
+  road does not change it.
+- In native code each kind has its own [ID type](../crates/citiesspire-id/src/lib.rs),
+  which holds only the 16 bytes. The prefix belongs to the type and appears
+  when an ID is written out. It takes no part in comparing IDs.
 - Store `created_tick` and `created_substep` separately. Restoring a
   citizen, building, segment or vehicle retains both its ID and its
   creation time. Use distinct generations when an entity is replaced.

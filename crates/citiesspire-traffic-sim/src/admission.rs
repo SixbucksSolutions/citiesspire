@@ -61,7 +61,7 @@ struct Registry {
 /// they MUST NOT set an order or be compared with another batch's numbers.
 ///
 /// Memory (#0145): every trip would otherwise hold its own copy of its source
-/// and vehicle type. This saves about 40 MiB on the Bay Bridge day, which is
+/// and vehicle type. This saves about 50 MiB on the Bay Bridge day, which is
 /// 231,000 trips in each of two runs.
 #[derive(Clone, Debug, Default)]
 struct Names {

@@ -19,13 +19,14 @@ A rejected trip has no actual departure time or final delay.
 
 | Need | Rust package | What it owns |
 | --- | --- | --- |
+| Identify anything | [citiesspire-id](../crates/citiesspire-id/src/lib.rs) | One type of ID per kind of thing. 16 bytes in memory, a readable prefix wherever people see it. |
 | Exchange a trip list | [citiesspire-traffic-trip](../crates/citiesspire-traffic-trip/src/lib.rs) | The journey, logical source key and strict JSON binding. |
 | Generate trips without a simulation | [citiesspire-traffic-demand](../crates/citiesspire-traffic-demand/src/lib.rs) | Per-interval counts and deterministic departure times. |
 | Run traffic without a generator | [citiesspire-traffic-sim](../crates/citiesspire-traffic-sim/src/lib.rs) | The road network, identity, admission, movement, observations and an in-memory checkpoint for the direct-link case. |
 | Run the bridge or compare the components | [traffic-case](../crates/traffic-case/src/lib.rs) | Scenario geometry, fixed route selection, study rules, legacy compatibility and commands. |
 
-Both peer libraries depend on `citiesspire-traffic-trip`. Neither depends
-on the other, the game or the study runner. The game, generators and workers
+Both peer libraries depend on `citiesspire-traffic-trip`, which uses
+`citiesspire-id`. Neither depends on the other, the game or the study runner. The game, generators and workers
 do not advance separate clocks.
 
 ## Describe the roads, then run
@@ -35,7 +36,9 @@ defines the terms.
 
 1. Build a [`RoadNetwork`](../crates/citiesspire-traffic-sim/src/network.rs)
    from nodes, links and connections, which say where each lane leads. It is
-   checked once and read-only afterwards.
+   checked once and read-only afterwards. Nodes and links refer to one another
+   by ID and can also have a name. Two that share a name or an ID make the
+   network invalid.
 2. Start a [`SimulationRun`](../crates/citiesspire-traffic-sim/src/run.rs)
    with `SimulationRun::new(&network, rules, seed)`. The `RunRules` name the
    world and the accepted sources, vehicle types, vehicles and travelers.

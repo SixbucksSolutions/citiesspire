@@ -1,6 +1,6 @@
 //! Frozen projection of #0070. See docs/corridor-coverage.md and CREDITS.md.
 //! The lanes and permissions are inputs. Derive every gateway path here.
-use crate::identity::MovementId;
+use crate::identity::{self, MovementId, SectionId};
 use petgraph::{
     algo::{all_simple_paths, is_cyclic_directed},
     graph::DiGraph,
@@ -62,11 +62,8 @@ impl Network {
         let mut nodes = BTreeMap::new();
         let mut ids = BTreeSet::new();
         for (key, lane) in links {
-            let id = lane["id"].as_str().ok_or("Missing section ID")?;
-            if !(id.starts_with("lane_") || id.starts_with("road_segment_"))
-                || !ids.insert(id)
-                || !lane["length_e7"].as_u64().is_some_and(|v| v > 0)
-            {
+            let id: SectionId = identity::read(&lane["id"])?;
+            if !ids.insert(id) || !lane["length_e7"].as_u64().is_some_and(|v| v > 0) {
                 return Err("Invalid section identity or length".into());
             }
             nodes.insert(key.as_str(), graph.add_node(key));
