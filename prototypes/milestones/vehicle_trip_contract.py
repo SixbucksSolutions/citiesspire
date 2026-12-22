@@ -7,6 +7,7 @@ from pathlib import Path
 from sim_identity import entity_id, json_bytes, parse_id
 
 FIXTURE = Path(__file__).parent / "fixtures" / "vehicle-trip" / "v1.json"
+OPEN_RUN = FIXTURE.with_name("open-run-v1.json")
 type Key = tuple[str, str]
 
 
@@ -126,7 +127,7 @@ def _validate_context(case: dict) -> None:
         or not case["steps_per_second"]
         or not isinstance(case["vehicles"], dict)
         or not isinstance(case["travelers"], list)
-        or not isinstance(case["commands"], list)
+        or not isinstance(case.get("commands", []), list)
         or not isinstance(case["steps"], list)
     ):
         raise ValueError("Invalid simulation context")
@@ -141,84 +142,129 @@ def _validate_context(case: dict) -> None:
         parse_id(traveler, "citizen")
 
 
-def evaluate(case: dict) -> list[list[dict]]:
-    """Read one closed batch. Expected outcomes never feed admission."""
-    _validate_context(case)
-    trips: dict[Key, dict] = {}
-    rejected: dict[Key, str] = {}
-    for command in case["commands"]:
-        _validate(command)
-        key = command["source"], command["key"]
-        trip = command["trip"]
-        if trips.setdefault(key, trip) != trip:
-            rejected[key] = "conflicting_key"
-        elif reason := _reason(case, key[0], trip):
-            rejected.setdefault(key, reason)
+class Admissions:
+    """Accept submissions between movements. This road reports no arrivals."""
 
-    def priority(key: Key):
-        return trips[key]["desired_departure_time"], key
+    def __init__(self, case: dict) -> None:
+        _validate_context(case)
+        self.case = case
+        self.now = 0
+        self.trips: dict[Key, dict] = {}
+        self.settled: set[Key] = set()
+        self.rejected: dict[Key, str] = {}
+        self.assigned: dict[Key, str] = {}
+        self.claimed: set[str] = set()
+        self.admitted: dict[Key, int] = {}
 
-    ordered = sorted(trips, key=priority)
-    assigned: dict[Key, str] = {}
-    claimed: set[str] = set()
-    admitted: dict[Key, int] = {}
-    snapshots = []
-    for now, step in enumerate(case["steps"]):
-        if not _step(step["at"]) or now != step["at"]:
-            raise ValueError("Expected consecutive movement indices from zero")
-        if not isinstance(step["blocked"], list) or not all(
-            map(_token, step["blocked"])
-        ):
+    def submit(self, commands: list[dict]) -> None:
+        """Take one call whole, or raise ValueError and change nothing."""
+        for command in commands:
+            _validate(command)
+            key, trip = (command["source"], command["key"]), command["trip"]
+            if key in self.settled:
+                # A conflict stays rejected whichever version is retried.
+                conflict = self.rejected.get(key) == "conflicting_key"
+                if not conflict and self.trips[key] != trip:
+                    raise ValueError(f"{key} was submitted with different details")
+            elif trip["desired_departure_time"] < self.now:
+                raise ValueError(f"{key} asks to depart before movement {self.now}")
+        for command in commands:
+            key, trip = (command["source"], command["key"]), command["trip"]
+            if key in self.settled:
+                continue
+            if self.trips.setdefault(key, trip) != trip:
+                self.rejected[key] = "conflicting_key"
+            elif reason := _reason(self.case, key[0], trip):
+                self.rejected.setdefault(key, reason)
+
+    def advance(self, blocked: list[str]) -> list[dict]:
+        if not isinstance(blocked, list) or not all(map(_token, blocked)):
             raise ValueError("Invalid blocked origins")
-        unavailable = set(step["blocked"])
-        if unavailable.difference(case["origins"]):
+        unavailable = set(blocked)
+        if unavailable.difference(self.case["origins"]):
             raise ValueError("Unknown blocked origin")
-        for key in ordered:
-            trip = trips[key]
+        now, self.now = self.now, self.now + 1
+        self.settled.update(self.trips)
+
+        def priority(key: Key):
+            return self.trips[key]["desired_departure_time"], key
+
+        for key in sorted(self.trips, key=priority):
+            trip = self.trips[key]
             if trip["desired_departure_time"] > now:
                 break
-            if key in rejected or key in admitted:
+            if key in self.rejected or key in self.admitted:
                 continue
-            if key not in assigned:
+            if key not in self.assigned:
                 vehicle = trip["vehicle_id"] or entity_id(
-                    case["seed"],
+                    self.case["seed"],
                     "vehicle",
                     ("vehicle-trip-v1", *key),
-                    world=case["world"],
+                    world=self.case["world"],
                 )
                 people = trip["traveler_ids"]
                 if (
-                    vehicle in claimed
-                    or not claimed.isdisjoint(people)
-                    or (trip["vehicle_id"] is None and vehicle in case["vehicles"])
+                    vehicle in self.claimed
+                    or not self.claimed.isdisjoint(people)
+                    or (trip["vehicle_id"] is None and vehicle in self.case["vehicles"])
                 ):
-                    rejected[key] = "identity_conflict"
+                    self.rejected[key] = "identity_conflict"
                     continue
-                assigned[key] = vehicle
-                claimed.update([vehicle, *people])
+                self.assigned[key] = vehicle
+                self.claimed.update([vehicle, *people])
             if trip["origin"] not in unavailable:
-                admitted[key] = now
+                self.admitted[key] = now
                 unavailable.add(trip["origin"])
-        snapshots.append(
-            [
-                _snapshot(
-                    key,
-                    trips[key],
-                    now,
-                    rejected.get(key),
-                    assigned.get(key),
-                    admitted.get(key),
-                )
-                for key in sorted(trips)
-            ]
-        )
-    return snapshots
+        return [
+            _snapshot(
+                key,
+                self.trips[key],
+                now,
+                self.rejected.get(key),
+                self.assigned.get(key),
+                self.admitted.get(key),
+            )
+            for key in sorted(self.trips)
+        ]
+
+
+def _steps(case: dict) -> list[dict]:
+    for now, step in enumerate(case["steps"]):
+        if not _step(step["at"]) or now != step["at"]:
+            raise ValueError("Expected consecutive movement indices from zero")
+    return case["steps"]
+
+
+def evaluate(case: dict) -> list[list[dict]]:
+    """Read one closed batch. Expected outcomes never feed admission."""
+    batch = Admissions(case)
+    batch.submit(case["commands"])
+    return [batch.advance(step["blocked"]) for step in _steps(case)]
+
+
+def _compare(step: dict, actual: list[dict]) -> None:
+    if json_bytes(step["expected"]) != json_bytes(actual):
+        raise ValueError(f"Outcome mismatch at movement {step['at']}: {actual}")
 
 
 def verify(case: dict) -> None:
     for step, actual in zip(case["steps"], evaluate(case), strict=True):
-        if json_bytes(step["expected"]) != json_bytes(actual):
-            raise ValueError(f"Outcome mismatch at movement {step['at']}: {actual}")
+        _compare(step, actual)
+
+
+def verify_open_run(case: dict) -> None:
+    """Make every call before its movement, then compare the snapshots."""
+    run = Admissions(case)
+    for step in _steps(case):
+        for call in step["calls"]:
+            try:
+                run.submit(call["commands"])
+                refused = False
+            except ValueError:
+                refused = True
+            if refused != call["refused"]:
+                raise ValueError(f"Call mismatch at movement {step['at']}: {call}")
+        _compare(step, run.advance(step["blocked"]))
 
 
 if __name__ == "__main__":
@@ -234,3 +280,6 @@ if __name__ == "__main__":
                 f"{step['at']:>4}  {name:<10}  {row['status']:<9}  "
                 f"{actual:>6}  {delay:>5}  {row['reason'] or ''}".rstrip()
             )
+    open_run = load(OPEN_RUN)
+    verify_open_run(open_run)
+    print(f"Open run: all {len(open_run['steps'])} movements matched.")

@@ -39,11 +39,16 @@ defines the terms.
    with `SimulationRun::new(&network, rules, seed)`. The `RunRules` name the
    world and the accepted sources, vehicle types, vehicles and travelers.
    Several runs can borrow the same network.
-3. Hand it trips with `submit`, in one call or several, before the first
-   movement. Together they form VehicleTrip v1's [one closed batch](vehicle-trip.md#resolve-one-closed-batch).
-   The first movement closes it, and a later `submit` is refused.
+3. Hand it trips with `submit`, before the first movement or between any two
+   movements. They take effect at the next movement, in one call or several.
+   The rules for [an open run](vehicle-trip.md#keep-a-run-open) cover
+   retries, changed versions and departure times that have passed.
 4. Call `advance` for each movement and read `outcomes`. The client decides
-   when to stop. The engine decides when it is safe to enter.
+   when to stop. The engine decides when it is safe to enter. `finished`
+   says that no trip is scheduled, waiting or on the road right now. The
+   clock can keep running, and a later trip makes it false again.
+5. Read `submissions` to replay the run. It lists the trips the run was
+   given, rejected ones included, with the movement each group took effect at.
 
 **What a run can move today.** A `RoadNetwork` can describe connected and
 multi-lane roads. In a `SimulationRun` each trip currently follows **one
@@ -57,6 +62,22 @@ and origin are valid, a trip to any other node is rejected as
 `invalid_destination`, even if its vehicle type, vehicle or travelers are
 also invalid. `RoadRun` callers could register a place that
 no link reached and see the later reason instead.
+
+## Submit a trip while the clock is running
+
+A citizen drives to work at 08:00. At 08:05 they decide to fetch a laptop
+from home. No trip home existed when the run started.
+
+```powershell
+cargo run --quiet --frozen -p citiesspire-traffic-sim --example trips_during_a_run
+```
+
+The [client](../crates/citiesspire-traffic-sim/examples/trips_during_a_run.rs)
+makes the citizen's decision and submits the trip. The same car departs
+again at 08:06:00. Its first trip ended at 08:00:58, which released the car
+and the citizen for another one. The client then starts a new run, submits
+the recorded trips before the same movements and compares all 5,760 turns
+byte for byte.
 
 ## Try the generator alone
 
@@ -105,13 +126,15 @@ and free exits. The caller supplies a length in millimeters for each link.
 The engine shares [braking and following rules](../crates/citiesspire-traffic-sim/src/motion.rs)
 with the bridge. It stages each movement, reports creation separately
 from admission and removes a vehicle after its rear clears. One entry can
-admit at most one vehicle per movement. Trips retain their identity claims
-for this closed batch. The command-line example caps input at 256 proposals
-and execution at 3,600 steps. It fails if trips remain unfinished.
+admit at most one vehicle per movement. A trip claims its vehicle and
+travelers from its desired departure until the vehicle arrives. The
+command-line example caps input at 256 proposals and execution at 3,600
+steps. It fails if trips remain unfinished.
 
-Checkpoints copy the live state, including pending identities and lane
-occupancy. `SimulationRun::restore` resumes one as a new run in the same
-process, with a new run ID. It refuses a different road network.
+Checkpoints copy the live state, including pending identities, lane
+occupancy and the record of submissions. `SimulationRun::restore` resumes
+one as a new run in the same process, with a new run ID. It refuses a
+different road network.
 This small case tests producer and worker independence. It provides no
 durable checkpoint format, traffic on connected roads, inter-worker merge or
 large-network performance guarantee.
@@ -194,12 +217,9 @@ generate both views with 42. Never resubmit the committed view as demand.
 ## What could come next
 
 Deciding to travel happens outside the engine. **The engine's job starts
-when it is handed a trip.** Two further steps are unscheduled and need
+when it is handed a trip.** One further step is unscheduled and needs
 Terry's direction.
 
 - **#0141 · Move the bridge onto these types.** `SimulationRun` would first need
   connected links, several lanes, merges and lane changes. The accepted
   recordings give us a day to compare against.
-- **#0142 · Accept trips after the clock starts.** VehicleTrip v1 closes its batch
-  before movement 0. Later submissions need a contract change that says
-  when a new trip takes effect, so that replay stays exact.

@@ -12,7 +12,14 @@ from day_demand import DemandSample, Request
 from native_day_reference import STEPS
 from native_demand_reference import reference
 from sim_identity import json_bytes
-from vehicle_trip_contract import FIXTURE, evaluate, load, verify
+from vehicle_trip_contract import (
+    FIXTURE,
+    OPEN_RUN,
+    evaluate,
+    load,
+    verify,
+    verify_open_run,
+)
 
 
 class TripTests(unittest.TestCase):
@@ -36,6 +43,50 @@ class TripTests(unittest.TestCase):
             outcomes = evaluate(self.case | {"commands": list(batch)})[0]
             self.assertEqual(len(outcomes), 1)
             self.assertEqual(outcomes[0]["reason"], "conflicting_key")
+
+    def test_open_run_calls_and_snapshots(self):
+        verify_open_run(load(OPEN_RUN))
+        case = load(OPEN_RUN)
+        case["steps"][2]["expected"][2]["status"] = "scheduled"
+        with self.assertRaisesRegex(ValueError, "Outcome mismatch at movement 2"):
+            verify_open_run(case)
+        # Each expected refusal has to happen, and nothing else may be refused.
+        for step, calls in enumerate(s["calls"] for s in load(OPEN_RUN)["steps"]):
+            for i in range(len(calls)):
+                case = load(OPEN_RUN)
+                call = case["steps"][step]["calls"][i]
+                call["refused"] = not call["refused"]
+                with self.assertRaisesRegex(ValueError, "Call mismatch"):
+                    verify_open_run(case)
+
+    def test_open_run_ignores_order_and_division_between_movements(self):
+        def merged(calls):
+            accepted = [
+                c for call in calls if not call["refused"] for c in call["commands"]
+            ]
+            return [{"refused": False, "commands": accepted}]
+
+        def split(calls):
+            return [
+                {"refused": call["refused"], "commands": part}
+                for call in calls
+                for part in (
+                    [call["commands"]]
+                    if call["refused"]
+                    else [[command] for command in call["commands"]]
+                )
+            ]
+
+        def backwards(calls):
+            return [
+                call | {"commands": call["commands"][::-1]} for call in split(calls)
+            ][::-1]
+
+        for arrange in (merged, split, backwards):
+            case = load(OPEN_RUN)
+            for step in case["steps"]:
+                step["calls"] = arrange(step["calls"])
+            verify_open_run(case)
 
     def test_waiting_claims_identity_and_earlier_time_beats_key(self):
         early = deepcopy(self.clinic)

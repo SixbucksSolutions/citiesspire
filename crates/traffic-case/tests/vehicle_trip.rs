@@ -1,7 +1,7 @@
 //! An independent Rust consumer of the shared v1 approval vectors.
 #![forbid(unsafe_code)]
 use citiesspire_traffic_sim::{
-    TripProposal,
+    Lane, Link, Node, RoadNetwork, RunRules, SimulationRun, TripProposal,
     admission::{AdmissionBatch, Scenario, Status},
 };
 use serde_json::{Value, json};
@@ -10,6 +10,8 @@ use traffic_case::input::parse;
 use traffic_case::workday;
 
 const CASE: &[u8] = include_bytes!("../../../prototypes/milestones/fixtures/vehicle-trip/v1.json");
+const OPEN_RUN: &[u8] =
+    include_bytes!("../../../prototypes/milestones/fixtures/vehicle-trip/open-run-v1.json");
 const BRIDGE: &[u8] =
     include_bytes!("../../../prototypes/milestones/fixtures/vehicle-trip/bridge-v1.json");
 
@@ -27,13 +29,16 @@ fn inputs(case: &Value) -> TestResult<(Scenario, Vec<TripProposal>)> {
         vehicles: serde_json::from_value(case["vehicles"].clone())?,
         travelers: serde_json::from_value(case["travelers"].clone())?,
     };
-    let commands = case["commands"]
+    Ok((scenario, proposals(case)?))
+}
+
+fn proposals(value: &Value) -> TestResult<Vec<TripProposal>> {
+    Ok(value["commands"]
         .as_array()
         .ok_or("Missing commands")?
         .iter()
         .map(TripProposal::from_value)
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok((scenario, commands))
+        .collect::<Result<_, _>>()?)
 }
 
 #[test]
@@ -58,6 +63,64 @@ fn every_outcome_matches_the_portable_vectors_in_either_order() -> TestResult {
             );
         }
         requests.reverse();
+    }
+    Ok(())
+}
+
+/// The run decides for itself when an entry is occupied. At movement 2 the
+/// first school car still blocks Oak, as the vectors say.
+#[test]
+fn an_open_run_matches_the_portable_vectors_however_calls_are_divided() -> TestResult {
+    let case = parse(OPEN_RUN)?;
+    let node = |key: &str| Node { key: key.into() };
+    let road = |key: &str, from: &str, to: &str| Link {
+        key: key.into(),
+        from: from.into(),
+        to: to.into(),
+        length_mm: 30_000,
+        lanes: Lane::numbered(1),
+    };
+    let network = RoadNetwork::new(
+        ["oak.entry", "elm.entry", "campus.exit", "hospital.exit"]
+            .map(node)
+            .into(),
+        vec![
+            road("oak", "oak.entry", "campus.exit"),
+            road("elm", "elm.entry", "hospital.exit"),
+        ],
+    )?;
+    // As written, then one trip per accepted call from the last to the first.
+    for reversed_singles in [false, true] {
+        let rules = RunRules {
+            world: serde_json::from_value(case["world"].clone())?,
+            sources: serde_json::from_value(case["sources"].clone())?,
+            vehicle_types: serde_json::from_value(case["vehicle_types"].clone())?,
+            vehicles: serde_json::from_value(case["vehicles"].clone())?,
+            travelers: serde_json::from_value(case["travelers"].clone())?,
+        };
+        let seed = case["seed"].as_i64().ok_or("Missing seed")?;
+        let mut run = SimulationRun::new(&network, rules, seed)?;
+        for step in case["steps"].as_array().ok_or("Missing steps")? {
+            let mut calls = vec![];
+            for call in step["calls"].as_array().ok_or("Missing calls")? {
+                let refused = call["refused"].as_bool().ok_or("Missing refused")?;
+                let trips = proposals(call)?;
+                if reversed_singles && !refused {
+                    calls.extend(trips.into_iter().map(|trip| (vec![trip], refused)));
+                } else {
+                    calls.push((trips, refused));
+                }
+            }
+            if reversed_singles {
+                calls.reverse();
+            }
+            for (trips, refused) in calls {
+                assert_eq!(run.submit(trips.clone()).is_err(), refused, "{trips:?}");
+            }
+            let turn = run.advance(1)?;
+            assert_eq!(turn["step"], step["at"]);
+            assert_eq!(turn["outcomes"], step["expected"]);
+        }
     }
     Ok(())
 }

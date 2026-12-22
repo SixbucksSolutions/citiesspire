@@ -1,4 +1,5 @@
-//! Engine side of the closed-batch VehicleTrip contract. See docs/vehicle-trip.md.
+//! Engine side of the VehicleTrip contract. See docs/vehicle-trip.md.
+//! An [`AdmissionBatch`] on its own is the closed batch. A run keeps one open.
 //! The example entry rule grants one vehicle per open origin per movement.
 //! Logical identity is claimed at the desired time, even when entry must wait.
 use crate::{TripKey, TripProposal, VehicleTrip, identity::entity_id};
@@ -122,15 +123,19 @@ struct Record {
 }
 
 /// Each entry references its immutable request. Only the engine owns mutable state.
-/// A source key identifies a single trip for the lifetime of this batch.
+/// A source key identifies a single trip for the lifetime of this value.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AdmissionBatch {
     scenario: Scenario,
     records: BTreeMap<TripKey, Record>,
+    /// Keys first submitted since the last movement. They can still conflict,
+    /// and no outcome reports them yet. Every other key is settled.
+    fresh: BTreeSet<TripKey>,
     /// Scheduled trips by desired departure time, then key.
     due: BTreeSet<(u32, TripKey)>,
     queues: BTreeMap<String, VecDeque<(u32, TripKey)>>,
-    claimed: BTreeSet<String>,
+    /// Each claimed vehicle and traveler, with the trip that holds it.
+    claims: BTreeMap<String, TripKey>,
     next: Option<u32>,
 }
 
@@ -146,67 +151,102 @@ impl AdmissionBatch {
         Ok(batch)
     }
 
-    /// An empty batch, still open for submissions until the first movement.
+    /// An empty batch, open for submissions between movements.
     pub(crate) fn open(scenario: Scenario) -> Result<Self, String> {
         scenario.validate()?;
         Ok(Self {
             scenario,
             records: BTreeMap::new(),
+            fresh: BTreeSet::new(),
             due: BTreeSet::new(),
-            claimed: BTreeSet::new(),
+            claims: BTreeMap::new(),
             queues: BTreeMap::new(),
             next: Some(0),
         })
     }
 
-    /// Add proposals before the first movement closes the batch. However they
-    /// are divided or ordered, the same proposals leave the same batch. An
-    /// error changes nothing. A known destination still has to be reachable
-    /// from the requested entry, which `connected` decides.
+    /// Add proposals that take effect at the next movement. However they are
+    /// divided or ordered between two movements, the same proposals leave the
+    /// same state. An error changes nothing. A known destination still has to
+    /// be reachable from the requested entry, which `connected` decides.
+    ///
+    /// Returns the proposals that changed something. That leaves out exact
+    /// retries and further versions of a key that already conflicts.
     pub(crate) fn submit(
         &mut self,
         proposals: impl IntoIterator<Item = TripProposal>,
         connected: impl Fn(&VehicleTrip) -> bool,
-    ) -> Result<(), String> {
-        if self.next != Some(0) {
-            return Err("Trips must be submitted before the first movement".into());
-        }
+    ) -> Result<Vec<TripProposal>, String> {
         let proposals: Vec<_> = proposals.into_iter().collect();
         for proposal in &proposals {
             proposal.validate()?;
+            self.check_time_and_version(proposal)?;
         }
-        for TripProposal { id, trip } in proposals {
-            match self.records.entry(id) {
+        let mut changed = Vec::new();
+        for proposal in proposals {
+            let TripProposal { id, trip } = &proposal;
+            match self.records.entry(id.clone()) {
                 Entry::Occupied(mut e) => {
-                    if e.get().trip.as_ref() != Some(&trip) {
-                        if let Some(prior) = &e.get().trip {
-                            self.due
-                                .remove(&(prior.desired_departure_time, e.key().clone()));
-                        }
-                        e.insert(Record {
-                            trip: None,
-                            vehicle: None,
-                            status: Status::Rejected("conflicting_key"),
-                        });
-                    }
+                    // A retry, or a key that already conflicts. The check above
+                    // leaves nothing else for a settled key.
+                    let Some(prior) = e.get().trip.as_ref().filter(|prior| *prior != trip) else {
+                        continue;
+                    };
+                    self.due.remove(&(prior.desired_departure_time, id.clone()));
+                    e.insert(Record {
+                        trip: None,
+                        vehicle: None,
+                        status: Status::Rejected("conflicting_key"),
+                    });
                 }
                 Entry::Vacant(e) => {
                     let status = self
                         .scenario
-                        .rejection(e.key(), &trip)
-                        .or_else(|| (!connected(&trip)).then_some("invalid_destination"))
+                        .rejection(id, trip)
+                        .or_else(|| (!connected(trip)).then_some("invalid_destination"))
                         .map_or(Status::Scheduled, Status::Rejected);
                     if status == Status::Scheduled {
-                        self.due
-                            .insert((trip.desired_departure_time, e.key().clone()));
+                        self.due.insert((trip.desired_departure_time, id.clone()));
                     }
+                    self.fresh.insert(id.clone());
                     e.insert(Record {
                         vehicle: trip.vehicle_id.clone(),
-                        trip: Some(trip),
+                        trip: Some(trip.clone()),
                         status,
                     });
                 }
             }
+            changed.push(proposal);
+        }
+        Ok(changed)
+    }
+
+    /// The record of a key submitted before an earlier movement, if any.
+    fn settled(&self, id: &TripKey) -> Option<&Record> {
+        self.records.get(id).filter(|_| !self.fresh.contains(id))
+    }
+
+    /// A settled key accepts exact retries only, at any time. A conflict kept
+    /// no version to compare, so any retry of it leaves the rejection standing.
+    /// A new trip cannot ask to depart before the next movement.
+    fn check_time_and_version(&self, proposal: &TripProposal) -> Result<(), String> {
+        let TripProposal { id, trip } = proposal;
+        if let Some(record) = self.settled(id) {
+            return match &record.trip {
+                Some(prior) if prior != trip => Err(format!(
+                    "Trip {}/{} was already submitted with different details",
+                    id.source, id.key
+                )),
+                _ => Ok(()),
+            };
+        }
+        let next = self.next.ok_or("Trip clock exhausted")?;
+        let desired = trip.desired_departure_time;
+        if desired < next {
+            return Err(format!(
+                "Trip {}/{} asks to depart at movement {desired}, before the next movement {next}",
+                id.source, id.key
+            ));
         }
         Ok(())
     }
@@ -214,6 +254,11 @@ impl AdmissionBatch {
     /// The next movement index, or None when the u32 clock is exhausted.
     pub fn next_step(&self) -> Option<u32> {
         self.next
+    }
+
+    #[cfg(test)]
+    pub(crate) fn skip_to(&mut self, step: u32) {
+        self.next = Some(step);
     }
 
     pub(crate) fn seed(&self) -> i64 {
@@ -262,8 +307,9 @@ impl AdmissionBatch {
         self.records.get(id)?.trip.as_ref()
     }
 
+    /// Nothing is unreported, scheduled or waiting.
     pub(crate) fn exhausted(&self) -> bool {
-        self.due.is_empty() && self.queues.values().all(VecDeque::is_empty)
+        self.fresh.is_empty() && self.due.is_empty() && self.queues.values().all(VecDeque::is_empty)
     }
 
     pub(crate) fn advance_when(
@@ -271,6 +317,7 @@ impl AdmissionBatch {
         has_room: impl Fn(&VehicleTrip) -> bool,
     ) -> Result<Vec<TripKey>, String> {
         let now = self.next.ok_or("Trip clock exhausted")?;
+        self.fresh.clear();
         while let Some((at, id)) = self.due.first() {
             if *at > now {
                 break;
@@ -290,13 +337,14 @@ impl AdmissionBatch {
             // Check the whole group before reserving anyone, including when
             // the requested entry cannot open until a later movement.
             if (record.vehicle.is_none() && self.scenario.vehicles.contains_key(&vehicle))
-                || self.claimed.contains(&vehicle)
-                || people.iter().any(|p| self.claimed.contains(p))
+                || self.claims.contains_key(&vehicle)
+                || people.iter().any(|p| self.claims.contains_key(p))
             {
                 record.status = Status::Rejected("identity_conflict");
             } else {
-                self.claimed.insert(vehicle.clone());
-                self.claimed.extend(people.iter().cloned());
+                self.claims.insert(vehicle.clone(), id.clone());
+                self.claims
+                    .extend(people.iter().map(|p| (p.clone(), id.clone())));
                 record.vehicle = Some(vehicle);
                 record.status = Status::Waiting;
                 self.queues
@@ -331,11 +379,26 @@ impl AdmissionBatch {
         Ok(granted)
     }
 
-    /// Read the latest committed movement. Nothing is emitted before step zero.
+    /// An arrival ends the vehicle's trip. Free the vehicle and its travelers
+    /// for trips that come due at a later movement.
+    pub(crate) fn release(&mut self, vehicle: &str) -> Result<(), String> {
+        let id = self.claims.remove(vehicle).ok_or("Missing vehicle claim")?;
+        let record = self.records.get(&id).ok_or("Missing arrived trip")?;
+        for person in record.trip.iter().flat_map(|trip| &trip.traveler_ids) {
+            self.claims.remove(person);
+        }
+        Ok(())
+    }
+
+    /// Read the latest committed movement. A trip first appears once the
+    /// movement after its submission has committed.
     pub fn outcomes(&self) -> impl Iterator<Item = Outcome> + '_ {
         let at = self.next.map_or(Some(u32::MAX), |step| step.checked_sub(1));
         self.records.iter().filter_map(move |(id, record)| {
             let observed_at = at?;
+            if self.fresh.contains(id) {
+                return None;
+            }
             let rejected = matches!(record.status, Status::Rejected(_));
             Some(Outcome {
                 id: id.clone(),

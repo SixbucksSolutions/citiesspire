@@ -7,7 +7,8 @@ enters immediately. The other waits a second. A planner needs both trips
 even if the recording ends before the second car gets in.
 
 **Scope of #0134.** This is a portable contract with a small executable
-example for one closed batch of proposals. The [engine and generator
+example for one closed batch of proposals. #0142 added [open runs](#keep-a-run-open),
+which accept trips while the clock is running. The [engine and generator
 walkthrough](independent-traffic.md) demonstrates the interface on direct
 links and with the [accepted workday](full-day.md) inputs. The contract
 defines neither a transport nor a production road model. See
@@ -79,7 +80,8 @@ enters. The following rules give the expected results for the
    preserving array order. If any differ, reject the whole key as
    `conflicting_key`. No variant wins. Equal trips under different keys
    remain distinct. Closing the batch freezes these inputs. This example
-   has no later submission phase or amendment operation.
+   has no later submission phase or amendment operation. An
+   [open run](#keep-a-run-open) has the former.
 2. Check the remaining keys against the scenario in the order below.
    Keep the first applicable reason. A semantic rejection affects just
    that key. Other proposals can proceed.
@@ -121,6 +123,89 @@ The example snapshots report the resolved identities. They omit the
 separate creation records a recording engine keeps. For example, a
 new vehicle due at movement 3 with two steps per second is created at
 tick 1, substep 1, even if it enters at movement 4.
+
+## Keep a run open
+
+At 08:00 nobody knows that a citizen will leave work early. An **open run**
+accepts proposals between any two movements, so the producer can submit
+that trip when the citizen decides on it. The proposal record is still v1.
+Trips submitted before movement 0 follow every rule above. The rules
+below extend them to later movements and to vehicles that arrive.
+
+1. A trip submitted before movement **n** takes effect at movement **n**.
+   All proposals submitted between two consecutive movements form one
+   group. The engine MUST resolve the group as it resolves a closed batch.
+   Delivery order and the division into calls MUST NOT affect the result.
+   Two versions of a new key in one group reject the key as `conflicting_key`.
+2. Movement **n** settles the keys in its group. Later, an identical
+   proposal is a retry and MUST change nothing, even if the trip has
+   already departed or been rejected. A different version of a settled
+   key MUST be refused with an error. A key settled as `conflicting_key`
+   has no version to compare. Any well-formed retry of it changes nothing
+   and the rejection stands.
+3. A new trip MUST NOT ask to depart before movement **n**. Refuse it with
+   an error naming the trip. The engine did not know about the trip at that
+   time, so any delay it reported would be invented. Departing at **n** is
+   allowed.
+4. Each call is atomic. If any proposal in it is malformed or refused under
+   rules 2 or 3, the engine MUST leave the run as it was, including the
+   good proposals in that call. A semantic rejection such as `invalid_origin`
+   is an outcome, never an error.
+5. An outcome first appears in the snapshot after movement **n**. Until
+   then no movement has considered the trip.
+6. The clock can keep advancing with no trips at all.
+7. When a vehicle arrives, release its claim and the claims of its
+   travelers at the end of that movement. Another trip can claim them from
+   the next movement on. A trip that comes due earlier is still rejected as
+   `identity_conflict`. This also applies to trips submitted before
+   movement 0. The outcome of the finished trip stays the same.
+
+A trip in a group can never be due before one that is already waiting, by
+rule 3. Earlier demand therefore still goes first at each entry.
+
+**Record the inputs.** Submissions during a run are inputs to the
+simulation. The engine MUST record each proposal that changed the run with
+the movement it took effect at. A new run with the same scenario and seed,
+given that record at the same movements, MUST produce identical turns. The
+record leaves out retries that changed nothing, because replay does not
+need them.
+
+**Limits.** An open run cannot amend or cancel a trip. Use a new key for a
+new plan. The engine does not check where a vehicle or traveler is. A
+traveler may have walked somewhere, which this contract does not describe.
+If a car arrived at work and its next trip starts at home, the engine does
+not report the mistake. The scenario still registers every existing vehicle
+and traveler at the start. A trip cannot refer to a vehicle the engine
+created for an earlier trip.
+
+### Example · Three movements with late submissions
+
+The [open-run fixture](../prototypes/milestones/fixtures/vehicle-trip/open-run-v1.json)
+starts with one trip. Each step lists its `calls` in order, before the
+movement `at`. `refused` says whether that call MUST return an error. There
+are twelve movements per second.
+
+| Before movement | Submitted | Result |
+| --- | --- | --- |
+| 0 | school / a, departing at 0 | Admitted at 0. |
+| 1 | school / a again, unchanged | A retry. Nothing changes, although movement 0 is over. |
+| 1 | clinic / a, departing at 1 | Admitted at 1, delay 0. |
+| 1 | school / c as a car, then school / c as a truck in another call | Same group, so both versions are rejected as `conflicting_key`. |
+| 1 | school / late, departing at 0 | Error. The next movement is 1. School / d in the same call is not accepted either. |
+| 1 | school / a, departing at 1 instead of 0 | Error. Movement 0 settled school / a. School / d in the same call is not accepted either. |
+| 1 | school / b, departing at 2 | Scheduled. |
+| 2 | school / a, school / b and the car version of school / c, all unchanged | Retries. School / c stays rejected. |
+| 2 | school / b, departing at 3 instead of 2 | Error. Movement 1 settled school / b, although it has not departed. |
+
+At movement 2 the first school car still occupies Oak, so school / b
+waits. Four keys have outcomes. School / d and school / late have none.
+Reversing or dividing the accepted calls before one movement leaves every
+expected snapshot identical. The fixture covers rules 1 to 5. It has no
+arrivals. The [Rust tests](../crates/citiesspire-traffic-sim/tests/trips_during_a_run.rs)
+cover rules 6 and 7 and replay from the record.
+
+For rule 7, suppose a car's last movement is 20. A trip back in the same car
+is rejected if it is due at 20 and can depart at 21.
 
 ## Read an outcome
 
@@ -164,10 +249,11 @@ The retry of school / a adds no car. Clinic / a keeps the van and both
 travelers. School / b waits **(2 − 0) / 2 = 1 second**. The example
 measures no arrivals, traffic capacity or real-world delays.
 
-Run the reference with Python 3.15 from the repository root. The
-[Rust proposal binding](../crates/citiesspire-traffic-trip/src/lib.rs) and
+Run the reference with Python 3.15 from the repository root. It checks the
+closed batch and the [open run](#example--three-movements-with-late-submissions).
+The [Rust proposal binding](../crates/citiesspire-traffic-trip/src/lib.rs) and
 [engine admission example](../crates/citiesspire-traffic-sim/src/admission.rs)
-read the same data independently.
+read the same data independently. A Rust `SimulationRun` replays the open run.
 
 ```powershell
 python -B prototypes/milestones/vehicle_trip_contract.py

@@ -90,6 +90,14 @@ impl Traffic {
     }
 }
 
+/// Trips that took effect at one movement, as recorded by a run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Submission {
+    /// The movement they were submitted before.
+    pub at: u32,
+    pub trips: Vec<TripProposal>,
+}
+
 /// Everything a movement can change. `traffic` is parallel to the run's links.
 #[derive(Clone, Debug)]
 struct State {
@@ -98,12 +106,14 @@ struct State {
 }
 
 /// An immutable in-process snapshot. Includes pending requests, reservations,
-/// positions, identities, time, the seed and the rules. It names the network
-/// it needs, and captures neither the worker layout nor the run's ID.
+/// positions, identities, time, the seed, the rules and the record of
+/// submissions. It names the network it needs, and captures neither the
+/// worker layout nor the run's ID.
 #[derive(Clone, Debug)]
 pub struct Checkpoint {
     network: String,
     state: State,
+    submissions: Vec<Submission>,
 }
 
 /// One execution on a [`RoadNetwork`], with exactly one seed. The run holds
@@ -118,6 +128,8 @@ pub struct SimulationRun<'net> {
     links: Vec<&'net Link>,
     by_origin: BTreeMap<&'net str, usize>,
     state: State,
+    /// Kept out of `state`, which every movement copies.
+    submissions: Vec<Submission>,
 }
 
 impl<'net> SimulationRun<'net> {
@@ -153,6 +165,7 @@ impl<'net> SimulationRun<'net> {
                 admissions,
                 traffic,
             },
+            submissions: Vec::new(),
         })
     }
 
@@ -171,23 +184,56 @@ impl<'net> SimulationRun<'net> {
         self.network
     }
 
-    /// Hand the run trips before its first movement, all at once or in parts.
-    /// Neither the parts nor their order affects the result. An error leaves
-    /// the run unchanged. A trip the run cannot serve is not an error: read
-    /// its rejection in [`Self::outcomes`].
+    /// Hand the run trips at any time between movements, all at once or in
+    /// parts. They take effect at the next movement. Between two movements,
+    /// neither the parts nor their order affects the result.
+    ///
+    /// Submitting an identical trip again changes nothing, even after it has
+    /// departed. An error also changes nothing. It reports a malformed trip, a
+    /// new trip that asks to depart before [`Self::next_step`], or a changed
+    /// version of a trip submitted before an earlier movement. A trip the run
+    /// cannot serve is not an error: read its rejection in [`Self::outcomes`].
     pub fn submit(&mut self, trips: impl IntoIterator<Item = TripProposal>) -> Result<(), String> {
         let (links, by_origin) = (&self.links, &self.by_origin);
-        self.state.admissions.submit(trips, |trip| {
+        let next = self.next_step();
+        let changed = self.state.admissions.submit(trips, |trip| {
             by_origin
                 .get(trip.origin.as_str())
                 .is_some_and(|&i| links[i].to == trip.destination)
-        })
+        })?;
+        if let Some(at) = next
+            && !changed.is_empty()
+        {
+            match self.submissions.last_mut() {
+                Some(last) if last.at == at => last.trips.extend(changed),
+                _ => self.submissions.push(Submission { at, trips: changed }),
+            }
+        }
+        Ok(())
+    }
+
+    /// Every submitted trip that changed this run, grouped by movement in
+    /// ascending order. Submit each group before the same movement of a fresh
+    /// run on the same network, rules and seed, and its turns are identical.
+    ///
+    /// Includes rejected trips and the versions that made a key conflict.
+    /// Retries that changed nothing are left out. A restored run keeps the
+    /// record from the start of the original.
+    pub fn submissions(&self) -> &[Submission] {
+        &self.submissions
+    }
+
+    /// The movement the next [`Self::advance`] performs, and the earliest
+    /// departure a new trip can ask for. None when the clock is exhausted.
+    pub fn next_step(&self) -> Option<u32> {
+        self.state.admissions.next_step()
     }
 
     pub fn checkpoint(&self) -> Checkpoint {
         Checkpoint {
             network: self.network.id().to_owned(),
             state: self.state.clone(),
+            submissions: self.submissions.clone(),
         }
     }
 
@@ -208,6 +254,7 @@ impl<'net> SimulationRun<'net> {
             links,
             by_origin,
             state: checkpoint.state,
+            submissions: checkpoint.submissions,
         })
     }
 
@@ -219,18 +266,22 @@ impl<'net> SimulationRun<'net> {
         self.state.admissions.trip(id)
     }
 
-    /// The initial step also reports invalid submissions, even if none can move.
+    /// True when no trip is scheduled, waiting or on the road right now. The
+    /// clock can keep running, and a later trip makes this false again. A new
+    /// submission counts until a movement reports it, even if it is invalid.
+    /// For the same reason, a run is never finished before its first movement.
     pub fn finished(&self) -> bool {
-        self.state.admissions.next_step() != Some(0)
+        self.next_step() != Some(0)
             && self.state.admissions.exhausted()
             && self.state.traffic.iter().all(|t| t.bodies.is_empty())
     }
 
     /// Advance a movement with one or two workers. Both schedules consume
     /// the same admitted vehicles and collect observations in origin order.
+    /// An empty road is no obstacle. Only an exhausted clock stops a run.
     pub fn advance(&mut self, workers: usize) -> Result<Value, String> {
-        if !matches!(workers, 1 | 2) || self.finished() {
-            return Err("Expected an unfinished run and one or two workers".into());
+        if !matches!(workers, 1 | 2) {
+            return Err("Expected one or two workers".into());
         }
         // This small reference run stages a whole movement. A failed worker
         // cannot leave admissions or one link committed ahead of the other.
@@ -271,6 +322,11 @@ impl<'net> SimulationRun<'net> {
         } else {
             advance(&self.links, traffic)
         };
+        // The movement is over. A trip due at the next one can use whoever
+        // arrived, and a trip due at this one was already refused.
+        for vehicle in &arrivals {
+            admissions.release(vehicle)?;
+        }
         let vehicles: Vec<_> = self
             .links
             .iter()
@@ -333,4 +389,57 @@ fn supported(network: &RoadNetwork) -> Result<Origins<'_>, String> {
         ));
     }
     Ok((links, by_origin))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Lane, Node};
+
+    #[test]
+    fn an_exhausted_clock_refuses_movements_and_new_trips_cleanly() -> Result<(), String> {
+        let network = RoadNetwork::new(
+            ["home", "work"].map(|key| Node { key: key.into() }).into(),
+            vec![Link {
+                key: "oak".into(),
+                from: "home".into(),
+                to: "work".into(),
+                length_mm: 30_000,
+                lanes: Lane::numbered(1),
+            }],
+        )?;
+        let rules = RunRules {
+            world: "sample".into(),
+            sources: ["residents".into()].into(),
+            vehicle_types: ["car".into()].into(),
+            vehicles: BTreeMap::new(),
+            travelers: BTreeSet::new(),
+        };
+        let trip = |key: &str| TripProposal {
+            id: TripKey {
+                source: "residents".into(),
+                key: key.into(),
+            },
+            trip: VehicleTrip {
+                origin: "home".into(),
+                destination: "work".into(),
+                desired_departure_time: u32::MAX,
+                vehicle_type: "car".into(),
+                vehicle_id: None,
+                traveler_ids: vec![],
+            },
+        };
+        let mut run = SimulationRun::new(&network, rules, 42)?;
+        run.state.admissions.skip_to(u32::MAX);
+        run.submit([trip("a")])?;
+        assert_eq!(run.advance(1)?["step"], u32::MAX);
+        assert_eq!(run.next_step(), None);
+        let before = format!("{run:?}");
+        let exhausted = "Trip clock exhausted";
+        assert_eq!(run.advance(1), Err(exhausted.into()));
+        assert_eq!(run.submit([trip("a"), trip("b")]), Err(exhausted.into()));
+        run.submit([trip("a")])?;
+        assert_eq!(format!("{run:?}"), before);
+        Ok(())
+    }
 }

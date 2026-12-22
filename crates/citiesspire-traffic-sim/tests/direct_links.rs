@@ -403,8 +403,6 @@ fn a_failed_submission_leaves_the_run_unchanged() -> TestResult {
     );
     let turn = run.advance(1)?;
     assert_eq!(turn["outcomes"].as_array().map(Vec::len), Some(1));
-    // VehicleTrip v1 closes its batch at the first movement.
-    assert!(run.submit([trip("c", "car", 9)]).is_err());
     assert_eq!(run.outcomes().count(), 1);
     Ok(())
 }
