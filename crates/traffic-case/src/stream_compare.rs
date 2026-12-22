@@ -1,4 +1,5 @@
 //! Bounded, byte-exact comparison of native canonical turn streams.
+use crate::identity::DifferenceId;
 use serde_core::Deserializer;
 use serde_json::{Value, json};
 use std::fs::File;
@@ -173,7 +174,7 @@ fn compare_range(
                 }
             }
         }
-        let folder = directory.join(format!("difference_{}", uuid::Uuid::now_v7()));
+        let folder = directory.join(DifferenceId::now().to_string());
         std::fs::create_dir(&folder).map_err(|e| format!("Create evidence directory: {e}"))?;
         report["first"]["evidence"] = json!(folder.to_string_lossy());
         write_new(&folder.join("expected.jsonl"), &a)?;

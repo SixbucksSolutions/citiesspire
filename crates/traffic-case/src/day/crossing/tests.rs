@@ -1,21 +1,21 @@
 use super::*;
-use crate::{day::demand, identity::entity_id};
+use crate::day::demand;
 use citiesspire_traffic_sim::motion::{BRAKE, GAP, length, top_speed};
-use serde_json::json;
+use citiesspire_traffic_sim::{TravelerId, VehicleId};
 
 type Test = Result<(), String>;
 
 /// A trip with valid identities, since the run checks them.
 pub(in crate::day) fn event(side: usize, slot: u32, second: u32, truck: bool) -> DemandEvent {
     let direction = workday::DIRECTIONS[side];
-    let id = |kind| entity_id(SEED, "test", kind, &json!([direction, slot]));
+    let name = format!("{direction}.{slot}");
     DemandEvent {
         slot,
         second,
         direction,
         truck,
-        vehicle: id("vehicle").and_then(|id| id.parse()).expect("valid key"),
-        driver: id("citizen").and_then(|id| id.parse()).expect("valid key"),
+        vehicle: VehicleId::named("test", &name),
+        driver: TravelerId::named("test", &name),
     }
 }
 
@@ -51,7 +51,7 @@ fn the_deck_is_three_five_lane_links_each_way() -> Test {
     for side in workday::DIRECTIONS {
         for (part, meters) in [(1, 3_040), (2, 1_120), (3, 3_040)] {
             let key = format!("{side}.deck.part.{part}");
-            let link = roads.links().iter().find(|l| l.key == key);
+            let link = roads.links().iter().find(|l| l.label() == key);
             let link = link.ok_or("Missing deck link")?;
             assert_eq!((link.lanes.len(), link.length_mm), (5, meters * 1_000));
         }
@@ -62,12 +62,16 @@ fn the_deck_is_three_five_lane_links_each_way() -> Test {
         roads
             .links()
             .iter()
-            .all(|l| l.lanes.len() == if l.key.contains(".deck.") { 5 } else { 1 })
+            .all(|l| l.lanes.len() == if l.label().contains(".deck.") { 5 } else { 1 })
     );
     // The two directions share no lane, and each deck lane sits beside the
     // next one of the same part.
+    let links = roads.links().iter();
+    let names: BTreeMap<_, _> = links.map(|l| (l.id, l.label())).collect();
     for connection in roads.connections() {
-        assert_eq!(connection.from_link[..4], connection.to_link[..4]);
+        let ends = [connection.from_link, connection.to_link];
+        let [from, to] = ends.map(|id| names[&id][..4].to_owned());
+        assert_eq!(from, to);
     }
     Ok(())
 }
@@ -264,7 +268,10 @@ fn a_trip_the_run_refuses_stops_the_study() -> Test {
     let trips = [events(0, 1), vec![]];
     let entrance = &nets[0].links[nets[0].paths[nets[0].route(0)][0]].key;
     let open = roads.connections().iter();
-    let open = open.filter(|c| c.from_link != *entrance).cloned().collect();
+    let open = open
+        .filter(|c| c.from_link != LinkId::named(MAP, entrance))
+        .copied()
+        .collect();
     let roads = RoadNetwork::connected(roads.nodes().to_vec(), roads.links().to_vec(), open)?;
     let mut crossing = Crossing::new(&roads, &nets, &trips, Policy::Mandatory)?;
     let error = crossing.second(&mut <[Batch; 2]>::default(), 1);

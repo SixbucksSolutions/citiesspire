@@ -6,8 +6,8 @@ use super::{Batch, Counts, Network, STEPS};
 use crate::workday::{self, DemandEvent};
 pub(super) use citiesspire_traffic_sim::traffic::{Decision, Event, LaneChange, Pass, Pose};
 use citiesspire_traffic_sim::{
-    Connection, Gate, Lane, Link, Node, Passing, RoadNetwork, RunRules, SimulationRun,
-    admission::Status, traffic::Limit,
+    Connection, Gate, Lane, Link, LinkId, Node, NodeId, Passing, RoadNetwork, RunRules,
+    SimulationRun, admission::Status, traffic::Limit,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -18,6 +18,8 @@ use std::{
 pub(super) mod tests;
 
 const SEED: i64 = 42;
+/// Names the map, so that its nodes and links get IDs of their own.
+const MAP: &str = workday::WORLD;
 /// Cars per hour through each side's shared entrance and exit, west then east.
 const ENTRY_RATES: [u64; 2] = [10_800, 12_000];
 const EXIT_RATES: [u64; 2] = [6_500, 7_500];
@@ -103,9 +105,9 @@ pub(super) fn road_network(nets: &[Network; 2]) -> Result<RoadNetwork, String> {
                 .or_default()
                 .insert(to_link.clone());
             connections.insert(Connection {
-                from_link,
+                from_link: LinkId::named(MAP, &from_link),
                 from_lane,
-                to_link,
+                to_link: LinkId::named(MAP, &to_link),
                 to_lane,
             });
         }
@@ -127,25 +129,27 @@ pub(super) fn road_network(nets: &[Network; 2]) -> Result<RoadNetwork, String> {
         }
         ends.insert(from.clone(), node);
     }
+    let mut nodes = BTreeSet::new();
+    let mut node = |name: &String| {
+        nodes.insert(name.clone());
+        NodeId::named(MAP, name)
+    };
     let links: Vec<_> = links
         .into_iter()
         .map(|(key, (length_mm, mut lanes))| {
             lanes.sort_unstable_by_key(|lane| lane.number);
             Link {
-                from: starts.get(&key).unwrap_or(&key).clone(),
-                to: ends.get(&key).unwrap_or(&key).clone(),
-                key,
+                id: LinkId::named(MAP, &key),
+                from: node(starts.get(&key).unwrap_or(&key)),
+                to: node(ends.get(&key).unwrap_or(&key)),
+                name: Some(key),
                 length_mm,
                 lanes,
             }
         })
         .collect();
-    let nodes: BTreeSet<_> = links
-        .iter()
-        .flat_map(|link| [link.from.clone(), link.to.clone()])
-        .collect();
     RoadNetwork::connected(
-        nodes.into_iter().map(|key| Node { key }).collect(),
+        nodes.iter().map(|name| Node::named(MAP, name)).collect(),
         links,
         connections.into_iter().collect(),
     )
@@ -159,7 +163,7 @@ fn gates(nets: &[Network; 2], rates: [u64; 2], end: fn(&[usize]) -> Option<&usiz
                 .paths
                 .iter()
                 .filter_map(|path| end(path))
-                .map(|&link| net.links[link].key.clone())
+                .map(|&link| NodeId::named(MAP, &net.links[link].key))
                 .collect(),
             cars_per_hour,
         })
@@ -226,23 +230,38 @@ impl<'a> Crossing<'a> {
             return Err("Two bridge trips name the same vehicle or driver".into());
         }
         let mut run = SimulationRun::new(roads, rules, SEED)?;
+        // Both ends of each route. Generated trips use IDs, not names.
+        let ends = nets.each_ref().map(|net| {
+            let node = |section: usize| NodeId::named(MAP, &net.links[section].key);
+            let paths = net.paths.iter();
+            paths
+                .map(|path| [node(path[0]), node(path[path.len() - 1])])
+                .collect::<Vec<_>>()
+        });
         for (side, trips) in trips.iter().enumerate() {
             // A written-out trip is large. Hand over a few at a time.
             for some in trips.chunks(1_024) {
-                let plan = some.iter().map(|r| workday::assigned(nets, side, r));
+                let plan = some.iter().map(|r| {
+                    let mut proposal = workday::assigned(nets, side, r)?;
+                    let [origin, destination] = ends[side][nets[side].route(r.slot)];
+                    proposal.trip.origin = origin.into();
+                    proposal.trip.destination = destination.into();
+                    Ok::<_, String>(proposal)
+                });
                 run.submit(plan.collect::<Result<Vec<_>, _>>()?)?;
             }
         }
         let mut index = BTreeMap::new();
         for (side, net) in nets.iter().enumerate() {
             for (section, link) in net.links.iter().enumerate() {
-                index.insert(place(&link.key)?, (side, section));
+                let (link, lane) = place(&link.key)?;
+                index.insert((LinkId::named(MAP, &link), lane), (side, section));
             }
         }
         let sections = run
             .lanes()
             .map(|lane| {
-                let found = index.get(&(lane.link.to_owned(), lane.lane)).copied();
+                let found = index.get(&(lane.link.id, lane.lane)).copied();
                 found.ok_or("Unknown bridge lane")
             })
             .collect::<Result<_, _>>()?;

@@ -20,7 +20,7 @@ struct Profile {
 
 struct Trip {
     slot: usize,
-    id: String,
+    id: VehicleId,
     kind: String,
     origin: usize,
     created_tick: usize,
@@ -62,7 +62,10 @@ mod metrics;
 mod motion;
 mod records;
 
-use crate::{identity, input};
+use crate::{
+    identity::{self, VehicleId},
+    input,
+};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
@@ -97,10 +100,7 @@ impl Config {
                 _ => return Err("Unknown origin".into()),
             };
             trips.push(Trip {
-                id: request["id"]
-                    .as_str()
-                    .ok_or("Missing vehicle ID")?
-                    .to_owned(),
+                id: identity::read(&request["id"])?,
                 slot: amount(request, "slot")?,
                 origin,
                 kind: kind.to_owned(),
@@ -143,7 +143,7 @@ impl Config {
 
 #[derive(Default)]
 struct Network {
-    built: BTreeMap<String, String>,
+    built: BTreeMap<String, identity::RoadId>,
     links: Vec<[String; 3]>,
     segments: BTreeMap<[String; 3], Value>,
     earned: BTreeSet<&'static str>,
@@ -152,7 +152,7 @@ struct Network {
 impl Network {
     fn apply(&mut self, command: &Value, seed: i64) -> Result<(), String> {
         let name = command["build"].as_str().ok_or("Missing build action")?;
-        let road_id = identity::entity_id(seed, "peninsula", "road", &command["build"])?;
+        let road_id = identity::RoadId::create(seed, "peninsula", &command["build"])?;
         self.built.insert(name.to_owned(), road_id);
         for edge in command["directed_edges"]
             .as_array()
@@ -161,7 +161,7 @@ impl Network {
             let link: [String; 3] =
                 serde_json::from_value(edge.clone()).map_err(|e| e.to_string())?;
             if !self.segments.contains_key(&link) {
-                let id = identity::entity_id(seed, "peninsula", "segment", edge)?;
+                let id = identity::SegmentId::create(seed, "peninsula", edge)?;
                 self.links.push(link.clone());
                 self.segments.insert(
                     link,

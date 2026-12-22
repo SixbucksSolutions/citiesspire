@@ -3,7 +3,7 @@ use super::motion::MotionState;
 use super::policies::{Policy, WEST_SLOT_BASE};
 use super::records::{occupied, rounded};
 use super::{Config, Request};
-use crate::identity::entity_id;
+use crate::identity::VehicleId;
 use serde_json::{Value, json};
 
 const SEED: i64 = 42;
@@ -46,7 +46,7 @@ pub(super) fn config(destination: u8) -> Result<Config, String> {
             lane,
             length,
             top,
-            id: entity_id(SEED, WORLD, "vehicle", &json!(["west", local]))?,
+            id: VehicleId::create(SEED, WORLD, &json!(["west", local]))?,
             kind: kind.to_owned(),
         });
     }

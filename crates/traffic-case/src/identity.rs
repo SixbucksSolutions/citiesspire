@@ -1,16 +1,90 @@
-//! Verify identities committed by the traffic engine.
-pub use citiesspire_traffic_sim::identity::entity_id;
+//! Kinds of things that only these studies identify, and a check of the
+//! identities in their input files.
+pub use citiesspire_id::{Id, Kind, RunId, SessionId, TravelerId, Vehicle, VehicleId};
 use serde_json::{Value, json};
+use std::{fmt, str::FromStr};
 
-fn replace(
+/// One lane of one road section.
+pub enum Lane {}
+impl Kind for Lane {
+    const PREFIX: &'static str = "lane";
+}
+pub type LaneId = Id<Lane>;
+
+/// A road that a player builds.
+pub enum Road {}
+impl Kind for Road {
+    const PREFIX: &'static str = "road";
+}
+pub type RoadId = Id<Road>;
+
+/// A stretch of road in the first studies. The traffic simulation has links.
+pub enum Segment {}
+impl Kind for Segment {
+    const PREFIX: &'static str = "segment";
+}
+pub type SegmentId = Id<Segment>;
+
+/// A stretch of road in the bridge inventory.
+pub enum RoadSegment {}
+impl Kind for RoadSegment {
+    const PREFIX: &'static str = "road_segment";
+}
+pub type RoadSegmentId = Id<RoadSegment>;
+
+/// Permission to continue from one section to the next.
+pub enum Movement {}
+impl Kind for Movement {
+    const PREFIX: &'static str = "movement";
+}
+pub type MovementId = Id<Movement>;
+
+/// A saved comparison of two recordings that differ.
+pub enum Difference {}
+impl Kind for Difference {
+    const PREFIX: &'static str = "difference";
+    const RECORDING: bool = true;
+}
+pub type DifferenceId = Id<Difference>;
+
+/// A section of the bridge inventory, which is a single lane or a whole ramp.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SectionId {
+    Lane(LaneId),
+    Ramp(RoadSegmentId),
+}
+
+impl fmt::Display for SectionId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Lane(id) => id.fmt(f),
+            Self::Ramp(id) => id.fmt(f),
+        }
+    }
+}
+
+impl FromStr for SectionId {
+    type Err = String;
+
+    fn from_str(text: &str) -> Result<Self, String> {
+        let ramp = |_| text.parse().map(Self::Ramp);
+        text.parse().map(Self::Lane).or_else(ramp)
+    }
+}
+
+/// Read an ID from a file.
+pub fn read<T: FromStr<Err = String>>(value: &Value) -> Result<T, String> {
+    value.as_str().ok_or("Expected an ID as text")?.parse()
+}
+
+fn replace<K: Kind>(
     target: &mut Value,
     seed: i64,
     world: &str,
-    kind: &str,
     key: &Value,
     path: &str,
 ) -> Result<(), String> {
-    let generated = entity_id(seed, world, kind, key)?;
+    let generated = Id::<K>::create(seed, world, key)?.to_string();
     if target.as_str() != Some(generated.as_str()) {
         return Err(format!("Identity mismatch at {path}: expected {generated}"));
     }
@@ -35,11 +109,10 @@ pub fn regenerate(doc: &mut Value) -> Result<(), String> {
                 .get("creation_key")
                 .unwrap_or(&request["slot"])
                 .clone();
-            replace(
+            replace::<Vehicle>(
                 &mut request["id"],
                 seed,
                 &world,
-                "vehicle",
                 &key,
                 &format!("body.inputs.requests[{index}].id"),
             )?;
@@ -52,11 +125,10 @@ pub fn regenerate(doc: &mut Value) -> Result<(), String> {
         {
             for (index, row) in rows.iter_mut().enumerate() {
                 let key = row["key"].clone();
-                replace(
+                replace::<Vehicle>(
                     &mut row["id"],
                     seed,
                     &world,
-                    "vehicle",
                     &key,
                     &format!("body.creation.{collection}[{index}].id"),
                 )?;
@@ -68,11 +140,10 @@ pub fn regenerate(doc: &mut Value) -> Result<(), String> {
         .and_then(Value::as_object_mut)
     {
         for (name, id) in roads {
-            replace(
+            replace::<Road>(
                 id,
                 seed,
                 &world,
-                "road",
                 &json!(name),
                 &format!("body.creation.roads.{name}"),
             )?;
@@ -87,22 +158,20 @@ pub fn regenerate(doc: &mut Value) -> Result<(), String> {
                 .get("key")
                 .cloned()
                 .unwrap_or_else(|| json!([segment["from"], segment["to"], segment["road_class"]]));
-            replace(
+            replace::<Segment>(
                 &mut segment["id"],
                 seed,
                 &world,
-                "segment",
                 &key,
                 &format!("body.paths.segments[{index}].id"),
             )?;
             if let Some(lanes) = segment.get_mut("lanes").and_then(Value::as_array_mut) {
                 for (lane_index, lane) in lanes.iter_mut().enumerate() {
                     let lane_key = json!([key, lane["lane"]]);
-                    replace(
+                    replace::<Lane>(
                         &mut lane["id"],
                         seed,
                         &world,
-                        "lane",
                         &lane_key,
                         &format!("body.paths.segments[{index}].lanes[{lane_index}].id"),
                     )?;
@@ -120,44 +189,27 @@ mod tests {
     #[test]
     fn known_reference_ids() -> Result<(), String> {
         assert_eq!(
-            entity_id(42, "peninsula", "vehicle", &json!(5))?,
-            "vehicle_6b009084-d5cd-4b46-b9bf-b32b50c4c088"
-        );
-        assert_eq!(
-            entity_id(42, "east_crossing", "segment", &json!("approach"))?,
+            SegmentId::create(42, "east_crossing", &json!("approach"))?.to_string(),
             "segment_a0d600b0-baeb-49cf-96fa-a5bd354fc966"
         );
         assert_eq!(
-            entity_id(42, "east_crossing", "lane", &json!(["approach", 1]))?,
+            LaneId::create(42, "east_crossing", &json!(["approach", 1]))?.to_string(),
             "lane_ef09391e-b2e8-4b0a-9138-795ea11f906f"
-        );
-        assert_eq!(
-            entity_id(-7, "世界", "road-segment", &json!(["café", -2]))?,
-            "road_segment_4df8e271-5e99-4a3c-80e1-d1810c96f005"
-        );
-        assert_eq!(
-            entity_id(42, "world", "fork", &json!(1))?,
-            "decision_dffb35c8-986d-4e0f-b3d5-1c01d9e1daf5"
         );
         Ok(())
     }
 
     #[test]
-    fn rejects_invalid_keys() {
-        for key in [
-            json!(null),
-            json!(true),
-            json!(1.5),
-            json!(""),
-            json!([]),
-            json!([[1]]),
-        ] {
-            assert!(entity_id(42, "world", "vehicle", &key).is_err());
-        }
-        assert!(entity_id(42, "world", "!!!", &json!(1)).is_err());
-        for kind in ["session", "run", "difference"] {
-            assert!(entity_id(42, "world", kind, &json!(1)).is_err());
-        }
+    fn a_section_is_a_lane_or_a_ramp() -> Result<(), String> {
+        let lane = LaneId::named("map", "a");
+        let ramp = RoadSegmentId::named("map", "a");
+        assert_eq!(read(&json!(lane)), Ok(SectionId::Lane(lane)));
+        assert_eq!(read(&json!(ramp)), Ok(SectionId::Ramp(ramp)));
+        assert_eq!(SectionId::Ramp(ramp).to_string(), ramp.to_string());
+        let other = SegmentId::named("map", "a");
+        assert!(read::<SectionId>(&json!(other)).is_err());
+        assert!(read::<SectionId>(&json!(null)).is_err());
+        Ok(())
     }
 
     #[test]

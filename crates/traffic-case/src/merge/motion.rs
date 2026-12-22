@@ -602,6 +602,7 @@ pub(super) fn simulate(
 mod tests {
     use super::super::Request;
     use super::*;
+    use crate::identity::VehicleId;
 
     fn config() -> Config {
         Config {
@@ -614,7 +615,7 @@ mod tests {
                     lane: 3,
                     length: 14.0,
                     top: 3.5,
-                    id: format!("vehicle_{slot}"),
+                    id: VehicleId::named("test", &slot.to_string()),
                     kind: "car".into(),
                 })
                 .collect(),
@@ -780,7 +781,7 @@ mod tests {
         cfg.requests[2].lane = 2;
         let mut follower = cfg.requests[2].clone();
         follower.slot = 3;
-        follower.id = "vehicle_3".into();
+        follower.id = VehicleId::named("test", "3");
         cfg.requests.push(follower);
 
         // Mainline vehicles bound a 72-unit opening. Both ramp vehicles

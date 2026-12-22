@@ -211,8 +211,18 @@ and commit order in the engine. Vary worker assignments in replay tests.
 - Record creation using `created_tick` and `created_substep`. Compare
   [committed turn JSON](docs/simulation.md#entity-identity-and-recording-time)
   byte for byte wherever feasible. Preserve the first mismatch.
-- Prefix every CitiesSpire UUID with its readable kind and an underscore.
-  Use `session_` and `run_` with UUIDv7 for recording. Keep canonical v1
+- Every kind of thing with an identity MUST have its own ID type, declared
+  in or built on [citiesspire-id](crates/citiesspire-id/src/lib.rs). Native code
+  MUST store the ID as a 16-byte UUID, never as text. Wherever a person can
+  see it, it MUST read as its prefix, an underscore and the UUID. Never show a
+  bare UUID.
+- The prefix is for people. It belongs to the type, is stored once per type
+  and takes no part in comparing IDs. It is not a namespace.
+- A name is a label beside the ID. Planners write names and the engine looks
+  up the ID. Renaming a thing MUST NOT change its ID.
+- Use UUIDv7 for recordings, because it contains the wall-clock time. Use the
+  UUIDv4 layout for everything inside a simulation.
+- Use the `session_` and `run_` prefixes for recording. Keep canonical v1
   recordings readable. Leave identifiers owned by other systems intact.
   Keep host timestamps, run/session IDs, performance data and playback
   controls out of the simulation and its equality checks.

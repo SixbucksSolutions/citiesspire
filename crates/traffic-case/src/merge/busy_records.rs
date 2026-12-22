@@ -1,7 +1,7 @@
 //! Busy-merge demand and canonical projection reuse the accepted weave rules.
 use super::policies::{Experiment, FORK, STEPS, last_start};
 use super::{Config, Frame, Request, policy_records};
-use crate::identity::entity_id;
+use crate::identity::{LaneId, VehicleId};
 use serde_json::{Value, json};
 
 const WORLD: &str = "busy-merge-v001";
@@ -18,7 +18,7 @@ pub(super) fn config(seed: i64) -> Result<Config, String> {
             length: if truck { 24.0 } else { 14.0 },
             top: if truck { 1.8 } else { 3.5 },
             kind: if truck { "truck" } else { "car" }.into(),
-            id: entity_id(seed, WORLD, "vehicle", &json!(slot))?,
+            id: VehicleId::create(seed, WORLD, &json!(slot))?,
         });
     }
     Ok(cfg)
@@ -40,7 +40,7 @@ fn setup(seed: i64, cfg: &Config, duration: usize) -> Result<Value, String> {
         .map(|(lane, role)| {
             Ok(
                 json!({"lane":lane,"role":role,"type":"lane","created_tick":0,
-            "created_substep":0,"id":entity_id(seed,"exit_weave","lane",&json!(lane))?}),
+            "created_substep":0,"id":LaneId::create(seed,"exit_weave",&json!(lane))?}),
             )
         })
         .collect::<Result<Vec<Value>, String>>()?;

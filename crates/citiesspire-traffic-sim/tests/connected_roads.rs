@@ -2,13 +2,16 @@
 //! street. None of it resembles the Bay Bridge.
 #![forbid(unsafe_code)]
 use citiesspire_traffic_sim::{
-    Connection, Gate, Lane, Link, Movement, Node, Passing, RoadNetwork, RunRules, SimulationRun,
-    TripKey, TripProposal, VehicleTrip, admission::Status, traffic::Event,
+    Connection, Gate, Lane, Link, LinkId, Movement, Node, NodeId, Passing, RoadNetwork, RunRules,
+    SimulationRun, TripKey, TripProposal, VehicleTrip, admission::Status, traffic::Event,
 };
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+
+/// Names the map, so that its nodes and links get IDs of their own.
+const MAP: &str = "highway";
 
 const TRIPS: u32 = 84;
 /// Every case here clears well within this many movements.
@@ -16,23 +19,24 @@ const LIMIT: u32 = 12_000;
 
 fn highway() -> Result<RoadNetwork, String> {
     let link = |key: &str, from: &str, to: &str, metres: i32, lanes| Link {
-        key: key.into(),
-        from: from.into(),
-        to: to.into(),
+        id: LinkId::named(MAP, key),
+        name: Some(key.into()),
+        from: NodeId::named(MAP, from),
+        to: NodeId::named(MAP, to),
         length_mm: metres * 1_000,
         lanes: Lane::numbered(lanes),
     };
     let join = |from_link: &str, from_lane, to_link: &str, to_lane| Connection {
-        from_link: from_link.into(),
+        from_link: LinkId::named(MAP, from_link),
         from_lane,
-        to_link: to_link.into(),
+        to_link: LinkId::named(MAP, to_link),
         to_lane,
     };
     RoadNetwork::connected(
         [
             "north", "ramp", "merge", "split", "south", "town", "farm", "mill",
         ]
-        .map(|key| Node { key: key.into() })
+        .map(|name| Node::named(MAP, name))
         .into(),
         vec![
             link("a.approach", "north", "merge", 400, 2),
@@ -104,7 +108,7 @@ fn everyone_arrives_and_nobody_touches() -> TestResult {
     let net = highway()?;
     let mut run = SimulationRun::new(&net, rules(), 42)?;
     run.submit(busy())?;
-    let lanes: Vec<_> = run.lanes().map(|l| (l.link.to_owned(), l.lane)).collect();
+    let lanes: Vec<_> = run.lanes().map(|l| (l.link.label(), l.lane)).collect();
     let mut length = BTreeMap::new();
     let mut arrived = 0;
     let mut shared = false;
@@ -159,7 +163,7 @@ fn play(mut workers: usize, restore: bool, rules: &RunRules) -> TestResult<(Vec<
 
 fn controlled() -> RunRules {
     let gate = |nodes: &[&str], cars_per_hour| Gate {
-        nodes: nodes.iter().map(|&n| n.into()).collect(),
+        nodes: nodes.iter().map(|n| NodeId::named(MAP, n)).collect(),
         cars_per_hour,
     };
     RunRules {
@@ -185,13 +189,13 @@ fn workers_and_restore_never_change_a_turn() -> TestResult {
 fn a_slow_exit_backs_traffic_up_past_the_merge() -> TestResult {
     let net = highway()?;
     let run = SimulationRun::new(&net, controlled(), 42)?;
-    let lanes: Vec<_> = run.lanes().map(|l| l.link).collect();
+    let lanes: Vec<_> = run.lanes().map(|l| l.link.label()).collect();
     let (turns, _) = play(1, false, &controlled())?;
     let stopped: BTreeSet<_> = turns
         .iter()
         .flat_map(|turn| &turn.vehicles)
         .filter(|p| p.speed == 0)
-        .map(|p| lanes[p.lane])
+        .map(|p| lanes[p.lane].as_str())
         .collect();
     for turn in &turns {
         let still = turn.vehicles.iter().filter(|p| p.speed == 0).count();
@@ -204,7 +208,7 @@ fn a_slow_exit_backs_traffic_up_past_the_merge() -> TestResult {
     // Trucks count twice at the shared exit gate.
     let through: u32 = busy()
         .iter()
-        .filter(|t| t.trip.destination != "mill")
+        .filter(|t| t.trip.destination != "mill".into())
         .map(|t| if t.trip.vehicle_type == "truck" { 2 } else { 1 })
         .sum();
     assert!(last >= (through - 2) * 3_600 * 12 / 1_200);
@@ -216,7 +220,7 @@ fn one_gate_serves_the_earliest_trip_with_room() -> TestResult {
     let net = highway()?;
     let slow = RunRules {
         entry_gates: vec![Gate {
-            nodes: ["north".into(), "ramp".into()].into(),
+            nodes: ["north", "ramp"].map(|n| NodeId::named(MAP, n)).into(),
             cars_per_hour: 3_600,
         }],
         ..rules()
@@ -248,11 +252,12 @@ fn one_gate_serves_the_earliest_trip_with_room() -> TestResult {
 #[test]
 fn only_cars_with_permission_pass_a_truck() -> TestResult {
     let net = RoadNetwork::new(
-        ["x", "y"].map(|key| Node { key: key.into() }).into(),
+        ["x", "y"].map(|name| Node::named(MAP, name)).into(),
         vec![Link {
-            key: "long".into(),
-            from: "x".into(),
-            to: "y".into(),
+            id: LinkId::named(MAP, "long"),
+            name: Some("long".into()),
+            from: NodeId::named(MAP, "x"),
+            to: NodeId::named(MAP, "y"),
             length_mm: 4_000_000,
             lanes: Lane::numbered(2),
         }],
@@ -308,7 +313,7 @@ fn a_turn_names_links_and_lanes() -> TestResult {
 fn bad_gates_are_refused() -> TestResult {
     let net = highway()?;
     let gate = |nodes: &[&str], cars_per_hour| Gate {
-        nodes: nodes.iter().map(|&n| n.into()).collect(),
+        nodes: nodes.iter().map(|n| NodeId::named(MAP, n)).collect(),
         cars_per_hour,
     };
     for gates in [
@@ -379,26 +384,27 @@ fn skipping_settles_trips_like_the_movements_it_replaces() -> TestResult {
 #[test]
 fn a_driver_keeps_the_gap_behind_a_trip_that_starts_ahead() -> TestResult {
     let link = |key: &str, from: &str, to: &str, length_mm| Link {
-        key: key.into(),
-        from: from.into(),
-        to: to.into(),
+        id: LinkId::named(MAP, key),
+        name: Some(key.into()),
+        from: NodeId::named(MAP, from),
+        to: NodeId::named(MAP, to),
         length_mm,
         lanes: Lane::numbered(1),
     };
     let net = RoadNetwork::connected(
-        ["x", "m", "y"].map(|key| Node { key: key.into() }).into(),
+        ["x", "m", "y"].map(|name| Node::named(MAP, name)).into(),
         vec![link("a", "x", "m", 100_000), link("b", "m", "y", 48_000)],
         vec![Connection {
-            from_link: "a".into(),
+            from_link: LinkId::named(MAP, "a"),
             from_lane: 1,
-            to_link: "b".into(),
+            to_link: LinkId::named(MAP, "b"),
             to_lane: 1,
         }],
     )?;
     for offset in (0..900).step_by(20) {
         let slow = RunRules {
             exit_gates: vec![Gate {
-                nodes: ["y".into()].into(),
+                nodes: [NodeId::named(MAP, "y")].into(),
                 cars_per_hour: 300,
             }],
             ..rules()
@@ -428,7 +434,7 @@ fn one_exit_gate_spans_roads_that_never_meet() -> TestResult {
     let net = highway()?;
     let shared = RunRules {
         exit_gates: vec![Gate {
-            nodes: ["mill".into(), "town".into()].into(),
+            nodes: ["mill", "town"].map(|n| NodeId::named(MAP, n)).into(),
             cars_per_hour: 720,
         }],
         ..rules()
@@ -457,15 +463,16 @@ fn one_exit_gate_spans_roads_that_never_meet() -> TestResult {
 #[test]
 fn a_movement_numbers_lanes_across_separate_roads() -> TestResult {
     let long = |key: &str, from: &str, to: &str| Link {
-        key: key.into(),
-        from: from.into(),
-        to: to.into(),
+        id: LinkId::named(MAP, key),
+        name: Some(key.into()),
+        from: NodeId::named(MAP, from),
+        to: NodeId::named(MAP, to),
         length_mm: 4_000_000,
         lanes: Lane::numbered(2),
     };
     let net = RoadNetwork::new(
         ["a", "b", "c", "d"]
-            .map(|key| Node { key: key.into() })
+            .map(|name| Node::named(MAP, name))
             .into(),
         vec![long("first", "a", "b"), long("second", "c", "d")],
     )?;
@@ -474,21 +481,21 @@ fn a_movement_numbers_lanes_across_separate_roads() -> TestResult {
     run.submit((0..12).map(|i| trip(&format!("{i:02}"), "c", "d", i % 4 == 0, i * 24)))?;
     let watched = trip("01", "c", "d", false, 24).id;
     run.watch(watched.clone());
-    let lanes: Vec<_> = run.lanes().map(|lane| lane.link).collect();
+    let lanes: Vec<_> = run.lanes().map(|lane| lane.link.label()).collect();
     let (mut passes, mut told) = (0, 0);
     while !run.finished() {
         assert!(run.next_step() < Some(LIMIT), "Traffic never cleared");
         let possible = run.opportunities();
         let turn = run.step(2)?.clone();
         for pass in turn.passes {
-            assert_eq!([lanes[pass.home], lanes[pass.away]], ["second"; 2]);
+            assert_eq!([&lanes[pass.home], &lanes[pass.away]], ["second"; 2]);
             if pass.start == u64::from(turn.step) {
                 assert!(possible.contains(&pass));
                 passes += 1;
             }
         }
         for change in turn.lane_changes {
-            assert_eq!([lanes[change.from], lanes[change.to]], ["second"; 2]);
+            assert_eq!([&lanes[change.from], &lanes[change.to]], ["second"; 2]);
         }
         for decision in turn.decisions {
             let place = decision.after.or(decision.before).ok_or("No place")?;
@@ -498,5 +505,53 @@ fn a_movement_numbers_lanes_across_separate_roads() -> TestResult {
     }
     assert!(passes > 0 && told > 0);
     assert!(run.has_entered(&watched));
+    Ok(())
+}
+
+/// Names are labels. Without them, or with others, the same vehicles are in
+/// the same places at every movement.
+#[test]
+fn names_never_change_traffic() -> TestResult {
+    let net = highway()?;
+    let relabel = |f: &dyn Fn(usize) -> Option<String>| {
+        let mut nodes = net.nodes().to_vec();
+        let mut links = net.links().to_vec();
+        for (i, node) in nodes.iter_mut().enumerate() {
+            node.name = f(i);
+        }
+        for (i, link) in links.iter_mut().enumerate() {
+            link.name = f(i);
+        }
+        RoadNetwork::connected(nodes, links, net.connections().to_vec())
+    };
+    let play = |roads: &RoadNetwork| -> TestResult<Vec<Movement>> {
+        let mut run = SimulationRun::new(roads, controlled(), 42)?;
+        run.submit(busy().into_iter().map(|mut proposal| {
+            for end in [&mut proposal.trip.origin, &mut proposal.trip.destination] {
+                *end = NodeId::named(MAP, &end.to_string()).into();
+            }
+            proposal
+        }))?;
+        let mut out = vec![];
+        while !run.finished() {
+            assert!(run.next_step() < Some(LIMIT), "Traffic never cleared");
+            out.push(run.step(1)?.clone());
+        }
+        Ok(out)
+    };
+    let expected = play(&net)?;
+    let renamed = relabel(&|i| Some(format!("n{}", 99 - i)))?;
+    let unnamed = relabel(&|_| None)?;
+    assert!(expected == play(&renamed)?);
+    assert!(expected == play(&unnamed)?);
+    let mut run = SimulationRun::new(&unnamed, rules(), 42)?;
+    let mut first = trip("a", "north", "south", false, 0);
+    first.trip.origin = NodeId::named(MAP, "north").into();
+    first.trip.destination = NodeId::named(MAP, "south").into();
+    run.submit([first])?;
+    // Without a name, people read the ID.
+    let turn = run.advance(1)?;
+    let approach = LinkId::named(MAP, "a.approach").to_string();
+    assert_eq!(turn["vehicles"][0]["link"], approach);
     Ok(())
 }

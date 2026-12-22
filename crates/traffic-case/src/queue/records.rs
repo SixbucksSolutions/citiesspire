@@ -181,14 +181,17 @@ mod tests {
     use std::collections::BTreeMap;
 
     use super::*;
-    use crate::queue::{Body, Profile};
+    use crate::{
+        identity::VehicleId,
+        queue::{Body, Profile},
+    };
 
     fn config() -> Config {
         Config {
             trips: (0..3)
                 .map(|index| Trip {
                     slot: index * 2,
-                    id: format!("vehicle_{index}"),
+                    id: VehicleId::named("test", &index.to_string()),
                     kind: "car".to_owned(),
                     origin: 0,
                     created_tick: 1,

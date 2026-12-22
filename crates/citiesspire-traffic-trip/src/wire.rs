@@ -49,8 +49,8 @@ impl TripProposal {
                 key: text(&value["key"], "key")?,
             },
             trip: VehicleTrip {
-                origin: text(&trip["origin"], "origin")?,
-                destination: text(&trip["destination"], "destination")?,
+                origin: text(&trip["origin"], "origin")?.into(),
+                destination: text(&trip["destination"], "destination")?.into(),
                 vehicle_type: text(&trip["vehicle_type"], "vehicle_type")?,
                 desired_departure_time: trip["desired_departure_time"]
                     .as_u64()
@@ -86,8 +86,8 @@ impl TripProposal {
             "source": self.id.source,
             "key": self.id.key,
             "trip": {
-                "origin": self.trip.origin,
-                "destination": self.trip.destination,
+                "origin": self.trip.origin.to_string(),
+                "destination": self.trip.destination.to_string(),
                 "vehicle_type": self.trip.vehicle_type,
                 "desired_departure_time": self.trip.desired_departure_time,
                 "vehicle_id": self.trip.vehicle_id,

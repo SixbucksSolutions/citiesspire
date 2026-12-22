@@ -4,7 +4,7 @@ use super::{
     motion::MotionState,
     records::{occupied, rounded},
 };
-use crate::identity::entity_id;
+use crate::identity::VehicleId;
 use serde_json::{Value, json};
 use std::sync::mpsc::{Receiver, sync_channel};
 
@@ -22,10 +22,9 @@ impl Approach {
     fn new(seed: i64, wave: usize, direction: &str, open: usize) -> Result<Self, String> {
         let mut cfg = Experiment::Passing.config(seed, true)?;
         for request in &mut cfg.requests {
-            request.id = entity_id(
+            request.id = VehicleId::create(
                 seed,
                 "replay-approaches",
-                "vehicle",
                 &json!([wave, direction, request.slot]),
             )?;
         }
@@ -259,7 +258,7 @@ mod tests {
         assert_ne!(first, second);
         assert_eq!(
             *second,
-            entity_id(42, "replay-approaches", "vehicle", &json!([1, "east", 1]))?
+            VehicleId::create(42, "replay-approaches", &json!([1, "east", 1]))?.to_string()
         );
         Ok(())
     }

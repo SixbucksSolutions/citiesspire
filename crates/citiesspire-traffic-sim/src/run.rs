@@ -5,10 +5,10 @@
 //! cannot loop, and a driver keeps the lanes chosen at the start: there is no
 //! rerouting, no signal and no lane change to reach a turn.
 use crate::{
-    TravelerId, TripKey, TripProposal, VehicleId, VehicleTrip,
+    NetworkId, NodeId, RunId, TravelerId, TripKey, TripProposal, VehicleId, VehicleTrip,
     admission::{AdmissionBatch, Outcome, Ready, Scenario, Waiting, Way},
-    network::RoadNetwork,
-    roads::Roads,
+    network::{Link, RoadNetwork},
+    roads::{Place, Roads},
     traffic::{Decision, Event, LaneChange, Meter, Pass, Pose, Traffic, Vehicle},
 };
 use serde_json::{Value, json};
@@ -16,7 +16,6 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     sync::mpsc::{Receiver, SyncSender, sync_channel},
 };
-use uuid::Uuid;
 
 /// Movements per simulated second. Speeds are in mm per movement.
 const STEPS_PER_SECOND: u32 = 12;
@@ -25,7 +24,7 @@ const STEPS_PER_SECOND: u32 = 12;
 /// movement, and a truck counts as two cars.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Gate {
-    pub nodes: BTreeSet<String>,
+    pub nodes: BTreeSet<NodeId>,
     pub cars_per_hour: u64,
 }
 
@@ -111,7 +110,7 @@ struct Controls {
 /// worker layout nor the run's ID.
 #[derive(Clone, Debug)]
 pub struct Checkpoint {
-    network: String,
+    network: NetworkId,
     controls: Controls,
     state: State,
     /// Why the run it came from had already failed, if it had.
@@ -124,11 +123,11 @@ pub struct Checkpoint {
 /// observe.
 #[derive(Debug)]
 pub struct SimulationRun<'net> {
-    id: String,
+    id: RunId,
     network: &'net RoadNetwork,
     roads: Roads<'net>,
     /// Entry gate of each origin that has one.
-    entry_gate: BTreeMap<String, u16>,
+    entry_gate: BTreeMap<NodeId, u16>,
     controls: Controls,
     state: State,
     /// Trips to explain through [`Movement::decisions`].
@@ -146,7 +145,7 @@ pub struct SimulationRun<'net> {
 /// One lane of the network, as [`Movement`] numbers them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LaneRef<'net> {
-    pub link: &'net str,
+    pub link: &'net Link,
     pub lane: u8,
 }
 
@@ -191,16 +190,17 @@ impl<'net> SimulationRun<'net> {
             exit_gates: rules.exit_gates,
         };
         let roads = Roads::new(network, &controls.exit_gates)?;
-        let names = |nodes: &mut dyn Iterator<Item = &str>| nodes.map(str::to_owned).collect();
-        let origins: BTreeSet<_> = names(&mut roads.origins());
-        let entry_gate = gate_of(&controls.entry_gates, &origins)?;
+        let entry_gate = gate_of(&controls.entry_gates, &roads.origins())?;
+        let nodes = network.nodes().iter();
+        let names = nodes.filter_map(|node| Some((node.name.clone()?, node.id)));
         let admissions = AdmissionBatch::open(Scenario {
             world: rules.world,
             seed,
             steps_per_second: STEPS_PER_SECOND,
             sources: rules.sources,
-            origins,
-            destinations: names(&mut roads.destinations()),
+            names: names.collect(),
+            origins: roads.origins(),
+            destinations: roads.destinations(),
             vehicle_types: rules.vehicle_types,
             vehicles: rules.vehicles,
             travelers: rules.travelers,
@@ -218,7 +218,7 @@ impl<'net> SimulationRun<'net> {
             .collect::<Result<_, _>>()?;
         let meters = controls.entry_gates.iter();
         Ok(Self {
-            id: new_id(),
+            id: RunId::now(),
             network,
             state: State {
                 admissions,
@@ -240,11 +240,11 @@ impl<'net> SimulationRun<'net> {
         })
     }
 
-    /// `run_` and a UUIDv7, unique to this run. It identifies the run and
+    /// Unique to this run. It identifies the run and
     /// nothing in the simulation is derived from it. Committed turns and
     /// checkpoints leave it out, so equal runs stay byte for byte equal.
-    pub fn id(&self) -> &str {
-        &self.id
+    pub fn id(&self) -> RunId {
+        self.id
     }
 
     pub fn seed(&self) -> i64 {
@@ -260,7 +260,8 @@ impl<'net> SimulationRun<'net> {
     /// neither the parts nor their order affects the turns or the record in
     /// [`Self::submissions`].
     ///
-    /// Each trip takes the shortest way to its destination. If several lanes
+    /// A trip says where it starts and ends with a node's ID or its unique name.
+    /// It takes the shortest way to its destination. If several lanes
     /// are equally short, a draw from the seed and the trip's key picks one.
     ///
     /// Submitting an identical trip again changes nothing, even after it has
@@ -279,13 +280,14 @@ impl<'net> SimulationRun<'net> {
         let (roads, entry_gate) = (&self.roads, &self.entry_gate);
         admissions.submit(trips, |id, trip| {
             let key = [id.source.as_str(), id.key.as_str()];
-            let found = roads.route(&trip.origin, &trip.destination, seed, key)?;
+            let (origin, destination) = (trip.origin.node()?, trip.destination.node()?);
+            let found = roads.route(origin, destination, seed, key)?;
             let route = traffic[found.piece].add_route(&found.lanes).ok()?;
             Some(Way {
                 piece: u32::try_from(found.piece).ok()?,
                 route: u32::try_from(route).ok()?,
                 start: u32::try_from(found.lanes[0]).ok()?,
-                entry_gate: entry_gate.get(&trip.origin).copied(),
+                entry_gate: entry_gate.get(&origin).copied(),
             })
         })
     }
@@ -313,7 +315,7 @@ impl<'net> SimulationRun<'net> {
 
     pub fn checkpoint(&self) -> Checkpoint {
         Checkpoint {
-            network: self.network.id().to_owned(),
+            network: self.network.id(),
             controls: self.controls.clone(),
             state: self.state.clone(),
             failure: self.failure.clone(),
@@ -335,12 +337,12 @@ impl<'net> SimulationRun<'net> {
         }
         let controls = checkpoint.controls;
         let roads = Roads::new(network, &controls.exit_gates)?;
-        let origins = roads.origins().map(str::to_owned).collect();
+        let entry_gate = gate_of(&controls.entry_gates, &roads.origins())?;
         Ok(Self {
-            id: new_id(),
+            id: RunId::now(),
             network,
             roads,
-            entry_gate: gate_of(&controls.entry_gates, &origins)?,
+            entry_gate,
             controls,
             state: checkpoint.state,
             watched: BTreeSet::new(),
@@ -356,6 +358,7 @@ impl<'net> SimulationRun<'net> {
         self.state.admissions.outcomes()
     }
 
+    /// The trip as submitted, with the names of known nodes replaced by IDs.
     pub fn trip(&self, id: &TripKey) -> Option<VehicleTrip> {
         self.state.admissions.trip(id)
     }
@@ -374,7 +377,7 @@ impl<'net> SimulationRun<'net> {
     pub fn lanes(&self) -> impl Iterator<Item = LaneRef<'net>> + '_ {
         let places = self.roads.pieces.iter().flat_map(|piece| &piece.places);
         places.map(|place| LaneRef {
-            link: &place.link.key,
+            link: place.link,
             lane: place.lane,
         })
     }
@@ -640,9 +643,16 @@ impl<'net> SimulationRun<'net> {
         } = &self.latest;
         let places: Vec<_> = self.roads.pieces.iter().flat_map(|p| &p.places).collect();
         let id = |number: u32| self.on_road(number).map(|v| v.1).ok_or("Unknown vehicle");
-        // Describe vehicles by lane, front to back.
+        let nodes = self.network.nodes().iter();
+        let nodes: BTreeMap<_, _> = nodes.map(|node| (node.id, node.label())).collect();
+        // Describe vehicles by lane, front to back. People read this, so lanes
+        // come in the order of their names.
         let mut vehicles = vehicles.clone();
-        vehicles.sort_unstable_by_key(|p| (p.lane, std::cmp::Reverse(p.front)));
+        vehicles.sort_by_cached_key(|pose| {
+            let Place { link, lane } = places[pose.lane];
+            let ahead = std::cmp::Reverse(pose.front);
+            (&nodes[&link.from], link.label(), lane, ahead)
+        });
         let vehicles = vehicles
             .iter()
             .map(|pose| {
@@ -650,9 +660,9 @@ impl<'net> SimulationRun<'net> {
                 let mut row = json!({"vehicle_id":id(pose.vehicle)?,"front_mm":pose.front,
                     "speed_mm_per_step":pose.speed});
                 if self.roads.simple {
-                    row["origin"] = json!(place.link.from);
+                    row["origin"] = json!(nodes[&place.link.from]);
                 } else {
-                    row["link"] = json!(place.link.key);
+                    row["link"] = json!(place.link.label());
                     row["lane"] = json!(place.lane);
                 }
                 Ok(row)
@@ -672,7 +682,7 @@ impl<'net> SimulationRun<'net> {
                 .map(|change| {
                     let from = places[change.from];
                     Ok(
-                        json!({"vehicle_id":id(change.vehicle)?,"link":from.link.key,
+                        json!({"vehicle_id":id(change.vehicle)?,"link":from.link.label(),
                         "from_lane":from.lane,"to_lane":places[change.to].lane,
                         "event":if change.start {"start"} else {"finish"}}),
                     )
@@ -760,43 +770,42 @@ impl Crew {
 /// The gate of each node, if every gate is valid.
 pub(crate) fn gate_of(
     gates: &[Gate],
-    known: &BTreeSet<String>,
-) -> Result<BTreeMap<String, u16>, String> {
+    known: &BTreeSet<NodeId>,
+) -> Result<BTreeMap<NodeId, u16>, String> {
     let mut out = BTreeMap::new();
     for (i, gate) in gates.iter().enumerate() {
         let i = u16::try_from(i).map_err(|_| "Too many gates")?;
         if gate.nodes.is_empty() {
             return Err("A gate needs at least one node".into());
         }
-        for node in &gate.nodes {
-            if !known.contains(node) {
-                return Err(format!("A gate names unused node {node:?}"));
+        for &node in &gate.nodes {
+            if !known.contains(&node) {
+                return Err(format!("A gate uses {node}, which no trip can use"));
             }
-            if out.insert(node.clone(), i).is_some() {
-                return Err(format!("Node {node} has two gates"));
+            if out.insert(node, i).is_some() {
+                return Err(format!("{node} has two gates"));
             }
         }
     }
     Ok(out)
 }
 
-fn new_id() -> String {
-    format!("run_{}", Uuid::now_v7())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Lane, Link, Node};
+    use crate::{Lane, LinkId, Node};
+
+    const MAP: &str = "town";
 
     #[test]
     fn an_exhausted_clock_refuses_movements_and_new_trips_cleanly() -> Result<(), String> {
         let network = RoadNetwork::new(
-            ["home", "work"].map(|key| Node { key: key.into() }).into(),
+            ["home", "work"].map(|name| Node::named(MAP, name)).into(),
             vec![Link {
-                key: "oak".into(),
-                from: "home".into(),
-                to: "work".into(),
+                id: LinkId::named(MAP, "oak"),
+                name: Some("oak".into()),
+                from: NodeId::named(MAP, "home"),
+                to: NodeId::named(MAP, "work"),
                 length_mm: 30_000,
                 lanes: Lane::numbered(1),
             }],
@@ -840,15 +849,16 @@ mod tests {
     #[test]
     fn a_failed_movement_leaves_nothing_to_continue_from() -> Result<(), String> {
         let link = |key: &str, from: &str, to: &str| Link {
-            key: key.into(),
-            from: from.into(),
-            to: to.into(),
+            id: LinkId::named(MAP, key),
+            name: Some(key.into()),
+            from: NodeId::named(MAP, from),
+            to: NodeId::named(MAP, to),
             length_mm: 300_000,
             lanes: Lane::numbered(1),
         };
         let network = RoadNetwork::new(
             ["a", "b", "c", "d"]
-                .map(|key| Node { key: key.into() })
+                .map(|name| Node::named(MAP, name))
                 .into(),
             vec![link("p", "a", "b"), link("q", "c", "d")],
         )?;

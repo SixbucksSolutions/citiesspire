@@ -3,7 +3,7 @@
 mod network;
 pub mod recovery;
 use super::{Config, Request, motion, number, policies::STEPS, records::rounded, west};
-use crate::identity::entity_id;
+use crate::identity::{TravelerId, VehicleId};
 use network::Network;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -101,7 +101,7 @@ impl Stream {
 
 struct Local {
     slot: usize,
-    id: String,
+    id: VehicleId,
     route: usize,
     ends: Vec<f64>,
     stream: Stream,
@@ -112,7 +112,7 @@ impl Local {
         let slot = LOCAL_BASE + i;
         let route = net.local[i];
         let ends = net.lengths(route)?;
-        let id = entity_id(42, "coverage-probes", "vehicle", &json!(net.path(route)?))?;
+        let id = VehicleId::create(42, "coverage-probes", &json!(net.path(route)?))?;
         let mut cfg = Config::load(doc)?;
         cfg.requests = vec![Request {
             slot: 0,
@@ -121,7 +121,7 @@ impl Local {
             kind: "car".to_owned(),
             length: 14.0,
             top: 3.5,
-            id: id.clone(),
+            id,
         }];
         cfg.end = *ends.last().ok_or("Empty local path")?;
         Ok(Self {
@@ -200,14 +200,15 @@ fn locate(
     Ok(())
 }
 
-fn trip(slot: usize, arrival: usize, kind: &str, id: &str, route: usize) -> Result<Value, String> {
+fn trip(
+    slot: usize,
+    arrival: usize,
+    kind: &str,
+    id: VehicleId,
+    route: usize,
+) -> Result<Value, String> {
     let direction = if slot >= 100 { "west" } else { "east" };
-    let citizen = entity_id(
-        42,
-        "native-corridor-v1",
-        "citizen",
-        &json!([direction, slot]),
-    )?;
+    let citizen = TravelerId::create(42, "native-corridor-v1", &json!([direction, slot]))?;
     Ok(json!({"slot":slot,"direction":direction,"arrival":arrival,
         "created_tick":arrival/STEPS,"created_substep":arrival%STEPS,"id":id,"type":"vehicle",
         "kind":kind,"initial_path":route,"driver":{"type":"citizen","id":citizen,
@@ -221,21 +222,21 @@ fn manifest(net: &Network, doc: &Value, local: &[Local]) -> Result<Vec<Value>, S
             r.slot,
             r.arrival,
             &r.kind,
-            &r.id,
+            r.id,
             net.east[usize::from(r.lane - 1)],
         )?);
     }
     for extra in local {
-        trips.push(trip(extra.slot, 0, "car", &extra.id, extra.route)?);
+        trips.push(trip(extra.slot, 0, "car", extra.id, extra.route)?);
     }
     for (i, (at, lane)) in west::ARRIVALS.into_iter().enumerate() {
-        let id = entity_id(42, "two-way-bridge-v001", "vehicle", &json!(["west", i]))?;
+        let id = VehicleId::create(42, "two-way-bridge-v001", &json!(["west", i]))?;
         let kind = if i == 1 { "truck" } else { "car" };
         trips.push(trip(
             100 + i,
             at,
             kind,
-            &id,
+            id,
             net.west[usize::from(lane - 1)],
         )?);
     }

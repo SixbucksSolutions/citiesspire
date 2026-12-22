@@ -6,6 +6,7 @@ use super::{
     locate, number, west,
 };
 use crate::{
+    identity::{self, VehicleId},
     input,
     merge::{motion::MotionState, policies::WEST_GATE, receiver, records},
 };
@@ -171,19 +172,19 @@ impl Live {
             let poses = stream.state.poses(&stream.cfg);
             for r in &stream.cfg.requests {
                 let front = poses.iter().find(|p| p.slot == r.slot).map(|p| p.x);
-                progress.insert(r.id.as_str(), (&stream.cfg, r, front));
+                progress.insert(r.id, (&stream.cfg, r, front));
             }
             let state = stream.checkpoint();
             for n in array(&state["pending"])? {
-                pending.insert(stream.cfg.requests[number(n)?].id.as_str());
+                pending.insert(stream.cfg.requests[number(n)?].id);
             }
         }
         for (i, trip) in run.crossing.trips.iter().enumerate() {
             let r = &saved["accounts"][i];
             let slot = number(&trip["slot"])?;
             let arrival = number(&trip["arrival"])?;
-            let id = trip["id"].as_str().ok_or("Missing ID")?;
-            let queued = pending.contains(id);
+            let id: VehicleId = identity::read(&trip["id"])?;
+            let queued = pending.contains(&id);
             let exit = if r["exit_step"].is_null() {
                 None
             } else {
@@ -202,7 +203,7 @@ impl Live {
                 return Err("Invalid admission or waiting ledger".into());
             }
             if active || exit.is_some() {
-                let &(cfg, r, front) = progress.get(id).ok_or("Unknown account")?;
+                let &(cfg, r, front) = progress.get(&id).ok_or("Unknown account")?;
                 let moving = u32::try_from(elapsed - wait).map_err(|_| "Invalid travel time")?;
                 let distance = front.unwrap_or(cfg.end + r.length);
                 let n = f64::from(moving);

@@ -3,7 +3,9 @@
 #![forbid(unsafe_code)]
 
 use citiesspire_traffic_demand::Profile;
-use citiesspire_traffic_sim::{Lane, Link, Node, RoadNetwork, RunRules, SimulationRun};
+use citiesspire_traffic_sim::{
+    Lane, Link, LinkId, Node, NodeId, RoadNetwork, RunRules, SimulationRun,
+};
 use citiesspire_traffic_trip::{TripKey, TripProposal, VehicleTrip};
 use serde_json::{Value, json};
 use std::fs::File;
@@ -11,6 +13,9 @@ use std::io::Write;
 use std::path::Path;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+/// Names the map, so that its nodes and links get IDs of their own.
+const MAP: &str = "town";
 const SEED: i64 = 42;
 
 pub fn departures() -> Vec<TripProposal> {
@@ -67,7 +72,7 @@ fn town() -> Result<RoadNetwork> {
         ("oak", "oak.entry", "campus.exit"),
         ("elm", "elm.entry", "clinic.exit"),
     ];
-    let node = |key: &str| Node { key: key.into() };
+    let node = |name: &str| Node::named(MAP, name);
     Ok(RoadNetwork::new(
         roads
             .iter()
@@ -75,9 +80,10 @@ fn town() -> Result<RoadNetwork> {
             .collect(),
         roads
             .map(|(key, from, to)| Link {
-                key: key.into(),
-                from: from.into(),
-                to: to.into(),
+                id: LinkId::named(MAP, key),
+                name: Some(key.into()),
+                from: NodeId::named(MAP, from),
+                to: NodeId::named(MAP, to),
                 length_mm: 30_000,
                 lanes: Lane::numbered(1),
             })

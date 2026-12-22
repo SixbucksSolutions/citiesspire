@@ -127,7 +127,7 @@ pub(super) fn layout(net: &Network) -> Value {
     let links: Vec<_> = net
         .links
         .iter()
-        .map(|l| json!({"key":l.key,"id":l.id,"length_mm":l.length}))
+        .map(|l| json!({"key":l.key,"id":l.id.to_string(),"length_mm":l.length}))
         .collect();
     let lanes: Vec<_> = (0..net.paths.len()).map(|i| net.lane(i)).collect();
     json!({"links":links,"paths":net.paths,"lanes":lanes})

@@ -65,7 +65,7 @@ pub fn initial_state(bytes: &[u8]) -> Result<Value, String> {
         .cloned()
         .unwrap_or_default();
     for (from, to, class) in links {
-        let id = identity::entity_id(seed, world, "segment", &json!([from, to, class]))?;
+        let id = identity::SegmentId::create(seed, world, &json!([from, to, class]))?;
         segments.push(json!({"from":from,"to":to,"road_class":class,"id":id,
             "type":"segment","created_tick":0,"created_substep":0}));
     }

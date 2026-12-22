@@ -2,13 +2,16 @@
 //! checks the graph and enumerates unique paths in source, then sink order.
 //! Keep that order within each side. Neither the turns nor these distances
 //! are measured travel patterns. See docs/corridor-coverage.md and CREDITS.md.
-use crate::merge::corridor::workday_layout;
+use crate::{
+    identity::{self, SectionId},
+    merge::corridor::workday_layout,
+};
 use std::{cmp::Reverse, collections::BTreeMap};
 
 #[derive(Clone, Debug)]
 pub(super) struct Link {
     pub key: String,
-    pub id: String,
+    pub id: SectionId,
     pub length: i32,
 }
 
@@ -62,7 +65,7 @@ impl Network {
             stages.push(stage);
             links.push(Link {
                 key: key.clone(),
-                id: link["id"].as_str().ok_or("Missing link ID")?.to_owned(),
+                id: identity::read(&link["id"])?,
                 length,
             });
         }
@@ -169,8 +172,8 @@ mod tests {
             let mut rank = vec![0; net.links.len()];
             for (n, &i) in net.order.iter().enumerate() {
                 let link = &net.links[i];
-                assert!(ids.insert(link.id.clone()));
-                assert_eq!(layout["links"][&link.key]["id"], link.id);
+                assert!(ids.insert(link.id));
+                assert_eq!(layout["links"][&link.key]["id"], link.id.to_string());
                 rank[i] = n;
             }
             for path in &net.paths {

@@ -3,12 +3,15 @@
 //! drivers on the ramp? Same trips and seed, with one rule changed.
 #![forbid(unsafe_code)]
 use citiesspire_traffic_sim::{
-    Connection, Gate, Lane, Link, Node, RoadNetwork, RunRules, SimulationRun, TripKey,
-    TripProposal, VehicleTrip, admission::Status,
+    Connection, Gate, Lane, Link, LinkId, Node, NodeId, RoadNetwork, RunRules, SimulationRun,
+    TripKey, TripProposal, VehicleTrip, admission::Status,
 };
 use std::collections::BTreeMap;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+/// Names the map, so that its nodes and links get IDs of their own.
+const MAP: &str = "highway";
 
 const SEED: i64 = 42;
 const STEPS_PER_SECOND: u32 = 12;
@@ -18,21 +21,22 @@ const VEHICLES: u32 = 600;
 /// through an exit that cannot keep up.
 fn highway() -> Result<RoadNetwork> {
     let link = |key: &str, from: &str, to: &str, meters: i32, lanes| Link {
-        key: key.into(),
-        from: from.into(),
-        to: to.into(),
+        id: LinkId::named(MAP, key),
+        name: Some(key.into()),
+        from: NodeId::named(MAP, from),
+        to: NodeId::named(MAP, to),
         length_mm: meters * 1_000,
         lanes: Lane::numbered(lanes),
     };
     let join = |from_link: &str, from_lane, to_link: &str, to_lane| Connection {
-        from_link: from_link.into(),
+        from_link: LinkId::named(MAP, from_link),
         from_lane,
-        to_link: to_link.into(),
+        to_link: LinkId::named(MAP, to_link),
         to_lane,
     };
     Ok(RoadNetwork::connected(
         ["suburb", "ramp", "merge", "downtown"]
-            .map(|key| Node { key: key.into() })
+            .map(|name| Node::named(MAP, name))
             .into(),
         vec![
             link("highway", "suburb", "merge", 1_500, 2),
@@ -73,14 +77,14 @@ fn measure(network: &RoadNetwork, metered: bool) -> Result<(BTreeMap<String, f64
         sources: ["commuters".into()].into(),
         vehicle_types: ["car".into(), "truck".into()].into(),
         exit_gates: vec![Gate {
-            nodes: ["downtown".into()].into(),
+            nodes: [NodeId::named(MAP, "downtown")].into(),
             cars_per_hour: 3_600,
         }],
         ..Default::default()
     };
     if metered {
         rules.entry_gates.push(Gate {
-            nodes: ["ramp".into()].into(),
+            nodes: [NodeId::named(MAP, "ramp")].into(),
             cars_per_hour: 600,
         });
     }
@@ -94,6 +98,8 @@ fn measure(network: &RoadNetwork, metered: bool) -> Result<(BTreeMap<String, f64
             arrived.insert(*vehicle, movement.step + 1);
         }
     }
+    let nodes = network.nodes().iter();
+    let names: BTreeMap<_, _> = nodes.map(|node| (node.id, node.label())).collect();
     let mut totals = BTreeMap::<String, (u32, u32)>::new();
     for outcome in run.outcomes() {
         let trip = run.trip(&outcome.id).ok_or("Missing trip")?;
@@ -101,7 +107,8 @@ fn measure(network: &RoadNetwork, metered: bool) -> Result<(BTreeMap<String, f64
             return Err("Expected every trip to be served".into());
         };
         let end = arrived[&outcome.vehicle_id.ok_or("Missing vehicle")?];
-        let (time, count) = totals.entry(trip.origin.clone()).or_default();
+        let origin = trip.origin.node().ok_or("Unknown origin")?;
+        let (time, count) = totals.entry(names[&origin].clone()).or_default();
         *time += end - trip.desired_departure_time;
         *count += 1;
     }

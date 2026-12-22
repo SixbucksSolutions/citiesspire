@@ -2,7 +2,7 @@
 //! is needed by the standalone executable.
 
 use super::{Config, Request, motion, policy_records};
-use crate::identity::entity_id;
+use crate::identity::{LaneId, VehicleId};
 use serde_json::{Value, json};
 
 pub(super) const STEPS: usize = 12;
@@ -83,7 +83,7 @@ impl Experiment {
                 length,
                 top,
                 kind: kind.to_owned(),
-                id: entity_id(seed, self.world(), "vehicle", &json!(slot))?,
+                id: VehicleId::create(seed, self.world(), &json!(slot))?,
             });
         }
         let (policy, end) = match self {
@@ -130,7 +130,7 @@ impl Experiment {
         let mut lanes = Vec::new();
         for (n, role) in (1..=3).zip(["through", "exit", "ramp"]) {
             let mut lane = json!({"lane":n,"type":"lane","created_tick":0,"created_substep":0,
-                "id":entity_id(seed,self.world(),"lane",&json!(n))?});
+                "id":LaneId::create(seed,self.world(),&json!(n))?});
             match self {
                 Self::Passing => lane["end"] = json!(if n == 3 { MERGE_END } else { PASS_END }),
                 Self::Weave => lane["role"] = json!(role),

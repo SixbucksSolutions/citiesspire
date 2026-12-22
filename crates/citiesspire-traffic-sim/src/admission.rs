@@ -2,7 +2,7 @@
 //! An [`AdmissionBatch`] on its own is the closed batch. A run keeps one open.
 //! The example entry rule grants one vehicle per open origin per movement.
 //! Logical identity is claimed at the desired time, even when entry must wait.
-use crate::{TravelerId, TripKey, TripProposal, VehicleId, VehicleTrip, identity::entity_id};
+use crate::{Endpoint, NodeId, TravelerId, TripKey, TripProposal, VehicleId, VehicleTrip};
 use citiesspire_traffic_trip::is_token;
 use serde_json::{Value, json};
 use std::{
@@ -18,8 +18,10 @@ pub struct Scenario {
     pub seed: i64,
     pub steps_per_second: u32,
     pub sources: BTreeSet<String>,
-    pub origins: BTreeSet<String>,
-    pub destinations: BTreeSet<String>,
+    /// Unique names of nodes, which trips can use in place of IDs.
+    pub names: BTreeMap<String, NodeId>,
+    pub origins: BTreeSet<NodeId>,
+    pub destinations: BTreeSet<NodeId>,
     pub vehicle_types: BTreeSet<String>,
     pub vehicles: BTreeMap<VehicleId, String>,
     pub travelers: BTreeSet<TravelerId>,
@@ -30,15 +32,11 @@ impl Scenario {
         if self.seed.unsigned_abs() >= 1_u64 << 53
             || self.steps_per_second == 0
             || !is_token(&self.world)
-            || [
-                &self.sources,
-                &self.origins,
-                &self.destinations,
-                &self.vehicle_types,
-            ]
-            .into_iter()
-            .flatten()
-            .any(|s| !is_token(s))
+            || [&self.sources, &self.vehicle_types]
+                .into_iter()
+                .flatten()
+                .chain(self.names.keys())
+                .any(|s| !is_token(s))
             || self
                 .vehicles
                 .values()
@@ -62,9 +60,9 @@ struct Registry {
 /// number. Look a number up with [`Names::text`]. Numbers follow first use, so
 /// they MUST NOT set an order or be compared with another batch's numbers.
 ///
-/// Memory (#0145): every trip would otherwise hold its own copy of its source,
-/// origin, destination and vehicle type. This saves about 100 MiB on the Bay
-/// Bridge day, which is 231,000 trips in each of two runs.
+/// Memory (#0145): every trip would otherwise hold its own copy of its source
+/// and vehicle type. This saves about 40 MiB on the Bay Bridge day, which is
+/// 231,000 trips in each of two runs.
 #[derive(Clone, Debug, Default)]
 struct Names {
     text: Vec<Arc<str>>,
@@ -155,11 +153,12 @@ impl People {
     }
 }
 
-/// A [`VehicleTrip`] with its text replaced by numbers from [`Names`].
+/// A [`VehicleTrip`] with its repeated text replaced by a number from [`Names`].
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct Plan {
-    origin: u32,
-    destination: u32,
+    /// The node's ID, or the name as given if the network has no such node.
+    origin: Endpoint,
+    destination: Endpoint,
     vehicle_type: u32,
     desired_departure_time: u32,
     vehicle_id: Option<VehicleId>,
@@ -264,7 +263,7 @@ pub struct AdmissionBatch {
     /// Scheduled trips by desired departure time.
     due: BTreeMap<u32, Vec<u32>>,
     /// Trips waiting at each origin.
-    queues: BTreeMap<u32, VecDeque<Waiting>>,
+    queues: BTreeMap<NodeId, VecDeque<Waiting>>,
     /// Each vehicle and traveler in use, with the trip that holds it.
     vehicles: BTreeMap<VehicleId, u32>,
     travelers: BTreeMap<TravelerId, u32>,
@@ -351,10 +350,18 @@ impl AdmissionBatch {
         }
     }
 
+    fn look_up(&self, end: &mut Endpoint) {
+        if let Endpoint::Name(name) = end
+            && let Some(&node) = self.scenario.names.get(name)
+        {
+            *end = node.into();
+        }
+    }
+
     fn compact(&mut self, trip: &VehicleTrip) -> Result<Plan, String> {
         Ok(Plan {
-            origin: self.names.number(&trip.origin)?,
-            destination: self.names.number(&trip.destination)?,
+            origin: trip.origin.clone(),
+            destination: trip.destination.clone(),
             vehicle_type: self.names.number(&trip.vehicle_type)?,
             desired_departure_time: trip.desired_departure_time,
             vehicle_id: trip.vehicle_id,
@@ -364,8 +371,8 @@ impl AdmissionBatch {
 
     fn expand(&self, plan: &Plan) -> VehicleTrip {
         VehicleTrip {
-            origin: self.names.text(plan.origin).into(),
-            destination: self.names.text(plan.destination).into(),
+            origin: plan.origin.clone(),
+            destination: plan.destination.clone(),
             vehicle_type: self.names.text(plan.vehicle_type).into(),
             desired_departure_time: plan.desired_departure_time,
             vehicle_id: plan.vehicle_id,
@@ -377,8 +384,8 @@ impl AdmissionBatch {
         plan.desired_departure_time == trip.desired_departure_time
             && plan.vehicle_id == trip.vehicle_id
             && plan.travelers.ids() == trip.traveler_ids
-            && self.names.text(plan.origin) == trip.origin
-            && self.names.text(plan.destination) == trip.destination
+            && plan.origin == trip.origin
+            && plan.destination == trip.destination
             && self.names.text(plan.vehicle_type) == trip.vehicle_type
     }
 
@@ -399,10 +406,13 @@ impl AdmissionBatch {
         if !known.sources.contains(&id.source) {
             return Some("invalid_source");
         }
-        if !known.origins.contains(&trip.origin) {
+        let missing = |end: &Endpoint, nodes: &BTreeSet<NodeId>| {
+            end.node().is_none_or(|node| !nodes.contains(&node))
+        };
+        if missing(&trip.origin, &known.origins) {
             return Some("invalid_origin");
         }
-        if !known.destinations.contains(&trip.destination) {
+        if missing(&trip.destination, &known.destinations) {
             return Some("invalid_destination");
         }
         if !known.vehicle_types.contains(&trip.vehicle_type) {
@@ -434,16 +444,24 @@ impl AdmissionBatch {
         proposals: impl IntoIterator<Item = TripProposal>,
         mut find_way: impl FnMut(&TripKey, &VehicleTrip) -> Option<Way>,
     ) -> Result<(), String> {
-        let proposals: Vec<_> = proposals.into_iter().collect();
-        for proposal in &proposals {
+        let mut proposals: Vec<_> = proposals.into_iter().collect();
+        for proposal in &mut proposals {
             proposal.validate()?;
+            // From here on, a node's name and its ID are the same place.
+            let VehicleTrip {
+                origin,
+                destination,
+                ..
+            } = &mut proposal.trip;
+            self.look_up(origin);
+            self.look_up(destination);
             self.check_time_and_version(proposal)?;
         }
-        // A proposal adds at most one record and four names, even when it only
+        // A proposal adds at most one record and two names, even when it only
         // adds a version to a conflict. Check that both numberings have room
         // before changing anything.
         let used = self.records.len().max(self.names.text.len());
-        index(used.saturating_add(proposals.len().saturating_mul(4)))?;
+        index(used.saturating_add(proposals.len().saturating_mul(2)))?;
         for TripProposal { id, trip } in proposals {
             // Only a settled key can outlive the clock, and it changes nothing.
             let Some(next) = self.next else { continue };
@@ -597,14 +615,14 @@ impl AdmissionBatch {
 
     /// Validate the entire blockage input before processing a movement. Process
     /// requests and publish all grants in (desired time, source, key) order.
-    pub fn advance(&mut self, blocked: &BTreeSet<String>) -> Result<Vec<TripKey>, String> {
+    pub fn advance(&mut self, blocked: &BTreeSet<NodeId>) -> Result<Vec<TripKey>, String> {
         if !blocked.is_subset(&self.scenario.origins) {
             return Err("Unknown blocked origin".into());
         }
         self.begin()?;
         let open = |w: &&Waiting| {
-            let origin = self.record(w.trip).plan.origin;
-            !blocked.contains(self.names.text(origin))
+            let origin = self.record(w.trip).plan.origin.node();
+            origin.is_some_and(|node| !blocked.contains(&node))
         };
         let granted = self.heads().filter(open).map(|w| w.trip).collect();
         let granted = self.admit(granted)?;
@@ -672,18 +690,15 @@ impl AdmissionBatch {
         let record = &self.records[position as usize];
         let created = if record.plan.vehicle_id.is_none() {
             let (source, key) = self.key(position);
-            let id = entity_id(
-                self.scenario.seed,
-                &self.scenario.world,
-                "vehicle",
-                &json!(["vehicle-trip-v1", source, key]),
-            )?;
-            Some(id.parse::<VehicleId>()?)
+            let key = json!(["vehicle-trip-v1", source, key]);
+            let Scenario { world, seed, .. } = &self.scenario;
+            Some(VehicleId::create(*seed, world, &key)?)
         } else {
             None
         };
         let vehicle = record.plan.vehicle_id.or(created);
         let vehicle = vehicle.ok_or("Missing vehicle identity")?;
+        let origin = record.plan.origin.node().ok_or("Missing origin")?;
         let people = record.plan.travelers.ids();
         // Check the whole group before reserving anyone, including when the
         // requested entry cannot open until a later movement.
@@ -702,10 +717,7 @@ impl AdmissionBatch {
             truck: self.names.text(record.plan.vehicle_type) == "truck",
             way: record.way,
         };
-        self.queues
-            .entry(record.plan.origin)
-            .or_default()
-            .push_back(waiting);
+        self.queues.entry(origin).or_default().push_back(waiting);
         let record = &mut self.records[position as usize];
         record.created = created;
         record.status = Status::Waiting;
@@ -725,7 +737,8 @@ impl AdmissionBatch {
         });
         for &position in &granted {
             let record = &mut self.records[position as usize];
-            let queue = self.queues.get_mut(&record.plan.origin);
+            let origin = record.plan.origin.node();
+            let queue = origin.and_then(|node| self.queues.get_mut(&node));
             let first = queue.and_then(VecDeque::pop_front);
             if first.is_none_or(|first| first.trip != position) {
                 return Err("Granted a trip out of turn".into());
@@ -778,6 +791,10 @@ mod tests {
     const CAR: &str = "vehicle_f2be827b-7cc5-4b3d-96fb-70c94d61366e";
     const ANA: &str = "citizen_a4655e1a-5215-4393-bbb8-d7d336f72478";
 
+    fn node(name: &str) -> NodeId {
+        NodeId::named("w", name)
+    }
+
     fn scenario() -> Result<Scenario, String> {
         let set = |names: &[&str]| names.iter().map(|&s| s.into()).collect();
         Ok(Scenario {
@@ -785,8 +802,9 @@ mod tests {
             seed: 42,
             steps_per_second: 12,
             sources: set(&["a"]),
-            origins: set(&["oak"]),
-            destinations: set(&["campus"]),
+            names: ["oak", "campus"].map(|n| (n.into(), node(n))).into(),
+            origins: [node("oak")].into(),
+            destinations: [node("campus")].into(),
             vehicle_types: set(&["car", "truck"]),
             vehicles: [(CAR.parse()?, "car".into())].into(),
             travelers: [ANA.parse()?].into(),
@@ -894,7 +912,7 @@ mod tests {
             trip("a", "z", "oak", 0),
         ];
         let mut batch = AdmissionBatch::new(scenario()?, trips)?;
-        batch.advance(&["oak".into()].into())?;
+        batch.advance(&[node("oak")].into())?;
         batch.begin()?;
         let queue: Vec<_> = batch.queues.values().flatten().cloned().collect();
         assert_eq!(queue.iter().map(|w| w.trip).collect::<Vec<_>>(), [2, 1, 0]);

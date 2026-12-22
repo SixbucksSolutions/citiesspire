@@ -2,7 +2,7 @@
 //! All workers commit the same fixed-size turn before the next dispatch.
 mod team;
 use super::{Config, Frame, Policy, busy_records, motion::MotionState, policies::STEPS};
-use crate::identity::entity_id;
+use crate::identity::{LaneId, RoadSegmentId, TravelerId, VehicleId};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
@@ -15,7 +15,7 @@ const MAX_LINKS: usize = 96;
 
 #[derive(Clone, PartialEq, Eq)]
 struct Origin {
-    citizen: String,
+    citizen: TravelerId,
     created: usize,
 }
 
@@ -49,10 +49,10 @@ impl Link {
         let mut incoming = vec![None; LOCAL];
         let stagger = index % 8 * 9;
         for r in &mut cfg.requests {
-            r.id = entity_id(SEED, WORLD, "vehicle", &json!([index, r.slot]))?;
+            r.id = VehicleId::create(SEED, WORLD, &json!([index, r.slot]))?;
             r.arrival += stagger;
             origins.push(Origin {
-                citizen: entity_id(SEED, WORLD, "citizen", &json!([index, r.slot]))?,
+                citizen: TravelerId::create(SEED, WORLD, &json!([index, r.slot]))?,
                 created: r.arrival,
             });
         }
@@ -61,9 +61,9 @@ impl Link {
             if !through(slot, r.lane) {
                 continue;
             }
-            r.id = entity_id(SEED, WORLD, "vehicle", &json!([prev, slot]))?;
+            r.id = VehicleId::create(SEED, WORLD, &json!([prev, slot]))?;
             origins.push(Origin {
-                citizen: entity_id(SEED, WORLD, "citizen", &json!([prev, slot]))?,
+                citizen: TravelerId::create(SEED, WORLD, &json!([prev, slot]))?,
                 created: r.arrival - stagger + (prev % 8) * 9,
             });
             r.slot = cfg.requests.len();
@@ -127,7 +127,7 @@ impl Link {
 
     fn receive(
         &mut self,
-        id: &str,
+        id: VehicleId,
         origin: &Origin,
         slot: usize,
         next: usize,
@@ -200,9 +200,9 @@ fn connect(
     for source in 0..links.len() {
         if let Some(slot) = links[source].crossed {
             let target = (source + 1) % links.len();
-            let id = links[source].cfg.requests[slot].id.clone();
+            let id = links[source].cfg.requests[slot].id;
             let origin = links[source].origins[slot].clone();
-            links[target].receive(&id, &origin, slot, next)?;
+            links[target].receive(id, &origin, slot, next)?;
             counts.transferred += 1;
             counts.crossed_workers += usize::from(
                 team::owner(source, tick, workers) != team::owner(target, tick + 1, workers),
@@ -307,11 +307,11 @@ fn record(links: &[Box<Link>], index: usize, c: &Counts) -> Result<Vec<u8>, Stri
                 .map(|lane| {
                     Ok(
                         json!({"lane":lane,"type":"lane","created_tick":0,"created_substep":0,
-                "id":entity_id(SEED,WORLD,"lane",&json!([n,lane]))?}),
+                "id":LaneId::create(SEED,WORLD,&json!([n,lane]))?}),
                     )
                 })
                 .collect::<Result<Vec<_>, String>>()?;
-            layout.push(json!({"link":n,"next":(n+1)%links.len(),"id":entity_id(SEED,WORLD,"road_segment",&json!(n))?,
+            layout.push(json!({"link":n,"next":(n+1)%links.len(),"id":RoadSegmentId::create(SEED,WORLD,&json!(n))?,
              "type":"road_segment","created_tick":0,"created_substep":0,"lanes":lanes}));
         }
         let setup = json!({"scenario":WORLD,"layout":layout,"steps_per_tick":STEPS,"duration":MOVEMENTS-1,"inputs":{"links":links.len(),"topology":"directed-ring","vehicles_per_link":LOCAL}});

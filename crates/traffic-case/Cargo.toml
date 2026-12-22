@@ -6,6 +6,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+citiesspire-id = { path = "../citiesspire-id" }
 citiesspire-traffic-demand = { path = "../citiesspire-traffic-demand" }
 citiesspire-traffic-sim = { path = "../citiesspire-traffic-sim" }
 citiesspire-traffic-trip = { path = "../citiesspire-traffic-trip" }

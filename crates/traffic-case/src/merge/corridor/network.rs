@@ -1,6 +1,6 @@
 //! Frozen projection of #0070. See docs/corridor-coverage.md and CREDITS.md.
 //! The lanes and permissions are inputs. Derive every gateway path here.
-use crate::identity::entity_id;
+use crate::identity::MovementId;
 use petgraph::{
     algo::{all_simple_paths, is_cyclic_directed},
     graph::DiGraph,
@@ -91,7 +91,7 @@ impl Network {
                 return Err(format!("Illegal or repeated movement {a} to {b}"));
             }
             graph.add_edge(u, v, ());
-            moves.push(entity_id(42, world, "movement", pair)?);
+            moves.push(MovementId::create(42, world, pair)?);
         }
         if nodes.len() != 87 || moves.len() != 76 || is_cyclic_directed(&graph) {
             return Err("Incomplete or cyclic network".into());

@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/traffic-case",
+    "crates/citiesspire-id",
     "crates/citiesspire-traffic-demand",
     "crates/citiesspire-traffic-sim",
     "crates/citiesspire-traffic-trip",

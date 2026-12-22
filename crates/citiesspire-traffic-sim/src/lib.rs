@@ -7,12 +7,13 @@
 #![forbid(unsafe_code)]
 
 pub mod admission;
-pub mod identity;
+mod draw;
 pub mod motion;
 pub mod network;
 mod roads;
 pub mod run;
 pub mod traffic;
-pub use citiesspire_traffic_trip::{TravelerId, TripKey, TripProposal, VehicleId, VehicleTrip};
+pub use citiesspire_id::{LinkId, NetworkId, NodeId, RunId, TravelerId, VehicleId};
+pub use citiesspire_traffic_trip::{Endpoint, TripKey, TripProposal, VehicleTrip};
 pub use network::{Connection, Lane, Link, Node, RoadNetwork};
 pub use run::{Checkpoint, Gate, LaneRef, Movement, Passing, RunRules, SimulationRun, Submission};

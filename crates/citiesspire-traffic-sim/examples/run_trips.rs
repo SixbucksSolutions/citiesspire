@@ -2,7 +2,8 @@
 //! This example depends on the engine and contract only, never on a generator.
 #![forbid(unsafe_code)]
 use citiesspire_traffic_sim::{
-    Lane, Link, Node, RoadNetwork, RunRules, SimulationRun, TripKey, TripProposal, VehicleTrip,
+    Lane, Link, LinkId, Node, RoadNetwork, RunRules, SimulationRun, TripKey, TripProposal,
+    VehicleTrip,
 };
 use citiesspire_traffic_trip::input;
 use serde_json::json;
@@ -10,6 +11,9 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+/// Names the map, so that its nodes and links get IDs of their own.
+const MAP: &str = "town";
 
 fn plans() -> Result<Vec<TripProposal>> {
     let mut args = std::env::args_os().skip(1);
@@ -66,13 +70,15 @@ fn plans() -> Result<Vec<TripProposal>> {
 }
 
 fn main() -> Result<()> {
-    let node = |key: &str| Node { key: key.into() };
+    let node = |name: &str| Node::named(MAP, name);
+    let (entry, exit) = (node("oak.entry"), node("campus.exit"));
     let network = RoadNetwork::new(
-        vec![node("oak.entry"), node("campus.exit")],
+        vec![entry.clone(), exit.clone()],
         vec![Link {
-            key: "oak".into(),
-            from: "oak.entry".into(),
-            to: "campus.exit".into(),
+            id: LinkId::named(MAP, "oak"),
+            name: Some("oak".into()),
+            from: entry.id,
+            to: exit.id,
             length_mm: 30_000,
             lanes: Lane::numbered(1),
         }],

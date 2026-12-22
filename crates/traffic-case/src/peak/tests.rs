@@ -1,4 +1,5 @@
 use super::*;
+use crate::identity::{TravelerId, VehicleId};
 use std::{error::Error, path::PathBuf};
 use uuid::Uuid;
 type Test = Result<(), Box<dyn Error>>;
@@ -10,19 +11,14 @@ fn output() -> Result<PathBuf, Box<dyn Error>> {
 }
 
 fn demand_event(second: u32, direction: &'static str, slot: u32) -> DemandEvent {
-    let make =
-        |kind| crate::identity::entity_id(42, "bay-workday", kind, &json!([direction, slot]));
+    let key = json!([direction, slot]);
     DemandEvent {
         second,
         direction,
         slot,
         truck: false,
-        vehicle: make("vehicle")
-            .and_then(|id| id.parse())
-            .expect("Valid identity"),
-        driver: make("citizen")
-            .and_then(|id| id.parse())
-            .expect("Valid identity"),
+        vehicle: VehicleId::create(42, "bay-workday", &key).expect("Valid identity"),
+        driver: TravelerId::create(42, "bay-workday", &key).expect("Valid identity"),
     }
 }
 

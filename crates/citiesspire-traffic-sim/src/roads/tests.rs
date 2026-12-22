@@ -1,5 +1,10 @@
 use super::*;
-use crate::network::{Connection, Lane, Node};
+use crate::{
+    LinkId,
+    network::{Connection, Lane, Node},
+};
+
+const MAP: &str = "town";
 
 type Test = Result<(), Box<dyn std::error::Error>>;
 
@@ -13,14 +18,15 @@ fn network(
     RoadNetwork::connected(
         nodes
             .into_iter()
-            .map(|key| Node { key: key.into() })
+            .map(|name| Node::named(MAP, name))
             .collect(),
         links
             .iter()
             .map(|&(key, from, to, metres, lanes)| Link {
-                key: key.into(),
-                from: from.into(),
-                to: to.into(),
+                id: LinkId::named(MAP, key),
+                name: Some(key.into()),
+                from: NodeId::named(MAP, from),
+                to: NodeId::named(MAP, to),
                 length_mm: metres * 1_000,
                 lanes: Lane::numbered(lanes),
             })
@@ -28,9 +34,9 @@ fn network(
         connections
             .iter()
             .map(|&(from_link, from_lane, to_link, to_lane)| Connection {
-                from_link: from_link.into(),
+                from_link: LinkId::named(MAP, from_link),
                 from_lane,
-                to_link: to_link.into(),
+                to_link: LinkId::named(MAP, to_link),
                 to_lane,
             })
             .collect(),
@@ -64,7 +70,7 @@ fn names(roads: &Roads<'_>, route: &Route) -> Vec<String> {
     route
         .lanes
         .iter()
-        .map(|&i| format!("{}.{}", places[i].link.key, places[i].lane))
+        .map(|&i| format!("{}.{}", places[i].link.label(), places[i].lane))
         .collect()
 }
 
@@ -72,18 +78,17 @@ fn names(roads: &Roads<'_>, route: &Route) -> Vec<String> {
 fn unconnected_roads_are_separate_pieces_in_a_fixed_order() -> Test {
     let net = town()?;
     let roads = Roads::new(&net, &[])?;
-    let keys: Vec<Vec<_>> = roads
+    let mut pieces: Vec<Vec<_>> = roads
         .pieces
         .iter()
-        .map(|p| p.places.iter().map(|q| q.link.key.as_str()).collect())
+        .map(|p| p.places.iter().map(|q| (q.link.id, q.lane)).collect())
         .collect();
-    assert_eq!(
-        keys,
-        [
-            vec!["last", "long", "ramp", "short", "short", "main", "main"],
-            vec!["away"]
-        ]
-    );
+    // IDs fix the order of the lanes, and the first lane places each piece.
+    assert!(pieces.iter().all(|lanes| lanes.is_sorted()));
+    assert!(pieces.is_sorted());
+    pieces.sort_by_key(Vec::len);
+    assert_eq!(pieces[0], [(LinkId::named(MAP, "away"), 1)]);
+    assert_eq!((pieces.len(), pieces[1].len()), (2, 7));
     Ok(())
 }
 
@@ -91,7 +96,10 @@ fn unconnected_roads_are_separate_pieces_in_a_fixed_order() -> Test {
 fn trips_take_the_shortest_way_that_reaches_their_destination() -> Test {
     let net = town()?;
     let roads = Roads::new(&net, &[])?;
-    let go = |from, to| roads.route(from, to, 42, ["people", "a"]);
+    let go = |from, to| {
+        let [from, to] = [from, to].map(|name| NodeId::named(MAP, name));
+        roads.route(from, to, 42, ["people", "a"])
+    };
     // Only the second lane of the main road reaches the ramp.
     let shop = go("home", "shop").ok_or("No way to the shop")?;
     assert_eq!(names(&roads, &shop), ["main.2", "ramp.1"]);
@@ -113,8 +121,9 @@ fn trips_take_the_shortest_way_that_reaches_their_destination() -> Test {
 fn equal_lanes_share_the_trips_and_each_choice_stands_alone() -> Test {
     let net = town()?;
     let roads = Roads::new(&net, &[])?;
+    let [home, work] = ["home", "work"].map(|name| NodeId::named(MAP, name));
     let choose = |seed, key: u32| {
-        let route = roads.route("home", "work", seed, ["people", &key.to_string()]);
+        let route = roads.route(home, work, seed, ["people", &key.to_string()]);
         route.map(|r| names(&roads, &r)).ok_or("No way to work")
     };
     let mut first = 0;
@@ -156,8 +165,8 @@ fn connections_must_join_real_lanes_at_a_shared_node() -> Test {
     let joined = network(&links, &[("a", 1, "b", 1)])?;
     assert_ne!(plain.id(), joined.id());
     for (bad, reason) in [
-        (vec![("a", 2, "b", 1)], "unknown lane"),
-        (vec![("a", 1, "d", 1)], "unknown lane"),
+        (vec![("a", 2, "b", 1)], "no lane 2"),
+        (vec![("a", 1, "d", 1)], "unknown link"),
         (vec![("a", 1, "c", 1)], "meet at a node"),
         (vec![("b", 1, "a", 1)], "meet at a node"),
         (vec![("a", 1, "b", 1), ("a", 1, "b", 1)], "Duplicate"),
@@ -172,9 +181,10 @@ fn connections_must_join_real_lanes_at_a_shared_node() -> Test {
 fn a_long_corridor_is_one_route() -> Test {
     let links: Vec<_> = (0..300)
         .map(|i| Link {
-            key: format!("{i:03}"),
-            from: format!("n{i:03}"),
-            to: format!("n{:03}", i + 1),
+            id: LinkId::named(MAP, &format!("{i:03}")),
+            name: None,
+            from: NodeId::named(MAP, &format!("n{i:03}")),
+            to: NodeId::named(MAP, &format!("n{:03}", i + 1)),
             length_mm: 50_000,
             lanes: Lane::numbered(1),
         })
@@ -182,20 +192,19 @@ fn a_long_corridor_is_one_route() -> Test {
     let connections = links
         .windows(2)
         .map(|pair| Connection {
-            from_link: pair[0].key.clone(),
+            from_link: pair[0].id,
             from_lane: 1,
-            to_link: pair[1].key.clone(),
+            to_link: pair[1].id,
             to_lane: 1,
         })
         .collect();
     let nodes = (0..=300)
-        .map(|i| Node {
-            key: format!("n{i:03}"),
-        })
+        .map(|i| Node::named(MAP, &format!("n{i:03}")))
         .collect();
     let net = RoadNetwork::connected(nodes, links, connections)?;
     let roads = Roads::new(&net, &[])?;
-    let route = roads.route("n000", "n300", 42, ["people", "a"]);
+    let [start, end] = ["n000", "n300"].map(|name| NodeId::named(MAP, name));
+    let route = roads.route(start, end, 42, ["people", "a"]);
     let route = route.ok_or("No way along the corridor")?;
     assert_eq!(route.lanes.len(), 300);
     let mut road = crate::traffic::Traffic::new(roads.pieces[0].map.clone(), &[])?;

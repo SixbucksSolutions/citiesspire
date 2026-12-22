@@ -1,11 +1,11 @@
 //! An independent Rust consumer of the shared v1 approval vectors.
 #![forbid(unsafe_code)]
 use citiesspire_traffic_sim::{
-    Lane, Link, Node, RoadNetwork, RunRules, SimulationRun, TripProposal,
+    Lane, Link, LinkId, Node, NodeId, RoadNetwork, RunRules, SimulationRun, TripProposal,
     admission::{AdmissionBatch, Scenario, Status},
 };
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use traffic_case::input::parse;
 use traffic_case::workday;
 
@@ -15,16 +15,43 @@ const OPEN_RUN: &[u8] =
 const BRIDGE: &[u8] =
     include_bytes!("../../../prototypes/milestones/fixtures/vehicle-trip/bridge-v1.json");
 
+const NODE_IDS: &[u8] =
+    include_bytes!("../../../prototypes/milestones/fixtures/vehicle-trip/node-ids-v1.json");
+
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
+/// Names the map, so that its nodes and links get IDs of their own.
+const MAP: &str = "town";
+
+/// Every node name in a case. Most cases leave out the IDs, so any will do.
+fn names(case: &Value) -> TestResult<BTreeMap<String, NodeId>> {
+    if !case["nodes"].is_null() {
+        return Ok(serde_json::from_value(case["nodes"].clone())?);
+    }
+    let ends = [&case["origins"], &case["destinations"]].into_iter();
+    let ends = ends.filter_map(Value::as_array).flatten();
+    let ends = ends.filter_map(Value::as_str);
+    Ok(ends
+        .map(|name| (name.to_owned(), NodeId::named(MAP, name)))
+        .collect())
+}
+
+fn nodes(names: &BTreeMap<String, NodeId>, list: &Value) -> TestResult<BTreeSet<NodeId>> {
+    let list = list.as_array().ok_or("Expected a list of nodes")?.iter();
+    let ids = list.map(|name| names.get(name.as_str()?).copied());
+    Ok(ids.collect::<Option<_>>().ok_or("Unknown node name")?)
+}
+
 fn inputs(case: &Value) -> TestResult<(Scenario, Vec<TripProposal>)> {
+    let names = names(case)?;
     let scenario = Scenario {
         world: serde_json::from_value(case["world"].clone())?,
         seed: serde_json::from_value(case["seed"].clone())?,
         steps_per_second: serde_json::from_value(case["steps_per_second"].clone())?,
         sources: serde_json::from_value(case["sources"].clone())?,
-        origins: serde_json::from_value(case["origins"].clone())?,
-        destinations: serde_json::from_value(case["destinations"].clone())?,
+        origins: nodes(&names, &case["origins"])?,
+        destinations: nodes(&names, &case["destinations"])?,
+        names,
         vehicle_types: serde_json::from_value(case["vehicle_types"].clone())?,
         vehicles: serde_json::from_value(case["vehicles"].clone())?,
         travelers: serde_json::from_value(case["travelers"].clone())?,
@@ -43,15 +70,21 @@ fn proposals(value: &Value) -> TestResult<Vec<TripProposal>> {
 
 #[test]
 fn every_outcome_matches_the_portable_vectors_in_either_order() -> TestResult {
-    let case = parse(CASE)?;
-    let (scenario, mut requests) = inputs(&case)?;
+    for bytes in [CASE, NODE_IDS] {
+        matches_in_either_order(&parse(bytes)?)?;
+    }
+    Ok(())
+}
+
+fn matches_in_either_order(case: &Value) -> TestResult {
+    let (scenario, mut requests) = inputs(case)?;
     for _ in 0..2 {
         let mut batch = AdmissionBatch::new(scenario.clone(), requests.clone())?;
         assert_eq!(batch.outcomes().count(), 0);
         for step in case["steps"].as_array().ok_or("Missing steps")? {
             let at = batch.next_step().ok_or("No movement")?;
             assert_eq!(at, step["at"]);
-            let blocked = serde_json::from_value(step["blocked"].clone())?;
+            let blocked = nodes(&scenario.names, &step["blocked"])?;
             batch.advance(&blocked)?;
             let actual = batch.outcomes().map(|r| r.to_value()).collect::<Vec<_>>();
             assert_eq!(
@@ -72,11 +105,12 @@ fn every_outcome_matches_the_portable_vectors_in_either_order() -> TestResult {
 #[test]
 fn an_open_run_matches_the_portable_vectors_however_calls_are_divided() -> TestResult {
     let case = parse(OPEN_RUN)?;
-    let node = |key: &str| Node { key: key.into() };
+    let node = |name: &str| Node::named(MAP, name);
     let road = |key: &str, from: &str, to: &str, length_mm| Link {
-        key: key.into(),
-        from: from.into(),
-        to: to.into(),
+        id: LinkId::named(MAP, key),
+        name: Some(key.into()),
+        from: NodeId::named(MAP, from),
+        to: NodeId::named(MAP, to),
         length_mm,
         lanes: Lane::numbered(1),
     };
@@ -143,7 +177,7 @@ fn grants_follow_demand_order_instead_of_origin_order() -> TestResult {
     let mut second = first.clone();
     second.id.key = "b".into();
     second.trip.origin = "elm.entry".into();
-    scenario.origins.insert(second.trip.origin.clone());
+    scenario.origins.insert(NodeId::named(MAP, "elm.entry"));
     let expected = vec![first.id.clone(), second.id.clone()];
     let mut batch = AdmissionBatch::new(scenario, [second, first])?;
     assert_eq!(batch.advance(&BTreeSet::new())?, expected);
@@ -157,7 +191,7 @@ fn invalid_step_never_consumes_a_retry_or_reserves_an_identity() -> TestResult {
     let before = batch.clone();
     assert!(
         batch
-            .advance(&BTreeSet::from(["not_in_scenario".into()]))
+            .advance(&BTreeSet::from([NodeId::named(MAP, "not_in_scenario")]))
             .is_err()
     );
     assert_eq!(batch.next_step(), before.next_step());
@@ -229,7 +263,7 @@ fn bridge_identity_keeps_its_legacy_key() -> TestResult {
         json!(trip.trip.traveler_ids),
         json!([legacy["driver"]["id"]])
     );
-    assert_eq!(trip.trip.origin, case["route"][0]);
-    assert_eq!(trip.trip.destination, case["route"][2]);
+    assert_eq!(trip.trip.origin.to_string(), case["route"][0]);
+    assert_eq!(trip.trip.destination.to_string(), case["route"][2]);
     Ok(())
 }

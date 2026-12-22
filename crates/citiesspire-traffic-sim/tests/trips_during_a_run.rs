@@ -1,12 +1,15 @@
 //! Trips submitted while the clock runs, and vehicles that travel again.
 #![forbid(unsafe_code)]
 use citiesspire_traffic_sim::{
-    Lane, Link, Node, RoadNetwork, RunRules, SimulationRun, Submission, TravelerId, TripKey,
-    TripProposal, VehicleId, VehicleTrip, admission::Status,
+    Lane, Link, LinkId, Node, NodeId, RoadNetwork, RunRules, SimulationRun, Submission, TravelerId,
+    TripKey, TripProposal, VehicleId, VehicleTrip, admission::Status,
 };
 use serde_json::{Value, json};
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+
+/// Names the map, so that its nodes and links get IDs of their own.
+const MAP: &str = "town";
 
 const SEED: i64 = 42;
 const CAR: &str = "vehicle_f2be827b-7cc5-4b3d-96fb-70c94d61366e";
@@ -29,14 +32,15 @@ fn person(id: &str) -> TravelerId {
 /// One two-way street between home and work.
 fn street() -> Result<RoadNetwork, String> {
     let link = |key: &str, from: &str, to: &str| Link {
-        key: key.into(),
-        from: from.into(),
-        to: to.into(),
+        id: LinkId::named(MAP, key),
+        name: Some(key.into()),
+        from: NodeId::named(MAP, from),
+        to: NodeId::named(MAP, to),
         length_mm: 30_000,
         lanes: Lane::numbered(1),
     };
     RoadNetwork::new(
-        ["home", "work"].map(|key| Node { key: key.into() }).into(),
+        ["home", "work"].map(|name| Node::named(MAP, name)).into(),
         vec![link("out", "home", "work"), link("back", "work", "home")],
     )
 }
@@ -61,8 +65,8 @@ fn trip(key: &str, at: u32) -> TripProposal {
             key: key.into(),
         },
         trip: VehicleTrip {
-            origin: "home".into(),
-            destination: "work".into(),
+            origin: NodeId::named(MAP, "home").into(),
+            destination: NodeId::named(MAP, "work").into(),
             desired_departure_time: at,
             vehicle_type: "car".into(),
             vehicle_id: None,
@@ -78,8 +82,8 @@ fn with(mut proposal: TripProposal, vehicle: Option<&str>, people: &[&str]) -> T
 }
 
 fn homeward(mut proposal: TripProposal) -> TripProposal {
-    proposal.trip.origin = "work".into();
-    proposal.trip.destination = "home".into();
+    proposal.trip.origin = NodeId::named(MAP, "work").into();
+    proposal.trip.destination = NodeId::named(MAP, "home").into();
     proposal
 }
 

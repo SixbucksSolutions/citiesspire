@@ -23,7 +23,7 @@ struct Request {
     lane: u8,
     length: f64,
     top: f64,
-    id: String,
+    id: VehicleId,
     kind: String,
 }
 
@@ -63,7 +63,10 @@ struct Frame {
     braking: Vec<usize>,
 }
 
-use crate::{identity, input};
+use crate::{
+    identity::{self, VehicleId},
+    input,
+};
 
 fn number(value: &Value) -> Result<usize, String> {
     value
@@ -99,10 +102,7 @@ impl Config {
             requests.push(Request {
                 slot,
                 kind: kind.to_owned(),
-                id: trip["id"]
-                    .as_str()
-                    .ok_or("Missing stable vehicle ID")?
-                    .to_owned(),
+                id: identity::read(&trip["id"])?,
                 arrival: number(&trip["arrival"])?,
                 lane: u8::try_from(number(&trip["lane"])?).map_err(|e| e.to_string())?,
                 length: motion[format!("{kind}_length")]

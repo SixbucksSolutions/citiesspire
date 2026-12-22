@@ -10,7 +10,6 @@ use std::fs::File;
 use std::io::{self, BufWriter, Read, Write};
 use std::path::Path;
 use std::process::ExitCode;
-use uuid::Uuid;
 
 mod commute;
 mod handoff;
@@ -308,8 +307,8 @@ fn execute() -> Result<(), String> {
         }
         // Host-only. Never attach these values to the deterministic case report.
         [flag] if flag == "--recording-ids" => serde_json::json!({
-            "session_id": format!("session_{}", Uuid::now_v7()),
-            "run_id": format!("run_{}", Uuid::now_v7()),
+            "session_id": traffic_case::identity::SessionId::now(),
+            "run_id": traffic_case::identity::RunId::now(),
         }),
         [file] => traffic_case::initial_state(&read(file, traffic_case::input::LIMIT)?)?,
         [file, flag, _] if flag == "--check" => {

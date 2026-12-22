@@ -14,6 +14,7 @@ from native_demand_reference import reference
 from sim_identity import json_bytes
 from vehicle_trip_contract import (
     FIXTURE,
+    NODE_IDS,
     OPEN_RUN,
     evaluate,
     load,
@@ -43,6 +44,22 @@ class TripTests(unittest.TestCase):
             outcomes = evaluate(self.case | {"commands": list(batch)})[0]
             self.assertEqual(len(outcomes), 1)
             self.assertEqual(outcomes[0]["reason"], "conflicting_key")
+
+    def test_a_node_id_and_its_name_are_the_same_place(self):
+        case = load(NODE_IDS)
+        verify(case)
+        nodes = case["nodes"]
+        names = {node: name for name, node in nodes.items()}
+        for form in (nodes, names):
+            commands = deepcopy(case["commands"])
+            for command in commands:
+                for end in ("origin", "destination"):
+                    text = command["trip"][end]
+                    command["trip"][end] = form.get(text, text)
+            verify(case | {"commands": commands})
+        for bad in ({"oak.entry": "oak"}, {"no spaces": nodes["oak.entry"]}):
+            with self.assertRaises(ValueError):
+                verify(case | {"nodes": bad})
 
     def test_open_run_calls_and_snapshots(self):
         verify_open_run(load(OPEN_RUN))

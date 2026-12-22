@@ -2,7 +2,8 @@
 //! pieces of road that never affect one another, and the way to each
 //! destination.
 use crate::{
-    identity::draw,
+    NodeId,
+    draw::draw,
     network::{Link, RoadNetwork},
     run::{Gate, gate_of},
     traffic::{LaneMap, LaneSpec},
@@ -43,8 +44,9 @@ pub(crate) struct Roads<'net> {
     pub pieces: Vec<Piece<'net>>,
     /// Every link has one lane and its own origin, and none are connected.
     pub simple: bool,
-    origins: BTreeMap<&'net str, Vec<(usize, usize)>>,
-    destinations: BTreeMap<&'net str, Vec<(usize, usize)>>,
+    /// The piece and lane of each way out of a node, and each way in.
+    origins: BTreeMap<NodeId, Vec<(usize, usize)>>,
+    destinations: BTreeMap<NodeId, Vec<(usize, usize)>>,
 }
 
 impl<'net> Roads<'net> {
@@ -52,11 +54,10 @@ impl<'net> Roads<'net> {
         if network.links().is_empty() {
             return Err("A run needs at least one link".into());
         }
-        let mut links: Vec<_> = network.links().iter().collect();
-        links.sort_by_key(|link| (&link.from, &link.key));
+        let links = network.links();
         let places: Vec<_> = links
             .iter()
-            .flat_map(|&link| {
+            .flat_map(|link| {
                 link.lanes.iter().map(move |l| Place {
                     link,
                     lane: l.number,
@@ -66,18 +67,18 @@ impl<'net> Roads<'net> {
         let index: BTreeMap<_, _> = places
             .iter()
             .enumerate()
-            .map(|(i, p)| ((p.link.key.as_str(), p.lane), i))
+            .map(|(i, p)| ((p.link.id, p.lane), i))
             .collect();
         let mut next = vec![Vec::new(); places.len()];
         for c in network.connections() {
-            let from = index[&(c.from_link.as_str(), c.from_lane)];
-            next[from].push(index[&(c.to_link.as_str(), c.to_lane)]);
+            let from = index[&(c.from_link, c.from_lane)];
+            next[from].push(index[&(c.to_link, c.to_lane)]);
         }
         for lanes in &mut next {
             lanes.sort_unstable();
         }
 
-        let ends = links.iter().map(|link| link.to.clone()).collect();
+        let ends = links.iter().map(|link| link.to).collect();
         let gates = gate_of(exit_gates, &ends)?;
         let gate = |i: usize| gates.get(&places[i].link.to).copied();
 
@@ -114,11 +115,11 @@ impl<'net> Roads<'net> {
             for (i, &lane) in members.iter().enumerate() {
                 local[lane] = i;
                 origins
-                    .entry(places[lane].link.from.as_str())
+                    .entry(places[lane].link.from)
                     .or_default()
                     .push((piece, i));
                 destinations
-                    .entry(places[lane].link.to.as_str())
+                    .entry(places[lane].link.to)
                     .or_default()
                     .push((piece, i));
             }
@@ -144,7 +145,7 @@ impl<'net> Roads<'net> {
         }
         let simple = network.connections().is_empty()
             && links.iter().all(|link| link.lanes.len() == 1)
-            && links.windows(2).all(|pair| pair[0].from != pair[1].from);
+            && origins.len() == links.len();
         Ok(Self {
             pieces,
             simple,
@@ -153,12 +154,14 @@ impl<'net> Roads<'net> {
         })
     }
 
-    pub fn origins(&self) -> impl Iterator<Item = &'net str> + '_ {
-        self.origins.keys().copied()
+    /// Nodes that some link leaves.
+    pub fn origins(&self) -> BTreeSet<NodeId> {
+        self.origins.keys().copied().collect()
     }
 
-    pub fn destinations(&self) -> impl Iterator<Item = &'net str> + '_ {
-        self.destinations.keys().copied()
+    /// Nodes where some link ends.
+    pub fn destinations(&self) -> BTreeSet<NodeId> {
+        self.destinations.keys().copied().collect()
     }
 
     /// The shortest way from one node to another, or None if no lanes join
@@ -167,15 +170,15 @@ impl<'net> Roads<'net> {
     /// change this one's choice.
     pub fn route(
         &self,
-        origin: &str,
-        destination: &str,
+        origin: NodeId,
+        destination: NodeId,
         seed: i64,
         key: [&str; 2],
     ) -> Option<Route> {
-        let ends = self.destinations.get(destination)?;
+        let ends = self.destinations.get(&destination)?;
         let mut left = BTreeMap::new();
         let mut starts = Vec::new();
-        for &(piece, lane) in self.origins.get(origin)? {
+        for &(piece, lane) in self.origins.get(&origin)? {
             let left = left
                 .entry(piece)
                 .or_insert_with(|| self.pieces[piece].distances(piece, ends));
@@ -261,7 +264,7 @@ fn lane_map(
     if let Some(lane) = waiting.iter().position(|&n| n > 0) {
         return Err(format!(
             "Link {} is part of a loop or leads into one. Runs cannot move traffic around loops yet",
-            places[lane].link.key
+            places[lane].link.label()
         ));
     }
     let lanes = places

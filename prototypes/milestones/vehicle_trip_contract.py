@@ -8,6 +8,7 @@ from sim_identity import entity_id, json_bytes, parse_id
 
 FIXTURE = Path(__file__).parent / "fixtures" / "vehicle-trip" / "v1.json"
 OPEN_RUN = FIXTURE.with_name("open-run-v1.json")
+NODE_IDS = FIXTURE.with_name("node-ids-v1.json")
 type Key = tuple[str, str]
 
 
@@ -69,12 +70,21 @@ def _validate(command: dict) -> None:
         parse_id(traveler, "citizen")
 
 
+def _place(case: dict, text: str) -> str:
+    """Look up a node's name. A name and its node's ID are the same place."""
+    return case.get("nodes", {}).get(text, text)
+
+
+def _places(case: dict, name: str) -> set[str]:
+    return {_place(case, text) for text in case[name]}
+
+
 def _reason(case: dict, source: str, trip: dict) -> str | None:
     if source not in case["sources"]:
         return "invalid_source"
-    if trip["origin"] not in case["origins"]:
+    if trip["origin"] not in _places(case, "origins"):
         return "invalid_origin"
-    if trip["destination"] not in case["destinations"]:
+    if trip["destination"] not in _places(case, "destinations"):
         return "invalid_destination"
     if trip["vehicle_type"] not in case["vehicle_types"]:
         return "invalid_vehicle_type"
@@ -134,6 +144,11 @@ def _validate_context(case: dict) -> None:
     for name in ("sources", "origins", "destinations", "vehicle_types"):
         if not isinstance(case[name], list) or not all(map(_token, case[name])):
             raise ValueError(f"Invalid {name} registry")
+    nodes = case.get("nodes", {})
+    if not isinstance(nodes, dict) or not all(map(_token, nodes)):
+        raise ValueError("Invalid nodes registry")
+    for node in nodes.values():
+        parse_id(node, "node")
     for vehicle, kind in case["vehicles"].items():
         parse_id(vehicle, "vehicle")
         if kind not in case["vehicle_types"]:
@@ -160,6 +175,8 @@ class Admissions:
         """Take one call whole, or raise ValueError and change nothing."""
         for command in commands:
             _validate(command)
+        commands = [self._resolved(command) for command in commands]
+        for command in commands:
             key, trip = (command["source"], command["key"]), command["trip"]
             if key in self.settled:
                 # A conflict stays rejected whichever version is retried.
@@ -177,11 +194,18 @@ class Admissions:
             elif reason := _reason(self.case, key[0], trip):
                 self.rejected.setdefault(key, reason)
 
+    def _resolved(self, command: dict) -> dict:
+        trip = command["trip"]
+        ends = {
+            name: _place(self.case, trip[name]) for name in ("origin", "destination")
+        }
+        return command | {"trip": trip | ends}
+
     def advance(self, blocked: list[str]) -> list[dict]:
         if not isinstance(blocked, list) or not all(map(_token, blocked)):
             raise ValueError("Invalid blocked origins")
-        unavailable = set(blocked)
-        if unavailable.difference(self.case["origins"]):
+        unavailable = {_place(self.case, origin) for origin in blocked}
+        if unavailable.difference(_places(self.case, "origins")):
             raise ValueError("Unknown blocked origin")
         now, self.now = self.now, self.now + 1
         self.settled.update(self.trips)
@@ -290,6 +314,8 @@ if __name__ == "__main__":
                 f"{step['at']:>4}  {name:<10}  {row['status']:<9}  "
                 f"{actual:>6}  {delay:>5}  {row['reason'] or ''}".rstrip()
             )
+    verify(load(NODE_IDS))
+    print("Node IDs: a name and its node's ID gave the same outcomes.")
     open_run = load(OPEN_RUN)
     verify_open_run(open_run)
     print(f"Open run: all {len(open_run['steps'])} movements matched.")

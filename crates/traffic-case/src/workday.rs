@@ -3,7 +3,6 @@
 //! Only the ordered commit creates entities. The road still decides entry.
 mod source;
 
-use crate::identity::entity_id;
 use citiesspire_traffic_trip::{TravelerId, TripKey, TripProposal, VehicleId, VehicleTrip};
 use serde_json::{Value, json};
 use source::{Proposal as SourceSlot, Source};
@@ -12,7 +11,6 @@ use std::{iter::Peekable, sync::mpsc, thread};
 const DAY: u32 = 86_400;
 const MINUTE: u32 = 60;
 pub(crate) const WORLD: &str = "bay-workday";
-const CITIZEN: &str = "citizen";
 pub(crate) const SOURCE: &str = "bay-workday-v1";
 pub(crate) const DIRECTIONS: [&str; 2] = ["west", "east"];
 const STEPS: u32 = 12;
@@ -48,8 +46,8 @@ impl DemandEvent {
             direction,
             slot: p.slot,
             truck: p.truck,
-            vehicle: entity_id(seed, WORLD, "vehicle", &key)?.parse()?,
-            driver: entity_id(seed, WORLD, CITIZEN, &key)?.parse()?,
+            vehicle: VehicleId::create(seed, WORLD, &key)?,
+            driver: TravelerId::create(seed, WORLD, &key)?,
         })
     }
 
@@ -63,7 +61,7 @@ impl DemandEvent {
             "class": if self.truck {"truck"} else {"car"},
             "direction": self.direction, "slot": self.slot, "second": self.second,
             "vehicle": created("vehicle", &self.vehicle),
-            "driver": created(CITIZEN, &self.driver)
+            "driver": created("citizen", &self.driver)
         })
     }
 }
@@ -145,7 +143,12 @@ fn checked(routes: &impl Routes, proposal: &TripProposal) -> Result<(usize, Sour
     if trip.vehicle_id.is_some() || !trip.traveler_ids.is_empty() {
         return Err(format!("Expected unassigned workday trip {}", id.key));
     }
-    if routes.endpoints(side, slot)? != (trip.origin.as_str(), trip.destination.as_str()) {
+    if routes.endpoints(side, slot)?
+        != (
+            trip.origin.to_string().as_str(),
+            trip.destination.to_string().as_str(),
+        )
+    {
         return Err(format!("Unexpected workday endpoints for {}", id.key));
     }
     let truck = match trip.vehicle_type.as_str() {
@@ -330,9 +333,11 @@ fn generate(
 /// Valid identities for tests that never look at them.
 #[cfg(test)]
 pub(crate) fn any_ids(slot: u32) -> (VehicleId, TravelerId) {
-    let id = |kind| entity_id(0, "test", kind, &json!(slot)).expect("valid key");
-    let (vehicle, driver) = (id("vehicle").parse(), id("citizen").parse());
-    (vehicle.expect("vehicle"), driver.expect("citizen"))
+    let name = slot.to_string();
+    (
+        VehicleId::named("test", &name),
+        TravelerId::named("test", &name),
+    )
 }
 
 #[cfg(test)]
@@ -354,7 +359,7 @@ mod tests {
         assert_eq!(row["driver"]["type"], "citizen");
         assert_eq!(
             row["driver"]["id"],
-            entity_id(42, WORLD, "citizen", &json!(["west", 94]))?
+            TravelerId::create(42, WORLD, &json!(["west", 94]))?.to_string()
         );
         assert_eq!(
             row["vehicle"]["id"],

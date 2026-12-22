@@ -1,12 +1,15 @@
 //! Traffic-engine tests with hand-authored demand and no generator.
 #![forbid(unsafe_code)]
 use citiesspire_traffic_sim::{
-    Lane, Link, Node, RoadNetwork, RunRules, SimulationRun, TripKey, TripProposal, VehicleTrip,
-    admission::Status, motion::safe_speed,
+    Lane, Link, LinkId, Node, NodeId, RoadNetwork, RunId, RunRules, SimulationRun, TripKey,
+    TripProposal, VehicleTrip, admission::Status, motion::safe_speed,
 };
 use serde_json::json;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+
+/// Names the map, so that its nodes and links get IDs of their own.
+const MAP: &str = "town";
 
 const SEED: i64 = 42;
 
@@ -23,9 +26,10 @@ fn rules() -> RunRules {
 
 fn link(key: &str, from: &str, to: &str) -> Link {
     Link {
-        key: key.into(),
-        from: from.into(),
-        to: to.into(),
+        id: LinkId::named(MAP, key),
+        name: Some(key.into()),
+        from: NodeId::named(MAP, from),
+        to: NodeId::named(MAP, to),
         length_mm: 30_000,
         lanes: Lane::numbered(1),
     }
@@ -34,7 +38,7 @@ fn link(key: &str, from: &str, to: &str) -> Link {
 /// Every place in the tests exists. Links decide what is reachable.
 fn network(links: Vec<Link>) -> Result<RoadNetwork, String> {
     let nodes = ["home", "school", "factory", "clinic"]
-        .map(|key| Node { key: key.into() })
+        .map(|name| Node::named(MAP, name))
         .into();
     RoadNetwork::new(nodes, links)
 }
@@ -240,6 +244,13 @@ fn a_network_rejects_roads_that_make_no_sense() {
     };
     for links in [
         vec![road(), road()],
+        vec![
+            road(),
+            Link {
+                name: Some("oak".into()),
+                ..link("elm", "home", "school")
+            },
+        ],
         vec![link("oak", "home", "nowhere")],
         vec![link("oak tree", "home", "school")],
         vec![Link {
@@ -257,9 +268,22 @@ fn a_network_rejects_roads_that_make_no_sense() {
     ] {
         assert!(network(links).is_err());
     }
-    let home = || Node { key: "home".into() };
-    assert!(RoadNetwork::new(vec![home(), home()], vec![]).is_err());
-    assert!(RoadNetwork::new(vec![Node { key: "".into() }], vec![]).is_err());
+    // Two things that share a name or an ID make the whole map unusable, and a
+    // name must not read as an ID.
+    let home = || Node::named(MAP, "home");
+    let refused = |nodes| RoadNetwork::new(nodes, vec![]).err().unwrap_or_default();
+    let other = |name: Option<&str>| Node {
+        name: name.map(Into::into),
+        ..Node::named(MAP, "work")
+    };
+    let error = refused(vec![home(), other(Some("home"))]);
+    assert_eq!(error, "Two nodes are named home");
+    let error = refused(vec![home(), home()]);
+    assert_eq!(error, format!("Two nodes have the ID {}", home().id));
+    let disguised = home().id.to_string();
+    assert!(refused(vec![other(Some(&disguised))]).contains("Invalid node name"));
+    assert_eq!(refused(vec![other(None), home()]), "");
+    assert!(RoadNetwork::new(vec![Node::named(MAP, "")], vec![]).is_err());
 }
 
 #[test]
@@ -268,7 +292,8 @@ fn network_id_follows_the_roads_and_nothing_else() -> TestResult {
     let net = network(vec![oak.clone(), elm.clone()])?;
     assert_eq!(net, network(vec![elm.clone(), oak.clone()])?);
     // Computed independently with Python's hashlib.blake2s and uuid.
-    assert_eq!(net.id(), "network_60ba2cb5-03a0-4833-aaaf-d5ab0c5540fb");
+    let expected = "network_7bbab51e-4fc7-4119-bd1f-e05290cefbde";
+    assert_eq!(net.id().to_string(), expected);
     for changed in [
         Link {
             length_mm: 30_001,
@@ -279,13 +304,14 @@ fn network_id_follows_the_roads_and_nothing_else() -> TestResult {
             ..oak.clone()
         },
         Link {
-            to: "factory".into(),
+            to: NodeId::named(MAP, "factory"),
             ..oak.clone()
         },
         Link {
-            key: "ash".into(),
-            ..oak
+            id: LinkId::named(MAP, "ash"),
+            ..oak.clone()
         },
+        Link { name: None, ..oak },
     ] {
         assert_ne!(net.id(), network(vec![changed, elm.clone()])?.id());
     }
@@ -295,7 +321,7 @@ fn network_id_follows_the_roads_and_nothing_else() -> TestResult {
 #[test]
 fn runs_share_a_network_and_their_ids_never_reach_the_turns() -> TestResult {
     let net = network(vec![road()])?;
-    let play = |seed| -> TestResult<(String, Vec<serde_json::Value>)> {
+    let play = |seed| -> TestResult<(RunId, Vec<serde_json::Value>)> {
         let mut run = SimulationRun::new(&net, rules(), seed)?;
         assert_eq!(run.seed(), seed);
         assert_eq!(run.network().id(), net.id());
@@ -304,15 +330,15 @@ fn runs_share_a_network_and_their_ids_never_reach_the_turns() -> TestResult {
         while !run.finished() {
             turns.push(run.advance(1)?);
         }
-        Ok((run.id().to_owned(), turns))
+        Ok((run.id(), turns))
     };
     let (first, turns) = play(SEED)?;
     let (second, again) = play(SEED)?;
     assert_ne!(first, second);
     assert_eq!(turns, again);
-    for id in [&first, &second] {
-        let id = uuid::Uuid::parse_str(id.strip_prefix("run_").ok_or("Missing prefix")?)?;
-        assert_eq!(id.get_version_num(), 7);
+    for id in [first, second] {
+        assert_eq!(id.uuid().get_version_num(), 7);
+        assert!(id.to_string().starts_with("run_"));
     }
     let text = serde_json::to_string(&turns)?;
     assert!(!text.contains("run_") && !text.contains("network_"));
@@ -391,5 +417,41 @@ fn a_failed_submission_leaves_the_run_unchanged() -> TestResult {
     let turn = run.advance(1)?;
     assert_eq!(turn["outcomes"].as_array().map(Vec::len), Some(1));
     assert_eq!(run.outcomes().count(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_node_id_and_its_name_are_the_same_place() -> TestResult {
+    let net = network(vec![road()])?;
+    let by_id = |mut proposal: TripProposal| {
+        proposal.trip.origin = NodeId::named(MAP, "home").into();
+        proposal.trip.destination = NodeId::named(MAP, "school").into();
+        proposal
+    };
+    let (a, b) = (trip("a", "car", 0), trip("b", "car", 0));
+    let mut named = SimulationRun::new(&net, rules(), SEED)?;
+    named.submit([a.clone(), b.clone()])?;
+    let mut mixed = SimulationRun::new(&net, rules(), SEED)?;
+    // The same trip in the other form is a retry, not a conflict.
+    mixed.submit([by_id(a.clone()), b.clone(), a.clone()])?;
+    while !named.finished() {
+        assert_eq!(named.advance(1)?, mixed.advance(1)?);
+        mixed.submit([a.clone(), by_id(b.clone())])?;
+    }
+    assert_eq!(named.submissions(), mixed.submissions());
+    // The record keeps IDs, so renaming a place later cannot change it.
+    assert_eq!(named.trip(&a.id), Some(by_id(a).trip));
+
+    let mut strangers = [trip("c", "car", 0), trip("d", "car", 0)];
+    strangers[0].trip.origin = NodeId::named(MAP, "nowhere").into();
+    strangers[1].trip.destination = "nowhere".into();
+    let mut run = SimulationRun::new(&net, rules(), SEED)?;
+    run.submit(strangers.clone())?;
+    run.advance(1)?;
+    let status: Vec<_> = run.outcomes().map(|o| o.status).collect();
+    let expected = ["invalid_origin", "invalid_destination"].map(Status::Rejected);
+    assert_eq!(status, expected);
+    let kept = run.trip(&strangers[1].id).ok_or("Missing trip")?;
+    assert_eq!(kept.destination, "nowhere".into());
     Ok(())
 }

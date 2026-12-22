@@ -139,7 +139,7 @@ fn layout(graph: &Network, seed: i64) -> Result<Value, String> {
     for i in graph.node_indices() {
         let road = graph[i];
         let (key, lane) = road.lane;
-        let id = identity::entity_id(seed, "integrated_diversion", "segment", &json!(key))?;
+        let id = identity::SegmentId::create(seed, "integrated_diversion", &json!(key))?;
         segments.push(json!({"key":key,"start":road.start,"end":road.end,
             "ticks":road.ticks,"lane":lane,"capacity":1,"id":id,"type":"segment",
             "created_tick":0,"created_substep":0}));
@@ -387,7 +387,7 @@ pub fn diversion(bytes: &[u8], mode: &str) -> Result<Vec<Value>, String> {
             lane: 1,
             length,
             top,
-            id: trip["id"].as_str().ok_or("Missing ID")?.to_owned(),
+            id: identity::read(&trip["id"])?,
             kind: kind.to_owned(),
         });
         trip["arrival"] = json!(arrival);

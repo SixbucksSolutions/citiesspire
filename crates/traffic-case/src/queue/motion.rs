@@ -223,14 +223,14 @@ impl Motion {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::queue::Trip;
+    use crate::{identity::VehicleId, queue::Trip};
 
     fn config() -> Config {
         Config {
             trips: (0..2)
                 .map(|slot| Trip {
                     slot,
-                    id: format!("vehicle_{slot}"),
+                    id: VehicleId::named("test", &slot.to_string()),
                     kind: "car".to_owned(),
                     origin: slot,
                     created_tick: 1,

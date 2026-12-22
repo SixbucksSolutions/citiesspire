@@ -52,8 +52,8 @@ impl Profile<'_> {
                     key,
                 },
                 trip: VehicleTrip {
-                    origin: self.origin.to_owned(),
-                    destination: self.destination.to_owned(),
+                    origin: self.origin.into(),
+                    destination: self.destination.into(),
                     vehicle_type: self.vehicle_type.to_owned(),
                     desired_departure_time: event.at(jitter),
                     vehicle_id: None,
@@ -178,8 +178,8 @@ mod tests {
         for p in &trips {
             p.validate()?;
             assert_eq!(p.id.source, "clinic");
-            assert_eq!(p.trip.origin, "pine");
-            assert_eq!(p.trip.destination, "birch");
+            assert_eq!(p.trip.origin, "pine".into());
+            assert_eq!(p.trip.destination, "birch".into());
             assert_eq!(p.trip.vehicle_type, "van");
             assert_eq!(p.trip.vehicle_id, None);
             assert!(p.trip.traveler_ids.is_empty());

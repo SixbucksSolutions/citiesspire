@@ -2,12 +2,15 @@
 //! The citizen's choices live here, in the client. The run is only handed trips.
 #![forbid(unsafe_code)]
 use citiesspire_traffic_sim::{
-    Lane, Link, Node, RoadNetwork, RunRules, SimulationRun, Submission, TripKey, TripProposal,
-    VehicleTrip,
+    Lane, Link, LinkId, Node, NodeId, RoadNetwork, RunRules, SimulationRun, Submission, TripKey,
+    TripProposal, VehicleTrip,
 };
 use serde_json::Value;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+/// Names the map, so that its nodes and links get IDs of their own.
+const MAP: &str = "town";
 
 const SEED: i64 = 42;
 const STEPS_PER_MINUTE: u32 = 12 * 60;
@@ -17,14 +20,15 @@ const CITIZEN: &str = "citizen_a4655e1a-5215-4393-bbb8-d7d336f72478";
 /// A two-way street of one kilometer, which is one link in each direction.
 fn street() -> Result<RoadNetwork> {
     let link = |key: &str, from: &str, to: &str| Link {
-        key: key.into(),
-        from: from.into(),
-        to: to.into(),
+        id: LinkId::named(MAP, key),
+        name: Some(key.into()),
+        from: NodeId::named(MAP, from),
+        to: NodeId::named(MAP, to),
         length_mm: 1_000_000,
         lanes: Lane::numbered(1),
     };
     Ok(RoadNetwork::new(
-        ["home", "work"].map(|key| Node { key: key.into() }).into(),
+        ["home", "work"].map(|name| Node::named(MAP, name)).into(),
         vec![
             link("street.out", "home", "work"),
             link("street.back", "work", "home"),

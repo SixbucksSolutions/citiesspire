@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::{TravelerId, TripProposal, VehicleId};
+use crate::{Endpoint, NodeId, TripProposal, VehicleId};
 
 const VEHICLE: &str = "vehicle_20231002-c045-4884-9712-81933fe47943";
 const FIRST: &str = "citizen_a4655e1a-5215-4393-bbb8-d7d336f72478";
@@ -93,19 +93,20 @@ fn native_and_wire_validation_agree() -> Result<(), String> {
 }
 
 #[test]
-fn ids_are_compact_and_keep_their_text() -> Result<(), String> {
-    let vehicle: VehicleId = VEHICLE.parse()?;
-    assert_eq!(vehicle.to_string(), VEHICLE);
-    assert_eq!(json!(vehicle), json!(VEHICLE));
-    assert_eq!(size_of::<VehicleId>(), 16);
-    let traveler: TravelerId = FIRST.parse()?;
-    assert_eq!(traveler.to_string(), FIRST);
-    // A kind of ID never reads as the other, and neither accepts a run's.
-    assert!(VEHICLE.parse::<TravelerId>().is_err());
-    let recording = uuid::Uuid::from_u128(0x01a28f2d_d38e_71b8_a5f1_63d6739e1a73);
-    assert!(VehicleId::from_uuid(recording).is_err());
-    // Order matches the order of the text.
-    let second: TravelerId = SECOND.parse()?;
-    assert_eq!(traveler < second, FIRST < SECOND);
+fn an_endpoint_is_an_id_or_a_name() -> Result<(), String> {
+    let id = NodeId::named("town", "home");
+    let mut proposal = TripProposal::from_value(&command())?;
+    proposal.trip.origin = id.into();
+    proposal.trip.destination = "work".into();
+    proposal.validate()?;
+    let value = proposal.to_value();
+    assert_eq!(value["trip"]["origin"], json!(id));
+    assert_eq!(value["trip"]["destination"], "work");
+    assert_eq!(TripProposal::from_value(&value)?, proposal);
+    // Only an exact ID is one. A name must not be mistaken for one later.
+    let shouted = id.to_string().to_uppercase();
+    assert_eq!(Endpoint::from(shouted.clone()), Endpoint::Name(shouted));
+    proposal.trip.origin = Endpoint::Name(id.to_string());
+    assert!(proposal.validate().is_err());
     Ok(())
 }

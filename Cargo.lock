@@ -264,6 +264,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "citiesspire-id"
+version = "0.1.0"
+dependencies = [
+ "blake2s_simd",
+ "serde_core",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
 name = "citiesspire-traffic-demand"
 version = "0.1.0"
 dependencies = [
@@ -277,18 +287,18 @@ name = "citiesspire-traffic-sim"
 version = "0.1.0"
 dependencies = [
  "blake2s_simd",
+ "citiesspire-id",
  "citiesspire-traffic-trip",
  "serde_json",
- "uuid",
 ]
 
 [[package]]
 name = "citiesspire-traffic-trip"
 version = "0.1.0"
 dependencies = [
+ "citiesspire-id",
  "serde_core",
  "serde_json",
- "uuid",
 ]
 
 [[package]]
@@ -955,6 +965,7 @@ name = "traffic-case"
 version = "0.1.0"
 dependencies = [
  "blake2s_simd",
+ "citiesspire-id",
  "citiesspire-traffic-demand",
  "citiesspire-traffic-sim",
  "citiesspire-traffic-trip",
