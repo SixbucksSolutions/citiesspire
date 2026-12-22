@@ -15,7 +15,8 @@ and its final demo, [Pass lab](lane-policies.md), on 2026-12-21.
 The MVP is road traffic on fixed San Francisco terrain, running entirely in
 memory. Cars and freight trucks connect highway gateways to a shared outside
 market. Keep the Bay Bridge map, road-building controls, milestones, Restart,
-Space to pause and keys 1, 2 and 3 for 1×, 2× and 4×.
+and Space to pause. The prototype maps keys 1, 2 and 3 to 1×, 2× and 4×.
+The [playback policy](simulation.md#mvp-scope) leaves 4× optional.
 
 **Traffic simulation is the sole development focus.** Keep other ideas as
 unscheduled notes until the project changes direction. Use the 2D overhead
@@ -1437,7 +1438,8 @@ below follows #0123 and includes Terry’s decisions since
 | P3MC25 · Code Metadata Hygiene · #0125 | Check whether callers can use changed code correctly. |
 | P3MC30 · [ADR Review and Groom](#adr-review-and-groom) · #0133 | Check every decision against current needs and evidence. Hand unresolved risks to #0126. |
 | P3MC35 · Tech Debt Paydown (Long Term) · #0126 | Would we still fund the fix if we canceled the next demo? Address recurring costs, compounding risks and options we could lose over several milestones. |
-| P3MC70 · Plan Next Major Feature Demo · #0129 | After Terry accepts #0126, discuss options with him. Reserve time for P3MC90 before sizing features. Bring Terry one scope decision. |
+| P3MC40 · [CPU Profiling and Targeted Optimization](#cpu-profiling-and-targeted-optimization) · #0139 | Profile the engine and compare performance with the previous baseline. Investigate improvements only when justified. |
+| P3MC70 · Plan Next Major Feature Demo · #0129 | After Terry accepts #0126 and #0139, discuss options with him. Reserve time for P3MC90 before sizing features. Bring Terry one scope decision. |
 | P3MC90 · Tech Debt Paydown (Short Term) · #0131 | Immediately after Terry approves #0129, address existing weaknesses that the agreed plan makes costly to defer. |
 
 The six commitments now live on #0123. The debrief hands off by
@@ -1456,7 +1458,8 @@ triggers. Link each decision from that cycle’s long-term paydown card.
 first-sprint capacity. Independently verify the fix and separate measured
 results from projected savings. If nothing qualifies, explain why waiting
 is sound. Even a provisional feature sketch MUST wait for Terry to accept
-the outcome. Ideas in planning comments stay open for discussion.
+both the long-term paydown outcome and the profiling report. Ideas in
+planning comments stay open for discussion.
 
 **Check ADR adherence** during paydown and planning. Before recommending
 a repair, deferral or sprint item, the lead identifies the applicable
@@ -1518,6 +1521,57 @@ Before handoff, a fresh reviewer MUST compare the record with the full ADR
 directory again, including additions during review, and challenge the
 evidence. Show Terry the exceptions and decisions needed. His approval
 releases P3MC35.
+
+#### CPU Profiling and Targeted Optimization
+
+After every major milestone the lead **MUST profile the engine and
+record the performance trend**. The team **MAY investigate improvements**
+based on those measurements. Give P3MC40 its own card between long-term
+paydown and planning. Preserve both debt windows. This cycle, #0139
+starts in Backlog behind #0126. Both directly block #0129.
+
+**Four times real time is a reference goal.** At this rate, all turn
+logic gets 250 ms per simulated second. A traffic-only timer covers just
+one part. Missing the target does not fail the ceremony or require an
+optimization. A late turn still needs all required results.
+
+Measure unpaced throughput in simulated seconds per wall-clock second.
+For playback, also record the [base rate](simulation.md#mvp-scope),
+multiplier and achieved rate. The game can change its pacing or omit a
+speed setting. Keep the reference rate fixed across reports so changing
+the labels cannot conceal a regression.
+
+1. **Establish a baseline.** Choose a representative MaxF case and a
+   metric, such as slow ticks at the reference rate or time to complete
+   a planning study. For this cycle, run the [Bay Bridge workday](full-day.md#cost-on-terrys-laptop)
+   through final clearance. Keep the same seed, inputs, rules, worker
+   count, hardware and measurement window within each comparison.
+2. **Find the cost.** Sample CPU stacks across workers on an optimized
+   Rust build with symbols. Show the leading call paths and their share
+   of samples. Separate traffic from setup, recording and verification.
+   Distinguish CPU work from waits and elapsed time. A hot function can
+   run in parallel with the work that actually determines tick duration.
+3. **Track the trend every cycle.** Repeat runs without the profiler.
+   Record throughput, p95 and worst tick duration, the count and share
+   over the target, variation and peak memory. Link the previous comparable
+   result and show the change. When hardware, scope or workload breaks
+   comparability, explain the break and establish a new baseline.
+4. **Consider an experiment.** Look for a material regression, shrinking
+   headroom or avoidable time in a planning study. A few microseconds
+   saved in isolation rarely justify added complexity. If investigating,
+   state the smallest worthwhile improvement and unacceptable tradeoffs
+   first. Test the suspected cause, then alternate repeated baseline and
+   candidate runs of the whole workload without the profiler.
+5. **Verify any change.** An optimization MUST preserve fidelity, stable
+   IDs and byte-identical committed turns against the baseline across
+   supported worker layouts. Preserve the first mismatch. Keep a change
+   only when the measured benefit clears the stated threshold beyond
+   run-to-run noise and justifies its maintenance cost.
+
+Link one dated record with the build commits, toolchain, hardware,
+commands, profile summary, trend and decision. Have a fresh reviewer
+check the evidence and applicable ADRs even when the code stays unchanged.
+Record what would prompt another look. Keep raw profiles out of Git.
 
 #### Reporting simulation results
 
@@ -1733,10 +1787,10 @@ For the Bay Bridge, follow these four parts of the same ceremony.
 
 ## Vehicle trip review
 
-Four directed P2 cards reached Ready For Review during the #0114
-walkthrough. Search for `#terrydirectedchange` or `#p3mc10` on the board.
-Terry retains approval. The [review order](#post-milestone-order) and
-accepted #0056 baseline are unchanged.
+Terry approved the four directed P2 cards from the #0114 walkthrough.
+Search for `#terrydirectedchange` or `#p3mc10` on the board.
+The [review order](#post-milestone-order) and accepted #0056 baseline
+are unchanged.
 
 ### Independent traffic engine and demand generator
 

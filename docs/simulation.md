@@ -170,10 +170,20 @@ US-101, I-280 and the Bay Bridge start as stubs. The Bay Bridge starts with
 two lanes each way. Upgrading it and eventually building the Golden Gate
 Bridge give players regional goals.
 
-Run entirely in memory from start to finish. Pause and speed controls change
-wall-clock pacing. Use Space for pause and resume, with keys 1, 2 and 3
-for 1×, 2× and 4×. Show both the requested and achieved rates, run every
-tick in sequence and speed back up as work subsides.
+Run entirely in memory from start to finish. Pause and speed controls
+change wall-clock pacing. Use Space for pause and resume. Show both the
+requested and achieved rates. Run every tick in sequence and speed back
+up as work subsides.
+
+Clients MAY omit 4× playback. The final game's 1× pace is open. A speed
+label multiplies the client's base rate. It does not define the duration
+of a simulated tick. If 1× advances half a simulated second per wall-clock
+second, 4× advances two and allows 500 ms per simulated second. At a
+real-time base rate, the same label allows 250 ms.
+
+Report [measured performance](iterations.md#cpu-profiling-and-targeted-optimization)
+in simulated seconds per wall-clock second. The engine MUST NOT skip a
+tick, discard a required result or lower fidelity to keep up with playback.
 
 ## Units and simulation time
 

@@ -243,6 +243,12 @@ whether to act, defer or retire each one.
 - **P3MC35 · Tech Debt Paydown (Long Term)** addresses recurring costs
   and risks over several milestones. Even a provisional feature sketch
   waits for Terry to accept the verified fix or the case for waiting.
+- **P3MC40 · CPU Profiling and Targeted Optimization** follows long-term
+  paydown every cycle. The lead MUST [profile the engine and track the
+  trend](docs/iterations.md#cpu-profiling-and-targeted-optimization).
+  The team MAY investigate improvements justified by the data. Track
+  simulated seconds per wall-clock second independently of game speed
+  labels. Four times real time is a goal. No speedup is required.
 - **P3MC70 · Plan Next Major Feature Demo** reserves short-term paydown
   capacity before sizing features. Ideas in comments remain open for discussion.
 - **P3MC90 · Tech Debt Paydown (Short Term)** starts immediately after
@@ -255,9 +261,9 @@ including Terry’s suggestions. Cite the applicable ADRs and explain how
 each item complies. Recheck changed scope before approval. Resolve
 conflicts explicitly. Approving a plan never silently changes an ADR.
 
-This cycle, #0125 blocks #0133, which blocks #0126. Then #0126
-blocks #0129, which blocks #0131. The separate
-post-P3MC survey (#0128) waits for Terry to approve #0131.
+This cycle, #0125 blocks #0133, which blocks #0126. Then #0126 blocks
+#0139. Both #0126 and #0139 directly block #0129, which blocks #0131.
+The separate post-P3MC survey (#0128) waits for Terry to approve #0131.
 
 During feature work keep [three upcoming demos](docs/iterations.md) in
 Ready For Work in addition to the active demo. Set the board priority
