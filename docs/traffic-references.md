@@ -43,8 +43,10 @@ point changes the answer.
   (2019, FHWA-HOP-18-036) and its [multiresolution modeling guidebook](https://rosap.ntl.bts.gov/view/dot/60726/dot_60726_DS1.pdf)
   (2022, FHWA-HRT-22-055).
 - **Finding measured US data.** Browse the [Bureau of Transportation
-  Statistics](https://www.bts.gov/). Its Freight Analysis Framework
-  estimates freight by origin and destination region, and its National
+  Statistics](https://www.bts.gov/). Its [Freight Analysis Framework,
+  FAF6](https://doi.org/10.21949/fhgm-g335) estimates 2022 freight tonnage
+  by origin and destination region. San Francisco and Oakland share one
+  region, so it cannot show bridge crossings. Its National
   Transportation Atlas Database maps [the freight road network](https://rosap.ntl.bts.gov/view/dot/67910).
   Both are regional or national. Check the date, coverage and terms of a
   dataset before using it to replace a synthetic input.
