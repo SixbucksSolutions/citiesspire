@@ -334,7 +334,8 @@ CitiesSpire recordings.
 Our [road network terms](docs/words-that-matter.md#what-do-the-roads-look-like-to-the-engine)
 also draw on the Zephyr Foundation's [General Modeling Network Specification](https://github.com/zephyr-data-specs/GMNS),
 the [Eclipse SUMO documentation](https://sumo.dlr.de/docs/Networks/SUMO_Road_Networks.html)
-and the Federal Highway Administration's [microsimulation guidelines](https://ops.fhwa.dot.gov/publications/fhwahop18036/index.htm).
+and the Federal Highway Administration's [microsimulation guidelines](https://rosap.ntl.bts.gov/view/dot/43570/dot_43570_DS1.pdf)
+and [multiresolution modeling guidebook](https://rosap.ntl.bts.gov/view/dot/60726/dot_60726_DS1.pdf).
 We use their vocabulary. No code or data is included.
 
 The [traffic measures exercise](docs/traffic-measures.md) draws on the

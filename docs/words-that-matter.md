@@ -48,9 +48,9 @@ one way.
 
 MIT's introductory lecture draws [streets as links and intersections as
 nodes](https://ocw.mit.edu/courses/1-225j-transportation-flow-systems-fall-2002/resources/lec4networks2/)
-(1.225J, Lecture 4, pages 3 and 4). FHWA's [microsimulation guidelines](https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter3.htm)
+(1.225J, Lecture 4, pages 3 and 4). FHWA's [microsimulation guidelines, PDF page 56](https://rosap.ntl.bts.gov/view/dot/43570/dot_43570_DS1.pdf#page=56)
 also use links and nodes. Ideally each link has uniform geometry, so a
-node can also mark where the road changes shape ([archived copy](https://web.archive.org/web/20241223104752/https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter3.htm)).
+node can also mark where the road changes shape.
 
 **Translate these when exchanging data.**
 
@@ -63,7 +63,8 @@ node can also mark where the road changes shape ([archived copy](https://web.arc
   contain lanes, like our links. It numbers lanes from **0 at the right**.
   In a five-lane link, our lane 1 is SUMO's lane 4.
 - Earlier CitiesSpire records and designs say **segment** or `road_segment_`
-  for a link. Use link in new work.
+  for a link. FHWA's [multiresolution modeling guidebook, PDF page 30](https://rosap.ntl.bts.gov/view/dot/60726/dot_60726_DS1.pdf#page=30)
+  treats the two as synonyms. Use link in new work.
 - In the bridge workday (`traffic-case`), the Rust type `Link` and the
   recorded `links` field mean one section of a **single lane**. The five
   parallel sections `west.deck.D1.part.1` through `west.deck.D5.part.1`
@@ -85,8 +86,8 @@ face the same demand, so the rule is the intended difference. To ask
 whether the result was luck, repeat the pair with seeds 43 and 44. That
 makes **six runs**, each with one seed. FHWA's guidelines compare
 "simulation runs" and advise [varying the random number seed across several
-of them](https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter6.htm)
-when analyzing alternatives ([archived copy](https://web.archive.org/web/20241223104802/https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter6.htm)).
+of them, PDF page 87](https://rosap.ntl.bts.gov/view/dot/43570/dot_43570_DS1.pdf#page=87)
+when analyzing alternatives.
 
 A `session_` ID in a recording labels one opening of a demo window. One
 session can cover many runs, because Restart begins another. Sessions

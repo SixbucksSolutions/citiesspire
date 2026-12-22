@@ -36,6 +36,12 @@ point changes the answer.
   for the difference between generating trips, distributing them and
   choosing a mode and a route. Use [Words That Matter](words-that-matter.md)
   for the definitions and units CitiesSpire uses.
+- **Finding US government guidance.** Search the [National Transportation
+  Library's repository](https://rosap.ntl.bts.gov/). It keeps federal and
+  state transportation reports when an agency page moves or goes offline.
+  Start with FHWA's [guidelines for applying traffic microsimulation](https://rosap.ntl.bts.gov/view/dot/43570/dot_43570_DS1.pdf)
+  (2019, FHWA-HOP-18-036) and its [multiresolution modeling guidebook](https://rosap.ntl.bts.gov/view/dot/60726/dot_60726_DS1.pdf)
+  (2022, FHWA-HRT-22-055).
 - **Finding the academic field.** Search for transportation engineering
   within [civil engineering](https://discovery.berkeley.edu/node/211).
   Compare [UW’s transportation research](https://www.ce.washington.edu/research/transportation)
