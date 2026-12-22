@@ -163,3 +163,38 @@ pub(crate) fn paired<R: Send, B: Default + Send>(
     })?;
     Ok(json!({"one":one.report(start),"two":two.report(start)}))
 }
+
+/// Advance the same case in a one-worker and a two-worker schedule, taking
+/// turns to go first. Only the time each reports is counted. One run moves both
+/// directions, so its time is not divided between them. The consumer can stop
+/// after the exact final movement of a draining run.
+pub(crate) fn alternate<R, B: Default>(
+    range: std::ops::Range<u32>,
+    mut one: R,
+    mut two: R,
+    advance: impl Fn(&mut R, &mut [B; 2], usize) -> Result<u128, String>,
+    mut observe: impl FnMut(u32, &[B; 2], &[B; 2]) -> Result<bool, String>,
+) -> Result<Value, String> {
+    if range.is_empty() {
+        return Err("Empty traffic interval".into());
+    }
+    let start = range.start;
+    let mut serial = [B::default(), B::default()];
+    let mut parallel = [B::default(), B::default()];
+    let mut costs = [Cost::default(), Cost::default()];
+    for second in range {
+        for workers in if second % 2 == 1 { [2, 1] } else { [1, 2] } {
+            let time = if workers == 1 {
+                advance(&mut one, &mut serial, 1)?
+            } else {
+                advance(&mut two, &mut parallel, 2)?
+            };
+            costs[workers - 1].add(time, 0, 0, false);
+        }
+        if observe(second, &serial, &parallel)? {
+            break;
+        }
+    }
+    let [one, two] = costs.map(|cost| cost.report(start));
+    Ok(json!({"one":one,"two":two}))
+}

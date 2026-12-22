@@ -6,13 +6,16 @@
 //! rerouting, no signal and no lane change to reach a turn.
 use crate::{
     TripKey, TripProposal, VehicleTrip,
-    admission::{AdmissionBatch, Outcome, Ready, Scenario, Way},
+    admission::{AdmissionBatch, Outcome, Ready, Scenario, Waiting, Way},
     network::RoadNetwork,
     roads::Roads,
-    traffic::{Event, LaneChange, Meter, Pose, Traffic, Vehicle},
+    traffic::{Decision, Event, LaneChange, Meter, Pass, Pose, Traffic, Vehicle},
 };
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::mpsc::{Receiver, SyncSender, sync_channel},
+};
 use uuid::Uuid;
 
 /// Movements per simulated second. Speeds are in mm per movement.
@@ -81,7 +84,6 @@ pub struct Submission {
 struct Traveling {
     id: String,
     trip: TripKey,
-    may_pass: bool,
 }
 
 /// Everything a movement can change. `traffic` is parallel to the pieces of
@@ -129,7 +131,12 @@ pub struct SimulationRun<'net> {
     controls: Controls,
     state: State,
     submissions: Vec<Submission>,
+    /// Trips to explain through [`Movement::decisions`].
+    watched: BTreeSet<TripKey>,
     latest: Movement,
+    /// Reused between movements, one per piece of road.
+    moved: Vec<Moved>,
+    crew: Option<Crew>,
     /// An internal failure during a movement. The state is no longer whole.
     failure: Option<String>,
 }
@@ -147,11 +154,20 @@ pub struct LaneRef<'net> {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Movement {
     pub step: u32,
-    /// Everyone still on the road, by lane, front to back.
+    /// Everyone still on the road. Vehicles in one lane are together, front
+    /// to back, except that one crossing a boundary keeps its old place.
     pub vehicles: Vec<Pose>,
     /// Entries, then crossings and exits.
     pub events: Vec<Event>,
+    /// The trip of each vehicle that entered.
+    pub entries: Vec<(u32, TripKey)>,
     pub lane_changes: Vec<LaneChange>,
+    /// Passes under way after this movement.
+    pub passes: Vec<Pass>,
+    /// Why each watched vehicle on the road moved as it did.
+    pub decisions: Vec<Decision>,
+    /// How many stand still.
+    pub stopped: usize,
     /// IDs of the vehicles that arrived.
     pub arrivals: Vec<String>,
 }
@@ -199,14 +215,19 @@ impl<'net> SimulationRun<'net> {
             state: State {
                 admissions,
                 traffic,
-                entrances: meters.map(|gate| Meter::new(gate.cars_per_hour)).collect(),
+                entrances: meters
+                    .map(|gate| Meter::new(gate.cars_per_hour))
+                    .collect::<Result<_, _>>()?,
                 traveling: BTreeMap::new(),
             },
             roads,
             entry_gate,
             controls,
             submissions: Vec::new(),
+            watched: BTreeSet::new(),
             latest: Movement::default(),
+            moved: Vec::new(),
+            crew: None,
             failure: None,
         })
     }
@@ -247,7 +268,7 @@ impl<'net> SimulationRun<'net> {
             traffic,
             ..
         } = &mut self.state;
-        let roads = &self.roads;
+        let (roads, entry_gate) = (&self.roads, &self.entry_gate);
         let changed = admissions.submit(trips, |id, trip| {
             let key = [id.source.as_str(), id.key.as_str()];
             let found = roads.route(&trip.origin, &trip.destination, seed, key)?;
@@ -255,6 +276,8 @@ impl<'net> SimulationRun<'net> {
             Some(Way {
                 piece: found.piece,
                 route,
+                start: found.lanes[0],
+                entry_gate: entry_gate.get(&trip.origin).copied(),
             })
         })?;
         if let Some(at) = next
@@ -319,7 +342,10 @@ impl<'net> SimulationRun<'net> {
             controls,
             state: checkpoint.state,
             submissions: checkpoint.submissions,
+            watched: BTreeSet::new(),
             latest: Movement::default(),
+            moved: Vec::new(),
+            crew: None,
             failure: None,
         })
     }
@@ -349,6 +375,60 @@ impl<'net> SimulationRun<'net> {
             link: &place.link.key,
             lane: place.lane,
         })
+    }
+
+    /// Explain every movement of a trip that has not entered yet. One trip can
+    /// be watched at a time on each piece of road. Watching never changes
+    /// traffic, and a restored run starts with nothing watched.
+    pub fn watch(&mut self, trip: TripKey) {
+        self.watched.insert(trip);
+    }
+
+    /// Jump the clock over an empty road, to a movement before which no trip is
+    /// due. Everything after it is the same as if each movement had run.
+    pub fn skip_to(&mut self, step: u32) -> Result<(), String> {
+        if let Some(why) = &self.failure {
+            return Err(format!("This run failed earlier: {why}"));
+        }
+        if !self.state.traveling.is_empty() {
+            return Err("There is still traffic on the road".into());
+        }
+        self.state.admissions.skip_to(step)?;
+        for traffic in &mut self.state.traffic {
+            traffic.skip_to(u64::from(step))?;
+        }
+        Ok(())
+    }
+
+    /// The most recent movement.
+    pub fn latest(&self) -> &Movement {
+        &self.latest
+    }
+
+    /// Whether a trip has entered the road, even if it has since arrived.
+    pub fn has_entered(&self, trip: &TripKey) -> bool {
+        self.state.admissions.has_entered(trip)
+    }
+
+    /// Every pass that could safely begin at the next movement, with or
+    /// without permission. Several can want the same space.
+    pub fn opportunities(&self) -> Vec<Pass> {
+        let step = u64::from(self.next_step().unwrap_or(u32::MAX));
+        let mut out = Vec::new();
+        self.each_piece(|i, first| {
+            let found = self.state.traffic[i].opportunities(step, true);
+            out.extend(found.into_iter().map(|pass| pass.shift(first)));
+        });
+        out
+    }
+
+    /// Visit each piece of road with the number of its first lane.
+    fn each_piece(&self, mut visit: impl FnMut(usize, usize)) {
+        let mut first = 0;
+        for (i, piece) in self.roads.pieces.iter().enumerate() {
+            visit(i, first);
+            first += piece.places.len();
+        }
     }
 
     /// The trip and vehicle ID behind a number on the road.
@@ -393,32 +473,43 @@ impl<'net> SimulationRun<'net> {
         let mut latest = std::mem::take(&mut self.latest);
         latest.vehicles.clear();
         latest.events.clear();
+        latest.entries.clear();
         latest.lane_changes.clear();
+        latest.passes.clear();
+        latest.decisions.clear();
         latest.arrivals.clear();
-        latest.step = self.enter(&mut latest.events)?;
-        let moved = self.move_traffic(latest.step, workers)?;
-        let mut first = 0;
-        for (piece, moved) in self.roads.pieces.iter().zip(moved) {
+        latest.stopped = 0;
+        latest.step = self.enter(&mut latest.events, &mut latest.entries)?;
+        self.move_traffic(latest.step, workers)?;
+        self.each_piece(|i, first| {
             // Number lanes across the pieces.
-            latest
-                .vehicles
-                .extend(moved.poses.into_iter().map(|p| Pose {
-                    lane: first + p.lane,
-                    ..p
-                }));
+            let (moved, traffic) = (&self.moved[i], &self.state.traffic[i]);
+            latest.vehicles.extend(moved.poses.iter().map(|p| Pose {
+                lane: first + p.lane,
+                ..*p
+            }));
             latest.events.extend(moved.events.iter().map(|&e| match e {
                 Event::Transfer(vehicle, lane) => Event::Transfer(vehicle, first + lane),
                 other => other,
             }));
+            let changes = traffic.lane_changes().iter();
+            latest.lane_changes.extend(changes.map(|c| LaneChange {
+                from: first + c.from,
+                to: first + c.to,
+                ..*c
+            }));
+            let passes = traffic.passes().iter();
+            latest.passes.extend(passes.map(|pass| pass.shift(first)));
+            let place = |(leg, lane, front, speed)| (leg, first + lane, front, speed);
             latest
-                .lane_changes
-                .extend(moved.changes.into_iter().map(|c| LaneChange {
-                    from: first + c.from,
-                    to: first + c.to,
-                    ..c
+                .decisions
+                .extend(traffic.decision().map(|d| Decision {
+                    before: d.before.map(place),
+                    after: d.after.map(place),
+                    ..d
                 }));
-            first += piece.places.len();
-        }
+            latest.stopped += moved.stopped;
+        });
         // The movement is over. A trip due at the next one can use whoever
         // arrived, and a trip due at this one was already refused.
         for event in &latest.events {
@@ -434,7 +525,11 @@ impl<'net> SimulationRun<'net> {
     }
 
     /// Open the movement and let vehicles onto the road.
-    fn enter(&mut self, events: &mut Vec<Event>) -> Result<u32, String> {
+    fn enter(
+        &mut self,
+        events: &mut Vec<Event>,
+        entries: &mut Vec<(u32, TripKey)>,
+    ) -> Result<u32, String> {
         let State {
             admissions,
             traffic,
@@ -446,29 +541,29 @@ impl<'net> SimulationRun<'net> {
         let mut granted = Vec::new();
         // The earliest trip with room goes first through each gate. A blocked
         // origin does not hold up the others.
-        let mut through: Vec<Option<(u32, &TripKey)>> = vec![None; entrances.len()];
-        for (at, id, ready) in admissions.heads() {
-            let truck = ready.trip.vehicle_type == "truck";
-            let road = &traffic[ready.way.piece];
-            if road.entry_room(road.start(ready.way.route)?, truck) < 0 {
+        let mut through: Vec<Option<&Waiting>> = vec![None; entrances.len()];
+        for waiting in admissions.heads() {
+            let way = waiting.way;
+            if way
+                .entry_gate
+                .is_some_and(|gate| !entrances[gate].open(clock))
+                || traffic[way.piece].entry_room(way.start, waiting.truck) < 0
+            {
                 continue;
             }
-            match self.entry_gate.get(&ready.trip.origin) {
-                None => granted.push((at, id.clone())),
-                Some(&gate) if entrances[gate].open(clock) => {
-                    let first = &mut through[gate];
-                    if first.is_none_or(|other| (at, id) < other) {
-                        *first = Some((at, id));
-                    }
-                }
-                Some(_) => {}
+            let Some(gate) = way.entry_gate else {
+                granted.push((waiting.at, waiting.id.clone()));
+                continue;
+            };
+            let first = &mut through[gate];
+            if first.is_none_or(|other| (waiting.at, &waiting.id) < (other.at, &other.id)) {
+                *first = Some(waiting);
             }
         }
         for (gate, first) in through.into_iter().enumerate() {
-            if let Some((at, id)) = first {
-                let ready = admissions.ready(id).ok_or("Missing waiting trip")?;
-                entrances[gate].serve(clock, ready.trip.vehicle_type == "truck");
-                granted.push((at, id.clone()));
+            if let Some(waiting) = first {
+                entrances[gate].serve(clock, waiting.truck);
+                granted.push((waiting.at, waiting.id.clone()));
             }
         }
         for id in admissions.admit(granted)? {
@@ -478,17 +573,21 @@ impl<'net> SimulationRun<'net> {
                 number,
                 way,
             } = admissions.ready(&id).ok_or("Missing granted trip")?;
+            if self.watched.contains(&id) {
+                traffic[way.piece].watch(number);
+            }
             traffic[way.piece].enter(Vehicle {
                 number,
                 truck: trip.vehicle_type == "truck",
                 route: way.route,
+                may_pass: self.controls.passing.allows(&id),
             })?;
+            entries.push((number, id.clone()));
             events.push(Event::Admit(number));
             traveling.insert(
                 number,
                 Traveling {
                     id: vehicle.to_owned(),
-                    may_pass: self.controls.passing.allows(&id),
                     trip: id,
                 },
             );
@@ -496,44 +595,29 @@ impl<'net> SimulationRun<'net> {
         Ok(step)
     }
 
-    fn move_traffic(&mut self, step: u32, workers: usize) -> Result<Vec<Moved>, String> {
-        let traveling = &self.state.traveling;
-        let may_pass = |number: u32| traveling.get(&number).is_some_and(|v| v.may_pass);
-        let anyone = self.controls.passing != Passing::Nobody;
-        let run = |part: &mut [Traffic]| {
-            part.iter_mut()
-                .map(|traffic| {
-                    let mut moved = Moved::default();
-                    let permission: Option<&dyn Fn(u32) -> bool> = anyone.then_some(&may_pass);
-                    traffic.step(
-                        u64::from(step),
-                        permission,
-                        &mut moved.poses,
-                        &mut moved.events,
-                    )?;
-                    moved.changes.extend_from_slice(traffic.lane_changes());
-                    // Report by lane, front to back.
-                    moved
-                        .poses
-                        .sort_unstable_by_key(|p| (p.lane, std::cmp::Reverse(p.front)));
-                    Ok::<_, String>(moved)
-                })
-                .collect::<Result<Vec<_>, _>>()
-        };
-        let traffic = &mut self.state.traffic[..];
+    fn move_traffic(&mut self, step: u32, workers: usize) -> Result<(), String> {
+        let traffic = &mut self.state.traffic;
+        self.moved.resize_with(traffic.len(), Moved::default);
         if workers == 1 || traffic.len() == 1 {
-            return run(traffic);
+            return move_all(traffic, &mut self.moved, step);
         }
+        let crew = match &mut self.crew {
+            Some(crew) => crew,
+            none => none.insert(Crew::new()?),
+        };
         let middle = traffic.len() / 2;
-        let (left, right) = traffic.split_at_mut(middle);
-        std::thread::scope(|scope| {
-            let secondary = std::thread::Builder::new()
-                .spawn_scoped(scope, || run(right))
-                .map_err(|e| e.to_string())?;
-            let mut moved = run(left)?;
-            moved.extend(secondary.join().map_err(|_| "Road worker failed")??);
-            Ok(moved)
-        })
+        let share = Share {
+            step,
+            traffic: traffic.split_off(middle),
+            moved: self.moved.split_off(middle),
+        };
+        crew.start(share)?;
+        let own = move_all(traffic, &mut self.moved, step);
+        // Take the other half back before reporting a failure in this one.
+        let share = crew.finish()?;
+        traffic.extend(share.traffic);
+        self.moved.extend(share.moved);
+        own
     }
 
     fn report(&self) -> Result<Value, String> {
@@ -547,6 +631,9 @@ impl<'net> SimulationRun<'net> {
         } = &self.latest;
         let places: Vec<_> = self.roads.pieces.iter().flat_map(|p| &p.places).collect();
         let id = |number: u32| self.on_road(number).map(|v| v.1).ok_or("Unknown vehicle");
+        // Describe vehicles by lane, front to back.
+        let mut vehicles = vehicles.clone();
+        vehicles.sort_unstable_by_key(|p| (p.lane, std::cmp::Reverse(p.front)));
         let vehicles = vehicles
             .iter()
             .map(|pose| {
@@ -590,11 +677,65 @@ impl<'net> SimulationRun<'net> {
 }
 
 /// What one movement did on one piece of road.
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct Moved {
     poses: Vec<Pose>,
     events: Vec<Event>,
-    changes: Vec<LaneChange>,
+    stopped: usize,
+}
+
+fn move_all(traffic: &mut [Traffic], moved: &mut [Moved], step: u32) -> Result<(), String> {
+    for (traffic, moved) in traffic.iter_mut().zip(moved) {
+        moved.poses.clear();
+        moved.events.clear();
+        moved.stopped = traffic.step(u64::from(step), &mut moved.poses, &mut moved.events)?;
+    }
+    Ok(())
+}
+
+/// The pieces of road one worker moves.
+struct Share {
+    step: u32,
+    traffic: Vec<Traffic>,
+    moved: Vec<Moved>,
+}
+
+/// A second worker that lives as long as the run. It holds its share of the
+/// road only while a movement is under way.
+#[derive(Debug)]
+struct Crew {
+    work: SyncSender<Share>,
+    done: Receiver<Result<Share, String>>,
+}
+
+impl Crew {
+    fn new() -> Result<Self, String> {
+        let (work, todo) = sync_channel::<Share>(1);
+        let (reply, done) = sync_channel(1);
+        // The thread ends when the run drops its end of the channel.
+        std::thread::Builder::new()
+            .name("traffic".into())
+            .spawn(move || {
+                while let Ok(mut share) = todo.recv() {
+                    let result = move_all(&mut share.traffic, &mut share.moved, share.step);
+                    if reply.send(result.map(|()| share)).is_err() {
+                        break;
+                    }
+                }
+            })
+            .map_err(|e| e.to_string())?;
+        Ok(Self { work, done })
+    }
+
+    fn start(&self, share: Share) -> Result<(), String> {
+        self.work
+            .send(share)
+            .map_err(|_| "Road worker stopped".into())
+    }
+
+    fn finish(&self) -> Result<Share, String> {
+        self.done.recv().map_err(|_| "Road worker failed")?
+    }
 }
 
 /// The gate of each node, if every gate is valid.
@@ -604,8 +745,8 @@ pub(crate) fn gate_of(
 ) -> Result<BTreeMap<String, usize>, String> {
     let mut out = BTreeMap::new();
     for (i, gate) in gates.iter().enumerate() {
-        if gate.cars_per_hour == 0 || gate.nodes.is_empty() {
-            return Err("A gate needs a rate and at least one node".into());
+        if gate.nodes.is_empty() {
+            return Err("A gate needs at least one node".into());
         }
         for node in &gate.nodes {
             if !known.contains(node) {
@@ -663,7 +804,7 @@ mod tests {
             },
         };
         let mut run = SimulationRun::new(&network, rules, 42)?;
-        run.state.admissions.skip_to(u32::MAX);
+        run.skip_to(u32::MAX)?;
         run.submit([trip("a")])?;
         assert_eq!(run.advance(1)?["step"], u32::MAX);
         assert_eq!(run.next_step(), None);

@@ -1,6 +1,6 @@
 //! Full-resolution Bay Bridge departures and clearance.
+mod crossing;
 mod follow;
-mod motion;
 mod network;
 mod policy;
 
@@ -16,11 +16,11 @@ pub struct Counts {
 mod ledger;
 mod record;
 use crate::{
-    peak::{compare_inputs, record::Log, schedule::paired},
+    peak::{compare_inputs, record::Log, schedule::alternate},
     workday::{self, DemandEvent},
 };
+use crossing::{Crossing, Decision, Event, LaneChange, Pass, Pose, road_network};
 use ledger::{Ledger, frame};
-use motion::{Decision, Event, LaneChange, Pass, Pose, Road};
 pub(crate) use network::Network;
 use serde_json::{Value, json};
 use std::{fs, path::Path, time::Instant};
@@ -69,26 +69,6 @@ impl Batch {
     fn events(&self, i: usize) -> &[Event] {
         let start = if i == 0 { 0 } else { self.ends[i - 1].1 };
         &self.changes[start..self.ends[i].1]
-    }
-    fn run(&mut self, road: &mut Road<'_>, second: u32) -> Result<u128, String> {
-        let start = Instant::now();
-        self.bodies.clear();
-        self.changes.clear();
-        for sub in 0..STEPS {
-            self.counts[sub] = road.step(
-                second,
-                u8::try_from(sub).map_err(|_| "Invalid substep")?,
-                &mut self.bodies,
-                &mut self.changes,
-            )?;
-            self.decisions[sub] = road.decision();
-            self.lateral[sub].clear();
-            self.lateral[sub].extend_from_slice(road.lane_changes());
-            self.passes[sub].clear();
-            self.passes[sub].extend_from_slice(road.active_passes());
-            self.ends[sub] = (self.bodies.len(), self.changes.len());
-        }
-        Ok(start.elapsed().as_nanos())
     }
 }
 
@@ -159,22 +139,16 @@ fn full_day(
     mut tracks: Option<&mut [follow::Track; 2]>,
     mut experiment: Option<&mut policy::Experiment>,
 ) -> Result<Value, String> {
+    let roads = road_network(net)?;
     let make = || -> Result<_, String> {
-        let mut roads = [
-            Road::new(&net[0], &trips[0], true)?,
-            Road::new(&net[1], &trips[1], false)?,
-        ];
-        if let Some(selected) = &tracks {
-            for (road, track) in roads.iter_mut().zip(selected.iter()) {
-                road.watch(track.slot);
-            }
+        let policy = experiment
+            .as_ref()
+            .map_or(policy::Policy::Mandatory, |test| test.policy);
+        let mut crossing = Crossing::new(&roads, net, trips, policy)?;
+        for (side, track) in tracks.iter().flat_map(|t| t.iter()).enumerate() {
+            crossing.watch(side, track.slot);
         }
-        if let Some(test) = &experiment {
-            for road in &mut roads {
-                road.set_policy(test.policy);
-            }
-        }
-        Ok(roads)
+        Ok(crossing)
     };
     let mut setup = json!({"scenario":"full_day","model":"gateway-day-v1","route_policy":"slot-routes-v1","steps_per_tick":STEPS,
     "day_seconds":DAY,"safety_seconds":LIMIT,"networks":net.each_ref().map(ledger::layout)});
@@ -207,11 +181,11 @@ fn full_day(
     let mut log = Log::with_limit(&path, MAX_LINES)?;
     let mut failed_at = None;
     let begun = Instant::now();
-    let result = paired(
+    let result = alternate(
         0..LIMIT,
         serial,
         parallel,
-        Batch::run,
+        Crossing::second,
         |second, one, two| {
             for sub in 0..STEPS {
                 record::agree(dir, steps, sub, one, two)?;

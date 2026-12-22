@@ -9,9 +9,12 @@ pub struct Meter {
 }
 
 impl Meter {
-    /// `rate` is in cars per hour.
-    pub fn new(rate: u64) -> Self {
-        Self { rate, next: 0 }
+    /// `rate` is in cars per hour, up to one per movement.
+    pub fn new(rate: u64) -> Result<Self, String> {
+        if !(1..=3_600 * 12).contains(&rate) {
+            return Err(format!("A gate cannot serve {rate} cars per hour"));
+        }
+        Ok(Self { rate, next: 0 })
     }
 
     pub fn open(&self, step: u64) -> bool {
@@ -35,9 +38,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn service_carries_fractions_but_never_idle_credit() {
+    fn service_carries_fractions_but_never_idle_credit() -> Result<(), String> {
         for rate in [6_500, 7_500, 10_800, 12_000] {
-            let mut meter = Meter::new(rate);
+            let mut meter = Meter::new(rate)?;
             let mut units = 0_u64;
             for i in 0..1_000 {
                 let due = 1_000 + (units * 43_200).div_ceil(rate);
@@ -52,5 +55,7 @@ mod tests {
             meter.serve(50_000, false);
             assert!(!meter.open(50_001));
         }
+        assert!(Meter::new(0).is_err() && Meter::new(43_201).is_err());
+        Ok(())
     }
 }

@@ -326,3 +326,35 @@ fn bad_gates_are_refused() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn skipping_an_empty_road_changes_nothing_later() -> TestResult {
+    let net = highway()?;
+    let start = || -> TestResult<SimulationRun<'_>> {
+        let mut run = SimulationRun::new(&net, controlled(), 42)?;
+        run.submit([
+            trip("a", "ramp", "town", false, 0),
+            trip("b", "north", "south", true, 3_000),
+            trip("c", "north", "south", false, 3_000),
+        ])?;
+        Ok(run)
+    };
+    let (mut walked, mut skipped) = (start()?, start()?);
+    assert!(skipped.skip_to(1).is_err(), "Trip a is due");
+    while skipped.on_road(0).is_some() || skipped.next_step() == Some(0) {
+        assert!(skipped.next_step() < Some(3_000));
+        assert_eq!(walked.step(1)?, skipped.step(1)?);
+    }
+    assert!(skipped.skip_to(3_001).is_err(), "Trips b and c are due");
+    assert!(skipped.skip_to(0).is_err(), "The clock never goes back");
+    skipped.skip_to(3_000)?;
+    while walked.next_step() < Some(3_000) {
+        walked.step(1)?;
+    }
+    while !walked.finished() {
+        assert!(walked.next_step() < Some(LIMIT), "Traffic never cleared");
+        assert_eq!(walked.advance(1)?, skipped.advance(2)?);
+    }
+    assert!(skipped.finished());
+    Ok(())
+}

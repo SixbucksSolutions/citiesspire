@@ -26,6 +26,8 @@ pub struct Vehicle {
     pub number: u32,
     pub truck: bool,
     pub route: usize,
+    /// Whether this driver may overtake a slower truck.
+    pub may_pass: bool,
 }
 
 /// Where a vehicle is after a movement. The front is measured from the start
@@ -79,6 +81,7 @@ struct Body {
     route: usize,
     leg: u8,
     truck: bool,
+    may_pass: bool,
 }
 
 impl Body {
@@ -119,6 +122,14 @@ struct Lane {
     hold: Option<Limit>,
 }
 
+/// The last vehicle to cross out of a lane, while its rear or its gap still
+/// occupies the end of it.
+fn overhang(lanes: &[Lane], lane: usize) -> Option<&Body> {
+    let (next, number) = lanes[lane].crossing?;
+    let tail = lanes[next].bodies.back()?;
+    (tail.number == number && tail.clearance() < 0).then_some(tail)
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Watch {
     number: u32,
@@ -137,6 +148,10 @@ pub struct Traffic {
     arrived: usize,
     watch: Option<Watch>,
     decision: Option<Decision>,
+    /// Vehicles so far with permission to pass. Without any, nobody looks.
+    passers: usize,
+    /// The next movement, once there has been one.
+    clock: Option<u64>,
     passes: Vec<Pass>,
     changes: Vec<LaneChange>,
 }
@@ -145,17 +160,20 @@ impl Traffic {
     /// An empty road. `exit_rates` gives cars per hour for each exit gate the
     /// map names.
     pub fn new(map: Arc<LaneMap>, exit_rates: &[u64]) -> Result<Self, String> {
-        if map.exits.len() != exit_rates.len() || exit_rates.contains(&0) {
-            return Err("Each exit gate needs one positive rate".into());
+        if map.exits.len() != exit_rates.len() {
+            return Err("Each exit gate needs a rate".into());
         }
+        let exits = exit_rates.iter().map(|&rate| Meter::new(rate));
         Ok(Self {
             lanes: vec![Lane::default(); map.lanes.len()],
             map,
             routes: Arc::default(),
-            exits: exit_rates.iter().copied().map(Meter::new).collect(),
+            exits: exits.collect::<Result<_, _>>()?,
+            clock: None,
             arrived: 0,
             watch: None,
             decision: None,
+            passers: 0,
             passes: Vec::new(),
             changes: Vec::new(),
         })
@@ -205,8 +223,11 @@ impl Traffic {
             return -1;
         }
         let spec = &self.map.lanes[lane];
-        // An empty lane with a free exit has nothing ahead to brake for.
+        // An empty lane with a free exit has nothing ahead to brake for,
+        // unless a vehicle that crossed out of it still overhangs its end.
         let open = spec.exit_gate.map_or(i32::MAX, |_| spec.length_mm);
+        let open = overhang(&self.lanes, lane)
+            .map_or(open, |tail| open.min(spec.length_mm + tail.clearance()));
         self.lanes[lane].bodies.back().map_or(open, Body::clearance) - length(truck)
     }
 
@@ -217,6 +238,7 @@ impl Traffic {
             number,
             truck,
             route,
+            may_pass,
         } = vehicle;
         let lane = self.start(route)?;
         let room = self.entry_room(lane, truck);
@@ -230,7 +252,9 @@ impl Traffic {
             truck,
             route,
             leg: 0,
+            may_pass,
         });
+        self.passers += usize::from(may_pass);
         if let Some(watch) = self.watch.as_mut().filter(|w| w.number == number) {
             watch.lane = Some(lane);
             watch.entered = true;
@@ -238,12 +262,13 @@ impl Traffic {
         Ok(())
     }
 
-    /// Explain one vehicle's movements through [`Self::decision`], from its
-    /// entry until it leaves. Watching never changes how it moves.
+    /// Explain one vehicle's movements through [`Self::decision`], from now or
+    /// from its entry until it leaves. Watching never changes how it moves.
     pub fn watch(&mut self, number: u32) {
+        let here = |lane: &Lane| lane.bodies.iter().any(|b| b.number == number);
         self.watch = Some(Watch {
             number,
-            lane: None,
+            lane: self.lanes.iter().position(here),
             entered: false,
         });
     }
@@ -258,20 +283,34 @@ impl Traffic {
         self.watch.filter(|w| w.lane.is_none()).map(|w| w.number)
     }
 
+    /// Resume an empty road at a later movement.
+    pub fn skip_to(&mut self, step: u64) -> Result<(), String> {
+        if self.lanes.iter().any(|lane| !lane.bodies.is_empty())
+            || self.clock.is_some_and(|next| step < next)
+        {
+            return Err("Only an empty road can skip ahead".into());
+        }
+        self.clock = Some(step);
+        Ok(())
+    }
+
     /// Move everyone once. Appends where each vehicle ended up and what
-    /// crossed a boundary, and returns how many stand still. `may_pass`
-    /// says which cars may overtake a slower truck; without it nobody does.
+    /// crossed a boundary, and returns how many stand still. Movements are
+    /// consecutive, starting anywhere.
     pub fn step(
         &mut self,
         step: u64,
-        may_pass: Option<&dyn Fn(u32) -> bool>,
         poses: &mut Vec<Pose>,
         events: &mut Vec<Event>,
     ) -> Result<usize, String> {
+        if self.clock.is_some_and(|next| next != step) {
+            return Err(format!("Movement {step} is out of order"));
+        }
+        self.clock = Some(step + 1);
         self.decision = None;
         self.changes.clear();
-        if may_pass.is_some() || !self.passes.is_empty() {
-            self.pass(step, may_pass)?;
+        if self.passers > 0 {
+            self.pass(step)?;
         }
         self.reserve(step);
         let map = Arc::clone(&self.map);
@@ -308,7 +347,10 @@ impl Traffic {
         for (meter, lanes) in self.exits.iter_mut().zip(&map.exits) {
             let candidate = lanes
                 .iter()
-                .filter(|&&lane| !self.lanes[lane].reserved_exit)
+                .filter(|&&lane| {
+                    // A booked exit never brakes, so its way must be clear.
+                    !self.lanes[lane].reserved_exit && overhang(&self.lanes, lane).is_none()
+                })
                 .filter_map(|&lane| {
                     let lead = self.lanes[lane].bodies.front()?;
                     let room = map.lanes[lane].length_mm + length(lead.truck) - lead.front;
@@ -357,19 +399,21 @@ impl Traffic {
                 leader: None,
             }
         };
-        if let Some((previous, number)) = self.lanes[source].crossing
-            && let Some(tail) = self.lanes[previous].bodies.back()
-            && tail.number == number
-            && tail.clearance() < 0
-            && end + tail.clearance() < limit.front
+        if let Some(held) = self.crossing_limit(source, end)
+            && held.front < limit.front
         {
-            limit = Limit {
-                front: end + tail.clearance(),
-                reason: "crossing",
-                leader: Some(number),
-            };
+            limit = held;
         }
         limit
+    }
+
+    /// Stay behind a vehicle that has yet to clear the end of this lane.
+    fn crossing_limit(&self, lane: usize, end: i32) -> Option<Limit> {
+        overhang(&self.lanes, lane).map(|tail| Limit {
+            front: end + tail.clearance(),
+            reason: "crossing",
+            leader: Some(tail.number),
+        })
     }
 
     fn move_lane(
@@ -447,6 +491,12 @@ impl Traffic {
                 leader: None,
             },
         };
+        if target.is_none()
+            && let Some(held) = self.crossing_limit(index, end)
+            && held.front < limit.front
+        {
+            limit = held;
+        }
         let mut stopped = 0;
         let lane = &mut self.lanes[index];
         let lead_pose = poses.len();

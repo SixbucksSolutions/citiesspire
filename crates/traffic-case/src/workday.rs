@@ -11,10 +11,10 @@ use std::{iter::Peekable, sync::mpsc, thread};
 
 const DAY: u32 = 86_400;
 const MINUTE: u32 = 60;
-const WORLD: &str = "bay-workday";
+pub(crate) const WORLD: &str = "bay-workday";
 const CITIZEN: &str = "citizen";
-const SOURCE: &str = "bay-workday-v1";
-const DIRECTIONS: [&str; 2] = ["west", "east"];
+pub(crate) const SOURCE: &str = "bay-workday-v1";
+pub(crate) const DIRECTIONS: [&str; 2] = ["west", "east"];
 const STEPS: u32 = 12;
 
 /// The scenario owns path selection. The full day rotates paths and the
@@ -68,13 +68,42 @@ impl DemandEvent {
     }
 }
 
+/// The stable key of a workday trip.
+pub(crate) fn trip_key(side: usize, slot: u32) -> TripKey {
+    TripKey {
+        source: SOURCE.into(),
+        key: format!("{}.{slot:06}", DIRECTIONS[side]),
+    }
+}
+
+/// Direction and slot of a key from [`trip_key`].
+pub(crate) fn slot_of(id: &TripKey) -> Option<(usize, u32)> {
+    let (direction, digits) = id.key.split_once('.')?;
+    let side = DIRECTIONS.iter().position(|&d| d == direction)?;
+    Some((side, digits.parse().ok()?))
+}
+
+/// Committed demand as a trip for the run, with its original two IDs.
+pub(crate) fn assigned(
+    routes: &impl Routes,
+    side: usize,
+    event: &DemandEvent,
+) -> Result<TripProposal, String> {
+    let source = SourceSlot {
+        slot: event.slot,
+        second: event.second,
+        truck: event.truck,
+    };
+    let mut proposal = proposed(routes, side, source)?;
+    proposal.trip.vehicle_id = Some(event.vehicle.clone());
+    proposal.trip.traveler_ids.push(event.driver.clone());
+    Ok(proposal)
+}
+
 fn proposed(routes: &impl Routes, side: usize, p: SourceSlot) -> Result<TripProposal, String> {
     let (origin, destination) = routes.endpoints(side, p.slot)?;
     Ok(TripProposal {
-        id: TripKey {
-            source: SOURCE.into(),
-            key: format!("{}.{:06}", DIRECTIONS[side], p.slot),
-        },
+        id: trip_key(side, p.slot),
         trip: VehicleTrip {
             origin: origin.into(),
             destination: destination.into(),

@@ -84,7 +84,7 @@ For the truck, the same calculation gives **21.186 m** against **20.889 m**
 available before the merge. The truck slowed from 1,250 to 1,241 mm per
 step. By its first stop the merge had been granted but there was no
 room to advance. Eight steps later the truck entered E3. These limits
-come from the [Rust model](../crates/traffic-case/src/day/motion.rs).
+come from the [Rust model](../crates/citiesspire-traffic-sim/src/traffic.rs).
 The prescribed gaps and synthetic route choices lack field validation.
 
 ## How replay is checked

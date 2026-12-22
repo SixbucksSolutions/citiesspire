@@ -19,7 +19,7 @@ The driver still needs a safe opportunity.
 
 We selected the first qualifying odd-numbered westbound car whose
 departure and opportunity fell in the 04:00–10:00 morning window.
-The [selection test](../crates/traffic-case/src/day/motion/passing/tests.rs)
+The [selection test](../crates/traffic-case/src/day/crossing/tests.rs)
 uses the mixed run up to the decision and breaks ties by slot. It reads
 no arrival outcomes. This deliberately samples a driver with a chance to
 pass. It cannot estimate how often a randomly chosen driver would benefit.
@@ -98,7 +98,7 @@ the independently accumulated time spent in the system.
 
 ## What counts as a safe opportunity
 
-The [Rust policy](../crates/traffic-case/src/day/motion/passing.rs)
+The [Rust policy](../crates/citiesspire-traffic-sim/src/traffic/passing.rs)
 extends the [single-approach experiment](iterations.md#accepted-demo--test-discretionary-lane-changes)
 to the workday. All policies retain required merges, splits and exits.
 Optional moves are deliberately narrow.

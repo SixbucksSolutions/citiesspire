@@ -46,7 +46,8 @@ impl LaneMap {
             return Err("The order must name every lane".into());
         }
         for (i, lane) in lanes.iter().enumerate() {
-            if !(length(true)..=i32::MAX - length(true) - CAR_SPEED).contains(&lane.length_mm) {
+            // Leave room to add the distance into a following lane.
+            if !(length(true)..=i32::MAX / 2 - length(true) - CAR_SPEED).contains(&lane.length_mm) {
                 return Err(format!("Lane {i} is too short or too long to simulate"));
             }
             for &j in &lane.beside {
@@ -61,6 +62,9 @@ impl LaneMap {
         }
         let mut inlets = vec![Vec::new(); n];
         let gates = lanes.iter().filter_map(|l| l.exit_gate).max();
+        if gates.is_some_and(|g| g >= n) {
+            return Err("Number exit gates from zero without gaps".into());
+        }
         let mut exits = vec![Vec::new(); gates.map_or(0, |g| g + 1)];
         // One boundary must suffice to hold both the longest tail and all
         // stopping room. This also rules out two crossings in one step.

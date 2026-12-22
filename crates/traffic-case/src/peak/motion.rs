@@ -80,8 +80,8 @@ impl<'a> Road<'a> {
             requested: 0,
             arrived: 0,
             lanes: Default::default(),
-            entrance: Meter::new(if west { 10_800 } else { 12_000 }),
-            exit: Meter::new(if west { 6_500 } else { 7_500 }),
+            entrance: Meter::new(if west { 10_800 } else { 12_000 })?,
+            exit: Meter::new(if west { 6_500 } else { 7_500 })?,
         })
     }
 

@@ -35,12 +35,23 @@ pub struct Pass {
     pub returning: u64,
 }
 
+impl Pass {
+    /// The same pass with lanes numbered from `first`.
+    pub(crate) fn shift(self, first: usize) -> Self {
+        Self {
+            home: first + self.home,
+            away: first + self.away,
+            ..self
+        }
+    }
+}
+
 /// Can a vehicle cruise for this many steps without a single forced brake?
 /// Work forward through its leaders. After every move the required clear
 /// distance is stop_distance(v) - v. If a leader must travel to make room,
 /// prove exactly that many cruise steps for it too. The relative gap is
 /// linear until then, then worst with that leader stopped. Check both ends.
-/// Treat the last possible tail across the downstream seam as a fixed wall.
+/// Treat the last possible tail across the downstream boundary as a fixed wall.
 fn cruise(
     lane: &Lane,
     ahead: usize,
@@ -80,8 +91,9 @@ impl Traffic {
     }
 
     /// Every pass that could safely begin now, by vehicle number and then
-    /// lane. Several can want the same space.
-    pub fn opportunities(&self, step: u64, may_pass: &dyn Fn(u32) -> bool) -> Vec<Pass> {
+    /// lane. Several can want the same space. Covers drivers with permission,
+    /// or `everyone` to see what others are missing.
+    pub fn opportunities(&self, step: u64, everyone: bool) -> Vec<Pass> {
         let mut out = Vec::new();
         let slow = top_speed(true);
         let fast = top_speed(false);
@@ -102,7 +114,7 @@ impl Traffic {
                 // A cruising truck within 50 m costs a faster car speed
                 // soon. Stay clear of inlet crossings and their braking area.
                 if car.truck
-                    || !may_pass(car.number)
+                    || !(everyone || car.may_pass)
                     || car.speed < slow
                     || car.front < 100_000
                     || gap > 50_000
@@ -212,16 +224,10 @@ impl Traffic {
         Ok(())
     }
 
-    pub(super) fn pass(
-        &mut self,
-        step: u64,
-        may_pass: Option<&dyn Fn(u32) -> bool>,
-    ) -> Result<(), String> {
+    pub(super) fn pass(&mut self, step: u64) -> Result<(), String> {
         // Drivers look for a pass once a second.
-        if let Some(may_pass) = may_pass
-            && step.is_multiple_of(12)
-        {
-            for p in self.opportunities(step, may_pass) {
+        if step.is_multiple_of(12) {
+            for p in self.opportunities(step, false) {
                 if !self.lanes[p.home].locked && !self.lanes[p.away].locked {
                     self.lanes[p.home].locked = true;
                     self.lanes[p.away].locked = true;

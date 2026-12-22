@@ -2,7 +2,7 @@
 //! No retained movement history: one path cursor per trip and route totals.
 use super::{
     Counts,
-    motion::{Event, Pose},
+    crossing::{Event, Pose},
     network::Network,
 };
 use crate::workday::DemandEvent;

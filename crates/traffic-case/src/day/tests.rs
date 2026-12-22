@@ -5,25 +5,19 @@ use uuid::Uuid;
 type Test = Result<(), Box<dyn Error>>;
 
 fn trip(west: bool) -> DemandEvent {
-    DemandEvent {
-        second: DAY - 1,
-        direction: if west { "west" } else { "east" },
-        slot: 0,
-        truck: !west,
-        vehicle: "vehicle_test".into(),
-        driver: "citizen_test".into(),
-    }
+    crossing::tests::event(usize::from(!west), 0, DAY - 1, !west)
 }
 
 #[test]
 fn midnight_release_uses_the_exact_last_substep() -> Test {
     let net = [Network::new(true)?, Network::new(false)?];
     let trips = [vec![trip(true)], vec![trip(false)]];
-    let roads = || -> Result<_, String> {
-        Ok([
-            Road::new(&net[0], &trips[0], true)?,
-            Road::new(&net[1], &trips[1], false)?,
-        ])
+    let roads = road_network(&net)?;
+    let start = || -> Result<_, String> {
+        let mut crossing = Crossing::new(&roads, &net, &trips, crossing::Policy::Mandatory)?;
+        // Nothing moves before the last second of the day.
+        crossing.skip(DAY - 1)?;
+        Ok(crossing)
     };
     let mut book = [Ledger::new(&net[0], 1), Ledger::new(&net[1], 1)];
     let mut end = None;
@@ -33,11 +27,11 @@ fn midnight_release_uses_the_exact_last_substep() -> Test {
     let file = dir.join("short.jsonl");
     let mut log = Log::with_limit(&file, MAX_LINES)?;
     let mut accepted = true;
-    let report = paired(
+    let report = alternate(
         DAY - 1..DAY + 1100,
-        roads()?,
-        roads()?,
-        Batch::run,
+        start()?,
+        start()?,
+        Crossing::second,
         |t, a, b| {
             for sub in 0..STEPS {
                 let step = t as usize * STEPS + sub;
@@ -154,45 +148,35 @@ fn follow_matches_unobserved_day_through_queues_transfers_and_exit() -> Test {
     for link in nets.iter_mut().flat_map(|net| &mut net.links) {
         link.length = 45_000;
     }
-    let demand = [true, false].map(|west| {
+    let demand = [0, 1].map(|side| {
         (0..100)
-            .map(|slot| DemandEvent {
-                slot,
-                second: 1,
-                truck: slot % 7 == 0,
-                vehicle: format!("vehicle_{slot}"),
-                driver: format!("citizen_{slot}"),
-                ..trip(west)
-            })
+            .map(|slot| crossing::tests::event(side, slot, 1, slot % 7 == 0))
             .collect::<Vec<_>>()
     });
     let slots = [98, 99];
     let mut tracks = std::array::from_fn(|i| follow::Track::new(&nets[i], &demand[i][slots[i]]));
-    let roads = |observe: bool| -> Result<_, String> {
-        let mut roads = [
-            Road::new(&nets[0], &demand[0], true)?,
-            Road::new(&nets[1], &demand[1], false)?,
-        ];
+    let roads = road_network(&nets)?;
+    let start = |observe: bool| -> Result<_, String> {
+        let policy = crossing::Policy::Mandatory;
+        let mut crossing = Crossing::new(&roads, &nets, &demand, policy)?;
         if observe {
             for i in 0..2 {
-                roads[i].watch(demand[i][slots[i]].slot);
+                crossing.watch(i, demand[i][slots[i]].slot);
             }
         }
-        Ok(roads)
+        Ok(crossing)
     };
-    let mut plain = roads(false)?;
+    let mut plain = start(false)?;
     let mut reference = [Batch::default(), Batch::default()];
     let mut following = false;
     let mut braking = false;
-    paired(
+    alternate(
         0..300,
-        roads(true)?,
-        roads(true)?,
-        Batch::run,
+        start(true)?,
+        start(true)?,
+        Crossing::second,
         |second, a, b| {
-            for i in 0..2 {
-                reference[i].run(&mut plain[i], second)?;
-            }
+            plain.second(&mut reference, 1)?;
             for sub in 0..STEPS {
                 let tick = second as usize * STEPS + sub;
                 record::agree(&dir, tick, sub, a, b)?;
@@ -275,7 +259,7 @@ fn follow_rejects_invalid_selection_missing_decisions_and_first_difference() -> 
     let mut a = Batch::default();
     let mut b = Batch::default();
     assert!(track.compare(&dir, 0, &a, &b).is_err());
-    a.decisions[0] = Some(motion::waiting(0));
+    a.decisions[0] = Some(crossing::waiting(0));
     b.decisions[0] = a.decisions[0];
     track.compare(&dir, 0, &a, &b)?;
     a.decisions[1] = a.decisions[0];

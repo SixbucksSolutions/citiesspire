@@ -1,6 +1,7 @@
 //! Paired observations for #0119. The policy is an input to motion. The
 //! chosen camera, per-slot counters and output files never feed it back.
-use super::{Batch, DemandEvent, Event, Network, Pose, STEPS, motion::Policy};
+pub(super) use super::crossing::Policy;
+use super::{Batch, DemandEvent, Event, Network, Pose, STEPS};
 use serde_core::{Serializer, ser::SerializeMap};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};

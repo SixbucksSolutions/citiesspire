@@ -1,6 +1,6 @@
 //! Observe the selected directional slots, without feeding recorded state
 //! back into motion. Keep matched decisions in memory until timing stops.
-use super::{Batch, DemandEvent, Event, Network, STEPS, motion::Decision, record};
+use super::{Batch, DemandEvent, Event, Network, STEPS, crossing::Decision, record};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{

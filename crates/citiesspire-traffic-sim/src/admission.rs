@@ -131,6 +131,19 @@ struct Record {
 pub(crate) struct Way {
     pub piece: usize,
     pub route: usize,
+    /// First lane of the route.
+    pub start: usize,
+    pub entry_gate: Option<usize>,
+}
+
+/// A place in the queue at an origin, with what decides whether it can enter.
+/// Ordered by desired departure, then key.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct Waiting {
+    pub at: u32,
+    pub id: TripKey,
+    pub truck: bool,
+    pub way: Way,
 }
 
 /// A trip that has been claimed, as the run needs it to enter the road.
@@ -152,7 +165,7 @@ pub struct AdmissionBatch {
     fresh: BTreeSet<TripKey>,
     /// Scheduled trips by desired departure time, then key.
     due: BTreeSet<(u32, TripKey)>,
-    queues: BTreeMap<String, VecDeque<(u32, TripKey)>>,
+    queues: BTreeMap<String, VecDeque<Waiting>>,
     /// Each claimed vehicle and traveler, with the trip that holds it.
     claims: BTreeMap<String, TripKey>,
     claimed: u32,
@@ -287,9 +300,16 @@ impl AdmissionBatch {
         self.next
     }
 
-    #[cfg(test)]
-    pub(crate) fn skip_to(&mut self, step: u32) {
+    /// Move the clock past movements in which nothing would happen here.
+    pub(crate) fn skip_to(&mut self, step: u32) -> Result<(), String> {
+        if self.next.is_none_or(|next| step < next) {
+            return Err(format!("Movement {step} is already over"));
+        }
+        if self.due.first().is_some_and(|(at, _)| *at < step) || self.heads().next().is_some() {
+            return Err(format!("A trip needs the road before movement {step}"));
+        }
         self.next = Some(step);
+        Ok(())
     }
 
     pub(crate) fn seed(&self) -> i64 {
@@ -328,8 +348,11 @@ impl AdmissionBatch {
         self.begin()?;
         let granted: Vec<_> = self
             .heads()
-            .filter(|(_, _, ready)| !blocked.contains(&ready.trip.origin))
-            .map(|(at, id, _)| (at, id.clone()))
+            .filter(|waiting| {
+                self.trip(&waiting.id)
+                    .is_some_and(|trip| !blocked.contains(&trip.origin))
+            })
+            .map(|waiting| (waiting.at, waiting.id.clone()))
             .collect();
         self.admit(granted)
     }
@@ -345,17 +368,19 @@ impl AdmissionBatch {
         })
     }
 
-    /// The first trip waiting at each origin, with its desired departure.
-    pub(crate) fn heads(&self) -> impl Iterator<Item = (u32, &TripKey, Ready<'_>)> {
-        self.queues.values().filter_map(|queue| {
-            let (at, id) = queue.front()?;
-            Some((*at, id, self.ready(id)?))
-        })
+    /// The first trip waiting at each origin.
+    pub(crate) fn heads(&self) -> impl Iterator<Item = &Waiting> {
+        self.queues.values().filter_map(VecDeque::front)
     }
 
     /// A conflict has no unique planned trip. Its outcome still names its key.
     pub fn trip(&self, id: &TripKey) -> Option<&VehicleTrip> {
         self.records.get(id)?.trip.as_ref()
+    }
+
+    pub(crate) fn has_entered(&self, id: &TripKey) -> bool {
+        let record = self.records.get(id);
+        record.is_some_and(|record| matches!(record.status, Status::Admitted(_)))
     }
 
     /// Nothing is unreported, scheduled or waiting.
@@ -405,7 +430,12 @@ impl AdmissionBatch {
                 self.queues
                     .entry(trip.origin.clone())
                     .or_default()
-                    .push_back((trip.desired_departure_time, id.clone()));
+                    .push_back(Waiting {
+                        at: trip.desired_departure_time,
+                        id: id.clone(),
+                        truck: trip.vehicle_type == "truck",
+                        way: record.way,
+                    });
             }
             self.due.pop_first();
         }
@@ -427,7 +457,7 @@ impl AdmissionBatch {
                 .queues
                 .get_mut(&trip.origin)
                 .and_then(VecDeque::pop_front);
-            if first.is_none_or(|(_, first)| first != *id) {
+            if first.is_none_or(|first| first.id != *id) {
                 return Err("Granted a trip out of turn".into());
             }
             record.status = Status::Admitted(now);

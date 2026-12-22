@@ -2,7 +2,7 @@
 //! before releasing the current second; only sampled road views go to disk.
 use super::{
     Batch, STEPS,
-    motion::{Event, Pose},
+    crossing::{Event, Pose},
 };
 use serde_json::{Value, json};
 use std::{io::Write, path::Path};
