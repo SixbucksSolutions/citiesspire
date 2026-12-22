@@ -11,6 +11,11 @@ The current traffic prototypes use synthetic scenarios. They can show how
 the model responds to a change. Predicting outcomes on real streets will
 require field data, calibration and independent validation.
 
+**[Traffic flow theory and MIT lecture notes](docs/traffic-references.md)**
+— Explore why one car brakes, how queues form and how routes are chosen.
+Or open the [MIT Transportation Flow Systems course](https://ocw.mit.edu/courses/1-225j-transportation-flow-systems-fall-2002/pages/lecture-notes/) directly.
+See [Words That Matter](docs/words-that-matter.md) for our terminology.
+
 [Day lab](docs/full-day.md) runs a synthetic Bay Bridge workday at
 [MaxF](docs/simulation.md#maxf), our term for maximum simulation fidelity.
 The Rust engine tracks each of the 231,000 vehicles individually.

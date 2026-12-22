@@ -320,6 +320,14 @@ included. The prototype uses the user's own Node.js installation.
 
 ## Teaching traffic analysis
 
+The [traffic flow reading guide](docs/traffic-references.md) pairs our
+experiments with Ismail Chabini and Amedeo R. Odoni’s
+[MIT 1.225J, Transportation Flow Systems](https://ocw.mit.edu/courses/1-225j-transportation-flow-systems-fall-2002/pages/lecture-notes/),
+including Richard W. Rothery’s [Car Following Models](https://ocw.mit.edu/courses/1-225j-transportation-flow-systems-fall-2002/resources/carfollowinga/),
+and the University of Washington’s [CEE 320 route choice slides](https://courses.washington.edu/cee320ag/Lecture/Route_Choice.pdf#page=2).
+The guide links to these teaching materials. The worked examples use
+CitiesSpire recordings.
+
 The [traffic measures exercise](docs/traffic-measures.md) draws on the
 Federal Highway Administration's [Traffic Analysis Toolbox](https://ops.fhwa.dot.gov/trafficanalysistools/tat_vol3/sect6.htm)
 and the Virginia Department of Transportation's [I-495 NEXT analysis](https://495next.vdot.virginia.gov/documents/studies/2022-01-14_final_signed_copy_of_i-495_next_ijr_addendum.pdf#page=16).

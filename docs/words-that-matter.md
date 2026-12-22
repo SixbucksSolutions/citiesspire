@@ -94,7 +94,7 @@ comparing it with the zero-speed count above.
 
 At [P3MC15 Docs Hygiene](iterations.md#post-milestone-order), the lead
 checks this glossary against current contracts, labels, code and recorded
-examples. Start with introductory course material for terminology, then
+examples. Start with [course material](traffic-references.md#where-to-look-next) for terminology, then
 verify the meaning with primary references and the actual implementation.
 Resolve competing labels for the same concept. Mark local conventions
 explicitly. Keep legacy field mappings usable.
