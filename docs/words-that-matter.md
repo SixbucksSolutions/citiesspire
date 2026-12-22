@@ -50,7 +50,7 @@ MIT's introductory lecture draws [streets as links and intersections as
 nodes](https://ocw.mit.edu/courses/1-225j-transportation-flow-systems-fall-2002/resources/lec4networks2/)
 (1.225J, Lecture 4, pages 3 and 4). FHWA's [microsimulation guidelines](https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter3.htm)
 also use links and nodes. Ideally each link has uniform geometry, so a
-node can also mark where the road changes shape.
+node can also mark where the road changes shape ([archived copy](https://web.archive.org/web/20241223104752/https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter3.htm)).
 
 **Translate these when exchanging data.**
 
@@ -83,9 +83,10 @@ deck. Run the current rule and the new rule on one road network, both with
 seed 42. That is **one network, two runs and one seed value**. The two runs
 face the same demand, so the rule is the intended difference. To ask
 whether the result was luck, repeat the pair with seeds 43 and 44. That
-makes **six runs**, each with one seed. FHWA's guidelines likewise call for
-[several runs with different random number seeds](https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter6.htm)
-when analyzing alternatives.
+makes **six runs**, each with one seed. FHWA's guidelines compare
+"simulation runs" and advise [varying the random number seed across several
+of them](https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter6.htm)
+when analyzing alternatives ([archived copy](https://web.archive.org/web/20241223104802/https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter6.htm)).
 
 A `session_` ID in a recording labels one opening of a demo window. One
 session can cover many runs, because Restart begins another. Sessions
