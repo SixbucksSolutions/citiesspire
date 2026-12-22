@@ -45,7 +45,7 @@ fn permission_changes_only_the_selected_west_slot() {
 }
 
 #[test]
-fn the_bridge_is_two_pieces_of_five_lane_road() -> Test {
+fn the_deck_is_three_five_lane_links_each_way() -> Test {
     let nets = nets()?;
     let roads = road_network(&nets)?;
     for side in workday::DIRECTIONS {
@@ -64,23 +64,40 @@ fn the_bridge_is_two_pieces_of_five_lane_road() -> Test {
             .iter()
             .all(|l| l.lanes.len() == if l.key.contains(".deck.") { 5 } else { 1 })
     );
-    // One run finds the original route of every trip from its endpoints.
-    let trips = [events(0, 600), events(1, 600)];
-    let mut crossing = Crossing::new(&roads, &nets, &trips, Policy::Mandatory)?;
-    let mut out = <[Batch; 2]>::default();
-    crossing.second(&mut out, 1)?;
-    for (side, net) in nets.iter().enumerate() {
-        for slot in 0..600 {
-            let trip = crossing.run.trip(&workday::trip_key(side, slot));
-            let trip = trip.ok_or("Missing trip")?;
-            let path = &net.paths[net.route(slot)];
-            assert_eq!(trip.origin, net.links[path[0]].key);
-            assert_eq!(
-                Some(&trip.destination),
-                path.last().map(|&l| &net.links[l].key)
-            );
-        }
+    // The two directions share no lane, and each deck lane sits beside the
+    // next one of the same part.
+    for connection in roads.connections() {
+        assert_eq!(connection.from_link[..4], connection.to_link[..4]);
     }
+    Ok(())
+}
+
+/// The run finds each trip's way from its endpoints alone. That gives the
+/// original route only if no other way exists.
+#[test]
+fn every_original_route_is_the_only_way_between_its_ends() -> Test {
+    let nets = nets()?;
+    let mut ends = BTreeSet::new();
+    for net in &nets {
+        let mut next = vec![BTreeSet::new(); net.links.len()];
+        for edge in net.paths.iter().flat_map(|path| path.windows(2)) {
+            next[edge[0]].insert(edge[1]);
+        }
+        // Extend every way out of each entry until it can go no further.
+        let mut open: BTreeSet<Vec<usize>> = net.paths.iter().map(|p| vec![p[0]]).collect();
+        let mut ways = BTreeSet::new();
+        while let Some(way) = open.pop_first() {
+            let onward = &next[way[way.len() - 1]];
+            if onward.is_empty() {
+                assert!(ends.insert((net.links[way[0]].key.clone(), way[way.len() - 1])));
+                ways.insert(way);
+            } else {
+                open.extend(onward.iter().map(|&to| [&way[..], &[to]].concat()));
+            }
+        }
+        assert_eq!(ways, net.paths.iter().cloned().collect());
+    }
+    assert_eq!(ends.len(), 37);
     Ok(())
 }
 
@@ -257,6 +274,14 @@ fn first_morning_opportunity() -> Test {
                 } else if departed >= 14_400 {
                     println!("Selected west {slot} departed {departed} opportunity {second}s");
                     assert_eq!((slot, departed, second), (11_753, 15_383, 16_077));
+                    // Given permission, that driver starts the pass right away.
+                    let policy = Policy::Toggle(slot);
+                    let mut allowed = Crossing::new(&roads, &nets, &trips, policy)?;
+                    for _ in 0..=second {
+                        allowed.second(&mut out, 1)?;
+                    }
+                    let first = out[0].lateral[0].iter();
+                    assert!(first.into_iter().any(|e| e.vehicle == slot && e.start));
                     return Ok(());
                 }
             }

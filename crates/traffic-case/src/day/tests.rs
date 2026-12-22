@@ -1,5 +1,6 @@
 use super::*;
-use std::error::Error;
+use sha2::{Digest, Sha256};
+use std::{collections::BTreeSet, error::Error, fmt::Write as _};
 use uuid::Uuid;
 
 type Test = Result<(), Box<dyn Error>>;
@@ -269,5 +270,77 @@ fn follow_rejects_invalid_selection_missing_decisions_and_first_difference() -> 
     assert_eq!(mismatch["one_decision"]["event"], "wait");
     assert_eq!(mismatch["two_decision"], Value::Null);
     fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+/// Both directions with short shores, real deck lengths, metering, mixed
+/// passing permission and one watched driver on each side.
+fn short_day() -> Result<([Network; 2], [Vec<DemandEvent>; 2]), String> {
+    let mut nets = networks()?;
+    for link in nets.iter_mut().flat_map(|net| &mut net.links) {
+        if !link.key.contains(".deck.") {
+            link.length = 45_000;
+        }
+    }
+    let trips = [0, 1].map(|side| {
+        (0..240)
+            .map(|i| crossing::tests::event(side, i, i / 4, i % 7 == 0))
+            .collect()
+    });
+    Ok((nets, trips))
+}
+
+/// Add everything the bridge reports in one second.
+fn digest_second(digest: &mut Sha256, second: u32, out: &[Batch; 2]) -> Result<(), String> {
+    for sub in 0..STEPS {
+        let step = second as usize * STEPS + sub;
+        digest.update(record::line(step, out, b"[]", None, None, None)?);
+        for batch in out {
+            let poses: BTreeSet<_> = batch
+                .poses(sub)
+                .iter()
+                .map(|p| (p.vehicle, p.lane, p.front, p.speed))
+                .collect();
+            let passes: Vec<_> = batch.passes[sub]
+                .iter()
+                .map(|p| (p.vehicle, p.home, p.away, p.start, p.returning))
+                .collect();
+            let why = batch.decisions[sub].map(|d| {
+                let limit = d.limit.map(|l| (l.front, l.reason, l.leader));
+                (d.vehicle, d.event, d.before, d.after, d.following, limit)
+            });
+            digest.update(json!([poses, passes, why]).to_string());
+        }
+    }
+    Ok(())
+}
+
+/// The expected digest came from the bridge's own movement code at 4804100,
+/// before it became a client of the simulation.
+#[test]
+fn a_short_day_matches_the_original_movement_code() -> Test {
+    let (nets, trips) = short_day()?;
+    let roads = road_network(&nets)?;
+    for workers in [1, 2] {
+        let mut crossing = Crossing::new(&roads, &nets, &trips, crossing::Policy::Mixed)?;
+        // Both of these drivers pass a truck.
+        crossing.watch(0, 10);
+        crossing.watch(1, 12);
+        let mut out = <[Batch; 2]>::default();
+        let mut digest = Sha256::new();
+        for second in 0..=630 {
+            crossing.second(&mut out, workers)?;
+            digest_second(&mut digest, second, &out)?;
+        }
+        assert!(out.iter().all(|b| b.counts[STEPS - 1].arrived == 240));
+        let mut hex = String::new();
+        for byte in digest.finalize() {
+            write!(hex, "{byte:02x}")?;
+        }
+        assert_eq!(
+            hex,
+            "76fd6979fbd0d2ff41aaa6079ab495689f9d35b1ebab5bd06823603247a93976"
+        );
+    }
     Ok(())
 }
