@@ -27,6 +27,7 @@ from native_day_reference import (
 from native_day_study import read_report
 from native_demand_reference import _encode
 from native_peak_study import integer, require
+from native_trip_timing import TripTiming
 from sim_identity import json_bytes
 
 BRAKE = 38  # mm per movement squared
@@ -469,6 +470,18 @@ def check(case: Path, baseline: Path) -> tuple[dict, dict]:
     return west, east
 
 
+def timing_report(timing: TripTiming) -> str:
+    return "\n".join(
+        [
+            f"  {timing.outcome} · {STEPS} steps/s · Event times in steps from midnight",
+            *(
+                f"  {label}  {value}"
+                for label, value in timing.events + timing.intervals
+            ),
+        ]
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("case", type=Path)
@@ -490,11 +503,10 @@ def main():
         for result in report["trips"]:
             trip = trips[result["direction"]]
             print(
-                f"{trip.road.side} {trip.slot} ({result['class']}) on route {result['route']} "
-                f"took {result['travel_steps'] / STEPS:.2f} s from request to exit, "
-                f"including {result['offmap_steps'] / STEPS:.2f} s off map and "
-                f"{result['stopped_steps'] / STEPS:.2f} s stopped on the road."
+                f"{trip.road.side.capitalize()}bound {result['class']} {trip.slot:,} "
+                f"on route {result['route']}"
             )
+            print(timing_report(TripTiming.completed(result)))
             if trip.first_brake:
                 tick, old, new, reason = trip.first_brake
                 print(

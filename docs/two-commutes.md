@@ -17,15 +17,16 @@ covers that [matched policy comparison](lane-policies.md).
 
 | Observation | Westbound car 40,067 | Eastbound truck 83,277 |
 | --- | ---: | ---: |
-| Requested | 07:59:57 | 17:06:56 |
-| Admitted after | 8 steps | 8 steps |
+| Desired departure time | 07:59:57 | 17:06:56 |
+| Actual departure time (network entry) | 07:59:57.67 | 17:06:56.67 |
+| Departure delay | 8 steps | 8 steps |
 | First brake, day tick | 347,543 | 741,843 |
 | First stop, day tick | 347,583 | 741,876 |
-| Rear clear | 08:48:49.50 | 17:44:10.33 |
-| Time from request | 48 min 52.50 s | 37 min 14.33 s |
-| Stopped on the road | 21 min 32.08 s | 7 min 30.17 s |
+| Arrival time (rear clear) | 08:48:49.50 | 17:44:10.33 |
+| Time in the network | 35,182 steps (48 min 51.83 s) | 26,804 steps (37 min 13.67 s) |
+| Elapsed time from desired departure | 35,190 steps (48 min 52.50 s) | 26,812 steps (37 min 14.33 s) |
+| Stopped time on the road | 21 min 32.08 s | 7 min 30.17 s |
 | Movements with a speed decrease | 4,503 | 4,060 |
-| Recorded movements | 35,190 | 26,812 |
 | Changes of link | 4 | 6 |
 | Lane changes or detours | 0 | 0 |
 
@@ -36,12 +37,33 @@ vehicle slots are zero-based within each direction. The
 [checkpoint table](studies/0081-trips.csv) gives the vehicle and citizen
 IDs, section, motion and constraint at each pause.
 
-A tick is the zero-based index of a 1/12-second movement in the day.
-A trip starts at its request tick. Its last movement ends at
-`(exit_tick + 1) / 12` seconds. Stopped time counts on-road poses with
-zero speed. It excludes waiting outside the network. One braking episode
-can include many steps with decreasing speed. A move to the next link
-does not imply a change of deck lane.
+### Reading the clocks
+
+The headless report and the panel below the speed chart summarize the
+whole recording. The clock above the map follows the selected movement.
+Each day tick indexes one movement, starting at zero. There are 12 steps
+per second. Use exact steps for arithmetic because displayed seconds
+round to hundredths.
+
+For the car, **Request** marks desired departure at step 345,564
+(`request_tick`). **Admitted** marks actual departure at step 345,572
+(`admit_tick`). **Arrived** shows the end of the final movement, so the
+arrival time is step 380,754 (`exit_tick + 1`).
+
+- Departure delay (`offmap_steps`) is 345,572 − 345,564 = **8 steps**.
+- Time in the network is 380,754 − 345,572 = **35,182 steps**.
+- Elapsed time from desired departure (`travel_steps`) is
+  8 + 35,182 = **35,190 steps**.
+- Stopped time on the road (`stopped_steps`) counts zero-speed poses
+  within those 35,182 steps. It excludes the wait before entry.
+
+[Immediate entry](words-that-matter.md#when-does-the-clock-start)
+means zero departure delay. A trip still waiting at cutoff has a wait
+so far. Its actual departure, arrival and final durations remain unset.
+Both recorded vehicles arrived. Both clients reject incomplete evidence.
+
+One braking episode can include many steps with decreasing speed.
+A move to the next link does not imply a change of deck lane.
 
 ## Read a braking decision
 

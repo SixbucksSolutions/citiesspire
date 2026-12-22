@@ -14,10 +14,11 @@ from coverage_network import Corridor
 from day_demand import Request
 from native_day_reference import _length, _Side
 from native_demand_reference import _encode
-from native_trip_demo import explanation
+from native_trip_demo import NativeTripWindow, explanation
 from native_trip_playback import Playback
-from native_trip_reference import _records, _Trip
+from native_trip_reference import _records, _Trip, timing_report
 from native_trip_study import Trip
+from native_trip_timing import TripTiming
 from playtest_events import PlaytestReader
 from sim_identity import json_bytes
 
@@ -143,7 +144,7 @@ class TripReferenceTests(unittest.TestCase):
 
     def _read(self, trip):
         events = {1: [[0, 0]], 2: [[1, 0, 1]], 25: [[2, 0]]}
-        for i in range(26):
+        for i in range(len(self.rows)):
             active = int(0 < i < 25)
             trip.advance(
                 i,
@@ -158,6 +159,18 @@ class TripReferenceTests(unittest.TestCase):
         self.assertEqual(stats["travel_steps"], 26)
         self.assertEqual(stats["transfers"], 1)
         self.assertEqual(stats["driver"], self.birth["driver"]["id"])
+
+    def test_missing_exit_is_corrupt_even_with_matching_digest(self):
+        self.rows.pop()
+        trip = self._trip()
+        with self.assertRaisesRegex(ValueError, "Missing exit"):
+            self._read(trip)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            trip.stream.seek(0)
+            (root / "west.jsonl").write_bytes(trip.stream.read())
+            with self.assertRaisesRegex(ValueError, "Trip incomplete"):
+                Trip(root, "west", trip.receipt, self.net)
 
     def test_changed_identity(self):
         self.birth["vehicle"]["created_tick"] = 1
@@ -221,3 +234,95 @@ class TripReferenceTests(unittest.TestCase):
                 list(_records(BytesIO(b"a\nb\nc\n"), BytesIO(other), 3))
         with self.assertRaisesRegex(ValueError, "tick 3"):
             list(_records(BytesIO(b"a\nb\nc\nd\n"), BytesIO(b"a\nb\nc\n"), 3))
+
+
+class TripTimingTests(unittest.TestCase):
+    def assert_presentations(self, timing, outcome, rows):
+        report = timing_report(timing)
+        canvas = Mock(spec=NativeTripWindow)
+        NativeTripWindow.timing(canvas, timing)
+        labels = [call.args[2] for call in canvas.text.call_args_list]
+        self.assertIn(outcome, report)
+        self.assertIn(outcome, labels)
+        self.assertIn("12 steps/s", report)
+        self.assertTrue(any("12 steps/s" in text for text in labels))
+        for label, value in rows.items():
+            self.assertIn(f"{label}  {value}", report)
+            self.assertEqual(labels[labels.index(label) + 1], value)
+
+    def test_header_clock_and_step_share_the_same_boundary(self):
+        window = Mock(spec=NativeTripWindow, p=SimpleNamespace())
+        for event, tick, expected in (
+            ("wait", 345564, "07:59:57.00\nStep 345,564"),
+            ("admit", 345572, "07:59:57.67\nStep 345,572"),
+            ("move", 380752, "08:48:49.33\nStep 380,752"),
+            ("exit", 380753, "08:48:49.50\nStep 380,754"),
+            ("exit", 1036799, "D+1 00:00:00.00\nStep 1,036,800"),
+        ):
+            with self.subTest(event=event, tick=tick):
+                window.p.current = {"event": event, "tick": tick}
+                self.assertEqual(NativeTripWindow.position_label(window), expected)
+                self.assertEqual(window.p.current["tick"], tick)
+
+    def test_car_40067(self):
+        stats = {
+            "request_tick": 345564,
+            "admit_tick": 345572,
+            "exit_tick": 380753,
+            "offmap_steps": 8,
+            "travel_steps": 35190,
+            "stopped_steps": 15505,
+        }
+        before = json_bytes(stats)
+        self.assert_presentations(
+            TripTiming.completed(stats),
+            "Whole trip · Arrived",
+            {
+                "Desired departure time": "07:59:57.00 · 345,564",
+                "Actual departure time (entry)": "07:59:57.67 · 345,572",
+                "Arrival time": "08:48:49.50 · 380,754",
+                "Departure delay (before entry)": "8 steps · 0m 00.67s",
+                "Time in the network": "35,182 steps · 48m 51.83s",
+                "Elapsed time from desired departure": "35,190 steps · 48m 52.50s",
+                "Stopped time on the road (within network)": "15,505 steps · 21m 32.08s",
+            },
+        )
+        self.assertEqual(before, json_bytes(stats))
+
+    def test_immediate_entry_and_midnight_clearance(self):
+        timing = TripTiming.completed(
+            {
+                "request_tick": 1036788,
+                "admit_tick": 1036788,
+                "exit_tick": 1036799,
+                "offmap_steps": 0,
+                "travel_steps": 12,
+                "stopped_steps": 0,
+            }
+        )
+        self.assert_presentations(
+            timing,
+            "Whole trip · Arrived",
+            {
+                "Actual departure time (entry)": "23:59:59.00 · 1,036,788",
+                "Arrival time": "D+1 00:00:00.00 · 1,036,800",
+                "Departure delay (before entry)": "0 steps · 0m 00.00s",
+                "Time in the network": "12 steps · 0m 01.00s",
+                "Elapsed time from desired departure": "12 steps · 0m 01.00s",
+            },
+        )
+
+    def test_still_waiting_at_cutoff(self):
+        self.assert_presentations(
+            TripTiming.waiting(12, 20),
+            "Unserved at cutoff · Wait so far 8 steps · 0m 00.67s",
+            {
+                "Desired departure time": "00:00:01.00 · 12",
+                "Actual departure time (entry)": "Unset",
+                "Arrival time": "Unset",
+                "Departure delay (before entry)": "Unset",
+                "Time in the network": "Unset",
+                "Elapsed time from desired departure": "Unset",
+                "Stopped time on the road (within network)": "Unset",
+            },
+        )

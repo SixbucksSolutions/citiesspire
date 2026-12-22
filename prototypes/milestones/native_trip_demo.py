@@ -11,22 +11,12 @@ from native_trip_map import draw_map
 from native_trip_playback import Playback
 from native_trip_reference import BRAKE
 from native_trip_study import Study
+from native_trip_timing import TripTiming, clock, duration
 from replay_demo import CYAN, INK, NAVY, PAPER, RUST
 from report_canvas import SLATE, TEAL
 
-LEFT, RIGHT, TOP, BASE = 92, 677, 624, 738
+LEFT, RIGHT, TOP, BASE = 92, 677, 585, 662
 MPH = 12 * 3600 / 1_609_344
-
-
-def clock(tick):
-    hours, rest = divmod(tick, 12 * 3600)
-    minutes, rest = divmod(rest, 12 * 60)
-    return f"{hours:02}:{minutes:02}:{rest / 12:05.2f}"
-
-
-def duration(steps):
-    minutes, seconds = divmod(steps, 720)
-    return f"{minutes}m {seconds / 12:05.2f}s"
 
 
 def explanation(frame):
@@ -91,7 +81,9 @@ class NativeTripWindow(ComparisonWindow):
 
     def position_label(self):
         f = self.p.current
-        return f"{clock(f['tick'] + (f['event'] == 'exit'))}   ·   {f['tick']:,}"
+        boundary = f["tick"] + (f["event"] == "exit")
+        # Keep the day prefix and seven-digit step clear of Play after midnight.
+        return f"{clock(boundary)}\nStep {boundary:,}"
 
     def target(self, event):
         x, y = event.x / self.scale, event.y / self.scale
@@ -141,33 +133,19 @@ class NativeTripWindow(ComparisonWindow):
         self.box(24, 511, 680, 345, WASH)
         self.text(
             44,
-            540,
+            532,
             f"{stats['class'].title()}  {stats['slot']:,}    /    Route {stats['route']}",
-            20,
+            18,
             INK,
             True,
         )
         self.text(
-            680,
-            540,
-            f"{clock(stats['request_tick'])}   →   {clock(stats['exit_tick'] + 1)}",
-            16,
-            SLATE,
-            True,
-            "e",
+            680, 532, f"Braking steps   {stats['brake_steps']:,}", 16, SLATE, True, "e"
         )
-        self.text(44, 576, "Speed   ·   mph", 16, TEAL, True)
-        self.text(
-            680,
-            576,
-            "Click the chart to seek    ·    ← / →  one step",
-            15,
-            SLATE,
-            False,
-            "e",
-        )
+        self.text(44, 553, "Speed · mph", 15, TEAL, True)
+        self.text(680, 553, "Click to seek · ← / → one step", 14, SLATE, False, "e")
 
-        # The horizontal axis is elapsed trip time even for westbound travel.
+        # The horizontal axis starts at desired departure in both directions.
         def x(i):
             return LEFT + (RIGHT - LEFT) * i / (len(trip.frames) - 1)
 
@@ -177,22 +155,33 @@ class NativeTripWindow(ComparisonWindow):
             y = BASE - (BASE - TOP) * value / 40
             self.text(71, y, str(value), 13, SLATE, False, "e")
             self.box(LEFT, y, RIGHT - LEFT, 1, "#b3cfca")
-        self.text((a + b) / 2, 607, "Deck", 13, TEAL, True, "center")
+        self.text((a + b) / 2, 570, "Deck", 13, TEAL, True, "center")
         self.view.create_line(
             *(self.px(v) for v in self.profiles[trip.side]),
             fill=TEAL,
             width=max(1, self.px(2)),
         )
         self.box(x(index) - 1, TOP - 6, 2, BASE - TOP + 12, RUST)
-        self.text(LEFT, 761, "Request", 14, SLATE)
-        self.text(RIGHT, 761, "Arrived", 14, SLATE, False, "e")
-        for pos, title, value in (
-            (44, "Trip time", duration(stats["travel_steps"])),
-            (265, "Stopped on road", duration(stats["stopped_steps"])),
-            (506, "Braking steps", f"{stats['brake_steps']:,}"),
-        ):
-            self.text(pos, 795, title, 15, SLATE)
-            self.text(pos, 826, value, 20, INK, True)
+        self.timing(TripTiming.completed(stats))
+
+    def timing(self, timing: TripTiming):
+        for x, (label, value) in zip((44, 247, 485), timing.events, strict=True):
+            self.text(x, 685, label, 15, SLATE)
+            self.text(x, 706, value, 15, INK, True)
+        self.text(44, 733, timing.outcome, 14, TEAL, True)
+        self.text(
+            680,
+            733,
+            "Steps since midnight · 12 steps/s",
+            14,
+            SLATE,
+            False,
+            "e",
+        )
+        for i, (label, value) in enumerate(timing.intervals):
+            y = 760 + i * 26
+            self.text(44, y, label, 16, SLATE)
+            self.text(680, y, value, 16, INK, True, "e")
 
     def decision(self, trip, index):
         f = trip.frames[index]

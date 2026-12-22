@@ -118,17 +118,26 @@ new run. Valid slots run through 116999 west and 113999 east.
 The two trip files contain one record per movement, including waits and
 the final exit. The headless command compares the recordings and saves
 `headless.json` once. Use `--json` without `--save` to print the receipt
-again. Keep the large native files and local playtest logs out of Git.
+again. Omit both flags to repeat the human-readable report against
+existing recordings. Keep the large native files and local playtest logs
+out of Git.
 
-1. **Play** moves from **Request** to **Admitted**. The top clock shows
-   the start of the current movement and its day tick. At **Arrived** it
-   shows the end of the last movement. Left and right move a single step.
+1. **Play** moves from **Request** (desired departure time) to **Admitted**
+   (actual departure time at network entry). The top clock and step count
+   show the start of the current movement. At **Arrived** both show the end
+   of the last movement (step 380,754 for the car, after movement 380,753).
+   Left and right move a single step.
    Click the speed chart to seek within the trip. Play skips frames over
    longer stretches and pauses at the next marked decision.
 2. Choose **First brake** and compare stopping distance with available
    travel. **First stop** shows the 2 m gap behind the morning leader.
    **On deck** and **Exit road** mark real transfers. **Arrived** shows
-   the last exit, with the full trip time and stopped time below.
+   the arrival time when the rear clears. The panel below the speed chart
+   summarizes the whole recording at every pause. Compare it with the
+   headless report. For car 40,067, departure delay (8 steps) plus time
+   in the network (35,182) gives elapsed time from desired departure
+   (35,190). Stopped time on the road is already in the network figure.
+   Both clients show exact steps at 12 per second beside rounded times.
 3. Select **Eastbound** and **First brake**. Look for the pending merge,
    then **First stop** and **On deck**. A custom trip may skip stops.
 4. Choose **Arrived** and **Check replay**. The viewer rereads the day
