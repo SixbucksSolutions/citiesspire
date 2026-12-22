@@ -1,5 +1,7 @@
 # Portable traffic cases
 
+> The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/bcp/bcp14) [[RFC2119](https://www.rfc-editor.org/info/rfc2119/)] [[RFC8174](https://www.rfc-editor.org/info/rfc8174/)] when, and only when, they appear in all capitals, as shown here.
+
 A new engine can start with the four JSON input files linked below
 and compare its own results to a reference stream. The files contain
 no expected results. The Python runner executes the accepted models.
@@ -25,8 +27,6 @@ in `citiesspire.turn.v2`. The fourth uses the [traffic turn contract](turn-contr
 Do not compare the two formats to each other.
 
 ## Input contract
-
-For keyword meanings, see [Requirement levels](adr/2119-requirement-levels.md).
 
 Each file is one UTF-8 object of at most 256 KiB. Its four required fields
 are `schema` (`citiesspire.traffic-case.v1`), `case`, `seed` and `body`.

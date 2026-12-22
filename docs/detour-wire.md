@@ -1,5 +1,7 @@
 # Portable detour binding prototype
 
+> The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/bcp/bcp14) [[RFC2119](https://www.rfc-editor.org/info/rfc2119/)] [[RFC8174](https://www.rfc-editor.org/info/rfc8174/)] when, and only when, they appear in all capitals, as shown here.
+
 This #0049 experiment implements a stateless rule and a read-only observer in
 JavaScript without importing the engine. It selects no product language,
 required transport, packaging or whole-model interface. Use only trusted
@@ -13,7 +15,6 @@ can never authorize a load. The prototype has no such loader yet.
 For the release contract decisions see [ADR0002](adr/0002-rest-openapi.md)
 and [ADR0003](adr/0003-game-logic-messages.md). The examples below are
 executable prototype fixtures. They do not define the complete 1.0 API.
-For keyword meanings, see [Requirement levels](adr/2119-requirement-levels.md).
 
 ## Run the examples
 

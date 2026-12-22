@@ -1,5 +1,7 @@
 # Does a Rust lookup change the traffic?
 
+> The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/bcp/bcp14) [[RFC2119](https://www.rfc-editor.org/info/rfc2119/)] [[RFC8174](https://www.rfc-editor.org/info/rfc8174/)] when, and only when, they appear in all capitals, as shown here.
+
 **Seed 42 produced identical traffic.** All 121,501 ordered leader queries
 and all 672 committed records matched. On the test laptop, replacing the
 lookup reduced median elapsed time for the four-policy simulation from

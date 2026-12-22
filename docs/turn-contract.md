@@ -1,12 +1,13 @@
 # Native port acceptance · Traffic turns v2
 
+> The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/bcp/bcp14) [[RFC2119](https://www.rfc-editor.org/info/rfc2119/)] [[RFC8174](https://www.rfc-editor.org/info/rfc8174/)] when, and only when, they appear in all capitals, as shown here.
+
 For every shared scenario, an independent engine MUST emit **the exact same
 turn bytes** as the reference build. This applies across worker counts,
 batch boundaries, save and resume, and eventually at one million residents.
 Keep a separate test suite for physics, route legality, conservation, safety
 gaps, calibration, responsiveness, memory use and tick deadlines. Two engines
 can reproduce the same mistake.
-For keyword meanings, see [Requirement levels](adr/2119-requirement-levels.md).
 
 ## Use the reference without importing the Python implementation
 

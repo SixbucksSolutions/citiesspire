@@ -2,11 +2,13 @@
 
 ## Requirement language
 
+> The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/bcp/bcp14) [[RFC2119](https://www.rfc-editor.org/info/rfc2119/)] [[RFC8174](https://www.rfc-editor.org/info/rfc8174/)] when, and only when, they appear in all capitals, as shown here.
+
 Use [ADR2119](docs/adr/2119-requirement-levels.md) for requirements in
-maintained documentation. Use MUST and MUST NOT for binding constraints,
-SHOULD and SHOULD NOT for recommendations with justified exceptions, and
-MAY for genuine options. Reserve capitals for decisions that turn on the
-distinction. Keep ordinary prose, observations and historical quotes intact.
+maintained documentation. Include the notice above near the beginning of
+each document that uses these keywords normatively, before the first such
+use. Reserve capitals for consequential distinctions. Keep ordinary prose,
+observations and historical quotes intact.
 
 ## Worker models
 

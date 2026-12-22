@@ -2,6 +2,8 @@
 
 **Accepted · 2026-12-20 · Applies to georeferenced 3D positions**
 
+> The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/bcp/bcp14) [[RFC2119](https://www.rfc-editor.org/info/rfc2119/)] [[RFC8174](https://www.rfc-editor.org/info/rfc8174/)] when, and only when, they appear in all capitals, as shown here.
+
 This amendment replaces the UTM-only choice in [the earlier decision](https://github.com/SixbucksSolutions/citiesspire/blob/0aab068dcf36f38f37cc0a549233576483d769dd/docs/adr/0005-world-elevation.md).
 Existing maps keep their declared references.
 

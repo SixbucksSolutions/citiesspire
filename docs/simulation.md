@@ -1,5 +1,7 @@
 # Simulation and compute
 
+> The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/bcp/bcp14) [[RFC2119](https://www.rfc-editor.org/info/rfc2119/)] [[RFC8174](https://www.rfc-editor.org/info/rfc8174/)] when, and only when, they appear in all capitals, as shown here.
+
 ## Planning engine and game
 
 **Could another team replace every screen without changing or forking the
@@ -7,9 +9,6 @@ simulation engine?** That is the design test. The engine sets the limit
 on what can be modeled. A client chooses what to show and how people
 interact with it. A more detailed display cannot recover a physical
 effect the engine never simulated.
-
-For the meaning of uppercase keywords, see
-[Requirement levels](adr/2119-requirement-levels.md).
 
 We want one engine to support three kinds of client. A planning team
 should be able to build its own interface without installing the game.

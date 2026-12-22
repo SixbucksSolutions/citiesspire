@@ -2,10 +2,19 @@
 
 **Accepted · 2026-12-21 · Project-wide**
 
+> The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/bcp/bcp14) [[RFC2119](https://www.rfc-editor.org/info/rfc2119/)] [[RFC8174](https://www.rfc-editor.org/info/rfc8174/)] when, and only when, they appear in all capitals, as shown here.
+
 The number is a reminder. When a reader sees **MUST**, they can stop
 the review and ask us to demonstrate it.
 
 ## Decision
+
+Use the notice above from [B. Leiba, RFC 8174 §2](https://www.rfc-editor.org/info/rfc8174/#section-2).
+Authors SHOULD include it verbatim near the beginning of each document
+that uses these keywords normatively, before the first such use. Keep
+the links when a specification is read or distributed on its own.
+Ordinary prose and historical reports need no notice solely because they
+contain words such as “may”.
 
 Use [BCP 14](https://datatracker.ietf.org/doc/bcp14/) to express the
 strength of a requirement. [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119.html)

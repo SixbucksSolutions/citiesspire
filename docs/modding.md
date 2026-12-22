@@ -1,5 +1,7 @@
 # Modding and diagnostics
 
+> The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/bcp/bcp14) [[RFC2119](https://www.rfc-editor.org/info/rfc2119/)] [[RFC8174](https://www.rfc-editor.org/info/rfc8174/)] when, and only when, they appear in all capitals, as shown here.
+
 Any built-in simulation rule or entire model should be replaceable. A player
 might tune how drivers accept detours. A university might bring an entire
 economy or weather model. Both should be able to use the same engine as the
@@ -16,7 +18,6 @@ produced each result.
 
 This is the [approved design](adr/0004-plugin-determinism.md) for the
 future loader and SDK. Today's examples run trusted code directly.
-For keyword meanings, see [Requirement levels](adr/2119-requirement-levels.md).
 
 ### What players see
 

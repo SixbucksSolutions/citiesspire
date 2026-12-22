@@ -16,8 +16,8 @@ require field data, calibration and independent validation.
 Or open the [MIT Transportation Flow Systems course](https://ocw.mit.edu/courses/1-225j-transportation-flow-systems-fall-2002/pages/lecture-notes/) directly.
 See [Words That Matter](docs/words-that-matter.md) for terminology and
 [ADR2119](docs/adr/2119-requirement-levels.md) for requirement levels.
-In these docs, MUST is binding, SHOULD allows a justified exception
-and MAY gives a choice. We reserve capitals for those meanings.
+
+> The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/bcp/bcp14) [[RFC2119](https://www.rfc-editor.org/info/rfc2119/)] [[RFC8174](https://www.rfc-editor.org/info/rfc8174/)] when, and only when, they appear in all capitals, as shown here.
 
 **[Driver behavior catalog](docs/driver-behavior.md)** — Inspect the
 rule behind a maneuver, compare it with published alternatives and see
