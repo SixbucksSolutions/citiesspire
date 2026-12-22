@@ -357,7 +357,9 @@ activation on every load. A worker change inside one running simulation
 does not grant approval for different plugin code. The contract applies
 equally to local and distributed work.
 
-- Address random draws by seed, purpose and stable entity or event ID.
+- Use [exactly one seed](adr/0011-stochastic-driver-replay.md) for the
+  entire simulation. Address random draws by purpose and stable entity
+  or event ID. Retrying a decision must not consume another driver's draw.
 - Game logic declares dependencies and independent work. Compute may use
   measured costs per entity and operation to rebalance jobs. Timing informs
   scheduling. Game rules read only simulation inputs.

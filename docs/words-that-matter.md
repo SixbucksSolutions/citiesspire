@@ -90,6 +90,22 @@ also distinguishes departure delay from duration in the network. Its
 waiting-time measure uses a low-speed threshold. Check definitions before
 comparing it with the zero-speed count above.
 
+## What makes a driver's choice reproducible?
+
+| Term | Definition in CitiesSpire |
+| --- | --- |
+| **Seed** (`seed`) | The one recorded value that selects the simulation's random draws together with their keys. Exactly one per simulation, shared across all components. Its width is a separate question. |
+| **Draw** | One pseudorandom sample for a declared purpose. |
+| **Draw key** | Stable information identifying which sample a decision uses. It can include a driver, an opportunity and a purpose. It adds no seed or independent source of randomness. |
+| **Stochastic behavior** | A model uses probabilities to choose among possible actions. A given choice can still replay exactly. |
+| **Deterministic replay** | The same starting state, seed, models, configuration and ordered inputs reproduce identical committed turns within the supported build, including across worker changes and restore. |
+| **Driver behavior model** | The rule that uses available information and driver state to propose an action. |
+| **Worker** | An executor of simulation work. Assigning a decision to another worker cannot change the modeled driver. |
+
+See [ADR0011](adr/0011-stochastic-driver-replay.md) for the example of
+one gap and [ADR0012](adr/0012-driver-model-evidence.md) for how to assess
+a model's credibility.
+
 ## Keeping definitions current
 
 At [P3MC15 Docs Hygiene](iterations.md#post-milestone-order), the lead

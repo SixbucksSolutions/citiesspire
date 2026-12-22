@@ -136,6 +136,18 @@ in that decision are met.
 
 ## Simulation identity and time
 
+**A simulation MUST have exactly one seed.** Follow
+[ADR0011](docs/adr/0011-stochastic-driver-replay.md) for stochastic
+behavior. Reject any component that accepts or generates a second
+seed, even optionally.
+Key draws by stable purpose and entity or event. Test both exact replay
+and whether an extra draw changes unrelated drivers.
+
+Apply [ADR0012](docs/adr/0012-driver-model-evidence.md) to driver models.
+Keep the [catalog](docs/driver-behavior.md) current during #0127.
+Check breadth, implementation depth and behavioral credibility separately.
+Preserve counterexamples and require matched evidence for comparative claims.
+
 Write architecture decision IDs as `ADR` followed by four zero-padded
 digits, with no separator. Follow [ADR0007](docs/adr/0007-units-and-time.md)
 for SI units, 24-hour simulation time and client display preferences.

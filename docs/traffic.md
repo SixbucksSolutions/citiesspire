@@ -6,6 +6,11 @@ traffic goes and what the player can do about it.
 
 ## What drivers know
 
+Use the [driver behavior catalog](driver-behavior.md) to connect each
+decision to a model, a reproducible case and the limits of the evidence.
+The [stochastic behavior rule](adr/0011-stochastic-driver-replay.md)
+allows a driver to hesitate without letting worker timing decide the outcome.
+
 Keep the actual state of the street, the navigation service's estimate and
 each driver's knowledge distinct. A driver can respond to a stopped car ahead
 even if the navigation service still thinks the street is clear.
@@ -171,6 +176,6 @@ four. Show the sample size and label estimates.
 For the municipal comparison, keep ordinary navigation available in both
 cases. A trip estimate uses traffic that already reflects everyone's choices.
 To study changes to the whole network, try running the same morning twice
-from the same saved state with the same initial demand and random seed.
+from the same saved state with the same initial demand and seed.
 Switch only the municipal feed and let traffic evolve independently. Compare
 outcomes by district as well as across the city.

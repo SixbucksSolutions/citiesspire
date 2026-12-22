@@ -66,7 +66,9 @@ fingerprint, tested configurations, engine and suite versions, dependencies,
 seeds, scenarios and worker layouts. Self-declaration alone leaves the
 plugin unverified. An untested update starts as unknown.
 
-Strongly prefer simulation time and seeded, event-specific random draws.
+Use simulation time and [the simulation's only seed](adr/0011-stochastic-driver-replay.md).
+Name the decision, stable entity or event and draw purpose. Never ask
+the user for a separate plugin seed. Seed use alone earns no replay badge.
 Capture changing external observations as versioned, tick-stamped inputs
 and replay those inputs. For example, a recorded weather series lets
 students rerun the same storm. A fresh query to a live station does not.
@@ -290,7 +292,7 @@ The following conventions would make these boundaries testable.
   which may run concurrently and how to submit a change for a later step.
   Make bulk operations possible for frequently executed decisions.
 - **Preserve experiments.** Record active model IDs, versions, configuration,
-  random seeds and versioned model state with a save. Identify missing or
+  the seed and versioned model state with a save. Identify missing or
   incompatible models before loading. Keep the original save available
   through any migration or recovery attempt.
 - **Keep execution portable.** Models declare their requirements for replay

@@ -109,6 +109,12 @@ The current v2 vectors cover stock traffic. The plugin suite is planned.
 
 ### Replay evidence for authors
 
+For stochastic models, apply the [ADR0011 checks](adr/0011-stochastic-driver-replay.md#evidence-required-for-a-new-stochastic-model).
+Each simulation **MUST** have exactly one seed. Fail review if any
+component accepts or generates a second seed. Include a case
+where an extra draw for one driver must leave another driver's traits
+and corresponding draws unchanged.
+
 1. Pin the starting snapshot, engine, plugin builds, effective settings,
    dependencies, seed and ordered inputs. Run the same model twice.
    A replacement may deliberately make different decisions from stock.

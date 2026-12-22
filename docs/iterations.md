@@ -1477,6 +1477,11 @@ that could change a decision and record the coverage date for each source.
 Flag unsupported claims. Check corrections to sources we rely on as soon
 as we learn of them.
 
+During each #0127 survey, use the [driver behavior catalog](driver-behavior.md#survey-check)
+to record changes in coverage and evidence. Check [ADR0012](adr/0012-driver-model-evidence.md)
+before claiming parity or improvement. A source review alone cannot
+establish how another simulator performs.
+
 #### ADR Review and Groom
 
 Give P3MC30 its own card each cycle, after Code Metadata Hygiene and
@@ -1731,7 +1736,12 @@ all four tags. These tags preserve the existing priorities and approval gates.
 | --- | --- |
 | Feature | #0014, #0015, #0016, #0019, #0020, #0021, #0022, #0023, #0035, #0037, #0042, #0043, #0044, #0047, #0048, #0054, #0060, #0101, #0113, #0122 |
 | Feature and debt | #0045, #0046, #0053, #0106, #0109, #0134, #0135 |
-| Debt | #0082, #0095, #0096, #0097, #0099, #0100, #0105, #0107, #0108, #0132, #0136, #0137 |
+| Debt | #0082, #0095, #0096, #0097, #0099, #0100, #0105, #0107, #0108, #0132, #0136, #0137, #0138 |
+
+**#0138 · P5 · [Driver draw isolation](adr/0011-stochastic-driver-replay.md)**.
+Check whether adding a draw in the legacy lane prototype can change
+unrelated driver traits. Revisit before reusing that pattern. This is
+separate from the choice of seed width in #0132.
 
 ### Independent traffic engine and demand generator
 
