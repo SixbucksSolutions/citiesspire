@@ -1528,7 +1528,7 @@ After every major milestone the lead **MUST profile the engine and
 record the performance trend**. The team **MAY investigate improvements**
 based on those measurements. Give P3MC40 its own card between long-term
 paydown and planning. Preserve both debt windows. This cycle, #0139
-starts in Backlog behind #0126. Both directly block #0129.
+is in Ready For Work behind #0126. Both directly block #0129.
 
 **Four times real time is a reference goal.** At this rate, all turn
 logic gets 250 ms per simulated second. A traffic-only timer covers just
