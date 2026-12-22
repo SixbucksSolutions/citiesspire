@@ -1,13 +1,13 @@
 //! An independent Rust consumer of the shared v1 approval vectors.
 #![forbid(unsafe_code)]
+use citiesspire_traffic_sim::{
+    TripProposal,
+    admission::{AdmissionBatch, Scenario, Status},
+};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use traffic_case::input::parse;
 use traffic_case::workday;
-use traffic_engine::{
-    TripProposal,
-    admission::{AdmissionBatch, Scenario, Status},
-};
 
 const CASE: &[u8] = include_bytes!("../../../prototypes/milestones/fixtures/vehicle-trip/v1.json");
 const BRIDGE: &[u8] =

@@ -1,15 +1,15 @@
 [package]
-name = "traffic-engine"
+name = "citiesspire-traffic-sim"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
 publish = false
 
 [dependencies]
-traffic-trip = { path = "../traffic-trip" }
+citiesspire-traffic-trip = { path = "../citiesspire-traffic-trip" }
 blake2s_simd = "1.0.5"
 serde_json = "1.0.157"
-uuid = "1.29.3"
+uuid = { version = "1.29.3", features = ["v7"] }
 
 [lints]
 workspace = true

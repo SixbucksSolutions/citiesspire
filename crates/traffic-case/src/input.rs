@@ -1,8 +1,8 @@
 //! Validate the pinned v1 traffic-case input after strict JSON decoding.
 #![forbid(unsafe_code)]
 
+pub use citiesspire_traffic_trip::input::{LIMIT, parse};
 use serde_json::Value;
-pub use traffic_trip::input::{LIMIT, parse};
 
 /// Check the complete pinned input document, allowing only its declared intervention.
 pub fn validate(doc: &Value) -> Result<(), String> {

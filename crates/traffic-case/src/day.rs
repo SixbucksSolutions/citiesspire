@@ -370,7 +370,7 @@ pub fn check(dir: &Path) -> Result<Value, String> {
 /// Worker agreement alone does not establish equality to the accepted workday.
 pub fn check_proposals(
     dir: &Path,
-    proposals: impl IntoIterator<Item = Result<traffic_trip::TripProposal, String>>,
+    proposals: impl IntoIterator<Item = Result<citiesspire_traffic_trip::TripProposal, String>>,
 ) -> Result<Value, String> {
     let start = Instant::now();
     let net = networks()?;

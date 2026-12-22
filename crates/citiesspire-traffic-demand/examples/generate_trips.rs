@@ -1,6 +1,6 @@
 //! Emit one VehicleTrip v1 proposal per line without starting an engine.
+use citiesspire_traffic_demand::Profile;
 use std::io::{self, Write};
-use traffic_demand::Profile;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let school = Profile {

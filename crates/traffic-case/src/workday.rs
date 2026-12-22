@@ -4,10 +4,10 @@
 mod source;
 
 use crate::identity::entity_id;
+use citiesspire_traffic_trip::{TripKey, TripProposal, VehicleTrip};
 use serde_json::{Value, json};
 use source::{Proposal as SourceSlot, Source};
 use std::{iter::Peekable, sync::mpsc, thread};
-use traffic_trip::{TripKey, TripProposal, VehicleTrip};
 
 const DAY: u32 = 86_400;
 const MINUTE: u32 = 60;

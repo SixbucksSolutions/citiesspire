@@ -1,12 +1,12 @@
 [package]
-name = "traffic-demand"
+name = "citiesspire-traffic-demand"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
 publish = false
 
 [dependencies]
-traffic-trip = { path = "../traffic-trip" }
+citiesspire-traffic-trip = { path = "../citiesspire-traffic-trip" }
 rand_mt = { version = "=6.1.0", default-features = false }
 sha2 = { version = "=0.11.3", default-features = false }
 

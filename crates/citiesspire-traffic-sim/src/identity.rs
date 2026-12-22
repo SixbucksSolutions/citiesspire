@@ -1,6 +1,15 @@
 //! Stable simulation identity compatible with the Python reference.
 use serde_json::{Value, json};
-use uuid::Builder;
+use uuid::{Builder, Uuid};
+
+/// Preserve Python's UUID(bytes=digest, version=4) layout. The builder uses
+/// the supplied bytes and never draws fresh randomness.
+pub(crate) fn digest_uuid(payload: &[u8]) -> Uuid {
+    let hash = blake2s_simd::Params::new().hash_length(16).hash(payload);
+    let mut bytes = [0_u8; 16];
+    bytes.copy_from_slice(hash.as_bytes());
+    Builder::from_random_bytes(bytes).into_uuid()
+}
 
 /// Derive an entity ID from its immutable creation key.
 /// Arrays represent Python tuple keys; nested arrays and other JSON types are invalid.
@@ -41,12 +50,7 @@ pub fn entity_id(seed: i64, world: &str, kind: &str, key: &Value) -> Result<Stri
         serde_json::to_vec(&json!(["entity-v1", world, seed, kind, key]))
             .map_err(|error| error.to_string())?
     };
-    let hash = blake2s_simd::Params::new().hash_length(16).hash(&payload);
-    let mut bytes = [0_u8; 16];
-    bytes.copy_from_slice(hash.as_bytes());
-    // Preserve Python's UUID(bytes=digest, version=4) layout. The builder
-    // uses the supplied bytes and never draws fresh randomness.
-    let id = Builder::from_random_bytes(bytes).into_uuid();
+    let id = digest_uuid(&payload);
     let prefix = if kind == "fork" { "decision" } else { label };
     Ok(format!("{prefix}_{id}"))
 }

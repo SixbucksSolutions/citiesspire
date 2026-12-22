@@ -2,16 +2,13 @@
 //! Pass a fresh file path for the first mismatch. A match writes no file.
 #![forbid(unsafe_code)]
 
+use citiesspire_traffic_demand::Profile;
+use citiesspire_traffic_sim::{Lane, Link, Node, RoadNetwork, RunRules, SimulationRun};
+use citiesspire_traffic_trip::{TripKey, TripProposal, VehicleTrip};
 use serde_json::{Value, json};
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
-use traffic_demand::Profile;
-use traffic_engine::{
-    admission::Scenario,
-    road::{Link, RoadRun},
-};
-use traffic_trip::{TripKey, TripProposal, VehicleTrip};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const SEED: i64 = 42;
@@ -65,26 +62,37 @@ pub fn generated() -> Result<Vec<TripProposal>> {
         .collect())
 }
 
-fn town(proposals: Vec<TripProposal>) -> Result<RoadRun> {
-    let scenario = Scenario {
+fn town() -> Result<RoadNetwork> {
+    let roads = [
+        ("oak", "oak.entry", "campus.exit"),
+        ("elm", "elm.entry", "clinic.exit"),
+    ];
+    let node = |key: &str| Node { key: key.into() };
+    Ok(RoadNetwork::new(
+        roads
+            .iter()
+            .flat_map(|&(_, from, to)| [node(from), node(to)])
+            .collect(),
+        roads
+            .map(|(key, from, to)| Link {
+                key: key.into(),
+                from: from.into(),
+                to: to.into(),
+                length_mm: 30_000,
+                lanes: Lane::numbered(1),
+            })
+            .into(),
+    )?)
+}
+
+fn rules() -> RunRules {
+    RunRules {
         world: "town".into(),
-        seed: SEED,
-        steps_per_second: 12,
         sources: ["school".into(), "clinic".into()].into(),
-        origins: ["oak.entry".into(), "elm.entry".into()].into(),
-        destinations: ["campus.exit".into(), "clinic.exit".into()].into(),
         vehicle_types: ["car".into()].into(),
         vehicles: Default::default(),
         travelers: Default::default(),
-    };
-    let roads = [("oak.entry", "campus.exit"), ("elm.entry", "clinic.exit")].map(
-        |(origin, destination)| Link {
-            origin: origin.into(),
-            destination: destination.into(),
-            length_mm: 30_000,
-        },
-    );
-    Ok(RoadRun::new(scenario, roads.into(), proposals)?)
+    }
 }
 
 /// Restore after the first contested departure and again during travel.
@@ -94,12 +102,14 @@ pub fn record(
     mut workers: usize,
     restore: bool,
 ) -> Result<Vec<Value>> {
-    let mut run = town(proposals)?;
+    let network = town()?;
+    let mut run = SimulationRun::new(&network, rules(), SEED)?;
+    run.submit(proposals)?;
     let mut steps = Vec::new();
     while !run.finished() {
         steps.push(run.advance(workers)?);
         if restore && matches!(steps.len(), 1 | 3) {
-            run = RoadRun::restore(run.checkpoint());
+            run = SimulationRun::restore(&network, run.checkpoint())?;
             workers = 3 - workers;
         }
     }

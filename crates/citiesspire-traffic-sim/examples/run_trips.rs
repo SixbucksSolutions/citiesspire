@@ -1,15 +1,13 @@
 //! Headless consumer. Try the built-in list, or pass a VehicleTrip v1 JSONL path.
 //! This example depends on the engine and contract only, never on a generator.
 #![forbid(unsafe_code)]
+use citiesspire_traffic_sim::{
+    Lane, Link, Node, RoadNetwork, RunRules, SimulationRun, TripKey, TripProposal, VehicleTrip,
+};
+use citiesspire_traffic_trip::input;
 use serde_json::json;
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
-use traffic_engine::{
-    TripKey, TripProposal, VehicleTrip,
-    admission::Scenario,
-    road::{Link, RoadRun},
-};
-use traffic_trip::input;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -68,23 +66,27 @@ fn plans() -> Result<Vec<TripProposal>> {
 }
 
 fn main() -> Result<()> {
-    let scenario = Scenario {
+    let node = |key: &str| Node { key: key.into() };
+    let network = RoadNetwork::new(
+        vec![node("oak.entry"), node("campus.exit")],
+        vec![Link {
+            key: "oak".into(),
+            from: "oak.entry".into(),
+            to: "campus.exit".into(),
+            length_mm: 30_000,
+            lanes: Lane::numbered(1),
+        }],
+    )?;
+    let rules = RunRules {
         world: "town".into(),
-        seed: 42,
-        steps_per_second: 12,
         sources: ["school".into()].into(),
-        origins: ["oak.entry".into()].into(),
-        destinations: ["campus.exit".into()].into(),
         vehicle_types: ["car".into(), "truck".into()].into(),
         vehicles: Default::default(),
         travelers: Default::default(),
     };
-    let road = Link {
-        origin: "oak.entry".into(),
-        destination: "campus.exit".into(),
-        length_mm: 30_000,
-    };
-    let mut run = RoadRun::new(scenario, vec![road], plans()?)?;
+    let mut run = SimulationRun::new(&network, rules, 42)?;
+    run.submit(plans()?)?;
+    eprintln!("{} on {}", run.id(), network.id());
     let mut arrivals = 0;
     for _ in 0..3600 {
         let frame = run.advance(1)?;

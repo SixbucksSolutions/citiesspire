@@ -1,6 +1,6 @@
 //! Verify identities committed by the traffic engine.
+pub use citiesspire_traffic_sim::identity::entity_id;
 use serde_json::{Value, json};
-pub use traffic_engine::identity::entity_id;
 
 fn replace(
     target: &mut Value,

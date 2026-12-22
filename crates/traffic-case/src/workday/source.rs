@@ -11,9 +11,9 @@
 //! The shared scheduler preserves the original Python-compatible draws.
 //! <https://dot.ca.gov/programs/traffic-operations/census>
 use super::WORLD;
+use citiesspire_traffic_demand::SequentialSchedule;
 use std::array;
 use std::iter::FusedIterator;
-use traffic_demand::SequentialSchedule;
 
 const HOURS: usize = 24;
 const SECONDS_PER_HOUR: u32 = 3_600;

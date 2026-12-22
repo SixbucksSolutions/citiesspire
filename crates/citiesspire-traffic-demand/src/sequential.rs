@@ -11,11 +11,11 @@
 //! <https://docs.rs/rand_mt/6.1.0/rand_mt/struct.Mt.html>
 //! <https://docs.rs/sha2/0.11.3/sha2/>
 use super::{Schedule, schedule};
+use citiesspire_traffic_trip::is_token;
 use rand_mt::Mt;
 use sha2::{Digest, Sha512};
 use std::collections::BTreeSet;
 use std::iter::FusedIterator;
-use traffic_trip::is_token;
 
 /// Stratified times and a fixed-size sample of departures, in stream order.
 /// This preserves legacy sequential draws. Adding an event can change later

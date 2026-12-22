@@ -6,10 +6,10 @@
 
 mod sequential;
 
+use citiesspire_traffic_trip::{TripKey, TripProposal, VehicleTrip, is_token};
 pub use sequential::SequentialSchedule;
 use sha2::{Digest, Sha512};
 use std::iter::FusedIterator;
-use traffic_trip::{TripKey, TripProposal, VehicleTrip, is_token};
 
 /// One logical source for one origin, destination and vehicle type.
 /// Each count covers an equal interval, starting at movement zero.

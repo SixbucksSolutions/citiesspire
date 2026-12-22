@@ -2,9 +2,9 @@
 //! The example entry rule grants one vehicle per open origin per movement.
 //! Logical identity is claimed at the desired time, even when entry must wait.
 use crate::{TripKey, TripProposal, VehicleTrip, identity::entity_id};
+use citiesspire_traffic_trip::{is_token, is_traveler_id, is_vehicle_id};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, VecDeque, btree_map::Entry};
-use traffic_trip::{is_token, is_traveler_id, is_vehicle_id};
 
 /// The scenario supplies these references once. The producer cannot register
 /// a new location, traveler or existing vehicle by submitting a trip.
@@ -127,7 +127,8 @@ struct Record {
 pub struct AdmissionBatch {
     scenario: Scenario,
     records: BTreeMap<TripKey, Record>,
-    due: VecDeque<TripKey>,
+    /// Scheduled trips by desired departure time, then key.
+    due: BTreeSet<(u32, TripKey)>,
     queues: BTreeMap<String, VecDeque<(u32, TripKey)>>,
     claimed: BTreeSet<String>,
     next: Option<u32>,
@@ -140,23 +141,48 @@ impl AdmissionBatch {
         scenario: Scenario,
         proposals: impl IntoIterator<Item = TripProposal>,
     ) -> Result<Self, String> {
-        Self::with_routes(scenario, proposals, |_| true)
+        let mut batch = Self::open(scenario)?;
+        batch.submit(proposals, |_| true)?;
+        Ok(batch)
     }
 
-    /// A known destination still has to be reachable from the requested entry.
-    pub(crate) fn with_routes(
-        scenario: Scenario,
+    /// An empty batch, still open for submissions until the first movement.
+    pub(crate) fn open(scenario: Scenario) -> Result<Self, String> {
+        scenario.validate()?;
+        Ok(Self {
+            scenario,
+            records: BTreeMap::new(),
+            due: BTreeSet::new(),
+            claimed: BTreeSet::new(),
+            queues: BTreeMap::new(),
+            next: Some(0),
+        })
+    }
+
+    /// Add proposals before the first movement closes the batch. However they
+    /// are divided or ordered, the same proposals leave the same batch. An
+    /// error changes nothing. A known destination still has to be reachable
+    /// from the requested entry, which `connected` decides.
+    pub(crate) fn submit(
+        &mut self,
         proposals: impl IntoIterator<Item = TripProposal>,
         connected: impl Fn(&VehicleTrip) -> bool,
-    ) -> Result<Self, String> {
-        scenario.validate()?;
-        let mut records = BTreeMap::<TripKey, Record>::new();
-        for proposal in proposals {
+    ) -> Result<(), String> {
+        if self.next != Some(0) {
+            return Err("Trips must be submitted before the first movement".into());
+        }
+        let proposals: Vec<_> = proposals.into_iter().collect();
+        for proposal in &proposals {
             proposal.validate()?;
-            let TripProposal { id, trip } = proposal;
-            match records.entry(id) {
+        }
+        for TripProposal { id, trip } in proposals {
+            match self.records.entry(id) {
                 Entry::Occupied(mut e) => {
                     if e.get().trip.as_ref() != Some(&trip) {
+                        if let Some(prior) = &e.get().trip {
+                            self.due
+                                .remove(&(prior.desired_departure_time, e.key().clone()));
+                        }
                         e.insert(Record {
                             trip: None,
                             vehicle: None,
@@ -165,10 +191,15 @@ impl AdmissionBatch {
                     }
                 }
                 Entry::Vacant(e) => {
-                    let status = scenario
+                    let status = self
+                        .scenario
                         .rejection(e.key(), &trip)
                         .or_else(|| (!connected(&trip)).then_some("invalid_destination"))
                         .map_or(Status::Scheduled, Status::Rejected);
+                    if status == Status::Scheduled {
+                        self.due
+                            .insert((trip.desired_departure_time, e.key().clone()));
+                    }
                     e.insert(Record {
                         vehicle: trip.vehicle_id.clone(),
                         trip: Some(trip),
@@ -177,20 +208,7 @@ impl AdmissionBatch {
                 }
             }
         }
-        let mut due: Vec<_> = records
-            .iter()
-            .filter(|(_, r)| r.status == Status::Scheduled)
-            .filter_map(|(id, r)| Some((r.trip.as_ref()?.desired_departure_time, id.clone())))
-            .collect();
-        due.sort_unstable();
-        Ok(Self {
-            scenario,
-            records,
-            due: due.into_iter().map(|(_, id)| id).collect(),
-            claimed: BTreeSet::new(),
-            queues: BTreeMap::new(),
-            next: Some(0),
-        })
+        Ok(())
     }
 
     /// The next movement index, or None when the u32 clock is exhausted.
@@ -253,12 +271,12 @@ impl AdmissionBatch {
         has_room: impl Fn(&VehicleTrip) -> bool,
     ) -> Result<Vec<TripKey>, String> {
         let now = self.next.ok_or("Trip clock exhausted")?;
-        while let Some(id) = self.due.front() {
-            let record = self.records.get_mut(id).ok_or("Missing scheduled trip")?;
-            let trip = record.trip.as_ref().ok_or("Missing scheduled trip data")?;
-            if trip.desired_departure_time > now {
+        while let Some((at, id)) = self.due.first() {
+            if *at > now {
                 break;
             }
+            let record = self.records.get_mut(id).ok_or("Missing scheduled trip")?;
+            let trip = record.trip.as_ref().ok_or("Missing scheduled trip data")?;
             let people = &trip.traveler_ids;
             let vehicle = match &record.vehicle {
                 Some(id) => id.clone(),
@@ -286,7 +304,7 @@ impl AdmissionBatch {
                     .or_default()
                     .push_back((trip.desired_departure_time, id.clone()));
             }
-            self.due.pop_front();
+            self.due.pop_first();
         }
         let mut eligible: Vec<_> = self
             .queues

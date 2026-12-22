@@ -6,9 +6,9 @@ license = "MIT"
 publish = false
 
 [dependencies]
-traffic-demand = { path = "../traffic-demand" }
-traffic-engine = { path = "../traffic-engine" }
-traffic-trip = { path = "../traffic-trip" }
+citiesspire-traffic-demand = { path = "../citiesspire-traffic-demand" }
+citiesspire-traffic-sim = { path = "../citiesspire-traffic-sim" }
+citiesspire-traffic-trip = { path = "../citiesspire-traffic-trip" }
 blake2s_simd = "1.0.5"
 petgraph = { version = "=0.8.3", default-features = false, features = ["std"] }
 serde_core = "1.0.230"

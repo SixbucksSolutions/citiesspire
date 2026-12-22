@@ -1,6 +1,7 @@
 //! Stream one canonical UTF-8 report. A reference file is never simulation input.
 #![forbid(unsafe_code)]
 
+use citiesspire_traffic_trip::TripProposal;
 use serde_core::Serialize;
 use serde_json::ser::{CompactFormatter, Formatter};
 use std::env;
@@ -9,7 +10,6 @@ use std::fs::File;
 use std::io::{self, BufWriter, Read, Write};
 use std::path::Path;
 use std::process::ExitCode;
-use traffic_trip::TripProposal;
 use uuid::Uuid;
 
 mod commute;

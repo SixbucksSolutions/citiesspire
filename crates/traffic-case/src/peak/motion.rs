@@ -5,8 +5,8 @@ use crate::workday::DemandEvent;
 use std::collections::VecDeque;
 
 #[cfg(test)]
-pub(crate) use traffic_engine::motion::BRAKE;
-pub(crate) use traffic_engine::motion::{
+pub(crate) use citiesspire_traffic_sim::motion::BRAKE;
+pub(crate) use citiesspire_traffic_sim::motion::{
     CAR_SPEED, GAP, length, next_speed, safe_speed, stop_distance, top_speed,
 };
 
