@@ -447,6 +447,30 @@ fn an_arrival_frees_the_car_and_the_people_for_the_next_movement() -> TestResult
 }
 
 #[test]
+fn everyone_who_arrives_in_the_same_movement_is_free_for_the_next() -> TestResult {
+    let net = street()?;
+    let next = LAST_MOVEMENT + 1;
+    for workers in [1, 2] {
+        let mut run = start(&net)?;
+        run.submit([
+            with(trip("ana.out", 0), Some(CAR), &[ANA]),
+            homeward(with(trip("ben.out", 0), Some(SPARE), &[BEN])),
+            homeward(with(trip("ana.back", next), Some(CAR), &[ANA])),
+            with(trip("ben.back", next), Some(SPARE), &[BEN]),
+        ])?;
+        for step in 0..=next {
+            let turn = run.advance(workers)?;
+            let arrivals = turn["arrivals"].as_array().map_or(0, Vec::len);
+            assert_eq!(arrivals, if step == LAST_MOVEMENT { 2 } else { 0 });
+        }
+        for key in ["ana.back", "ben.back"] {
+            assert_eq!(status(&run, key), Some(Status::Admitted(next)), "{key}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn an_arrival_frees_nobody_else() -> TestResult {
     let net = street()?;
     let mut run = start(&net)?;

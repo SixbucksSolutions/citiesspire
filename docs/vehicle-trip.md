@@ -154,8 +154,8 @@ below extend them to later movements and to vehicles that arrive.
 5. An outcome first appears in the snapshot after movement **n**. Until
    then no movement has considered the trip.
 6. The clock can keep advancing with no trips at all.
-7. When a vehicle arrives, release its claim and the claims of its
-   travelers at the end of that movement. Another trip can claim them from
+7. When a vehicle arrives, the engine MUST release its claim and the claims
+   of its travelers at the end of that movement. Another trip can claim them from
    the next movement on. A trip that comes due earlier is still rejected as
    `identity_conflict`. This also applies to trips submitted before
    movement 0. The outcome of the finished trip stays the same.
@@ -168,7 +168,8 @@ simulation. The engine MUST record each proposal that changed the run with
 the movement it took effect at. A new run with the same scenario and seed,
 given that record at the same movements, MUST produce identical turns. The
 record leaves out retries that changed nothing, because replay does not
-need them.
+need them. Trips submitted before the same movement can be recorded in any
+order. Compare the turns that two records replay, not the records.
 
 **Limits.** An open run cannot amend or cancel a trip. Use a new key for a
 new plan. The engine does not check where a vehicle or traveler is. A
@@ -178,34 +179,35 @@ not report the mistake. The scenario still registers every existing vehicle
 and traveler at the start. A trip cannot refer to a vehicle the engine
 created for an earlier trip.
 
-### Example · Three movements with late submissions
+### Example · Late submissions and a trip back
 
 The [open-run fixture](../prototypes/milestones/fixtures/vehicle-trip/open-run-v1.json)
 starts with one trip. Each step lists its `calls` in order, before the
-movement `at`. `refused` says whether that call MUST return an error. There
-are twelve movements per second.
+movement `at`. `refused` says whether that call MUST return an error.
+`arrivals` lists the vehicles that arrive during that movement. Like
+`blocked`, it is an input to a checker that has no roads. There are twelve
+movements per second.
 
 | Before movement | Submitted | Result |
 | --- | --- | --- |
 | 0 | school / a, departing at 0 | Admitted at 0. |
 | 1 | school / a again, unchanged | A retry. Nothing changes, although movement 0 is over. |
-| 1 | clinic / a, departing at 1 | Admitted at 1, delay 0. |
+| 1 | clinic / a, departing at 1 with a registered car and citizen | Admitted at 1, delay 0. The car arrives during movement 9. |
 | 1 | school / c as a car, then school / c as a truck in another call | Same group, so both versions are rejected as `conflicting_key`. |
 | 1 | school / late, departing at 0 | Error. The next movement is 1. School / d in the same call is not accepted either. |
 | 1 | school / a, departing at 1 instead of 0 | Error. Movement 0 settled school / a. School / d in the same call is not accepted either. |
 | 1 | school / b, departing at 2 | Scheduled. |
 | 2 | school / a, school / b and the car version of school / c, all unchanged | Retries. School / c stays rejected. |
 | 2 | school / b, departing at 3 instead of 2 | Error. Movement 1 settled school / b, although it has not departed. |
+| 9 | clinic / early, departing at 9 with the same car and citizen | Rejected as `identity_conflict`. Both are still on the road when movement 9 begins. |
+| 10 | clinic / back, departing at 10 with the same car and citizen | Admitted at 10, delay 0. Movement 9 released both at its end. |
 
-At movement 2 the first school car still occupies Oak, so school / b
-waits. Four keys have outcomes. School / d and school / late have none.
-Reversing or dividing the accepted calls before one movement leaves every
-expected snapshot identical. The fixture covers rules 1 to 5. It has no
-arrivals. The [Rust tests](../crates/citiesspire-traffic-sim/tests/trips_during_a_run.rs)
-cover rules 6 and 7 and replay from the record.
-
-For rule 7, suppose a car's last movement is 20. A trip back in the same car
-is rejected if it is due at 20 and can depart at 21.
+The first school car occupies Oak through movement 4, so school / b waits
+and enters at 5. Six keys have outcomes. School / d and school / late have
+none. Reversing or dividing the accepted calls before one movement leaves
+every expected snapshot identical. The fixture covers rules 1 to 5 and 7.
+The [Rust tests](../crates/citiesspire-traffic-sim/tests/trips_during_a_run.rs)
+cover rule 6, several arrivals in one movement and replay from the record.
 
 ## Read an outcome
 
@@ -250,10 +252,11 @@ travelers. School / b waits **(2 − 0) / 2 = 1 second**. The example
 measures no arrivals, traffic capacity or real-world delays.
 
 Run the reference with Python 3.15 from the repository root. It checks the
-closed batch and the [open run](#example--three-movements-with-late-submissions).
+closed batch and the [open run](#example--late-submissions-and-a-trip-back).
 The [Rust proposal binding](../crates/citiesspire-traffic-trip/src/lib.rs) and
 [engine admission example](../crates/citiesspire-traffic-sim/src/admission.rs)
-read the same data independently. A Rust `SimulationRun` replays the open run.
+read the same data independently. A Rust `SimulationRun` replays the open
+run on real roads and has to produce the same `arrivals` itself.
 
 ```powershell
 python -B prototypes/milestones/vehicle_trip_contract.py

@@ -67,26 +67,36 @@ fn every_outcome_matches_the_portable_vectors_in_either_order() -> TestResult {
     Ok(())
 }
 
-/// The run decides for itself when an entry is occupied. At movement 2 the
-/// first school car still blocks Oak, as the vectors say.
+/// The run decides for itself when an entry is occupied and when a vehicle
+/// arrives. These road lengths make it agree with the vectors' `blocked` and
+/// `arrivals`: Oak stays occupied until movement 5, and the clinic car that
+/// enters Elm at movement 1 clears its 12 m during movement 9.
 #[test]
 fn an_open_run_matches_the_portable_vectors_however_calls_are_divided() -> TestResult {
     let case = parse(OPEN_RUN)?;
     let node = |key: &str| Node { key: key.into() };
-    let road = |key: &str, from: &str, to: &str| Link {
+    let road = |key: &str, from: &str, to: &str, length_mm| Link {
         key: key.into(),
         from: from.into(),
         to: to.into(),
-        length_mm: 30_000,
+        length_mm,
         lanes: Lane::numbered(1),
     };
     let network = RoadNetwork::new(
-        ["oak.entry", "elm.entry", "campus.exit", "hospital.exit"]
-            .map(node)
-            .into(),
+        [
+            "oak.entry",
+            "campus.exit",
+            "elm.entry",
+            "hospital.exit",
+            "hospital.entry",
+            "elm.exit",
+        ]
+        .map(node)
+        .into(),
         vec![
-            road("oak", "oak.entry", "campus.exit"),
-            road("elm", "elm.entry", "hospital.exit"),
+            road("oak", "oak.entry", "campus.exit", 30_000),
+            road("elm", "elm.entry", "hospital.exit", 12_000),
+            road("elm.back", "hospital.entry", "elm.exit", 12_000),
         ],
     )?;
     // As written, then one trip per accepted call from the last to the first.
@@ -120,6 +130,7 @@ fn an_open_run_matches_the_portable_vectors_however_calls_are_divided() -> TestR
             let turn = run.advance(1)?;
             assert_eq!(turn["step"], step["at"]);
             assert_eq!(turn["outcomes"], step["expected"]);
+            assert_eq!(turn["arrivals"], step["arrivals"]);
         }
     }
     Ok(())

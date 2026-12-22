@@ -95,6 +95,7 @@ impl Traffic {
 pub struct Submission {
     /// The movement they were submitted before.
     pub at: u32,
+    /// In order of delivery, which has no effect on the turns.
     pub trips: Vec<TripProposal>,
 }
 
@@ -186,7 +187,8 @@ impl<'net> SimulationRun<'net> {
 
     /// Hand the run trips at any time between movements, all at once or in
     /// parts. They take effect at the next movement. Between two movements,
-    /// neither the parts nor their order affects the result.
+    /// neither the parts nor their order affects the turns. The record in
+    /// [`Self::submissions`] does keep the order of delivery.
     ///
     /// Submitting an identical trip again changes nothing, even after it has
     /// departed. An error also changes nothing. It reports a malformed trip, a
@@ -219,6 +221,10 @@ impl<'net> SimulationRun<'net> {
     /// Includes rejected trips and the versions that made a key conflict.
     /// Retries that changed nothing are left out. A restored run keeps the
     /// record from the start of the original.
+    ///
+    /// Trips within a group are in the order they were delivered, so two runs
+    /// with identical turns can hold different records. Compare the turns they
+    /// replay, never the records themselves.
     pub fn submissions(&self) -> &[Submission] {
         &self.submissions
     }

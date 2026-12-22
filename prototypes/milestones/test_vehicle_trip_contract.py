@@ -59,6 +59,29 @@ class TripTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Call mismatch"):
                     verify_open_run(case)
 
+    def test_open_run_arrival_frees_claims_for_the_next_movement(self):
+        def moved(to):
+            case = load(OPEN_RUN)
+            (at,) = [s["at"] for s in case["steps"] if s["arrivals"]]
+            arrivals, case["steps"][at]["arrivals"] = case["steps"][at]["arrivals"], []
+            if to is not None:
+                case["steps"][at + to]["arrivals"] = arrivals
+            return case
+
+        # Without a release, or with a late one, the trip back is refused.
+        for to in (None, 1):
+            with self.assertRaisesRegex(ValueError, "Outcome mismatch at movement 10"):
+                verify_open_run(moved(to))
+        # An early one lets in the trip that is due while the car still drives.
+        with self.assertRaisesRegex(ValueError, "Outcome mismatch at movement 9"):
+            verify_open_run(moved(-1))
+        # Only a vehicle on a trip can arrive.
+        case = load(OPEN_RUN)
+        for name in (*case["vehicles"], *case["travelers"]):
+            case["steps"][0]["arrivals"] = [name]
+            with self.assertRaisesRegex(ValueError, "not on a trip"):
+                verify_open_run(case)
+
     def test_open_run_ignores_order_and_division_between_movements(self):
         def merged(calls):
             accepted = [

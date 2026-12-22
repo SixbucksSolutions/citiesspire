@@ -3,11 +3,11 @@
   "seed": 42,
   "steps_per_second": 12,
   "sources": ["school", "clinic"],
-  "origins": ["oak.entry", "elm.entry"],
-  "destinations": ["campus.exit", "hospital.exit"],
+  "origins": ["oak.entry", "elm.entry", "hospital.entry"],
+  "destinations": ["campus.exit", "hospital.exit", "elm.exit"],
   "vehicle_types": ["car", "truck"],
-  "vehicles": {},
-  "travelers": [],
+  "vehicles": {"vehicle_20231002-c045-4884-9712-81933fe47943": "car"},
+  "travelers": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"],
   "steps": [
     {
       "at": 0,
@@ -17,6 +17,7 @@
         ]}
       ],
       "blocked": [],
+      "arrivals": [],
       "expected": [
         {"version": 1, "source": "school", "key": "a", "observed_at": 0, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0}
       ]
@@ -29,7 +30,7 @@
         ]},
         {"refused": false, "commands": [
           {"version": 1, "source": "school", "key": "a", "trip": {"origin": "oak.entry", "destination": "campus.exit", "vehicle_type": "car", "desired_departure_time": 0, "vehicle_id": null, "traveler_ids": []}},
-          {"version": 1, "source": "clinic", "key": "a", "trip": {"origin": "elm.entry", "destination": "hospital.exit", "vehicle_type": "car", "desired_departure_time": 1, "vehicle_id": null, "traveler_ids": []}}
+          {"version": 1, "source": "clinic", "key": "a", "trip": {"origin": "elm.entry", "destination": "hospital.exit", "vehicle_type": "car", "desired_departure_time": 1, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"]}}
         ]},
         {"refused": true, "commands": [
           {"version": 1, "source": "school", "key": "d", "trip": {"origin": "oak.entry", "destination": "campus.exit", "vehicle_type": "car", "desired_departure_time": 2, "vehicle_id": null, "traveler_ids": []}},
@@ -45,8 +46,9 @@
         ]}
       ],
       "blocked": [],
+      "arrivals": [],
       "expected": [
-        {"version": 1, "source": "clinic", "key": "a", "observed_at": 1, "status": "admitted", "reason": null, "vehicle_id": "vehicle_6cea82d6-a561-4a30-90ef-5ced85141291", "traveler_ids": [], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 1, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"], "actual_departure_time": 1, "departure_delay": 0},
         {"version": 1, "source": "school", "key": "a", "observed_at": 1, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
         {"version": 1, "source": "school", "key": "b", "observed_at": 1, "status": "scheduled", "reason": null, "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null},
         {"version": 1, "source": "school", "key": "c", "observed_at": 1, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
@@ -65,11 +67,119 @@
         ]}
       ],
       "blocked": ["oak.entry"],
+      "arrivals": [],
       "expected": [
-        {"version": 1, "source": "clinic", "key": "a", "observed_at": 2, "status": "admitted", "reason": null, "vehicle_id": "vehicle_6cea82d6-a561-4a30-90ef-5ced85141291", "traveler_ids": [], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 2, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"], "actual_departure_time": 1, "departure_delay": 0},
         {"version": 1, "source": "school", "key": "a", "observed_at": 2, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
         {"version": 1, "source": "school", "key": "b", "observed_at": 2, "status": "waiting", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": null, "departure_delay": null},
         {"version": 1, "source": "school", "key": "c", "observed_at": 2, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
+      ]
+    },
+    {
+      "at": 3,
+      "calls": [],
+      "blocked": ["oak.entry"],
+      "arrivals": [],
+      "expected": [
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 3, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "a", "observed_at": 3, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "b", "observed_at": 3, "status": "waiting", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": null, "departure_delay": null},
+        {"version": 1, "source": "school", "key": "c", "observed_at": 3, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
+      ]
+    },
+    {
+      "at": 4,
+      "calls": [],
+      "blocked": ["oak.entry"],
+      "arrivals": [],
+      "expected": [
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 4, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "a", "observed_at": 4, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "b", "observed_at": 4, "status": "waiting", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": null, "departure_delay": null},
+        {"version": 1, "source": "school", "key": "c", "observed_at": 4, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
+      ]
+    },
+    {
+      "at": 5,
+      "calls": [],
+      "blocked": [],
+      "arrivals": [],
+      "expected": [
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 5, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "a", "observed_at": 5, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "b", "observed_at": 5, "status": "admitted", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": 5, "departure_delay": 3},
+        {"version": 1, "source": "school", "key": "c", "observed_at": 5, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
+      ]
+    },
+    {
+      "at": 6,
+      "calls": [],
+      "blocked": [],
+      "arrivals": [],
+      "expected": [
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 6, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "a", "observed_at": 6, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "b", "observed_at": 6, "status": "admitted", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": 5, "departure_delay": 3},
+        {"version": 1, "source": "school", "key": "c", "observed_at": 6, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
+      ]
+    },
+    {
+      "at": 7,
+      "calls": [],
+      "blocked": [],
+      "arrivals": [],
+      "expected": [
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 7, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "a", "observed_at": 7, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "b", "observed_at": 7, "status": "admitted", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": 5, "departure_delay": 3},
+        {"version": 1, "source": "school", "key": "c", "observed_at": 7, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
+      ]
+    },
+    {
+      "at": 8,
+      "calls": [],
+      "blocked": [],
+      "arrivals": [],
+      "expected": [
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 8, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "a", "observed_at": 8, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "b", "observed_at": 8, "status": "admitted", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": 5, "departure_delay": 3},
+        {"version": 1, "source": "school", "key": "c", "observed_at": 8, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
+      ]
+    },
+    {
+      "at": 9,
+      "calls": [
+        {"refused": false, "commands": [
+          {"version": 1, "source": "clinic", "key": "early", "trip": {"origin": "hospital.entry", "destination": "elm.exit", "vehicle_type": "car", "desired_departure_time": 9, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"]}}
+        ]}
+      ],
+      "blocked": [],
+      "arrivals": ["vehicle_20231002-c045-4884-9712-81933fe47943"],
+      "expected": [
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 9, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "clinic", "key": "early", "observed_at": 9, "status": "rejected", "reason": "identity_conflict", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null},
+        {"version": 1, "source": "school", "key": "a", "observed_at": 9, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "b", "observed_at": 9, "status": "admitted", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": 5, "departure_delay": 3},
+        {"version": 1, "source": "school", "key": "c", "observed_at": 9, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
+      ]
+    },
+    {
+      "at": 10,
+      "calls": [
+        {"refused": false, "commands": [
+          {"version": 1, "source": "clinic", "key": "back", "trip": {"origin": "hospital.entry", "destination": "elm.exit", "vehicle_type": "car", "desired_departure_time": 10, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"]}}
+        ]}
+      ],
+      "blocked": [],
+      "arrivals": [],
+      "expected": [
+        {"version": 1, "source": "clinic", "key": "a", "observed_at": 10, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"], "actual_departure_time": 1, "departure_delay": 0},
+        {"version": 1, "source": "clinic", "key": "back", "observed_at": 10, "status": "admitted", "reason": null, "vehicle_id": "vehicle_20231002-c045-4884-9712-81933fe47943", "traveler_ids": ["citizen_a4655e1a-5215-4393-bbb8-d7d336f72478"], "actual_departure_time": 10, "departure_delay": 0},
+        {"version": 1, "source": "clinic", "key": "early", "observed_at": 10, "status": "rejected", "reason": "identity_conflict", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null},
+        {"version": 1, "source": "school", "key": "a", "observed_at": 10, "status": "admitted", "reason": null, "vehicle_id": "vehicle_9e162aee-9776-4e5f-b494-767ca0f5b756", "traveler_ids": [], "actual_departure_time": 0, "departure_delay": 0},
+        {"version": 1, "source": "school", "key": "b", "observed_at": 10, "status": "admitted", "reason": null, "vehicle_id": "vehicle_840586b2-1575-483c-92d1-4c8579c4b2bc", "traveler_ids": [], "actual_departure_time": 5, "departure_delay": 3},
+        {"version": 1, "source": "school", "key": "c", "observed_at": 10, "status": "rejected", "reason": "conflicting_key", "vehicle_id": null, "traveler_ids": [], "actual_departure_time": null, "departure_delay": null}
       ]
     }
   ]

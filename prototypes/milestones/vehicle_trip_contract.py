@@ -143,7 +143,7 @@ def _validate_context(case: dict) -> None:
 
 
 class Admissions:
-    """Accept submissions between movements. This road reports no arrivals."""
+    """Accept submissions between movements. The caller reports arrivals."""
 
     def __init__(self, case: dict) -> None:
         _validate_context(case)
@@ -153,7 +153,7 @@ class Admissions:
         self.settled: set[Key] = set()
         self.rejected: dict[Key, str] = {}
         self.assigned: dict[Key, str] = {}
-        self.claimed: set[str] = set()
+        self.claimed: dict[str, Key] = {}
         self.admitted: dict[Key, int] = {}
 
     def submit(self, commands: list[dict]) -> None:
@@ -205,13 +205,13 @@ class Admissions:
                 people = trip["traveler_ids"]
                 if (
                     vehicle in self.claimed
-                    or not self.claimed.isdisjoint(people)
+                    or not self.claimed.keys().isdisjoint(people)
                     or (trip["vehicle_id"] is None and vehicle in self.case["vehicles"])
                 ):
                     self.rejected[key] = "identity_conflict"
                     continue
                 self.assigned[key] = vehicle
-                self.claimed.update([vehicle, *people])
+                self.claimed.update(dict.fromkeys([vehicle, *people], key))
             if trip["origin"] not in unavailable:
                 self.admitted[key] = now
                 unavailable.add(trip["origin"])
@@ -226,6 +226,14 @@ class Admissions:
             )
             for key in sorted(self.trips)
         ]
+
+    def release(self, vehicle: str) -> None:
+        """End the trip of a vehicle that arrived in the latest movement."""
+        key = self.claimed.get(vehicle)
+        if key not in self.admitted or self.assigned[key] != vehicle:
+            raise ValueError(f"{vehicle} is not on a trip")
+        for claim in (vehicle, *self.trips[key]["traveler_ids"]):
+            del self.claimed[claim]
 
 
 def _steps(case: dict) -> list[dict]:
@@ -265,6 +273,8 @@ def verify_open_run(case: dict) -> None:
             if refused != call["refused"]:
                 raise ValueError(f"Call mismatch at movement {step['at']}: {call}")
         _compare(step, run.advance(step["blocked"]))
+        for vehicle in step["arrivals"]:
+            run.release(vehicle)
 
 
 if __name__ == "__main__":
