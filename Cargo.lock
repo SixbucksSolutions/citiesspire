@@ -928,13 +928,22 @@ version = "0.1.0"
 dependencies = [
  "blake2s_simd",
  "petgraph",
- "rand_mt",
  "serde_core",
  "serde_json",
  "sha2",
+ "traffic-demand",
  "traffic-engine",
  "traffic-trip",
  "uuid",
+]
+
+[[package]]
+name = "traffic-demand"
+version = "0.1.0"
+dependencies = [
+ "rand_mt",
+ "sha2",
+ "traffic-trip",
 ]
 
 [[package]]
@@ -951,6 +960,7 @@ dependencies = [
 name = "traffic-trip"
 version = "0.1.0"
 dependencies = [
+ "serde_core",
  "serde_json",
  "uuid",
 ]

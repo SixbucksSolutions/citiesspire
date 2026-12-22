@@ -171,6 +171,9 @@ and CPython contributors for the [Python 3.15 random module](https://docs.python
 We implemented the sampling behavior independently for the two fixed
 populations. No CPython source is bundled or translated.
 
+The [independent generator](crates/traffic-demand/src/lib.rs) uses a
+per-trip draw for new profiles. The [legacy scheduler](crates/traffic-demand/src/sequential.rs)
+retains the Python-compatible sequence for the [bridge scenario](crates/traffic-case/src/workday/source.rs).
 We use [rand_mt 6.1.0](https://docs.rs/rand_mt/6.1.0/rand_mt/struct.Mt.html)
 by the rust-mersenne-twister developers and Ryan Lopopolo, and
 [RustCrypto sha2 0.11.3](https://docs.rs/sha2/0.11.3/sha2/) by the

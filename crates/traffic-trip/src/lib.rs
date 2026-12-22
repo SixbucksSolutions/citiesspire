@@ -3,6 +3,7 @@
 
 use uuid::{Uuid, Variant, Version};
 
+pub mod input;
 #[cfg(test)]
 mod tests;
 mod wire;

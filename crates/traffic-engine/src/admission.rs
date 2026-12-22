@@ -140,6 +140,15 @@ impl AdmissionBatch {
         scenario: Scenario,
         proposals: impl IntoIterator<Item = TripProposal>,
     ) -> Result<Self, String> {
+        Self::with_routes(scenario, proposals, |_| true)
+    }
+
+    /// A known destination still has to be reachable from the requested entry.
+    pub(crate) fn with_routes(
+        scenario: Scenario,
+        proposals: impl IntoIterator<Item = TripProposal>,
+        connected: impl Fn(&VehicleTrip) -> bool,
+    ) -> Result<Self, String> {
         scenario.validate()?;
         let mut records = BTreeMap::<TripKey, Record>::new();
         for proposal in proposals {
@@ -158,6 +167,7 @@ impl AdmissionBatch {
                 Entry::Vacant(e) => {
                     let status = scenario
                         .rejection(e.key(), &trip)
+                        .or_else(|| (!connected(&trip)).then_some("invalid_destination"))
                         .map_or(Status::Scheduled, Status::Rejected);
                     e.insert(Record {
                         vehicle: trip.vehicle_id.clone(),
@@ -188,13 +198,61 @@ impl AdmissionBatch {
         self.next
     }
 
+    pub(crate) fn seed(&self) -> i64 {
+        self.scenario.seed
+    }
+
+    /// Creation is independent of entry. Waiting reserves the identity, and
+    /// a supplied identity already exists. Iteration follows stable key order.
+    pub(crate) fn creations(&self, step: u32) -> Vec<Value> {
+        let rate = self.scenario.steps_per_second;
+        self.records
+            .iter()
+            .filter_map(|(id, record)| {
+                let trip = record.trip.as_ref()?;
+                if trip.desired_departure_time != step
+                    || trip.vehicle_id.is_some()
+                    || matches!(record.status, Status::Rejected(_))
+                {
+                    return None;
+                }
+                let vehicle = record.vehicle.as_ref()?;
+                Some(json!({
+                    "source":id.source, "key":id.key, "id":vehicle, "type":"vehicle",
+                    "created_tick":step/rate, "created_substep":step%rate
+                }))
+            })
+            .collect()
+    }
+
     /// Validate the entire blockage input before processing a movement. Process
     /// requests and publish all grants in (desired time, source, key) order.
     pub fn advance(&mut self, blocked: &BTreeSet<String>) -> Result<Vec<TripKey>, String> {
-        let now = self.next.ok_or("Trip clock exhausted")?;
         if !blocked.is_subset(&self.scenario.origins) {
             return Err("Unknown blocked origin".into());
         }
+        self.advance_when(|trip| !blocked.contains(&trip.origin))
+    }
+
+    pub(crate) fn entry(&self, id: &TripKey) -> Option<(&VehicleTrip, &str)> {
+        let record = self.records.get(id)?;
+        Some((record.trip.as_ref()?, record.vehicle.as_deref()?))
+    }
+
+    /// A conflict has no unique planned trip. Its outcome still names its key.
+    pub fn trip(&self, id: &TripKey) -> Option<&VehicleTrip> {
+        self.records.get(id)?.trip.as_ref()
+    }
+
+    pub(crate) fn exhausted(&self) -> bool {
+        self.due.is_empty() && self.queues.values().all(VecDeque::is_empty)
+    }
+
+    pub(crate) fn advance_when(
+        &mut self,
+        has_room: impl Fn(&VehicleTrip) -> bool,
+    ) -> Result<Vec<TripKey>, String> {
+        let now = self.next.ok_or("Trip clock exhausted")?;
         while let Some(id) = self.due.front() {
             let record = self.records.get_mut(id).ok_or("Missing scheduled trip")?;
             let trip = record.trip.as_ref().ok_or("Missing scheduled trip data")?;
@@ -232,9 +290,15 @@ impl AdmissionBatch {
         }
         let mut eligible: Vec<_> = self
             .queues
-            .iter_mut()
-            .filter(|(origin, _)| !blocked.contains(*origin))
-            .filter_map(|(_, queue)| queue.pop_front())
+            .values_mut()
+            .filter(|queue| {
+                queue
+                    .front()
+                    .and_then(|(_, id)| self.records.get(id))
+                    .and_then(|r| r.trip.as_ref())
+                    .is_some_and(&has_room)
+            })
+            .filter_map(VecDeque::pop_front)
             .collect();
         eligible.sort_unstable();
         let mut granted = Vec::with_capacity(eligible.len());

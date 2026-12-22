@@ -8,20 +8,12 @@
 //! two reported maxima are synthetic CitiesSpire estimates; Caltrans did not
 //! supply or validate this simulation.
 //!
-//! Uses `rand_mt` (MT19937) and RustCrypto `sha2` (`Sha512`) to match the
-//! Python 3.15 `random.Random(str)` seeding (version 2), `_randbelow`, and
-//! large-population `sample` behavior independently from specification.
-
-//! https://dot.ca.gov/programs/traffic-operations/census
-//! https://docs.rs/rand_mt/6.1.0/rand_mt/struct.Mt.html
-//! https://docs.rs/sha2/0.11.3/sha2/
-//! https://docs.python.org/3.15/library/random.html
+//! The shared scheduler preserves the original Python-compatible draws.
+//! <https://dot.ca.gov/programs/traffic-operations/census>
 use super::WORLD;
-use rand_mt::Mt;
-use sha2::{Digest, Sha512};
 use std::array;
-use std::collections::BTreeSet;
 use std::iter::FusedIterator;
+use traffic_demand::SequentialSchedule;
 
 const HOURS: usize = 24;
 const SECONDS_PER_HOUR: u32 = 3_600;
@@ -48,14 +40,7 @@ pub(super) struct Proposal {
 }
 
 /// On-demand generator of seeded departures for one bridge direction.
-pub(super) struct Source {
-    hours: [u32; HOURS],
-    hour: u8,
-    ordinal: u32,
-    slot: u32,
-    arrivals: Mt,
-    trucks: BTreeSet<u32>,
-}
+pub(super) struct Source(SequentialSchedule);
 
 impl Source {
     /// Construct a deterministic departure stream for `"west"` or `"east"`.
@@ -65,20 +50,17 @@ impl Source {
             "east" => 1,
             _ => return Err("Expected west or east".into()),
         };
-        let hours = profile(direction_index);
-        let total = DIRECTION_AADT[direction_index];
         let truck_counts = allocate(TRUCK_AADT, DIRECTION_AADT);
-        let arrivals = seeded_mt(&format!("{WORLD}:arrivals:{seed}:{direction}"));
-        let mut trucks_rng = seeded_mt(&format!("{WORLD}:trucks:{seed}:{direction}"));
-        let trucks = sample_trucks(&mut trucks_rng, total, truck_counts[direction_index]);
-        Ok(Self {
-            hours,
-            hour: 0,
-            ordinal: 0,
-            slot: 0,
-            arrivals,
-            trucks,
-        })
+        SequentialSchedule::new(
+            seed,
+            WORLD,
+            direction,
+            ["arrivals", "trucks"],
+            SECONDS_PER_HOUR,
+            &profile(direction_index),
+            truck_counts[direction_index],
+        )
+        .map(Self)
     }
 }
 
@@ -86,18 +68,7 @@ impl Iterator for Source {
     type Item = Proposal;
 
     fn next(&mut self) -> Option<Self::Item> {
-        while usize::from(self.hour) < HOURS && self.ordinal >= self.hours[usize::from(self.hour)] {
-            self.hour += 1;
-            self.ordinal = 0;
-        }
-        let count = *self.hours.get(usize::from(self.hour))?;
-        let hour = u32::from(self.hour);
-        let jitter = randbelow(&mut self.arrivals, SECONDS_PER_HOUR);
-        let second = hour * SECONDS_PER_HOUR + (self.ordinal * SECONDS_PER_HOUR + jitter) / count;
-        let slot = self.slot;
-        let truck = self.trucks.contains(&slot);
-        self.ordinal += 1;
-        self.slot += 1;
+        let (slot, second, truck) = self.0.next()?;
         Some(Proposal {
             slot,
             second,
@@ -139,57 +110,6 @@ fn profile(direction_index: usize) -> [u32; HOURS] {
     counts
 }
 
-/// Convert unsigned big-endian bytes to least-significant-first `u32` limbs.
-fn bytes_to_limbs(bytes: &[u8]) -> Vec<u32> {
-    let start = bytes
-        .iter()
-        .position(|&byte| byte != 0)
-        .unwrap_or(bytes.len());
-    let trimmed = &bytes[start..];
-    if trimmed.is_empty() {
-        return vec![0];
-    }
-    trimmed
-        .rchunks(4)
-        .map(|chunk| {
-            chunk
-                .iter()
-                .fold(0_u32, |acc, &byte| (acc << 8) | u32::from(byte))
-        })
-        .collect()
-}
-
-/// Seed MT19937 using Python 3.15 `random.Random(str)` version 2 semantics.
-fn seeded_mt(label: &str) -> Mt {
-    let mut bytes = Vec::with_capacity(label.len() + 64);
-    bytes.extend_from_slice(label.as_bytes());
-    let digest = Sha512::digest(label.as_bytes());
-    bytes.extend_from_slice(digest.as_ref());
-    Mt::new_with_key(bytes_to_limbs(&bytes))
-}
-
-/// Draw uniformly in `0..bound` using the high `bit_length(bound)` bits with rejection.
-fn randbelow(rng: &mut Mt, bound: u32) -> u32 {
-    debug_assert!(bound > 0);
-    let shift = bound.leading_zeros();
-    loop {
-        let candidate = rng.next_u32() >> shift;
-        if candidate < bound {
-            return candidate;
-        }
-    }
-}
-
-/// As in the reference for these population sizes, repeat only duplicate
-/// draws. Retain the truck slots, never the full sequence of requests.
-fn sample_trucks(rng: &mut Mt, total: u32, count: u32) -> BTreeSet<u32> {
-    let mut slots = BTreeSet::new();
-    for _ in 0..count {
-        while !slots.insert(randbelow(rng, total)) {}
-    }
-    slots
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,17 +128,6 @@ mod tests {
         assert_eq!(allocate(5, [1, 1, 1]), [2, 2, 1]);
         assert_eq!(allocate(1, [1, 1, 1]), [1, 0, 0]);
         assert_eq!(allocate(TRUCK_AADT, DIRECTION_AADT), [3_019, 2_941]);
-    }
-
-    #[test]
-    fn big_endian_bytes_convert_to_least_significant_limbs() {
-        assert_eq!(bytes_to_limbs(&[]), vec![0]);
-        assert_eq!(bytes_to_limbs(&[0, 0, 0]), vec![0]);
-        assert_eq!(bytes_to_limbs(&[0, 0, 1]), vec![1]);
-        assert_eq!(
-            bytes_to_limbs(&[0x01, 0x23, 0x45, 0x67, 0x89]),
-            vec![0x2345_6789, 0x01]
-        );
     }
 
     #[test]

@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/traffic-case",
+    "crates/traffic-demand",
     "crates/traffic-engine",
     "crates/traffic-trip",
     "crates/state-study",

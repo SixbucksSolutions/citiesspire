@@ -6,11 +6,11 @@ license = "MIT"
 publish = false
 
 [dependencies]
+traffic-demand = { path = "../traffic-demand" }
 traffic-engine = { path = "../traffic-engine" }
 traffic-trip = { path = "../traffic-trip" }
 blake2s_simd = "1.0.5"
 petgraph = { version = "=0.8.3", default-features = false, features = ["std"] }
-rand_mt = { version = "=6.1.0", default-features = false }
 serde_core = "1.0.230"
 serde_json = "1.0.157"
 sha2 = { version = "=0.11.3", default-features = false }
