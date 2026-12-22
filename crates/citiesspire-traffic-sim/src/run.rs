@@ -5,7 +5,7 @@
 //! cannot loop, and a driver keeps the lanes chosen at the start: there is no
 //! rerouting, no signal and no lane change to reach a turn.
 use crate::{
-    TripKey, TripProposal, VehicleTrip,
+    TravelerId, TripKey, TripProposal, VehicleId, VehicleTrip,
     admission::{AdmissionBatch, Outcome, Ready, Scenario, Waiting, Way},
     network::RoadNetwork,
     roads::Roads,
@@ -60,8 +60,8 @@ pub struct RunRules {
     /// Any of `car` and `truck`.
     pub vehicle_types: BTreeSet<String>,
     /// Existing vehicles and their types.
-    pub vehicles: BTreeMap<String, String>,
-    pub travelers: BTreeSet<String>,
+    pub vehicles: BTreeMap<VehicleId, String>,
+    pub travelers: BTreeSet<TravelerId>,
     pub passing: Passing,
     /// Limits on trips that start at some nodes. Other trips enter whenever
     /// there is room, one per origin and movement.
@@ -82,7 +82,7 @@ pub struct Submission {
 /// A vehicle on the road.
 #[derive(Clone, Debug)]
 struct Traveling {
-    id: String,
+    id: VehicleId,
     trip: TripKey,
 }
 
@@ -128,7 +128,7 @@ pub struct SimulationRun<'net> {
     network: &'net RoadNetwork,
     roads: Roads<'net>,
     /// Entry gate of each origin that has one.
-    entry_gate: BTreeMap<String, usize>,
+    entry_gate: BTreeMap<String, u16>,
     controls: Controls,
     state: State,
     /// Trips to explain through [`Movement::decisions`].
@@ -171,7 +171,7 @@ pub struct Movement {
     /// How many stand still.
     pub stopped: usize,
     /// IDs of the vehicles that arrived.
-    pub arrivals: Vec<String>,
+    pub arrivals: Vec<VehicleId>,
 }
 
 impl<'net> SimulationRun<'net> {
@@ -282,9 +282,9 @@ impl<'net> SimulationRun<'net> {
             let found = roads.route(&trip.origin, &trip.destination, seed, key)?;
             let route = traffic[found.piece].add_route(&found.lanes).ok()?;
             Some(Way {
-                piece: found.piece,
-                route,
-                start: found.lanes[0],
+                piece: u32::try_from(found.piece).ok()?,
+                route: u32::try_from(route).ok()?,
+                start: u32::try_from(found.lanes[0]).ok()?,
                 entry_gate: entry_gate.get(&trip.origin).copied(),
             })
         })
@@ -356,7 +356,7 @@ impl<'net> SimulationRun<'net> {
         self.state.admissions.outcomes()
     }
 
-    pub fn trip(&self, id: &TripKey) -> Option<&VehicleTrip> {
+    pub fn trip(&self, id: &TripKey) -> Option<VehicleTrip> {
         self.state.admissions.trip(id)
     }
 
@@ -440,9 +440,9 @@ impl<'net> SimulationRun<'net> {
     }
 
     /// The trip and vehicle ID behind a number on the road.
-    pub fn on_road(&self, number: u32) -> Option<(&TripKey, &str)> {
+    pub fn on_road(&self, number: u32) -> Option<(&TripKey, VehicleId)> {
         let vehicle = self.state.traveling.get(&number)?;
-        Some((&vehicle.trip, &vehicle.id))
+        Some((&vehicle.trip, vehicle.id))
     }
 
     /// Advance a movement and describe the whole turn, including the outcome
@@ -518,7 +518,7 @@ impl<'net> SimulationRun<'net> {
             if let Event::Exit(number) = event {
                 let vehicle = self.state.traveling.remove(number);
                 let id = vehicle.ok_or("Unknown arrival")?.id;
-                self.state.admissions.release(&id)?;
+                self.state.admissions.release(id)?;
                 latest.arrivals.push(id);
             }
         }
@@ -546,53 +546,52 @@ impl<'net> SimulationRun<'net> {
         let mut through: Vec<Option<&Waiting>> = vec![None; entrances.len()];
         for waiting in admissions.heads() {
             let way = waiting.way;
-            if way
-                .entry_gate
-                .is_some_and(|gate| !entrances[gate].open(clock))
-                || traffic[way.piece].entry_room(way.start, waiting.truck) < 0
+            let gate = way.entry_gate.map(usize::from);
+            if gate.is_some_and(|gate| !entrances[gate].open(clock))
+                || traffic[way.piece as usize].entry_room(way.start as usize, waiting.truck) < 0
             {
                 continue;
             }
-            let Some(gate) = way.entry_gate else {
-                granted.push((waiting.at, waiting.id.clone()));
+            let Some(gate) = gate else {
+                granted.push(waiting.trip);
                 continue;
             };
             let first = &mut through[gate];
-            if first.is_none_or(|other| (waiting.at, &waiting.id) < (other.at, &other.id)) {
+            if first.is_none_or(|other| admissions.before(waiting, other)) {
                 *first = Some(waiting);
             }
         }
         for (gate, first) in through.into_iter().enumerate() {
             if let Some(waiting) = first {
                 entrances[gate].serve(clock, waiting.truck);
-                granted.push((waiting.at, waiting.id.clone()));
+                granted.push(waiting.trip);
             }
         }
-        for id in admissions.admit(granted)? {
+        for position in admissions.admit(granted)? {
             let Ready {
-                trip,
+                id,
+                truck,
                 vehicle,
                 number,
                 way,
-            } = admissions.ready(&id).ok_or("Missing granted trip")?;
+            } = admissions.ready(position).ok_or("Missing granted trip")?;
+            let road = &mut traffic[way.piece as usize];
             if self.watched.contains(&id) {
-                traffic[way.piece].watch(number);
+                road.watch(number);
             }
-            traffic[way.piece].enter(Vehicle {
+            road.enter(Vehicle {
                 number,
-                truck: trip.vehicle_type == "truck",
-                route: way.route,
+                truck,
+                route: way.route as usize,
                 may_pass: self.controls.passing.allows(&id),
             })?;
             entries.push((number, id.clone()));
             events.push(Event::Admit(number));
-            traveling.insert(
-                number,
-                Traveling {
-                    id: vehicle.to_owned(),
-                    trip: id,
-                },
-            );
+            let trip = Traveling {
+                id: vehicle,
+                trip: id,
+            };
+            traveling.insert(number, trip);
         }
         Ok(step)
     }
@@ -762,9 +761,10 @@ impl Crew {
 pub(crate) fn gate_of(
     gates: &[Gate],
     known: &BTreeSet<String>,
-) -> Result<BTreeMap<String, usize>, String> {
+) -> Result<BTreeMap<String, u16>, String> {
     let mut out = BTreeMap::new();
     for (i, gate) in gates.iter().enumerate() {
+        let i = u16::try_from(i).map_err(|_| "Too many gates")?;
         if gate.nodes.is_empty() {
             return Err("A gate needs at least one node".into());
         }

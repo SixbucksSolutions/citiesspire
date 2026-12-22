@@ -4,7 +4,7 @@
 mod source;
 
 use crate::identity::entity_id;
-use citiesspire_traffic_trip::{TripKey, TripProposal, VehicleTrip};
+use citiesspire_traffic_trip::{TravelerId, TripKey, TripProposal, VehicleId, VehicleTrip};
 use serde_json::{Value, json};
 use source::{Proposal as SourceSlot, Source};
 use std::{iter::Peekable, sync::mpsc, thread};
@@ -31,9 +31,9 @@ pub struct DemandEvent {
     pub direction: &'static str,
     pub slot: u32,
     pub truck: bool,
-    pub vehicle: String,
+    pub vehicle: VehicleId,
     /// Citizen ID. Driving is the role this person has on this trip.
-    pub driver: String,
+    pub driver: TravelerId,
 }
 
 /// Legacy Rust name for a committed demand event. Use `TripProposal` for input.
@@ -48,15 +48,15 @@ impl DemandEvent {
             direction,
             slot: p.slot,
             truck: p.truck,
-            vehicle: entity_id(seed, WORLD, "vehicle", &key)?,
-            driver: entity_id(seed, WORLD, CITIZEN, &key)?,
+            vehicle: entity_id(seed, WORLD, "vehicle", &key)?.parse()?,
+            driver: entity_id(seed, WORLD, CITIZEN, &key)?.parse()?,
         })
     }
 
     pub fn record(&self) -> Value {
-        let created = |kind: &str, id: &str| {
+        let created = |kind: &str, id: &dyn std::fmt::Display| {
             json!({
-                "created_tick": self.second, "created_substep": 0, "id": id, "type":kind
+                "created_tick": self.second, "created_substep": 0, "id": id.to_string(), "type":kind
             })
         };
         json!({
@@ -95,8 +95,8 @@ pub(crate) fn assigned(
         truck: event.truck,
     };
     let mut proposal = proposed(routes, side, source)?;
-    proposal.trip.vehicle_id = Some(event.vehicle.clone());
-    proposal.trip.traveler_ids.push(event.driver.clone());
+    proposal.trip.vehicle_id = Some(event.vehicle);
+    proposal.trip.traveler_ids.push(event.driver);
     Ok(proposal)
 }
 
@@ -327,6 +327,14 @@ fn generate(
     })
 }
 
+/// Valid identities for tests that never look at them.
+#[cfg(test)]
+pub(crate) fn any_ids(slot: u32) -> (VehicleId, TravelerId) {
+    let id = |kind| entity_id(0, "test", kind, &json!(slot)).expect("valid key");
+    let (vehicle, driver) = (id("vehicle").parse(), id("citizen").parse());
+    (vehicle.expect("vehicle"), driver.expect("citizen"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -389,7 +397,7 @@ mod tests {
         assert_ne!(west[0].driver, west[600].driver);
         assert_eq!(west[0].second, 225);
         assert_eq!(
-            west[0].vehicle,
+            west[0].vehicle.to_string(),
             "vehicle_f2be827b-7cc5-4b3d-96fb-70c94d61366e"
         );
         Ok(())
@@ -414,7 +422,7 @@ mod tests {
         wrong.trip.destination = "east.ybi.exit".into();
         assert!(checked(&routes, &wrong).is_err());
         wrong = first.clone();
-        wrong.trip.vehicle_id = Some("vehicle_f2be827b-7cc5-4b3d-96fb-70c94d61366e".into());
+        wrong.trip.vehicle_id = Some("vehicle_f2be827b-7cc5-4b3d-96fb-70c94d61366e".parse()?);
         assert!(checked(&routes, &wrong).is_err());
         wrong = first.clone();
         for time in [1, DAY * STEPS, u32::MAX] {

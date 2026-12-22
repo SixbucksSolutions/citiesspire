@@ -223,8 +223,8 @@ mod tests {
             second: 10_800,
             direction: "west",
             truck,
-            vehicle: String::new(),
-            driver: String::new(),
+            vehicle: crate::workday::any_ids(slot).0,
+            driver: crate::workday::any_ids(slot).1,
         }
     }
 

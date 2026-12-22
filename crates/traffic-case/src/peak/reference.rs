@@ -135,8 +135,8 @@ mod tests {
                 direction: "west",
                 slot,
                 truck: slot == 0,
-                vehicle: String::new(),
-                driver: String::new(),
+                vehicle: crate::workday::any_ids(slot).0,
+                driver: crate::workday::any_ids(slot).1,
             })
             .collect();
         let samples = run(&demand, true, 100, 884)?;

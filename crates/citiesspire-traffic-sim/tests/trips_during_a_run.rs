@@ -1,8 +1,8 @@
 //! Trips submitted while the clock runs, and vehicles that travel again.
 #![forbid(unsafe_code)]
 use citiesspire_traffic_sim::{
-    Lane, Link, Node, RoadNetwork, RunRules, SimulationRun, Submission, TripKey, TripProposal,
-    VehicleTrip, admission::Status,
+    Lane, Link, Node, RoadNetwork, RunRules, SimulationRun, Submission, TravelerId, TripKey,
+    TripProposal, VehicleId, VehicleTrip, admission::Status,
 };
 use serde_json::{Value, json};
 
@@ -15,6 +15,16 @@ const ANA: &str = "citizen_a4655e1a-5215-4393-bbb8-d7d336f72478";
 const BEN: &str = "citizen_b60dbac4-d4c8-4a60-9bd4-91881614bb55";
 /// A car enters at movement 0 and its rear clears 30 m during movement 20.
 const LAST_MOVEMENT: u32 = 20;
+
+#[expect(clippy::expect_used, reason = "the tests name only valid IDs")]
+fn car(id: &str) -> VehicleId {
+    id.parse().expect("valid vehicle")
+}
+
+#[expect(clippy::expect_used, reason = "the tests name only valid IDs")]
+fn person(id: &str) -> TravelerId {
+    id.parse().expect("valid traveler")
+}
 
 /// One two-way street between home and work.
 fn street() -> Result<RoadNetwork, String> {
@@ -36,8 +46,8 @@ fn start(network: &RoadNetwork) -> Result<SimulationRun<'_>, String> {
         world: "sample".into(),
         sources: ["residents".into()].into(),
         vehicle_types: ["car".into(), "truck".into()].into(),
-        vehicles: [CAR, SPARE].map(|id| (id.into(), "car".into())).into(),
-        travelers: [ANA, BEN].map(Into::into).into(),
+        vehicles: [CAR, SPARE].map(|id| (car(id), "car".into())).into(),
+        travelers: [ANA, BEN].map(person).into(),
         ..Default::default()
     };
     SimulationRun::new(network, rules, SEED)
@@ -62,8 +72,8 @@ fn trip(key: &str, at: u32) -> TripProposal {
 }
 
 fn with(mut proposal: TripProposal, vehicle: Option<&str>, people: &[&str]) -> TripProposal {
-    proposal.trip.vehicle_id = vehicle.map(Into::into);
-    proposal.trip.traveler_ids = people.iter().copied().map(Into::into).collect();
+    proposal.trip.vehicle_id = vehicle.map(car);
+    proposal.trip.traveler_ids = people.iter().copied().map(person).collect();
     proposal
 }
 
@@ -438,8 +448,8 @@ fn an_arrival_frees_the_car_and_the_people_for_the_next_movement() -> TestResult
                     // The finished trip still reads as it did.
                     let first = run.outcomes().next().ok_or("No outcome")?;
                     assert_eq!(first.status, Status::Admitted(0));
-                    assert_eq!(first.vehicle_id.as_deref(), Some(CAR));
-                    assert_eq!(first.traveler_ids, both);
+                    assert_eq!(first.vehicle_id, Some(car(CAR)));
+                    assert_eq!(first.traveler_ids, both.map(person));
                 }
             }
         }
@@ -538,8 +548,8 @@ fn the_record_lists_every_version_of_a_conflict_in_one_order() -> TestResult {
     let mut versions = vec![car.clone(); 4];
     versions[1].trip.vehicle_type = "truck".into();
     // These two differ only in the order of the travelers.
-    versions[2].trip.traveler_ids = vec![ANA.into(), BEN.into()];
-    versions[3].trip.traveler_ids = vec![BEN.into(), ANA.into()];
+    versions[2].trip.traveler_ids = vec![person(ANA), person(BEN)];
+    versions[3].trip.traveler_ids = vec![person(BEN), person(ANA)];
     let mut records = vec![];
     for first in 0..versions.len() {
         let mut order = versions.clone();

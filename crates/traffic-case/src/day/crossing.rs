@@ -214,8 +214,8 @@ impl<'a> Crossing<'a> {
             sources: [workday::SOURCE.into()].into(),
             vehicle_types: ["car".into(), "truck".into()].into(),
             // The original records already name every vehicle and driver.
-            vehicles: all().map(|r| (r.vehicle.clone(), kind(r))).collect(),
-            travelers: all().map(|r| r.driver.clone()).collect(),
+            vehicles: all().map(|r| (r.vehicle, kind(r))).collect(),
+            travelers: all().map(|r| r.driver).collect(),
             passing: policy.passing(trips),
             entry_gates: gates(nets, ENTRY_RATES, <[usize]>::first),
             exit_gates: gates(nets, EXIT_RATES, <[usize]>::last),
@@ -227,8 +227,11 @@ impl<'a> Crossing<'a> {
         }
         let mut run = SimulationRun::new(roads, rules, SEED)?;
         for (side, trips) in trips.iter().enumerate() {
-            let plan = trips.iter().map(|r| workday::assigned(nets, side, r));
-            run.submit(plan.collect::<Result<Vec<_>, _>>()?)?;
+            // A written-out trip is large. Hand over a few at a time.
+            for some in trips.chunks(1_024) {
+                let plan = some.iter().map(|r| workday::assigned(nets, side, r));
+                run.submit(plan.collect::<Result<Vec<_>, _>>()?)?;
+            }
         }
         let mut index = BTreeMap::new();
         for (side, net) in nets.iter().enumerate() {

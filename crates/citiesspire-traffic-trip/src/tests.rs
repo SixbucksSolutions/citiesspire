@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::TripProposal;
+use crate::{TravelerId, TripProposal, VehicleId};
 
 const VEHICLE: &str = "vehicle_20231002-c045-4884-9712-81933fe47943";
 const FIRST: &str = "citizen_a4655e1a-5215-4393-bbb8-d7d336f72478";
@@ -84,10 +84,28 @@ fn native_and_wire_validation_agree() -> Result<(), String> {
         VEHICLE.replace("-9712", "-0712"),
         VEHICLE.replace('-', ""),
     ] {
-        let mut proposal = TripProposal::from_value(&command())?;
-        proposal.trip.vehicle_id = Some(invalid);
-        assert!(proposal.validate().is_err());
-        assert!(TripProposal::from_value(&proposal.to_value()).is_err());
+        assert!(invalid.parse::<VehicleId>().is_err());
+        let mut value = command();
+        value["trip"]["vehicle_id"] = json!(invalid);
+        assert!(TripProposal::from_value(&value).is_err());
     }
+    Ok(())
+}
+
+#[test]
+fn ids_are_compact_and_keep_their_text() -> Result<(), String> {
+    let vehicle: VehicleId = VEHICLE.parse()?;
+    assert_eq!(vehicle.to_string(), VEHICLE);
+    assert_eq!(json!(vehicle), json!(VEHICLE));
+    assert_eq!(size_of::<VehicleId>(), 16);
+    let traveler: TravelerId = FIRST.parse()?;
+    assert_eq!(traveler.to_string(), FIRST);
+    // A kind of ID never reads as the other, and neither accepts a run's.
+    assert!(VEHICLE.parse::<TravelerId>().is_err());
+    let recording = uuid::Uuid::from_u128(0x01a28f2d_d38e_71b8_a5f1_63d6739e1a73);
+    assert!(VehicleId::from_uuid(recording).is_err());
+    // Order matches the order of the text.
+    let second: TravelerId = SECOND.parse()?;
+    assert_eq!(traveler < second, FIRST < SECOND);
     Ok(())
 }

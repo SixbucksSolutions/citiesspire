@@ -91,7 +91,7 @@ fn measure(network: &RoadNetwork, metered: bool) -> Result<(BTreeMap<String, f64
         let movement = run.step(1)?;
         for vehicle in &movement.arrivals {
             // A vehicle arrives at the end of the movement that clears it.
-            arrived.insert(vehicle.clone(), movement.step + 1);
+            arrived.insert(*vehicle, movement.step + 1);
         }
     }
     let mut totals = BTreeMap::<String, (u32, u32)>::new();

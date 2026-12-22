@@ -1,5 +1,6 @@
 use super::*;
 use crate::day::{Counts, LaneChange, Pass, frame, policy_day, record};
+use crate::workday::any_ids;
 use std::error::Error;
 use uuid::Uuid;
 
@@ -78,8 +79,8 @@ fn demand_events() -> [Vec<DemandEvent>; 2] {
                 second: 0,
                 direction: "west",
                 truck: slot == 0,
-                driver: format!("citizen_{slot}"),
-                vehicle: format!("vehicle_{slot}"),
+                driver: any_ids(slot).1,
+                vehicle: any_ids(slot).0,
             })
             .collect(),
         vec![],

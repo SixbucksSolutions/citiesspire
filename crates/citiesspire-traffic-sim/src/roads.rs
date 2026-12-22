@@ -136,7 +136,7 @@ impl<'net> Roads<'net> {
                 map: Arc::new(lane_map(&places, &next, &exits)?),
                 exit_rates: local_gates
                     .iter()
-                    .map(|&g| exit_gates[g].cars_per_hour)
+                    .map(|&g| exit_gates[usize::from(g)].cars_per_hour)
                     .collect(),
                 places,
                 next,

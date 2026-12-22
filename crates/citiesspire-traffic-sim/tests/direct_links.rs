@@ -127,9 +127,9 @@ fn disconnected_destination_never_creates_a_vehicle() -> TestResult {
 fn new_run_isolated_from_a_failed_step_and_existing_ids_are_never_recreated() -> TestResult {
     let mut s = rules();
     let id = "vehicle_f2be827b-7cc5-4b3d-96fb-70c94d61366e";
-    s.vehicles.insert(id.into(), "car".into());
+    s.vehicles.insert(id.parse()?, "car".into());
     let mut a = trip("a", "car", 0);
-    a.trip.vehicle_id = Some(id.into());
+    a.trip.vehicle_id = Some(id.parse()?);
     let net = network(vec![road()])?;
     let mut run = SimulationRun::new(&net, s, SEED)?;
     run.submit([a])?;

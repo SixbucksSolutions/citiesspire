@@ -174,9 +174,9 @@ fn conflict_does_not_claim_the_uncontested_person() -> TestResult {
     let mut proposal = commands[0].clone();
     let mut batch_commands = Vec::new();
     for (key, refs) in [
-        ("1", vec![people[0].clone()]),
+        ("1", vec![people[0]]),
         ("2", people.clone()),
-        ("3", vec![people[1].clone()]),
+        ("3", vec![people[1]]),
     ] {
         proposal.id.key = key.into();
         proposal.trip.traveler_ids = refs;
@@ -225,10 +225,7 @@ fn bridge_identity_keeps_its_legacy_key() -> TestResult {
     .expect_err("sample stops at first record");
     let legacy = first.ok_or("Missing first record")?;
     assert_eq!(legacy, case["legacy"]);
-    assert_eq!(
-        trip.trip.vehicle_id.as_deref(),
-        legacy["vehicle"]["id"].as_str()
-    );
+    assert_eq!(json!(trip.trip.vehicle_id), legacy["vehicle"]["id"]);
     assert_eq!(
         json!(trip.trip.traveler_ids),
         json!([legacy["driver"]["id"]])

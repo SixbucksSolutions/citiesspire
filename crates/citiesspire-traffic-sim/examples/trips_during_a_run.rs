@@ -37,15 +37,15 @@ fn start(network: &RoadNetwork) -> Result<SimulationRun<'_>> {
         world: "town".into(),
         sources: ["citizen".into()].into(),
         vehicle_types: ["car".into()].into(),
-        vehicles: [(CAR.into(), "car".into())].into(),
-        travelers: [CITIZEN.into()].into(),
+        vehicles: [(CAR.parse()?, "car".into())].into(),
+        travelers: [CITIZEN.parse()?].into(),
         ..Default::default()
     };
     Ok(SimulationRun::new(network, rules, SEED)?)
 }
 
-fn trip(key: &str, origin: &str, destination: &str, at: u32) -> TripProposal {
-    TripProposal {
+fn trip(key: &str, origin: &str, destination: &str, at: u32) -> Result<TripProposal> {
+    Ok(TripProposal {
         id: TripKey {
             source: "citizen".into(),
             key: key.into(),
@@ -55,10 +55,10 @@ fn trip(key: &str, origin: &str, destination: &str, at: u32) -> TripProposal {
             destination: destination.into(),
             vehicle_type: "car".into(),
             desired_departure_time: at,
-            vehicle_id: Some(CAR.into()),
-            traveler_ids: vec![CITIZEN.into()],
+            vehicle_id: Some(CAR.parse()?),
+            traveler_ids: vec![CITIZEN.parse()?],
         },
-    }
+    })
 }
 
 /// Time of day when movement `step` begins, for a run that starts at 08:00.
@@ -101,7 +101,7 @@ fn main() -> Result<()> {
     let network = street()?;
     let mut run = start(&network)?;
     let mut turns = Vec::new();
-    run.submit([trip("to-work", "home", "work", 0)])?;
+    run.submit([trip("to-work", "home", "work", 0)?])?;
     println!("{}  The run starts knowing one trip, to-work.", clock(0));
 
     let decision = 5 * STEPS_PER_MINUTE;
@@ -112,7 +112,7 @@ fn main() -> Result<()> {
                 clock(step)
             );
             let departure = step + STEPS_PER_MINUTE;
-            run.submit([trip("back-home", "work", "home", departure)])?;
+            run.submit([trip("back-home", "work", "home", departure)?])?;
             println!(
                 "{}  The citizen decides to fetch a laptop and submits a new trip, \
                  back-home, to depart at {}.",

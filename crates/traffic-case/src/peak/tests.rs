@@ -17,8 +17,12 @@ fn demand_event(second: u32, direction: &'static str, slot: u32) -> DemandEvent 
         direction,
         slot,
         truck: false,
-        vehicle: make("vehicle").expect("Valid identity"),
-        driver: make("citizen").expect("Valid identity"),
+        vehicle: make("vehicle")
+            .and_then(|id| id.parse())
+            .expect("Valid identity"),
+        driver: make("citizen")
+            .and_then(|id| id.parse())
+            .expect("Valid identity"),
     }
 }
 
@@ -118,7 +122,7 @@ fn fixed_paths_and_cutoff_recording() -> Test {
         count += 1;
     }
     assert_eq!(ids.len(), 2);
-    assert_eq!(ids[1], last.vehicle);
+    assert_eq!(ids[1], json!(last.vehicle));
     assert_eq!(count, 720);
     assert_eq!(stats["receipt"]["matched"], count);
     assert_eq!(frames.len(), 1);

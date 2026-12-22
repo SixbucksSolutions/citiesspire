@@ -14,8 +14,8 @@ pub(in crate::day) fn event(side: usize, slot: u32, second: u32, truck: bool) ->
         second,
         direction,
         truck,
-        vehicle: id("vehicle").expect("valid key"),
-        driver: id("citizen").expect("valid key"),
+        vehicle: id("vehicle").and_then(|id| id.parse()).expect("valid key"),
+        driver: id("citizen").and_then(|id| id.parse()).expect("valid key"),
     }
 }
 
@@ -255,7 +255,7 @@ fn a_trip_the_run_refuses_stops_the_study() -> Test {
     let roads = road_network(&nets)?;
     // The run would refuse the second trip only when it comes due.
     let mut twins = vec![event(0, 0, 0, false), event(0, 1, 30, false)];
-    twins[1].driver = twins[0].driver.clone();
+    twins[1].driver = twins[0].driver;
     let trips = [twins, vec![]];
     let error = Crossing::new(&roads, &nets, &trips, Policy::Mandatory).err();
     assert!(error.is_some_and(|e| e.contains("same vehicle or driver")));

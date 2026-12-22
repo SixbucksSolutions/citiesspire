@@ -13,6 +13,6 @@ pub mod network;
 mod roads;
 pub mod run;
 pub mod traffic;
-pub use citiesspire_traffic_trip::{TripKey, TripProposal, VehicleTrip};
+pub use citiesspire_traffic_trip::{TravelerId, TripKey, TripProposal, VehicleId, VehicleTrip};
 pub use network::{Connection, Lane, Link, Node, RoadNetwork};
 pub use run::{Checkpoint, Gate, LaneRef, Movement, Passing, RunRules, SimulationRun, Submission};
