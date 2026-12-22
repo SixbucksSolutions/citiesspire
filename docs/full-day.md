@@ -111,7 +111,33 @@ processor load and disk speed can change the measurements.
 
 ## Cost as a client of the simulation
 
-PERF
+Since #0145 the whole crossing runs through the reusable
+[traffic simulation](independent-traffic.md). That costs time and memory.
+We ran the old and new release builds together, three times, on a shared
+four-core Linux server (Neoverse V3, arm64) with Rust 1.100.1. These are the
+median results on 2026-12-22. Every run reproduced the recorded day.
+
+| Measure | Own movement code | As a client |
+| --- | ---: | ---: |
+| Movement, one worker | 16.9 s | 19.9 s |
+| Movement, two workers | 12.0 s | 20.6 s |
+| p95 tick, one worker | 0.343 ms | 0.406 ms |
+| Peak memory for both schedules | 98 MiB | 747 MiB |
+
+- **One worker is about 18% slower.** The three pairs ranged from 6% to 18%,
+  because the server's own speed varied. Compare only runs made together. In a
+  separate test, shrinking each vehicle's record from 24 to 16 bytes saved
+  about 6%. We have not explained the rest.
+- **A second worker no longer helps.** The workers now meet after every
+  movement instead of every second. On a road this small, waiting costs more
+  than sharing saves. Two workers remain useful as a check on replay.
+- **Memory** holds every trip, vehicle and citizen as text, once for each of
+  the two runs. That is about 1.4 KiB per trip.
+- The time is not divided by direction, because one run moves both. The
+  summary reports all of it as `coord_ns`.
+
+A slow second still takes under half a millisecond against the 250 ms
+reference. That covers traffic alone.
 
 ## What we verified
 
