@@ -114,25 +114,27 @@ processor load and disk speed can change the measurements.
 Since #0145 the whole crossing runs through the reusable
 [traffic simulation](independent-traffic.md). That costs time and memory.
 We ran the old and new release builds together, three times, on a shared
-four-core Linux server (Neoverse V3, arm64) with Rust 1.100.1. These are the
+eight-core Linux server (Neoverse V3, arm64) with Rust 1.100.1. These are the
 median results on 2026-12-22. Every run reproduced the recorded day.
 
 | Measure | Own movement code | As a client |
 | --- | ---: | ---: |
-| Movement, one worker | 16.9 s | 19.9 s |
-| Movement, two workers | 12.0 s | 20.6 s |
-| p95 tick, one worker | 0.343 ms | 0.406 ms |
-| Peak memory for both schedules | 98 MiB | 747 MiB |
+| Movement, one worker | 17.0 s | 19.1 s |
+| Movement, two workers | 12.0 s | 19.6 s |
+| p95 tick, one worker | 0.344 ms | 0.393 ms |
+| Peak memory for both schedules | 98 MiB | 194 MiB |
 
-- **One worker is about 18% slower.** The three pairs ranged from 6% to 18%,
-  because one run of the old build was slower. Compare only runs made together. In a
-  separate test, shrinking each vehicle's record from 24 to 16 bytes saved
+- **One worker is about 12% slower.** The three rounds ranged from 1% to 15%,
+  because one run of the old build was slower. Compare only runs made together.
+  In a separate test, shrinking each vehicle's record from 24 to 16 bytes saved
   about 6%. We have not explained the rest.
 - **A second worker no longer helps.** The workers now meet after every
   movement instead of every second. On a road this small, waiting costs more
   than sharing saves. Two workers remain useful as a check on replay.
-- **Memory** holds every trip, vehicle and citizen as text, once for each of
-  the two runs. That adds about 1.4 KiB per trip to each run.
+- **Memory.** The old code shared one list of trips between both schedules.
+  Each run now keeps its own, so it can accept trips and be saved without
+  affecting another. That takes about 270 bytes per trip. A day with mixed
+  passing permission peaks at 245 MiB, up from 141.
 - The time is not divided by direction, because one run moves both. The
   summary reports all of it as `coord_ns`.
 
