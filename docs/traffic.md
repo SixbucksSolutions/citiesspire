@@ -6,14 +6,18 @@ traffic goes and what the player can do about it.
 
 ## What drivers know
 
+For the meaning of uppercase keywords, see
+[Requirement levels](adr/2119-requirement-levels.md).
+
 Use the [driver behavior catalog](driver-behavior.md) to connect each
 decision to a model, a reproducible case and the limits of the evidence.
 The [stochastic behavior rule](adr/0011-stochastic-driver-replay.md)
 allows a driver to hesitate without letting worker timing decide the outcome.
 
-Keep the actual state of the street, the navigation service's estimate and
-each driver's knowledge distinct. A driver can respond to a stopped car ahead
-even if the navigation service still thinks the street is clear.
+The simulation MUST keep the actual state of the street, the navigation
+service's estimate and each driver's knowledge distinct. A driver can
+respond to a stopped car ahead even if the navigation service still
+thinks the street is clear.
 
 | Decision | Example |
 | --- | --- |
@@ -84,7 +88,9 @@ of upcoming service windows. This prototype uses **one** at the next
 junction. For later windows, distant lights, expired data or an unknown
 switch time, use segment history or a free-flow estimate. An unknown wait
 is different from a forecast of zero. Re-evaluate at the next legal choice.
-Drivers never see future simulation samples, even during a replay.
+Drivers MUST NOT see future simulation samples, even during a replay.
+To check this, inspect the samples available to the driver at the time
+of the decision.
 
 **Prediction target.** Try a favorable-green threshold of **80% probability
 of green on arrival**. Separately measure the probability of clearing the

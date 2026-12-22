@@ -1416,6 +1416,11 @@ question for the Bay Bridge debrief.
 
 ### Post-milestone order
 
+Read uppercase requirements using [ADR2119](adr/2119-requirement-levels.md).
+At Docs Hygiene, check changed rules for shifts in meaning. A reviewer
+should be able to explain what would fail a binding requirement and
+when an exception to a recommendation is reasonable.
+
 **Protect two tech debt paydown blocks around every major milestone
 planning session.** Give each block its own card each cycle. The order
 below follows #0123 and includes Terry’s decisions since
@@ -1448,8 +1453,8 @@ triggers. Link each decision from that cycle’s long-term paydown card.
 **Before planning**, keep the entire long-term block separate from
 first-sprint capacity. Independently verify the fix and separate measured
 results from projected savings. If nothing qualifies, explain why waiting
-is sound. Terry must accept the outcome before even a provisional feature
-sketch. Ideas in planning comments stay open for discussion.
+is sound. Even a provisional feature sketch MUST wait for Terry to accept
+the outcome. Ideas in planning comments stay open for discussion.
 
 **Check ADR adherence** during paydown and planning. Before recommending
 a repair, deferral or sprint item, the lead identifies the applicable
@@ -1457,7 +1462,7 @@ decisions and explains how the proposal honors them. Say when none apply.
 Include Terry’s suggestions. Carry unresolved risks into planning and
 recheck changed scope before approval. If a proposal conflicts with an
 ADR, revise the proposal or bring Terry an explicit decision on changing
-the ADR first. Plan approval alone never overrides an ADR.
+the ADR first. Plan approval alone MUST NOT override an ADR.
 
 **After planning**, the lead and the developer closest to the risk spend
 20 minutes identifying what changed. Use the reserved time to make and
@@ -1507,14 +1512,14 @@ review. Use a short entry for an unchanged decision with current evidence.
    a linked follow-up. Escalate correctness failures immediately. Send
    recurring risks to P3MC35 using [ADR0008](adr/0008-tech-review-debt.md).
 
-Before handoff, a fresh reviewer compares the record with the full ADR
-directory again, including additions during review, and challenges the
+Before handoff, a fresh reviewer MUST compare the record with the full ADR
+directory again, including additions during review, and challenge the
 evidence. Show Terry the exceptions and decisions needed. His approval
 releases P3MC35.
 
 #### Reporting simulation results
 
-For every consequential simulation result, the author answers four questions
+For every consequential simulation result, the author MUST answer four questions
 once in the study or demo record. Link that record from the demo card.
 The independent reviewer checks the conclusion against the evidence.
 Before Ready For Review, the engineering lead checks that all four answers

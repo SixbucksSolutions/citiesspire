@@ -11,11 +11,12 @@ forget why anyone cared.
 
 ## Decision
 
-The engineering lead keeps one localswim card per distinct, credible
+The engineering lead MUST keep one localswim card per distinct, credible
 concern from [P3MC10](../iterations.md#p3mc10--tech-review). Reuse an
-existing card when possible. File a new candidate in **Backlog at P5**.
-Keep the normal P3 default for other backlog work. Escalate a discovered
-correctness failure immediately.
+existing card when possible. New candidates enter **Backlog at P5** by
+default. An explicit priority from Terry takes precedence.
+Keep the normal P3 default for other backlog work. The lead MUST escalate
+a discovered correctness failure immediately.
 
 Put `#techdebt` and `#p3mc35` in the description. Name the originating
 review and link the candidate to it with `references`. The review can
@@ -41,8 +42,8 @@ whether we would still fund a repair if the next demo disappeared. For
 custom work, ask “What evidence would convince you to abandon your
 custom implementation?”
 
-Record the outcome and reasoning on the candidate and link it from that
-cycle’s paydown card.
+The lead MUST record the outcome and reasoning on the candidate and link
+it from that cycle’s paydown card.
 
 - **Act** when the cost or risk justifies a bounded repair. Follow normal
   authorization, dependency and In Progress gates. Verify independently.
@@ -51,9 +52,9 @@ cycle’s paydown card.
 - **Retire** when the concern no longer applies. Preserve the evidence
   and leave completion to Terry.
 
-Filing a card authorizes no implementation. Terry accepts the long-term
-outcome before planning. Keep P3MC90 separate for debt that the approved
-scope makes costly to defer.
+Filing a card authorizes no implementation. Planning MUST wait for Terry
+to accept the long-term outcome. Keep P3MC90 separate for debt that the
+approved scope makes costly to defer.
 
 ## Example · #0132
 

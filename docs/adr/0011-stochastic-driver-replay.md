@@ -7,7 +7,7 @@
 **A simulation MUST have exactly one seed.** “Which seed does this
 component use?” MUST have exactly one answer for that simulation.
 
-Here **MUST** and **MUST NOT** have the meanings in
+Under [ADR2119](2119-requirement-levels.md), **MUST** and **MUST NOT** have the meanings in
 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119.html) as clarified by
 [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174.html).
 
@@ -27,11 +27,11 @@ A driver may hesitate, take a chance or decline a perfectly legal gap.
 A worker finishing earlier must never change that choice. Under
 [ADR0004](0004-plugin-determinism.md), a supported stock build with the
 same starting state, seed, model versions, configuration and ordered
-inputs at the same simulation times must produce identical committed
+inputs at the same simulation times MUST produce identical committed
 turns. This includes changing worker assignments and resuming a save.
 
 Keep a second promise for controlled comparisons. **Letting one driver
-consider a pass must not reroll another driver's personality.** A single
+consider a pass MUST NOT reroll another driver's personality.** A single
 seeded stream shared by all drivers can replay perfectly in a fixed order
 and still break this promise. One extra draw shifts every later draw.
 
@@ -52,7 +52,7 @@ transport or random number library.
   identify the driver, maneuver and target gap by stable keys, and record
   the simulated event that opened the opportunity. Define what ends it.
   Include tick and substep when the model calls for a fresh decision at
-  that cadence. Polling the same opportunity again must not buy a new draw.
+  that cadence. Polling the same opportunity again MUST NOT buy a new draw.
 - Give multiple draws within one decision distinct purposes or stable
   local ordinals. Retries reuse the same keys. Exclude host time, thread
   identity, dispatch order, container traversal order and unrelated draws.
@@ -62,7 +62,7 @@ transport or random number library.
 
 The keys select a draw. They supply no additional randomness. A model
 asks for a draw by key and purpose. It need not receive the raw seed.
-The shared rule may expand the seed into internal generator state.
+The shared rule MAY expand the seed into internal generator state.
 That state and the position within a sequence are implementation details,
 never additional seed inputs. A client supplying observations need not
 draw at all.

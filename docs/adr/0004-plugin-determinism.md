@@ -6,20 +6,20 @@
 
 Deterministic replay is the default. For a supported stock build, the same
 starting state, seed, model versions, configuration and ordered inputs at
-the same simulation ticks must produce identical committed turns. That
+the same simulation ticks MUST produce identical committed turns. That
 includes save and resume, different worker counts and different execution
 orders. A stock mismatch is a defect.
 
-A plugin can add behavior we cannot predict or reproduce. We strongly
-encourage authors to preserve determinism and give them tools to test it.
+A plugin can add behavior we cannot predict or reproduce. Plugin authors
+SHOULD preserve determinism. The planned SDK will help them test it.
 Passing a finite suite is evidence for the tested cases. It cannot prove
 that arbitrary code will behave deterministically on every input.
 
 ## A release requirement for every load
 
-Official CitiesSpire releases must enforce this policy in the engine.
+Official CitiesSpire releases MUST enforce this policy in the engine.
 Forks may choose a different policy under the [MIT license](../../LICENSE).
-The official distribution offers no bypass through a preference, launch
+The official distribution MUST NOT offer a bypass through a preference, launch
 flag, plugin, API, alternate client or unattended job.
 
 The engine checks the complete plugin set, including dependencies, on
@@ -35,23 +35,24 @@ game, planning clients and headless hosts, across every transport.
 | Known nondeterministic | Block until explicitly approved. A known divergence takes precedence over a passing badge. |
 
 **Advanced Settings → Danger Zone → Allow potentially nondeterministic plugins**
-starts **off**. Turning it on permits the user to consider a risky load.
+MUST start **off**. Turning it on permits the user to consider a risky load.
 It grants no approvals.
 
 **Ask again on every load, even for the same save and identical plugins.**
-Before activation show a prominent blocking warning. Require an explicit
-choice for each affected plugin ID and exact version. Keep **Cancel** as the
-default. No remembered choice, blanket consent or automatic acceptance.
+The approval client MUST show a prominent blocking warning with
+**Cancel** as the default. Before activation the engine MUST require
+fresh approval for each affected plugin ID and exact version. No
+remembered choice, blanket consent or automatic acceptance.
 
 Approval is valid only for this load and the reviewed build and configuration.
 Discard it on cancellation, unload, restart or reload, including quick loads
 and replays. Recheck dependencies and ask again before activating a changed
-build, configuration or newly risky plugin. An update must earn its own
+build, configuration or newly risky plugin. An update MUST earn its own
 classification. An ordinary pause and resume does not reload the city.
 
 If permission is absent, stop before activation. Offer to cancel or review
 the plugin list. Do not silently disable a model, substitute stock behavior
-or overwrite the save. A headless host must obtain fresh operator approval
+or overwrite the save. A headless host MUST obtain fresh operator approval
 for that load through a trusted client or return a structured refusal
 listing the affected plugins. A saved setting, previous job, save file,
 mod pack or remote peer cannot grant permission on a user's behalf.
@@ -68,7 +69,7 @@ tick. Removing a plugin or switching the setting off cannot certify earlier
 turns. To produce an unaffected history, return to a clean checkpoint from
 before the change and replay with supported inputs. Label affected planning
 experiments, comparisons and exports even when a particular replay matches.
-An affected run may be studied, but it cannot be labeled verified
+An affected run MAY be studied, but it MUST NOT be labeled verified
 reproducible. A plugin's badge applies only to its tested scope.
 
 The stock guarantee does not extend to arbitrary extensions. A

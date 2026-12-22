@@ -7,9 +7,9 @@ Existing maps keep their declared references.
 
 ## Coordinate contract
 
-Each map declares a projected horizontal coordinate reference system
-(CRS) and a separate height reference. Report world positions in this
-order, in meters.
+Each map MUST declare a projected horizontal coordinate reference system
+(CRS) and a separate height reference. World positions MUST be reported
+in this order, in meters.
 
 | Axis | Quantity | Positive direction |
 | --- | --- | --- |
@@ -20,9 +20,10 @@ order, in meters.
 Use **SFCS13** for new San Francisco maps, including the Bay Bridge
 corridor. Elsewhere the general default is WGS 84 (G2296) UTM with a
 declared zone and hemisphere. A planner can choose another supported
-local grid at map creation. Normalize axes and units on import. Keep the
-same grid across tiles, workers and both shores. A client can subtract
-a local rendering origin and must retain the inverse transform.
+local grid at map creation. Normalize axes and units on import. The grid
+MUST stay the same across tiles, workers and both shores. A client MAY
+subtract a local rendering origin. If it does, it MUST retain the
+inverse transform.
 
 ## San Francisco horizontal grid
 
@@ -89,10 +90,10 @@ Changing the terrain underneath a fixed deck leaves the deck's Z alone.
   with the map. Also preserve the horizontal and vertical frames, their
   applicable epochs, source CRSs, units, conversion operations, software
   and grid versions, grid checksums and normalized coordinates. Record
-  unknown metadata explicitly. Never guess an epoch for a time-dependent
-  conversion.
-- Treat published definitions as immutable. A changed definition gets
-  a new ID and date. The bare label “SFCS13” cannot select a revision
+  unknown metadata explicitly. A time-dependent conversion MUST NOT use
+  a guessed epoch.
+- Published definitions MUST remain immutable. A changed definition MUST
+  get a new ID and date. The bare label “SFCS13” cannot select a revision
   on replay. Preserve the saved definition and positions. Reproject only
   as an explicit map revision. Convert at import and export so vehicle
   steps stay in the map's metric coordinates.
@@ -114,7 +115,7 @@ Changing the terrain underneath a fixed deck leaves the deck's Z alone.
 
 The current 2D prototypes keep their map units and discrete road levels.
 The [existing peninsula raster](../../CREDITS.md#the-san-francisco-map)
-remains UTM 10N. A future SFCS13 map must transform that layer from its
+remains UTM 10N. A future SFCS13 map MUST transform that layer from its
 verified source CRS. Numeric encoding and renderer axes remain open.
 
 Implementation is tracked in [#0101](../iterations.md#tagged-backlog).

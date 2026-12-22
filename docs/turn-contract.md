@@ -1,11 +1,12 @@
 # Native port acceptance · Traffic turns v2
 
-For every shared scenario, an independent engine must emit **the exact same
+For every shared scenario, an independent engine MUST emit **the exact same
 turn bytes** as the reference build. This applies across worker counts,
 batch boundaries, save and resume, and eventually at one million residents.
 Keep a separate test suite for physics, route legality, conservation, safety
 gaps, calibration, responsiveness, memory use and tick deadlines. Two engines
 can reproduce the same mistake.
+For keyword meanings, see [Requirement levels](adr/2119-requirement-levels.md).
 
 ## Use the reference without importing the Python implementation
 
@@ -21,7 +22,7 @@ never inputs to a resumed simulation.
 The [frozen v1 vectors](../prototypes/milestones/port_contract_v1.json)
 retain the original bare UUIDs. The traffic turn and checkpoint schemas
 advance to v2 because their serialized IDs changed. The loader can migrate a
-canonical v1 checkpoint in memory. A resumed v2 stream must match a fresh v2
+canonical v1 checkpoint in memory. A resumed v2 stream MUST match a fresh v2
 run. Compare like versions. The regression suite also reconstructs all four
 v1 byte streams from v2 by removing only the new vehicle and segment
 prefixes and restoring the v1 schema name.
@@ -47,8 +48,8 @@ The file comparator above still accepts complete recordings.
 
 - Use an immutable creation key scoped to a world, seed and entity type.
   A key is a string, integer or nonempty ordered array of strings and
-  integers. Never derive it from a worker, object address, iteration over
-  an unordered collection, current position or wall clock.
+  integers. The engine MUST NOT derive it from a worker, object address,
+  iteration over an unordered collection, current position or wall clock.
 - Encode `["entity-v1",world,seed,type,key]` using the byte rules below.
   For compatibility, vehicles in world `peninsula` with integer slots use
   the ASCII string `vehicle-id-v1/{seed}/{slot}` with decimal numbers.
@@ -97,9 +98,10 @@ The file comparator above still accepts complete recordings.
    substeps. Tick 1 also includes the initial directed segments. In those
    segments, the creation key is the source, destination and road class
    in that order. Creation precedes movement at substep zero.
-5. Exclude recording IDs, timestamps, UI state, thread counts, job ordering
-   and timing statistics. Preserve them separately for diagnosis. The
-   [playtest turn exports](../prototypes/milestones/README.md#live-playtest-traces)
+5. Committed turns MUST NOT include recording IDs, host timestamps, UI state,
+   thread counts, job ordering or timing statistics. Preserve them
+   separately for diagnosis.
+   [Playtest turn exports](../prototypes/milestones/README.md#live-playtest-traces)
    are a different projection with per-demo records. Compare like formats.
 
 ## Plugin conformance and consent
@@ -112,13 +114,13 @@ The current v2 vectors cover stock traffic. The plugin suite is planned.
 For stochastic models, apply the [ADR0011 checks](adr/0011-stochastic-driver-replay.md#evidence-required-for-a-new-stochastic-model).
 Each simulation **MUST** have exactly one seed. Fail review if any
 component accepts or generates a second seed. Include a case
-where an extra draw for one driver must leave another driver's traits
+where an extra draw for one driver MUST leave another driver's traits
 and corresponding draws unchanged.
 
 1. Pin the starting snapshot, engine, plugin builds, effective settings,
    dependencies, seed and ordered inputs. Run the same model twice.
-   A replacement may deliberately make different decisions from stock.
-   Compare it with its own reference. An observer must leave the original
+   A replacement MAY deliberately make different decisions from stock.
+   Compare it with its own reference. An observer MUST leave the original
    committed bytes unchanged.
 2. Vary worker count, assignment, batch size and completion order. Restore
    immediately before and after an affected decision. Repeat the cases
@@ -127,7 +129,7 @@ and corresponding draws unchanged.
 3. Compare every committed turn. Keep the first differing pair and report
    the tick, substep, responsible model, stable entity or event key, field
    and both values where available. Record enough inputs to rerun the case.
-   Include a deliberately divergent fixture that the harness must catch.
+   Include a deliberately divergent fixture that the harness MUST catch.
 4. Publish exactly which cases passed and which were skipped or failed.
    Do not issue a badge for an incomplete required suite. A known
    divergence invalidates the affected evidence even if a later run matches.
@@ -144,7 +146,7 @@ results, including which side of a comparison was affected.
 
 Keep authoritative model state and choices in the simulation contract.
 Keep warnings, test reports and local permission decisions outside the
-canonical turn bytes. **Never serialize permission to load a plugin.**
+canonical turn bytes. **Permission to load a plugin MUST NOT be serialized.**
 Loading a save rechecks the actual installed set against the manifest.
 
 ### Loader acceptance cases
@@ -156,7 +158,7 @@ Loading a save rechecks the actual installed set against the manifest.
 | Enable Danger Zone and approve one of two affected plugins | The second still requires approval. Cancel or dismiss leaves the city and original save untouched. |
 | Reload an identical save in the same process | Show the blocking warning again for each affected plugin. Prior approvals confer no permission. |
 | Change a version, replace a binary under the same version, or change settings outside the tested scope | Reclassify before activation. Require fresh consent for any unknown or known risk. |
-| Attempt an unattended restore without fresh approval | Return the affected IDs and reasons. No flag, imported setting or transport may bypass the check. |
+| Attempt an unattended restore without fresh approval | Return the affected IDs and reasons. The loader MUST NOT let a flag, imported setting or transport bypass the check. |
 | Continue after opting in, save, export and later remove the plugin | Show persistent risk during play. Retain the affected history in the save and results. Never label those runs verified, even after a matching replay. |
 
 ## Scale test

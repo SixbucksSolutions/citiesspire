@@ -75,15 +75,16 @@ numeric seeds alone do not match two simulators' populations.
 
 Compare individual trajectories and decisions alongside aggregate outcomes.
 Report variability across runs and sensitivity to conditions. A faster
-run supports a performance claim. Claim improved realism only against
-independent relevant observations, with calibration and evaluation data
-kept separate. A tie, a regression or an inconclusive result belongs in
-the record. See FHWA on [variation across runs](https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter6.htm)
+run supports a performance claim. A claim of improved realism MUST show
+an improvement against independent, relevant observations. Calibration
+and evaluation data MUST remain separate. A tie, a regression or an
+inconclusive result belongs in the record. See FHWA on
+[variation across runs](https://ops.fhwa.dot.gov/publications/fhwahop18036/chapter6.htm)
 and [validation with separate data](https://ops.fhwa.dot.gov/publications/fhwahop13015/fhwahop13015.pdf#page=85).
 
 Use the [four evidence questions](../iterations.md#reporting-simulation-results)
 in the study. An independent reviewer challenges the comparison and the
-lead narrows or withdraws unsupported claims before Ready For Review.
+lead MUST narrow or withdraw unsupported claims before Ready For Review.
 
 ## Keeping the evidence current
 

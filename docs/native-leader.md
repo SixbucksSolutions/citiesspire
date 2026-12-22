@@ -55,7 +55,7 @@ all four policies. For driver #0's solo run it also captures the positions
 and lane memberships at query time. This distinction matters during the
 merge, when positions can change within a step.
 
-The three studies must produce byte-identical committed JSON at every
+The three studies MUST produce byte-identical committed JSON at every
 step. A genuine difference retains the first pair of conflicting records
 in the shared `scaling-differences` evidence directory.
 The report identifies the step and differing field. Timings, run IDs,
@@ -88,7 +88,7 @@ constructs one complete simulation study across four policies. The
 Python path uses the original lookup. Rust timings include maintaining
 the native copy and crossing the language boundary. Compilation, the
 profiler, query recording, drawing, JSON serialization and verification
-are outside the clock. Every timed run must reproduce the same inputs,
+are outside the clock. Every timed run MUST reproduce the same inputs,
 frames and outcomes. The CLI also reports raw samples in nanoseconds.
 
 | Pair | Python (ms) | Rust lookup (ms) |

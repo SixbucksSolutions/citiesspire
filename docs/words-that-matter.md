@@ -1,7 +1,7 @@
 # Words That Matter
 
 This glossary is the authority for domain vocabulary in CitiesSpire.
-Use **one canonical term and definition per concept** across the engine,
+Each concept MUST have **one canonical term and definition** across the engine,
 demand generator, clients and studies. Map external labels and legacy
 fields to that term at the boundary. [ADR0010](adr/0010-words-matter.md)
 explains how to choose terms.
@@ -94,7 +94,7 @@ comparing it with the zero-speed count above.
 
 | Term | Definition in CitiesSpire |
 | --- | --- |
-| **Seed** (`seed`) | The one recorded value that selects the simulation's random draws together with their keys. Exactly one per simulation, shared across all components. Its width is a separate question. |
+| **Seed** (`seed`) | The recorded value that selects the simulation's random draws together with their keys. Each simulation MUST have exactly one, shared across all stochastic components. Its width is a separate question. |
 | **Draw** | One pseudorandom sample for a declared purpose. |
 | **Draw key** | Stable information identifying which sample a decision uses. It can include a driver, an opportunity and a purpose. It adds no seed or independent source of randomness. |
 | **Stochastic behavior** | A model uses probabilities to choose among possible actions. A given choice can still replay exactly. |

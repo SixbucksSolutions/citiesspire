@@ -9,7 +9,7 @@ is still our temporary traffic simulation prototype?
 
 ## Decision
 
-Keep the standard CPython 3.15 build as our sole Python test target.
+The standard CPython 3.15 build MUST remain our sole Python test target.
 Do not add a no-GIL benchmark, second interpreter, CI matrix entry or
 threaded rewrite to the backlog. Keep the current process experiments
 and deterministic reference runs.

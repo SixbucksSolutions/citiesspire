@@ -61,7 +61,7 @@ distinguish the gate effect from worker scheduling.
   counters and fixed-size evidence. The preview retains up to nine
   reference records. No history is indexed by tick in the native run.
 - [Comparison](../crates/traffic-case/src/stream_compare.rs) checks
-  equality directly. Matching rows must have the expected v2 header,
+  equality directly. Matching rows MUST have the expected v2 header,
   position, JSON syntax and LF framing. Success also requires the correct
   number of rows and simultaneous end. The caller supplies trusted native
   turns. This is not a general schema validator for arbitrary files.

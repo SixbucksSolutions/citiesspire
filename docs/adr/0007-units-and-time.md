@@ -4,23 +4,24 @@
 
 ## Decision
 
-The engine uses SI units for physical quantities and a 24-hour clock
+The engine MUST use SI units for physical quantities and a 24-hour clock
 for time of day. Clients choose how to display those values. A planner
-reading meters and a player reading feet must see the same traffic,
+reading meters and a player reading feet MUST see the same traffic,
 including the same braking decisions and arrival times.
 
 ### Quantities
 
 - Declare the unit and scale of each quantity in the model and its
-  [public contracts](0003-game-logic-messages.md). Prefer meters for
-  distance, seconds for duration and meters per second for speed.
+  [public contracts](0003-game-logic-messages.md). The model and contracts
+  SHOULD use meters for distance, seconds for duration and meters per
+  second for speed.
 - Preserve exact model representations. For example, [world coordinates](0005-world-elevation.md)
   use meters. The [traffic model](../full-day.md) advances in integer
   millimeters per movement and defines twelve movements per simulated
   second. Document the step duration wherever a quantity uses that scale.
 - Convert imported measurements and user edits to the declared scale
   before the engine applies them. Define rounding for inputs that fall
-  between representable values. Changing a display preference must never
+  between representable values. Changing a display preference MUST NOT
   turn a rounded label into a new input.
 
 ### Time
@@ -55,8 +56,8 @@ gaps, miles for trips, mph for speed and a 24-hour clock together.
 Apply the chosen units consistently to maps, charts, controls and
 reports. Label ambiguous units explicitly, such as US gallons and
 Imperial gallons. Format values from the original quantities each time.
-Store preferences with the client. Keep them out of simulation saves,
-engine messages, authoritative traces and [replay comparisons](../turn-contract.md#bytes-and-time).
+Store preferences with the client. They MUST NOT enter simulation saves,
+engine messages, authoritative traces or [replay comparisons](../turn-contract.md#bytes-and-time).
 
 ## Acceptance checks
 

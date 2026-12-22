@@ -4,7 +4,7 @@
 
 ## Decision
 
-For the bounded traffic MVP, keep one authoritative in-memory vehicle
+For the bounded traffic MVP, the engine MUST keep one authoritative in-memory
 record per active vehicle, with ordinary Rust collections and explicit
 simulation phases. Keep working lane queues. Store infrequently read
 profiles, routes and geometry separately where useful. Use private,
@@ -21,7 +21,7 @@ are private to the comparison.
 
 - Keep stable [creation keys and public IDs](../simulation.md#entity-identity-and-recording-time).
   A table row, memory address, traversal order, ECS handle, worker ID or
-  database cursor must never decide a visible outcome. Reject stale handles
+  database cursor MUST NOT decide a visible outcome. Reject stale handles
   after recycling storage. Save relationships using stable identities.
 - Make phase dependencies explicit. Order contested reservations by the
   model's rule, with a unique stable tie-break. Preserve immediate visibility
@@ -32,8 +32,8 @@ are private to the comparison.
   versioned and separate from internal storage. External rules propose
   decisions. The engine validates them and resolves conflicts. Keep the
   stock [replay contract](0004-plugin-determinism.md) in force.
-- Require byte-identical committed turns and events for identical inputs and
-  model versions across supported clients, execution orders, worker counts
+- Identical inputs and model versions MUST produce byte-identical committed
+  turns and events across supported clients, execution orders, worker counts
   and restore. Compare the full suffix after a mid-maneuver checkpoint.
   Retain the first discrepancy and stop adoption on an unresolved mismatch.
   This applies equally to the baseline and every library. Only Terry can
@@ -49,8 +49,8 @@ Rebuild derived indexes before resuming. Test interruption, truncation,
 failed writes and restore from the last good generation before claiming
 durability. The comparison tests in-memory reconstruction only.
 
-A durable store may own saved state or inactive records. Each fact has
-one authority at a time. Do not put a synchronous key-value lookup on
+A durable store MAY own saved state or inactive records. Each fact MUST
+have one authority at a time. Do not put a synchronous key-value lookup on
 every vehicle update. Compare files, Fjall and redb at matched durability
 and cold/warm working sets when loads, recovery or memory budgets justify
 it. Require consistent activation at defined steps independent of I/O

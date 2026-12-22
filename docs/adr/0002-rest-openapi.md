@@ -4,10 +4,10 @@
 
 ## Decision
 
-Ship a versioned, machine-readable `openapi.json` with the REST plugin.
+The REST plugin MUST ship with a versioned, machine-readable `openapi.json`.
 Use [OpenAPI 3.2.1](https://spec.openapis.org/oas/v3.2.1.html) as the
-initial specification baseline. Version the CitiesSpire API separately
-from the OpenAPI format. Keep the description in source control and
+initial specification baseline. The CitiesSpire API MUST be versioned
+separately from the OpenAPI format. Keep the description in source control and
 publish it with the corresponding engine release.
 
 Describe operations, stable operation IDs, authentication requirements,
@@ -21,7 +21,7 @@ An integrator should be able to discover operations and build a client
 without reading our implementation or adopting our language. HTTP handlers
 translate requests into the same game logic messages used by the other
 plugins. Only the engine validates a decision against simulation state,
-orders it and commits it. HTTP success and simulation commitment must be
+orders it and commits it. HTTP success and simulation commitment MUST be
 distinguishable if work is asynchronous.
 
 ## Release checks

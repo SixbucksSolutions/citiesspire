@@ -1,5 +1,8 @@
 # Traffic and milestone prototypes
 
+See [Requirement levels](../../docs/adr/2119-requirement-levels.md) for the
+meaning of uppercase keywords.
+
 Use Python 3.15 or newer with Tkinter for native windows. Run commands below
 from the repository root. Only the optional JavaScript example requires Node.js.
 Replay lab, Two-way, Diversion, Passing, Handoff, Rust merge, Rust queue, Input lab, Native lab, Merge lab and their compiled tests require a Rust toolchain.
@@ -1178,7 +1181,7 @@ requires no executable plugin.
 
 Rule lab uses the same [driver and fork](#compare-detour-policies) as
 #0027. Use installed Python 3.15 and Node.js on PATH. There are no
-packages to install or services to start. Use only trusted peers.
+packages to install or services to start. You MUST use only trusted peers.
 This prototype runs the peer directly. It has no general plugin loader
 or consent dialog. The [release policy](../../docs/adr/0004-plugin-determinism.md)
 requires fresh approval on every load for plugins with unknown or
@@ -1913,7 +1916,7 @@ python -B prototypes/milestones/connected_study.py --seed 42 --percent 30 --inci
 ```
 
 The [feed comparison](connected.py) holds the 90 trips, subscriber IDs,
-physical incident, stock policy and 60-tick window fixed. Each feed must
+physical incident, stock policy and 60-tick window fixed. Each feed MUST
 replay identically with one and multiple workers. The window logs
 `feed_tick` records and a final `comparison` with itemized costs, assumptions
 and individual outcomes. [Playtest feedback](#automatic-playtest-feedback)
@@ -2004,7 +2007,7 @@ surface road. These are [experiment settings](../../docs/traffic.md#what-drivers
 Top-line savings include only trips completed at all three levels. The
 selected group's table compares trips finished in both that run and the
 baseline. Travel time includes waiting to enter. Each road's wait counts
-stopped vehicles on the road. Each level must replay identically with one
+stopped vehicles on the road. Each level MUST replay identically with one
 and multiple workers before the dashboard shows savings.
 
 The [headless study](adoption_study.py) prints the JSON comparison with
@@ -2079,7 +2082,7 @@ python -B prototypes/milestones/restore_check.py --resume "$out/case-2/checkpoin
 ```
 
 Each case has `uninterrupted.jsonl`, `restored.jsonl` and `checkpoint.json`.
-The first two should match exactly. The last command emits turns 31–60
+The first two MUST match byte for byte. The last command emits turns 31–60
 of the blocked-lane case. Use `--trace PATH` instead of `--seed` to supply
 commands from a complete original blocked-lane or last-exit recording.
 
@@ -2296,9 +2299,9 @@ extract turns from an earlier diagnostic recording, use the following.
 python -B prototypes/milestones/turn_export.py PATH_TO_DIAGNOSTIC_JSONL
 ```
 
-This projects available samples, including partial runs. Only compare the
-same simulation inputs, event families and turn windows. A turn export is
-an observation stream. The [restore check](#verify-a-saved-turn) uses a
+This projects available samples, including partial runs. Replay comparisons
+MUST use the same simulation inputs, event families and turn windows.
+A turn export is an observation stream. The [restore check](#verify-a-saved-turn) uses a
 separate state snapshot to continue a simulation.
 
 - A window keeps its `session_id`. Restart opens a separate file with a new
@@ -2309,7 +2312,7 @@ separate state snapshot to continue a simulation.
   choices and worker counts. Traffic decisions still use the numeric slot
   for ordering. For example, the I-280 truck in slot 5 with seed 42 always
   has ID `vehicle_6b009084-d5cd-4b46-b9bf-b32b50c4c088`.
-  Keep the whole ID when joining records. See the [ID rules](../../docs/turn-contract.md#identity).
+  Joins by vehicle ID MUST use the whole ID. See the [ID rules](../../docs/turn-contract.md#identity).
 - Each `tick_snapshot` captures the end of a simulated tick. Follow a vehicle
   by `id` from `arrivals`, through `vehicles`, to `exits`. The `counters`
   describe that committed state. A vehicle still traveling is in `waiting`
@@ -2317,10 +2320,11 @@ separate state snapshot to continue a simulation.
 - Use `displayed` on a pause or control event to see what the player saw.
   Playback may be partway through a tick. Compare runs by tick and seed,
   ignoring recording IDs, wall time and playback controls.
-- Read `road_stats` for the committed tick and `displayed.road_stats` for
-  the visible movement step. The `run_end` record includes `comparison` with
-  the run IDs, measurement window and readings. Check `complete` and `matched`
-  before comparing totals.
+- On the bridge map, read `road_stats` for the committed tick and
+  `displayed.road_stats` for the visible movement step. The `run_end`
+  record includes `comparison` with the run IDs, measurement window and
+  readings. Before comparing bridge map totals, you MUST verify that
+  `complete` and `matched` are true. Other demos can use different fields.
 - In the blocked-lane scenario, `incident` distinguishes the requested and
   active closure. Each tick's `lane_steps` records 12 movement samples. Each
   position contains the vehicle ID, front distance and lateral coordinate
@@ -2349,8 +2353,9 @@ follow the new file with the same session prefix. The window title shows
 ## Automatic playtest feedback
 
 On Windows, the interactive map can send playtest checkpoints to a Codex
-chat. This is off by default. From the intended Codex project thread, verify
-the thread ID and run these PowerShell commands in the repository root.
+chat. This is off by default. You MUST verify the destination thread ID
+before enabling feedback. From the intended Codex project thread, run
+these PowerShell commands in the repository root.
 
 ```powershell
 python -B prototypes/milestones/playtest_watch.py enable $env:CODEX_THREAD_ID
@@ -2371,18 +2376,22 @@ access results. A click on the empty map can be a miss. Wait for the
 result checkpoint when a button starts a background check.
 
 The separate `clicks/<session_id>.jsonl` under the trace directory keeps
-the presses in sequence across restarts. They never enter the committed
-turn stream. The watcher groups up to eight consecutive clicks for the
-same run and can attach the matching checkpoint. It never transmits
-arbitrary widget text, keyboard input, screen coordinates, activity in
-other applications or full vehicle records. No extra listener is needed.
-As with pause notices, delivery to the chat is best effort.
+the presses in sequence across restarts. Clicks MUST NOT enter the committed
+turn stream. The watcher MUST NOT transmit arbitrary widget text, keyboard
+input, screen coordinates, activity in other applications or full vehicle
+records.
+
+Chat delivery is best effort for clicks and all checkpoints, including
+pauses, completion and early stops. The watcher makes one attempt per
+notice. A lost notice MUST NOT affect the simulation.
+The watcher groups up to eight consecutive clicks for the same run and can
+attach the matching checkpoint. No extra listener is needed.
 
 The setting persists in `%LOCALAPPDATA%\CitiesSpire\playtest-chat.txt`.
 Delivery uses the native CLI at `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin\codex.exe`.
-The monitor makes one attempt per notice. The adjacent
-`playtest-<session_id>.status` records its latest activity. A queued message
-can take time to reach a busy chat. Turn off future notices for all windows
+The adjacent `playtest-<session_id>.status` records the watcher's latest
+activity. A queued message can take time to reach a busy chat.
+Turn off future notices for all windows
 with `python -B prototypes/milestones/playtest_watch.py disable`. Reopen the
 map after changing the destination.
 
@@ -2409,7 +2418,7 @@ when = "population >= 10000 and connected('us101', 'bay_bridge', 'freeway')"
 ```
 
 Pass each additional file with `--mod PATH`, or substitute your own pack for
-the stock one with `--base PATH`. IDs must be unique across loaded packs.
+the stock one with `--base PATH`. IDs MUST be unique across loaded packs.
 Use lowercase letters and digits separated by periods, hyphens or underscores.
 
 Use `--catalog` to list counters, queries, operators and scenario IDs. The
@@ -2476,7 +2485,7 @@ rejects missing inputs, incompatible types and same-turn cycles. See the
 
 For an unpaced comparison, use `--batch` or run outside a Windows terminal.
 Each line records arrivals, crossings, queue length and badges. Changing the
-worker count should give byte-identical output for the same seed and graph.
+worker count MUST give byte-identical output for the same seed and graph.
 
 ```shell
 python -B prototypes/milestones/traffic.py --seed 42 --workers 1 --batch
@@ -2509,18 +2518,19 @@ The [workspace](../../Cargo.toml) checks the same Rust source that Native
 lab compiles directly. Its [Clippy policy](https://doc.rust-lang.org/stable/clippy/usage.html)
 adds selected checks for unsafe operations, lossy conversions, float
 comparisons, accidental panics, debugging leftovers and unexplained lint
-exceptions. [Test code](../../clippy.toml) may use `unwrap`, `expect` and
+exceptions. [Test code](../../clippy.toml) MAY use `unwrap`, `expect` and
 `panic` to fail fixtures. The workspace denies unsafe code by default.
 The Python adapter has a local exception for its foreign buffer. The
 leader search takes a Rust slice and forbids unsafe code. The Python
-integration tests exercise the actual adapter. New workspace members opt in with
+integration tests exercise the actual adapter. New workspace members MUST opt in with
 `[lints]` and `workspace = true` in their package manifests.
 
 ### Python
 
-Run the checks from the repository root with Python 3.15. Ruff and Pyright
-are development tools. Install Node.js to include the JavaScript integration
-tests. The exercises that run the bundled JavaScript peer skip without Node.
+Prototype tests MUST run on Python 3.15. Run the checks from the repository
+root. Ruff and Pyright are development tools. Install Node.js to include
+the JavaScript integration tests. The exercises that run the bundled
+JavaScript peer skip without Node.
 
 ```shell
 ruff check .

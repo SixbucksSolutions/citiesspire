@@ -3,7 +3,7 @@
 A new engine can start with the four JSON input files linked below
 and compare its own results to a reference stream. The files contain
 no expected results. The Python runner executes the accepted models.
-An independent implementation must still supply the matching model rules.
+An independent implementation MUST still supply the matching model rules.
 This first package fixes seed 42 and permits one controlled change per case.
 
 [Run the demo or export a bundle](../prototypes/milestones/README.md#replay-portable-traffic-cases).
@@ -26,6 +26,8 @@ Do not compare the two formats to each other.
 
 ## Input contract
 
+For keyword meanings, see [Requirement levels](adr/2119-requirement-levels.md).
+
 Each file is one UTF-8 object of at most 256 KiB. Its four required fields
 are `schema` (`citiesspire.traffic-case.v1`), `case`, `seed` and `body`.
 Use the file stem for the case name. The body contains the following fields.
@@ -39,7 +41,7 @@ Use the file stem for the case name. The body contains the following fields.
 | `inputs` | Versioned model, commands, motion parameters, requests or driver policies. |
 
 Inputs are versioned test vectors. The reader checks fixed facts and the
-one editable integer against the declared case. It rejects unknown schema
+one editable integer against the declared case. It MUST reject unknown schema
 versions, extra keys, duplicate keys, unsupported inputs, nonintegers in
 numeric fields and out-of-range values. This prevents an older runner from
 silently ignoring a rule it cannot simulate. No executable plugin, path to
@@ -59,7 +61,7 @@ zero, nonfinite numbers and overflow. The motion cases encode nonintegral
 constants as a coefficient times ten to an integer exponent. A car's speed
 limit of 35 × 10⁻¹ means 3.5 map units per motion step. Convert the exact
 decimal value once to nearest binary64, ties to even. Fixed constants
-must match the versioned model. They are not general tuning controls.
+MUST match the versioned model. They are not general tuning controls.
 The existing output rounding rules remain unchanged. Keep the
 [full-precision lookup comparison](native-leader.md#what-is-compared) for
 differences hidden by position rounding.

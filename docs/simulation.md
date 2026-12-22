@@ -8,6 +8,9 @@ on what can be modeled. A client chooses what to show and how people
 interact with it. A more detailed display cannot recover a physical
 effect the engine never simulated.
 
+For the meaning of uppercase keywords, see
+[Requirement levels](adr/2119-requirement-levels.md).
+
 We want one engine to support three kinds of client. A planning team
 should be able to build its own interface without installing the game.
 
@@ -38,10 +41,10 @@ in the simulation. Report the delay before entry separately. See
   can issue the same command.
 - **Simulation.** The engine validates commands, advances time, resolves
   interactions and publishes committed state, events and measurements.
-  It owns the meaning of each result. It must run without a UI toolkit,
+  It owns the meaning of each result. It MUST run without a UI toolkit,
   game assets or a render loop.
 - **Outputs.** Clients read the same documented observations, units and
-  stable entity IDs. A client may plot or aggregate them. Keep derived
+  stable entity IDs. A client MAY plot or aggregate them. Keep derived
   analyses identifiable and record how to reproduce them. Camera position,
   playback speed and report formatting stay outside simulation state.
 
@@ -350,16 +353,16 @@ Keep local editing, testing and placement available offline.
 
 For a supported stock build with the same starting state, map, seed, model
 versions, configuration and ordered inputs at the same ticks, every committed
-state and event must match. This holds across worker counts, batch boundaries,
+state and event MUST match. This holds across worker counts, batch boundaries,
 completion orders, pauses and speed changes. The engine enforces
 [plugin selection and consent](adr/0004-plugin-determinism.md) before
 activation on every load. A worker change inside one running simulation
 does not grant approval for different plugin code. The contract applies
 equally to local and distributed work.
 
-- Use [exactly one seed](adr/0011-stochastic-driver-replay.md) for the
-  entire simulation. Address random draws by purpose and stable entity
-  or event ID. Retrying a decision must not consume another driver's draw.
+- A simulation MUST have [exactly one seed](adr/0011-stochastic-driver-replay.md).
+  Address random draws by purpose and stable entity or event ID.
+  Retrying a decision MUST NOT consume another driver's draw.
 - Game logic declares dependencies and independent work. Compute may use
   measured costs per entity and operation to rebalance jobs. Timing informs
   scheduling. Game rules read only simulation inputs.
@@ -381,7 +384,7 @@ Keep three decisions separate.
 
 - **Authority.** One writer commits each fact. A vehicle can reserve two
   lanes while keeping one motion state and one identity. A change of
-  owner must preserve both reservations and pending work.
+  owner MUST preserve both reservations and pending work.
 - **Interest.** Each operation declares the inputs and dependencies
   it needs. Nearby vehicles are useful for following. A route decision
   can depend on a closure across the bay. A geographic radius cannot
@@ -399,16 +402,17 @@ a preceding decision in that phase is already visible. A follower may
 need a leader's newly committed position or a reservation just granted
 to another driver. A snapshot from the start of the tick can be too old.
 
-The engine must distinguish a valid empty answer, such as no leader,
+The engine MUST distinguish a valid empty answer, such as no leader,
 from a required result that has not arrived. It can wait, retry or
 recompute against the same inputs. Discard stale replies and coalesce
-duplicates. If the required state cannot be recovered, stop before
-commit and identify the missing dependency. Missing a wall-clock
-target may slow playback. It must never open a gap or choose a route.
+duplicates. If the required state cannot be recovered, the engine MUST
+stop before commit and identify the missing dependency. Missing a
+wall-clock target may slow playback. The engine MUST NOT let that delay
+open a gap or choose a route.
 
 Allow direct shared reads, batched owner queries, versioned local copies
-and other transports behind that contract. A worker may keep a halo of
-nearby entities for speed. Correctness must also hold with a cold cache,
+and other transports behind that contract. A worker MAY keep a halo of
+nearby entities for speed. Correctness MUST also hold with a cold cache,
 no replica and no prior interest registration. Keep remote service
 selection open. Redis and Valkey are candidates for later measurement.
 The [MVP state decision](adr/0006-live-traffic-state.md) keeps authoritative
@@ -468,7 +472,7 @@ map key. A generated building might use a parcel ID and a construction
 generation. A citizen can use a household ID, a birth event and an ordinal
 within that event. Choose any ordinal in deterministic simulation order.
 Keep the ID when a building is upgraded. Give a replacement a new generation.
-Reloading or moving work between machines must preserve the original IDs.
+Reloading or moving work between machines MUST preserve the original IDs.
 
 The [identity helper](../prototypes/milestones/sim_identity.py) derives a
 UUID from the world, seed, entity type and immutable key. Each CitiesSpire
@@ -480,7 +484,7 @@ foot keeps the same ID. The vehicle retains its own `vehicle_` ID.
 Vehicles preserve the original seed-and-slot formula and version-4 bits.
 That ID may repeat in unrelated fixtures. Match trips within the same
 scenario and demand family. Include that context when combining datasets.
-New entity types should use a stable world namespace shared by replays.
+New entity types SHOULD use a stable world namespace shared by replays.
 
 **Who gets the next slot?** In the [incident generator](../prototypes/milestones/incident.py)
 the simulation chooses slots before dispatch. Tick 30 requests slot 60.
@@ -525,7 +529,7 @@ Citizens and buildings are examples of the contract for future models.
 
 The recording layer uses [UUIDv7](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.7)
 for `session_` and `run_` IDs. Its millisecond timestamp is useful when inspecting
-files. Simulation logic cannot read it. The [recording format](../prototypes/milestones/README.md#live-playtest-traces)
+files. Simulation logic MUST NOT read it. The [recording format](../prototypes/milestones/README.md#live-playtest-traces)
 retains the diagnostic sequence and timing alongside a separate turn stream.
 
 The [checkpoint experiment](../prototypes/milestones/README.md#verify-a-saved-turn)
@@ -533,7 +537,7 @@ checks the built-in traffic scenarios with one pinned model and input set.
 Its equality target is compact UTF-8 JSON with sorted keys and LF endings.
 Keep ordered arrays intact and sort unordered state before serialization.
 Use the [versioned turn contract](turn-contract.md) when porting runtimes
-or changing numeric formats. A clean implementation must produce the same
+or changing numeric formats. A clean implementation MUST produce the same
 bytes for the same supported inputs. Test that at every supported scale,
 including a million residents when those workloads exist. A matching
 reference may still contain a modeling error.

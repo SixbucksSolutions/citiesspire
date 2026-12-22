@@ -22,8 +22,8 @@ independent of its assumptions.
 ## Decision
 
 Give the **traffic engine** and **demand generator** a shared, versioned
-contract. Either component must be usable without the other, the game or
-the Bay Bridge demo. Clients may combine them, replace either one or
+contract. Either component MUST be usable without the other, the game or
+the Bay Bridge demo. Clients MAY combine them, replace either one or
 consume their outputs directly.
 
 | Responsibility | Owner |
@@ -44,16 +44,16 @@ checks that the vehicle can legally take it.
 ## What crosses the boundary
 
 A producer can request that a vehicle start at a specified simulation
-time and network location and head to a destination. Give the request a
-stable source key. Preserve any existing vehicle and traveler references.
+time and network location and head to a destination. Each request MUST have
+a stable source key and preserve any existing vehicle and traveler references.
 A trip need not create a new citizen. The engine resolves new identities
 and conflicts under the [creation rules](../simulation.md#creation-proposals-from-parallel-generators).
 
 **A requested start and an actual entry are different facts.** If another
 car occupies the entry point, the engine can keep a valid request waiting.
-A consumer must be able to distinguish waiting, admission and rejection,
+A consumer MUST be able to distinguish waiting, admission and rejection,
 associate each outcome with its request, and recover the simulated times.
-A driver who waited outside the network must still count in the study.
+A driver who waited outside the network MUST still count in the study.
 
 Specify fields, units, time, ordering, retry behavior, errors and expected
 results in [language-independent terms](../modding.md#language-independent-extensions).
@@ -61,7 +61,7 @@ Use the same semantics in process or across a transport. A Rust caller
 can pass a value directly. A file, pipe, broker or service is optional.
 Reuse [ADR0002](0002-rest-openapi.md) and [ADR0003](0003-game-logic-messages.md)
 for their respective interfaces. Keep read-only observations separate from
-commands. A viewer's timing cannot decide a traffic outcome.
+commands. A viewer's timing MUST NOT decide a traffic outcome.
 
 ## How to verify the separation
 

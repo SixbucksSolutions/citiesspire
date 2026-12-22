@@ -16,6 +16,7 @@ produced each result.
 
 This is the [approved design](adr/0004-plugin-determinism.md) for the
 future loader and SDK. Today's examples run trusted code directly.
+For keyword meanings, see [Requirement levels](adr/2119-requirement-levels.md).
 
 ### What players see
 
@@ -28,9 +29,11 @@ Under **Advanced Settings → Danger Zone**, show this switch.
 > Your saves and planning results will identify the risk.
 
 Show verified, unknown and known nondeterministic plugins separately.
-On **every load with an unknown or nondeterministic plugin**, present a
-prominent blocking dialog before the plugin can run. Use a clear
-heading and text that work without color. Never bury it in a log or toast.
+Before an unknown or nondeterministic plugin can run, the official engine
+MUST require Danger Zone to be enabled and fresh approval for each affected
+plugin and exact version on **every load**. Show a prominent blocking
+dialog with **Cancel** as the default. Use a clear heading and text that
+work without color. Never bury it in a log or toast.
 For example, a returning player with the same plugin sees this warning.
 
 > **Warning · You may be unable to reproduce this run**
@@ -47,8 +50,9 @@ For example, a returning player with the same plugin sees this warning.
 For an unknown plugin, say that its replay behavior has not been verified.
 Keep the distinction between missing evidence and a known failure visible.
 List each affected plugin separately. Closing the dialog cancels the load.
-Never offer **Remember my choice** or **Allow all**. Ask again next time,
-even for the same version. An update cannot inherit the previous badge.
+The dialog MUST NOT offer **Remember my choice** or **Allow all**. Ask
+again next time, even for the same version. An update cannot inherit the
+previous badge.
 
 For an affected run, keep **Replay at risk** visible during play. Selecting it lists affected
 plugins and explains how to return to a clean save. Show the warning on
@@ -67,8 +71,9 @@ seeds, scenarios and worker layouts. Self-declaration alone leaves the
 plugin unverified. An untested update starts as unknown.
 
 Use simulation time and [the simulation's only seed](adr/0011-stochastic-driver-replay.md).
-Name the decision, stable entity or event and draw purpose. Never ask
-the user for a separate plugin seed. Seed use alone earns no replay badge.
+Name the decision, stable entity or event and draw purpose. A plugin
+MUST NOT request, accept or generate a separate seed. Seed use alone
+earns no replay badge.
 Capture changing external observations as versioned, tick-stamped inputs
 and replay those inputs. For example, a recorded weather series lets
 students rerun the same storm. A fresh query to a live station does not.
@@ -97,7 +102,7 @@ binding from scratch.
 
 | What an author wants to do | What the engine promises |
 | --- | --- |
-| Observe a route decision | Publish a read-only event with the turn, vehicle ID, choice and reason. Attaching an observer cannot change committed turns. |
+| Observe a route decision | Publish a read-only event with the turn, vehicle ID, choice and reason. Attaching an observer MUST NOT change committed turns. |
 | Replace a detour rule | Supply the same observations as the built-in rule, validate the response and apply it at a defined point in the turn. |
 | Replace a stateful model | Describe its inputs, outputs, update cadence and versioned state so a saved experiment can resume reproducibly. |
 
@@ -125,9 +130,9 @@ one set of JSON Schema payload definitions.
 The architectural precedent is [MAK Technologies' VR-Link](https://www.mak.com/mak-one/tools/vr-link).
 MAK exposes a common simulation interface across DIS and HLA. Our portability
 test is to move an unchanged detour rule and event observer between all three
-plugins. The driver must receive the same inputs and the engine must commit
+plugins. The driver MUST receive the same inputs and the engine MUST commit
 the same bytes. Protocols can have different delivery guarantees. A plugin
-that cannot satisfy the required semantics must refuse that operation.
+that cannot satisfy the required semantics MUST refuse that operation.
 DIS and HLA support are outside the current plan.
 
 | Integration target | Status |
@@ -161,9 +166,9 @@ For a queue experiment, send a batch of observations with a run reference,
 turn, decision IDs and model version. Match replies to the pending requests
 and commit in simulation order. Test reversed delivery, duplicate replies,
 stale results after a restart and missing responses. A slow consumer may
-hold up a required decision. Wall-clock delays must never silently select a
-different route. Gate each 1.0 plugin on the same replay, restart,
-failure and observer-isolation tests. Compare committed bytes directly.
+hold up a required decision. The engine MUST NOT silently select a different
+route because of a wall-clock delay. Gate each 1.0 plugin on the same replay,
+restart, failure and observer-isolation tests. Compare committed bytes directly.
 Transport envelopes and performance measurements may differ.
 
 ## Replace the detour rule

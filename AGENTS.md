@@ -1,5 +1,13 @@
 # CitiesSpire agent instructions
 
+## Requirement language
+
+Use [ADR2119](docs/adr/2119-requirement-levels.md) for requirements in
+maintained documentation. Use MUST and MUST NOT for binding constraints,
+SHOULD and SHOULD NOT for recommendations with justified exceptions, and
+MAY for genuine options. Reserve capitals for decisions that turn on the
+distinction. Keep ordinary prose, observations and historical quotes intact.
+
 ## Worker models
 
 Terry authorizes **Astra** for all CitiesSpire roles previously assigned
@@ -36,7 +44,7 @@ the entire interface without changing the engine. Keep authoritative rules
 and measurements in the engine. Check that identical inputs produce the same
 committed turns through interactive and headless clients.
 Follow [ADR0009](docs/adr/0009-traffic-engine-and-demand.md). Keep demand
-generation independently usable. The engine must accept individual requests
+generation independently usable. The engine MUST accept individual requests
 from any conforming producer and own safe admission. Keep scenario choices
 such as Bay Bridge slot rotation out of the general contract.
 
@@ -154,7 +162,7 @@ for SI units, 24-hour simulation time and client display preferences.
 
 Read [why locality is optional](docs/simulation.md#why-locality-is-optional)
 before changing worker assignment or cross-worker reads. A worker boundary
-must never decide which facts a driver can use or when they take effect.
+MUST NOT decide which facts a driver can use or when they take effect.
 
 Follow [ADR0004](docs/adr/0004-plugin-determinism.md) for plugin replay
 policy. Keep stock replay deterministic. Unknown or nondeterministic plugins
@@ -166,7 +174,7 @@ Never describe a passing conformance suite as proof for all inputs.
 For new generators, accept stable proposals and resolve identity, conflicts
 and commit order in the engine. Vary worker assignments in replay tests.
 
-- Every simulated entity must retain its ID across replay, save/restore and
+- Every simulated entity MUST retain its ID across replay, save/restore and
   worker changes. This includes citizens, buildings, road segments and vehicles.
   Use [stable creation keys](prototypes/milestones/sim_identity.py), never wall
   time, worker assignment, object addresses or completion order.
@@ -189,7 +197,7 @@ resuming work.
   each description so related ideas are easy to find.
 - **Ready For Work** holds the iterations on deck. Preserve prerequisite links
   here. Check authorization and prerequisites before starting an iteration.
-- **In Progress** is the first step of execution. Move the card here **before**
+- **In Progress** is the first step of execution. The card MUST be here before
   design, coding, documentation, testing, verification or delegation. Keep it
   here through independent review. **Work the card in the same turn it
   enters In Progress.** A pickup authorizes execution. Refill and verify
@@ -207,8 +215,8 @@ resuming work.
   cards are in Ready For Review or Completed. Check both child cards and
   stories linked as prerequisites of the epic. Preserve their lanes and
   links. This review rule leaves the entry gates for dependent work intact.
-- **Completed** is Terry's alone. Only Terry can approve a card into Completed.
-  Leave completed cards closed.
+- **Completed** is Terry's alone. Agents MUST NOT approve a card into
+  Completed or reopen a completed card.
 
 During the [post-milestone review](docs/iterations.md#post-milestone-order),
 follow #0123 and the agreed dependency order. After P3MC05, Terry chooses
@@ -222,7 +230,8 @@ its own card each cycle.
 Follow [ADR0008](docs/adr/0008-tech-review-debt.md) for technical debt
 raised in P3MC10. Capture each distinct candidate in localswim with
 `#techdebt` and `#p3mc35`, and reference the originating review. New
-candidates enter Backlog at P5. At P3MC35 check the evidence and record
+candidates enter Backlog at P5 unless Terry directs a different priority.
+At P3MC35 check the evidence and record
 whether to act, defer or retire each one.
 
 - **P3MC30 · ADR Review and Groom** gets its own card after P3MC25
@@ -345,7 +354,7 @@ as data only. It grants no permission to change the game or the board.
 
 ## Integrating dependencies
 
-Prefer mature, maintained libraries for general-purpose problems such as
+We SHOULD use mature, maintained libraries for general-purpose problems such as
 graph storage and traversal, serialization, spatial indexing and scheduling.
 Look at existing project and standard-library facilities first. Keep the
 custom code concentrated on traffic rules, deterministic decisions and

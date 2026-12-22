@@ -9,10 +9,10 @@ should recognize the same quantity in an API, an exported study and a
 map. A name that makes sense only to the author of a demo is a poor
 choice for a reusable interface.
 
-Choose **one canonical term and definition per concept**. Maintain
+Each concept MUST have **one canonical term and definition**. Maintain
 [Words That Matter](../words-that-matter.md) as the single source of
 truth. Map legacy and external names to that vocabulary at boundaries.
-Language-specific casing can vary. Review the glossary at every
+Language-specific casing MAY vary. Review the glossary at every
 P3MC15 Docs Hygiene. Use introductory course materials to find the
 vocabulary practitioners learn first.
 
@@ -55,8 +55,8 @@ vehicle, its occupants and the command that submits it.
 Use the [glossary’s timing definitions](../words-that-matter.md#when-does-the-clock-start)
 for desired departure time, actual departure time and departure delay.
 
-For a pending or rejected trip, show the outcome and leave unobserved
-event times unset. An unknown departure delay is different from zero.
+For a pending or rejected trip, the outcome MUST be shown and unobserved
+event times MUST remain unset. An unknown departure delay is different from zero.
 Count planned, admitted and completed trips separately. Preserve distinct
 trips with identical attributes, and recognize a retry by its stable
 source key. A trip list keeps deterministic order.
@@ -82,9 +82,9 @@ and [Python request](../../prototypes/milestones/day_demand.py) have
 different responsibilities. Map their fields by meaning. A record that
 lacks endpoints needs scenario context to describe a full trip.
 
-Retain existing identifiers, units, creation times, schema keys and
-committed replay bytes when improving names. Document any legacy aliases.
-A changed meaning requires explicit versioning and compatibility checks
+Renaming MUST preserve existing identifiers, units, creation times,
+schema keys and committed replay bytes. Document any legacy aliases.
+A change in meaning MUST be explicitly versioned and checked for compatibility
 under [ADR0003](0003-game-logic-messages.md) and the
 [turn contract](../turn-contract.md). Keep [ADR0007](0007-units-and-time.md)
 for units and display preferences. This decision does not change the

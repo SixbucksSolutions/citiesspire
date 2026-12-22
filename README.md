@@ -14,13 +14,16 @@ require field data, calibration and independent validation.
 **[Traffic flow theory and MIT lecture notes](docs/traffic-references.md)**
 — Explore why one car brakes, how queues form and how routes are chosen.
 Or open the [MIT Transportation Flow Systems course](https://ocw.mit.edu/courses/1-225j-transportation-flow-systems-fall-2002/pages/lecture-notes/) directly.
-See [Words That Matter](docs/words-that-matter.md) for our terminology.
+See [Words That Matter](docs/words-that-matter.md) for terminology and
+[ADR2119](docs/adr/2119-requirement-levels.md) for requirement levels.
+In these docs, MUST is binding, SHOULD allows a justified exception
+and MAY gives a choice. We reserve capitals for those meanings.
 
 **[Driver behavior catalog](docs/driver-behavior.md)** — Inspect the
 rule behind a maneuver, compare it with published alternatives and see
 what remains unverified. Our [replay requirement](docs/adr/0011-stochastic-driver-replay.md)
-for stochastic drivers is simple. One simulation has exactly one seed.
-An extra decision by one driver must not reroll another driver’s traits.
+for stochastic drivers is simple. A simulation MUST have exactly one seed.
+An extra decision by one driver MUST NOT reroll another driver’s traits.
 
 [Day lab](docs/full-day.md) runs a synthetic Bay Bridge workday at
 [MaxF](docs/simulation.md#maxf), our term for maximum simulation fidelity.
