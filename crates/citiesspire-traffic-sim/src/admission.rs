@@ -170,8 +170,8 @@ struct Plan {
 struct Record {
     source: u32,
     key: Arc<str>,
-    /// The first version delivered. A conflict has no canonical plan, so read
-    /// this through [`AdmissionBatch::plan`].
+    /// The first version delivered. A conflict has no canonical plan, so use
+    /// [`AdmissionBatch::plan`] wherever a trip may be in conflict.
     plan: Plan,
     /// The movement this was submitted before.
     submitted: u32,
@@ -243,7 +243,7 @@ pub(crate) struct Ready {
 /// The trips of a run and who uses them. Only the engine changes this state. A
 /// source key identifies a single trip for the lifetime of this value.
 ///
-/// Inside, a trip goes by its position in `records`: the third trip delivered is
+/// Inside, a trip goes by its position in `records`: the third new key is
 /// 2 everywhere, for good. `index` finds the position of a key, and `key` goes
 /// back. Delivery order has no meaning, so a position MUST NOT decide which trip
 /// goes first. Sort by `key`.
@@ -839,6 +839,24 @@ mod tests {
         batch.advance(&BTreeSet::new())?;
         let status = batch.outcomes().next().map(|o| o.status);
         assert_eq!(status, Some(Status::Rejected("invalid_vehicle")));
+        Ok(())
+    }
+
+    #[test]
+    fn only_registered_vehicles_and_travelers_can_take_a_trip() -> Result<(), String> {
+        const VAN: &str = "vehicle_20231002-c045-4884-9712-81933fe47943";
+        const STRANGER: &str = "citizen_b60dbac4-d4c8-4a60-9bd4-91881614bb55";
+        let mut two = scenario()?;
+        two.vehicles.insert(VAN.parse()?, "truck".into());
+        let mut van = truck(trip("a", "1", "oak", 0));
+        van.trip.vehicle_id = Some(VAN.parse()?);
+        let mut stranger = trip("a", "2", "oak", 0);
+        stranger.trip.traveler_ids = vec![STRANGER.parse()?];
+        let mut batch = AdmissionBatch::new(two, [van, stranger])?;
+        batch.advance(&BTreeSet::new())?;
+        let status: Vec<_> = batch.outcomes().map(|o| o.status).collect();
+        let expected = [Status::Admitted(0), Status::Rejected("invalid_traveler")];
+        assert_eq!(status, expected);
         Ok(())
     }
 
