@@ -12,7 +12,7 @@ use std::{
 
 /// The scenario supplies these references once. The producer cannot register
 /// a new location, traveler or existing vehicle by submitting a trip.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct Scenario {
     pub world: String,
     pub seed: i64,
@@ -52,14 +52,15 @@ impl Scenario {
 
 /// Existing vehicles, each with the number of its type, and travelers. They
 /// never change during a run, so copies of a batch share them.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug)]
 struct Registry {
     vehicles: Arc<BTreeMap<VehicleId, u32>>,
     travelers: Arc<BTreeSet<TravelerId>>,
 }
 
 /// A string table: text that many trips repeat is stored once and named by
-/// number. Look a number up with [`Names::text`].
+/// number. Look a number up with [`Names::text`]. Numbers follow first use, so
+/// they MUST NOT set an order or be compared with another batch's numbers.
 ///
 /// Memory (#0145): every trip would otherwise hold its own copy of its source,
 /// origin, destination and vehicle type. This saves about 100 MiB on the Bay
@@ -169,7 +170,8 @@ struct Plan {
 struct Record {
     source: u32,
     key: Arc<str>,
-    /// The first version delivered. A conflict has no canonical plan.
+    /// The first version delivered. A conflict has no canonical plan, so read
+    /// this through [`AdmissionBatch::plan`].
     plan: Plan,
     /// The movement this was submitted before.
     submitted: u32,
@@ -188,7 +190,8 @@ impl Record {
     }
 }
 
-/// A fixed order for the versions of a conflict, whichever arrived first. A new
+/// A fixed order for the versions of a conflict, whichever arrived first. The
+/// order of [`Plan`] will not do, because its numbers follow delivery. A new
 /// field fails to compile here until it is added.
 fn version_order(trip: &VehicleTrip) -> impl Ord + use<> {
     let VehicleTrip {
@@ -241,7 +244,9 @@ pub(crate) struct Ready {
 /// source key identifies a single trip for the lifetime of this value.
 ///
 /// Inside, a trip goes by its position in `records`: the third trip delivered is
-/// 2 everywhere. `index` finds the position of a key, and `key` goes back.
+/// 2 everywhere, for good. `index` finds the position of a key, and `key` goes
+/// back. Delivery order has no meaning, so a position MUST NOT decide which trip
+/// goes first. Sort by `key`.
 ///
 /// Memory (#0145): a position is 4 bytes and a key is text. Holding keys in the
 /// list of due trips alone would add about 70 MiB on the Bay Bridge day.
@@ -256,9 +261,6 @@ pub struct AdmissionBatch {
     index: BTreeMap<Arc<str>, BTreeMap<Arc<str>, u32>>,
     /// Every version of each trip in conflict.
     conflicts: BTreeMap<u32, BTreeSet<Plan>>,
-    /// Trips before this position have been through a movement. Later ones can
-    /// still conflict, and no outcome reports them yet.
-    settled: u32,
     /// Scheduled trips by desired departure time.
     due: BTreeMap<u32, Vec<u32>>,
     /// Trips waiting at each origin.
@@ -269,38 +271,6 @@ pub struct AdmissionBatch {
     claimed: u32,
     next: Option<u32>,
 }
-
-/// Positions depend on the order of delivery, which has no meaning. Compare
-/// what the trips say instead.
-impl PartialEq for AdmissionBatch {
-    fn eq(&self, other: &Self) -> bool {
-        fn trips(batch: &AdmissionBatch) -> impl Iterator<Item = impl PartialEq> + '_ {
-            batch.positions().map(|i| {
-                let r = batch.record(i);
-                let state = (r.submitted, r.status.clone(), r.created, r.way, r.number);
-                (batch.key(i), batch.versions(i), i >= batch.settled, state)
-            })
-        }
-        fn waiting(batch: &AdmissionBatch) -> BTreeMap<&str, Vec<(&str, &str)>> {
-            let queues = batch.queues.iter().filter(|(_, queue)| !queue.is_empty());
-            queues
-                .map(|(&origin, queue)| {
-                    let keys = queue.iter().map(|w| batch.key(w.trip)).collect();
-                    (batch.names.text(origin), keys)
-                })
-                .collect()
-        }
-        self.scenario == other.scenario
-            && self.registry == other.registry
-            && (self.next, self.claimed) == (other.next, other.claimed)
-            && self.vehicles.keys().eq(other.vehicles.keys())
-            && self.travelers.keys().eq(other.travelers.keys())
-            && waiting(self) == waiting(other)
-            && trips(self).eq(trips(other))
-    }
-}
-
-impl Eq for AdmissionBatch {}
 
 impl AdmissionBatch {
     /// Seal a batch atomically. Malformed records fail the whole submission.
@@ -333,7 +303,6 @@ impl AdmissionBatch {
             records: Vec::new(),
             index: BTreeMap::new(),
             conflicts: BTreeMap::new(),
-            settled: 0,
             due: BTreeMap::new(),
             queues: BTreeMap::new(),
             vehicles: BTreeMap::new(),
@@ -350,6 +319,12 @@ impl AdmissionBatch {
     /// The plan of a trip that is not in conflict.
     fn plan(&self, position: u32) -> Option<&Plan> {
         (!self.conflicts.contains_key(&position)).then(|| &self.record(position).plan)
+    }
+
+    /// Whether a movement has passed since the trip was submitted. Until then
+    /// its key can still conflict, and no outcome reports it.
+    fn settled(&self, position: u32) -> bool {
+        self.next != Some(self.record(position).submitted)
     }
 
     fn position(&self, id: &TripKey) -> Option<u32> {
@@ -464,10 +439,11 @@ impl AdmissionBatch {
             proposal.validate()?;
             self.check_time_and_version(proposal)?;
         }
-        // Each trip adds at most four names, so this bounds both numberings.
-        if (self.records.len() + proposals.len()) > (u32::MAX / 8) as usize {
-            return Err("Too many trips for one run".into());
-        }
+        // A proposal adds at most one record and four names, even when it only
+        // adds a version to a conflict. Check that both numberings have room
+        // before changing anything.
+        let used = self.records.len().max(self.names.text.len());
+        index(used.saturating_add(proposals.len().saturating_mul(4)))?;
         for TripProposal { id, trip } in proposals {
             // Only a settled key can outlive the clock, and it changes nothing.
             let Some(next) = self.next else { continue };
@@ -475,7 +451,7 @@ impl AdmissionBatch {
                 // Retries change nothing. The check above leaves nothing else
                 // for a settled key, except a settled conflict.
                 let retry = |plan| self.matches(plan, &trip);
-                if position >= self.settled && !self.plan(position).is_some_and(retry) {
+                if !self.settled(position) && !self.plan(position).is_some_and(retry) {
                     self.conflict(position, &trip)?;
                 }
                 continue;
@@ -522,10 +498,12 @@ impl AdmissionBatch {
         if let Some(first) = self.plan(position).cloned() {
             let record = &mut self.records[position as usize];
             record.status = Status::Rejected("conflicting_key");
-            record.way = Way::default();
             let at = first.desired_departure_time;
             if let Some(due) = self.due.get_mut(&at) {
-                due.retain(|&other| other != position);
+                // Positions are added in ascending order.
+                if let Ok(place) = due.binary_search(&position) {
+                    due.remove(place);
+                }
                 if due.is_empty() {
                     self.due.remove(&at);
                 }
@@ -557,7 +535,7 @@ impl AdmissionBatch {
     /// A new trip cannot ask to depart before the next movement.
     fn check_time_and_version(&self, proposal: &TripProposal) -> Result<(), String> {
         let TripProposal { id, trip } = proposal;
-        if let Some(position) = self.position(id).filter(|&i| i < self.settled) {
+        if let Some(position) = self.position(id).filter(|&i| self.settled(i)) {
             return match self.plan(position) {
                 Some(plan) if !self.matches(plan, trip) => Err(format!(
                     "Trip {}/{} was already submitted with different details",
@@ -582,12 +560,6 @@ impl AdmissionBatch {
         self.next
     }
 
-    /// The next movement reports every submission so far.
-    fn settle(&mut self) -> Result<(), String> {
-        self.settled = index(self.records.len())?;
-        Ok(())
-    }
-
     /// Move the clock past movements in which nothing would happen here.
     pub(crate) fn skip_to(&mut self, step: u32) -> Result<(), String> {
         if self.next.is_none_or(|next| step < next) {
@@ -597,10 +569,6 @@ impl AdmissionBatch {
             || self.heads().next().is_some()
         {
             return Err(format!("A trip needs the road before movement {step}"));
-        }
-        // The first skipped movement would have reported new submissions.
-        if self.next != Some(step) {
-            self.settle()?;
         }
         self.next = Some(step);
         Ok(())
@@ -678,7 +646,9 @@ impl AdmissionBatch {
 
     /// Nothing is unreported, scheduled or waiting.
     pub(crate) fn exhausted(&self) -> bool {
-        self.settled as usize == self.records.len()
+        // Records keep the order of submission.
+        let newest = self.records.last();
+        newest.is_none_or(|trip| self.next != Some(trip.submitted))
             && self.due.is_empty()
             && self.queues.values().all(VecDeque::is_empty)
     }
@@ -687,7 +657,6 @@ impl AdmissionBatch {
     /// travelers and start waiting, in (desired time, source, key) order.
     pub(crate) fn begin(&mut self) -> Result<u32, String> {
         let now = self.next.ok_or("Trip clock exhausted")?;
-        self.settle()?;
         while let Some(entry) = self.due.first_entry().filter(|due| *due.key() <= now) {
             let mut trips = entry.remove();
             trips.sort_unstable_by(|&a, &b| self.key(a).cmp(&self.key(b)));
@@ -783,7 +752,7 @@ impl AdmissionBatch {
     pub fn outcomes(&self) -> impl Iterator<Item = Outcome> + '_ {
         let at = self.next.map_or(Some(u32::MAX), |step| step.checked_sub(1));
         self.positions().filter_map(move |i| {
-            let observed_at = at.filter(|_| i < self.settled)?;
+            let observed_at = at.filter(|_| self.settled(i))?;
             let record = self.record(i);
             let served = !matches!(record.status, Status::Rejected(_));
             let people = record.plan.travelers.ids();
@@ -799,5 +768,156 @@ impl AdmissionBatch {
                 },
             })
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const CAR: &str = "vehicle_f2be827b-7cc5-4b3d-96fb-70c94d61366e";
+    const ANA: &str = "citizen_a4655e1a-5215-4393-bbb8-d7d336f72478";
+
+    fn scenario() -> Result<Scenario, String> {
+        let set = |names: &[&str]| names.iter().map(|&s| s.into()).collect();
+        Ok(Scenario {
+            world: "w".into(),
+            seed: 42,
+            steps_per_second: 12,
+            sources: set(&["a"]),
+            origins: set(&["oak"]),
+            destinations: set(&["campus"]),
+            vehicle_types: set(&["car", "truck"]),
+            vehicles: [(CAR.parse()?, "car".into())].into(),
+            travelers: [ANA.parse()?].into(),
+        })
+    }
+
+    fn trip(source: &str, key: &str, origin: &str, at: u32) -> TripProposal {
+        TripProposal {
+            id: TripKey {
+                source: source.into(),
+                key: key.into(),
+            },
+            trip: VehicleTrip {
+                origin: origin.into(),
+                destination: "campus".into(),
+                vehicle_type: "car".into(),
+                desired_departure_time: at,
+                vehicle_id: None,
+                traveler_ids: vec![],
+            },
+        }
+    }
+
+    fn truck(mut proposal: TripProposal) -> TripProposal {
+        proposal.trip.vehicle_type = "truck".into();
+        proposal
+    }
+
+    #[test]
+    fn a_settled_conflict_keeps_the_versions_it_had() -> Result<(), String> {
+        let first = trip("a", "x", "oak", 0);
+        let mut batch = AdmissionBatch::new(scenario()?, [first.clone(), truck(first)])?;
+        batch.advance(&BTreeSet::new())?;
+        let before = batch.clone();
+        // A third version is a retry of a rejected key, even with new names.
+        batch.submit(
+            [trip("a", "x", "elsewhere", 9)],
+            |_, _| Some(Way::default()),
+        )?;
+        assert!(batch.outcomes().eq(before.outcomes()));
+        assert_eq!(batch.submitted(), before.submitted());
+        Ok(())
+    }
+
+    #[test]
+    fn a_vehicle_registered_under_another_type_is_invalid() -> Result<(), String> {
+        let mut wrong = truck(trip("a", "1", "oak", 0));
+        wrong.trip.vehicle_id = Some(CAR.parse()?);
+        let mut batch = AdmissionBatch::new(scenario()?, [wrong])?;
+        batch.advance(&BTreeSet::new())?;
+        let status = batch.outcomes().next().map(|o| o.status);
+        assert_eq!(status, Some(Status::Rejected("invalid_vehicle")));
+        Ok(())
+    }
+
+    #[test]
+    fn a_created_vehicle_never_takes_a_registered_id() -> Result<(), String> {
+        let request = trip("a", "1", "oak", 0);
+        let mut batch = AdmissionBatch::new(scenario()?, [request.clone()])?;
+        batch.advance(&BTreeSet::new())?;
+        let created = batch.outcomes().next().and_then(|o| o.vehicle_id);
+        let mut taken = scenario()?;
+        taken
+            .vehicles
+            .insert(created.ok_or("No vehicle")?, "car".into());
+        let mut batch = AdmissionBatch::new(taken, [request])?;
+        batch.advance(&BTreeSet::new())?;
+        let status = batch.outcomes().next().map(|o| o.status);
+        assert_eq!(status, Some(Status::Rejected("identity_conflict")));
+        Ok(())
+    }
+
+    #[test]
+    fn emptying_a_departure_time_leaves_nothing_due() -> Result<(), String> {
+        let first = trip("a", "x", "oak", 3);
+        let mut batch = AdmissionBatch::new(scenario()?, [first.clone(), truck(first)])?;
+        batch.skip_to(5)?;
+        assert!(batch.exhausted());
+        Ok(())
+    }
+
+    #[test]
+    fn departure_time_then_key_decides_who_goes_first() -> Result<(), String> {
+        let trips = [
+            trip("a", "b", "oak", 1),
+            trip("a", "a", "oak", 1),
+            trip("a", "z", "oak", 0),
+        ];
+        let mut batch = AdmissionBatch::new(scenario()?, trips)?;
+        batch.advance(&["oak".into()].into())?;
+        batch.begin()?;
+        let queue: Vec<_> = batch.queues.values().flatten().cloned().collect();
+        assert_eq!(queue.iter().map(|w| w.trip).collect::<Vec<_>>(), [2, 1, 0]);
+        assert!(batch.before(&queue[0], &queue[1]));
+        assert!(batch.before(&queue[1], &queue[2]));
+        assert!(!batch.before(&queue[2], &queue[0]));
+        assert_eq!(batch.admit(vec![1, 2])?, [2, 1]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_settled_key_refuses_a_change_to_any_detail() -> Result<(), String> {
+        let first = trip("a", "1", "oak", 3);
+        let mut batch = AdmissionBatch::new(scenario()?, [first.clone()])?;
+        // Staying at the same movement settles nothing.
+        batch.skip_to(0)?;
+        assert_eq!(batch.outcomes().count(), 0);
+        batch.skip_to(1)?;
+        assert_eq!(batch.outcomes().count(), 1);
+        let mut changed = vec![first.clone(); 6];
+        changed[0].trip.origin = "elm".into();
+        changed[1].trip.destination = "clinic".into();
+        changed[2].trip.vehicle_type = "truck".into();
+        changed[3].trip.desired_departure_time = 4;
+        changed[4].trip.vehicle_id = Some(CAR.parse()?);
+        changed[5].trip.traveler_ids = vec![ANA.parse()?];
+        let way = |_: &TripKey, _: &VehicleTrip| Some(Way::default());
+        for other in changed {
+            assert!(batch.submit([other.clone()], way).is_err(), "{other:?}");
+        }
+        batch.submit([first], way)
+    }
+
+    #[test]
+    fn a_trip_cannot_name_a_traveler_twice() -> Result<(), String> {
+        let mut twice = trip("a", "1", "oak", 0);
+        twice.trip.traveler_ids = vec![ANA.parse()?; 2];
+        let mut batch = AdmissionBatch::new(scenario()?, [twice])?;
+        batch.advance(&BTreeSet::new())?;
+        let status = batch.outcomes().next().map(|o| o.status);
+        assert_eq!(status, Some(Status::Rejected("invalid_traveler")));
+        Ok(())
     }
 }

@@ -58,13 +58,20 @@ impl TripProposal {
                     .ok_or("Expected unsigned 32-bit integer desired_departure_time")?,
                 vehicle_id: match &trip["vehicle_id"] {
                     Value::Null => None,
-                    id => Some(text(id, "vehicle_id")?.parse()?),
+                    id => Some(
+                        text(id, "vehicle_id")?
+                            .parse()
+                            .map_err(|_| "Invalid vehicle_id")?,
+                    ),
                 },
                 traveler_ids: trip["traveler_ids"]
                     .as_array()
                     .ok_or("Expected traveler_ids array")?
                     .iter()
-                    .map(|id| text(id, "traveler_ids")?.parse())
+                    .map(|id| {
+                        let id = text(id, "traveler_ids")?.parse();
+                        id.map_err(|why: String| format!("{why} in traveler_ids"))
+                    })
                     .collect::<Result<_, _>>()?,
             },
         };

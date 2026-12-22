@@ -13,7 +13,7 @@ use std::{fmt, str::FromStr};
 use uuid::{Uuid, Variant, Version};
 
 macro_rules! identity {
-    ($(#[$doc:meta])* $name:ident, $prefix:literal) => {
+    ($(#[$doc:meta])* $name:ident, $kind:literal) => {
         $(#[$doc])*
         #[derive(Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
         pub struct $name(Uuid);
@@ -26,7 +26,7 @@ macro_rules! identity {
                 {
                     Ok(Self(id))
                 } else {
-                    Err(format!("Invalid {}ID {id}", $prefix))
+                    Err(concat!("Invalid ", $kind, " ID").into())
                 }
             }
         }
@@ -36,17 +36,17 @@ macro_rules! identity {
 
             /// Only the canonical text is accepted, so equal IDs have equal text.
             fn from_str(text: &str) -> Result<Self, String> {
-                text.strip_prefix($prefix)
+                text.strip_prefix(concat!($kind, "_"))
                     .and_then(|suffix| Uuid::try_parse(suffix).ok())
                     .and_then(|id| Self::from_uuid(id).ok())
                     .filter(|id| id.to_string() == text)
-                    .ok_or_else(|| format!("Invalid {}ID {text:?}", $prefix))
+                    .ok_or_else(|| concat!("Invalid ", $kind, " ID").into())
             }
         }
 
         impl fmt::Display for $name {
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                write!(f, concat!($prefix, "{}"), self.0)
+                write!(f, concat!($kind, "_{}"), self.0)
             }
         }
 
@@ -69,7 +69,7 @@ macro_rules! identity {
                     type Value = $name;
 
                     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                        f.write_str(concat!("text starting ", $prefix))
+                        f.write_str(concat!("text starting ", $kind, "_"))
                     }
 
                     fn visit_str<E: Error>(self, text: &str) -> Result<$name, E> {
@@ -85,10 +85,10 @@ macro_rules! identity {
 identity!(
     /// A vehicle, such as `vehicle_f2be827b-7cc5-4b3d-96fb-70c94d61366e`.
     VehicleId,
-    "vehicle_"
+    "vehicle"
 );
 identity!(
     /// A person who travels, such as `citizen_a4655e1a-5215-4393-bbb8-d7d336f72478`.
     TravelerId,
-    "citizen_"
+    "citizen"
 );
