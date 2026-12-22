@@ -12,7 +12,7 @@ from collections import deque
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
-from day_demand import Request
+from day_demand import DemandSample
 from street_catalog import Part
 
 FEED_SECONDS = 180
@@ -24,7 +24,7 @@ _CLOCK = 1950  # Exact service times for 10800, 12000, 6500, 7500 and 1800 vph.
 
 @dataclass(frozen=True, slots=True)
 class Journey:
-    request: Request
+    request: DemandSample
     lane: int
     admitted: int
     entered: int
@@ -69,7 +69,7 @@ def _second(clock: int) -> int:
 
 
 def simulate(
-    requests: Sequence[Request], direction: str, lanes: int
+    requests: Sequence[DemandSample], direction: str, lanes: int
 ) -> Iterator[Journey]:
     config = settings(direction, lanes)
     # Each bounded deque holds the release events for that reservoir. Once full,

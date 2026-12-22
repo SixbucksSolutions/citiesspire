@@ -79,10 +79,10 @@ can tell which one they have. The earlier record remains valid.
 
 ## Compatibility
 
-The prototype’s [Rust request](../../crates/traffic-case/src/workday.rs)
-and [Python request](../../prototypes/milestones/day_demand.py) have
-different responsibilities. Map their fields by meaning. A record that
-lacks endpoints needs scenario context to describe a full trip.
+The original Rust and Python `Request` records have different roles.
+Their [compatibility aliases](../independent-traffic.md#bridge-compatibility-and-migration)
+now refer to a Rust `DemandEvent` and a Python `DemandSample`.
+Both need scenario context to describe a full trip.
 
 Renaming MUST preserve existing identifiers, units, creation times,
 schema keys and committed replay bytes. Document any legacy aliases.

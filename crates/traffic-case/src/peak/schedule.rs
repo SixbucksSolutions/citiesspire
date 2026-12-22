@@ -3,7 +3,7 @@ use super::{
     Counts, START, STEPS,
     motion::{Pose, Road},
 };
-use crate::workday::Request;
+use crate::workday::DemandEvent;
 use serde_json::{Value, json};
 use std::{sync::mpsc::sync_channel, thread, time::Instant};
 
@@ -78,17 +78,14 @@ impl Cost {
 }
 
 /// Alternate which schedule runs first. Only one is timed at a time.
-/// The same immutable requests feed completely independent motion states.
+/// The same immutable demand feed completely independent motion states.
 pub(super) fn compare(
-    requests: &[Vec<Request>; 2],
+    demand: &[Vec<DemandEvent>; 2],
     end: u32,
     mut observe: impl FnMut(u32, &[Batch; 2], &[Batch; 2]) -> Result<(), String>,
 ) -> Result<Value, String> {
     let roads = || -> Result<_, String> {
-        Ok([
-            Road::new(&requests[0], true)?,
-            Road::new(&requests[1], false)?,
-        ])
+        Ok([Road::new(&demand[0], true)?, Road::new(&demand[1], false)?])
     };
     paired(
         START..end,

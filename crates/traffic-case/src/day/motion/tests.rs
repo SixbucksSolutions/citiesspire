@@ -1,9 +1,9 @@
 use super::*;
 use crate::peak::motion::BRAKE;
 
-fn requests(west: bool, count: u32) -> Vec<Request> {
+fn demand_events(west: bool, count: u32) -> Vec<DemandEvent> {
     (0..count)
-        .map(|slot| Request {
+        .map(|slot| DemandEvent {
             slot,
             second: 0,
             direction: if west { "west" } else { "east" },
@@ -89,7 +89,7 @@ fn free_front_keeps_cruise_and_rear_clears_on_exact_step() -> Result<(), String>
         let path = &net.paths[net.route(0)];
         let distance: i32 = path.iter().map(|&link| net.links[link].length).sum();
         for truck in [false, true] {
-            let mut batch = requests(west, 1);
+            let mut batch = demand_events(west, 1);
             batch[0].truck = truck;
             let mut road = Road::new(&net, &batch, west)?;
             let speed = top_speed(truck);
@@ -136,7 +136,7 @@ fn congested_turns_protect_rears_and_drain_every_path() -> Result<(), String> {
         for link in &mut net.links {
             link.length = 45_000;
         }
-        let batch = requests(west, 350);
+        let batch = demand_events(west, 350);
         let mut road = Road::new(&net, &batch, west)?;
         let mut previous: Vec<Option<Pose>> = vec![None; batch.len()];
         let mut poses = Vec::new();
@@ -210,7 +210,7 @@ fn congested_turns_protect_rears_and_drain_every_path() -> Result<(), String> {
 #[test]
 fn rejects_bad_source_order_and_sections_too_short_to_brake() -> Result<(), String> {
     let mut net = Network::new(true)?;
-    let mut batch = requests(true, 2);
+    let mut batch = demand_events(true, 2);
     assert!(Road::new(&net, &batch, false).is_err());
     batch[0].second = 1;
     assert!(Road::new(&net, &batch, true).is_err());

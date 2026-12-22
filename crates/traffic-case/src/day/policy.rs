@@ -1,6 +1,6 @@
 //! Paired observations for #0119. The policy is an input to motion. The
 //! chosen camera, per-slot counters and output files never feed it back.
-use super::{Batch, Event, Network, Pose, Request, STEPS, motion::Policy};
+use super::{Batch, DemandEvent, Event, Network, Pose, STEPS, motion::Policy};
 use serde_core::{Serializer, ser::SerializeMap};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -63,22 +63,22 @@ impl Experiment {
         terminal: bool,
         batches: [&[Batch; 2]; 2],
         nets: &[Network; 2],
-        requests: &[Vec<Request>; 2],
+        demand: &[Vec<DemandEvent>; 2],
     ) -> Result<(), String> {
         for (run, pair) in self.runs.iter_mut().zip(batches) {
             let sub = tick % STEPS;
             for d in 0..2 {
                 let side = &mut run.sides[d];
                 if tick == 0 {
-                    side.trips.resize(requests[d].len(), Trip::default());
-                    side.motion.resize(requests[d].len(), Motion::default());
+                    side.trips.resize(demand[d].len(), Trip::default());
+                    side.motion.resize(demand[d].len(), Motion::default());
                 }
                 side.observe(tick, &pair[d], &nets[d], self.policy, d == 0)?;
             }
             if let Some(slot) = self.west_slot {
                 let trip = &run.sides[0].trips[slot as usize];
                 if trip.admit.is_some() && trip.exit.is_none() {
-                    run.camera.observe(tick, slot, &pair[0], &requests[0])?;
+                    run.camera.observe(tick, slot, &pair[0], &demand[0])?;
                 }
             }
             let elapsed = tick + 1;
@@ -95,11 +95,11 @@ impl Experiment {
         self,
         dir: &Path,
         nets: &[Network; 2],
-        requests: &[Vec<Request>; 2],
+        demand: &[Vec<DemandEvent>; 2],
     ) -> Result<Value, String> {
         let [one, two] = &self.runs;
-        let bytes = self.encode(one, nets, requests)?;
-        let other = self.encode(two, nets, requests)?;
+        let bytes = self.encode(one, nets, demand)?;
+        let other = self.encode(two, nets, demand)?;
         if bytes != other {
             store(&dir.join("one-policy-difference.json"), &bytes)?;
             store(&dir.join("two-policy-difference.json"), &other)?;
@@ -126,7 +126,7 @@ impl Experiment {
         &self,
         run: &Observation,
         nets: &[Network; 2],
-        requests: &[Vec<Request>; 2],
+        demand: &[Vec<DemandEvent>; 2],
     ) -> Result<Vec<u8>, String> {
         let elapsed = run.samples.last().ok_or("Missing terminal policy sample")?[0];
         let mut trips = [Vec::new(), Vec::new()];
@@ -134,7 +134,7 @@ impl Experiment {
             let side = &run.sides[d];
             let mut waiting = 0u64;
             let mut offmap = 0u64;
-            for ((trip, motion), r) in side.trips.iter().zip(&side.motion).zip(&requests[d]) {
+            for ((trip, motion), r) in side.trips.iter().zip(&side.motion).zip(&demand[d]) {
                 let departure = r.second as usize * STEPS;
                 let outside = trip.admit.unwrap_or(elapsed) - departure;
                 let wait = outside + motion.stopped as usize;
@@ -153,9 +153,7 @@ impl Experiment {
                     self.policy.allows(d == 0, r.slot),
                 ));
             }
-            if trips[d].len() != requests[d].len()
-                || waiting != side.waiting
-                || offmap != side.offmap
+            if trips[d].len() != demand[d].len() || waiting != side.waiting || offmap != side.offmap
             {
                 return Err("Policy waiting time or trip count did not reconcile".into());
             }
@@ -281,7 +279,7 @@ impl Camera {
         tick: usize,
         slot: u32,
         batch: &Batch,
-        requests: &[Request],
+        demand: &[DemandEvent],
     ) -> Result<(), String> {
         let sub = tick % STEPS;
         let poses = batch.poses(sub);
@@ -301,7 +299,7 @@ impl Camera {
                     .filter(|q| q.link == e.from && q.front > p.front)
                     .min_by_key(|q| q.front)
                     .ok_or("Missing passing leader")?;
-                if !requests[leader.slot as usize].truck {
+                if !demand[leader.slot as usize].truck {
                     return Err("Passing leader is not a truck".into());
                 }
                 self.passing = Some((leader.slot, e.from));

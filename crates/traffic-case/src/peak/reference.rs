@@ -2,7 +2,7 @@
 //! The point queues have assumed capacities and no individual car following.
 
 use super::Counts;
-use crate::workday::Request;
+use crate::workday::DemandEvent;
 
 // Exact ticks per second for all five service rates. Only observations round.
 const SECOND: u64 = 1_950;
@@ -25,7 +25,7 @@ struct Events {
 /// Start with empty roads. Sample i counts public event seconds strictly
 /// before start + i + 1. A transfer at the free-flow time adds no queue.
 pub(super) fn run(
-    requests: &[Request],
+    demand: &[DemandEvent],
     west: bool,
     start: u32,
     end: u32,
@@ -54,10 +54,10 @@ pub(super) fn run(
     let mut deck = [0; 900 * LANES];
     let mut exits = [0; 500];
     let mut previous = start;
-    for (i, r) in requests.iter().enumerate() {
+    for (i, r) in demand.iter().enumerate() {
         if r.direction != direction || !(previous..end).contains(&r.second) {
             return Err(format!(
-                "Invalid {direction} reference request at slot {}",
+                "Invalid {direction} reference demand event at slot {}",
                 r.slot
             ));
         }
@@ -129,8 +129,8 @@ mod tests {
 
     #[test]
     fn truck_holds_two_headways_and_public_events_round_up() -> Result<(), String> {
-        let requests: Vec<_> = (0..5)
-            .map(|slot| Request {
+        let demand: Vec<_> = (0..5)
+            .map(|slot| DemandEvent {
                 second: 100,
                 direction: "west",
                 slot,
@@ -139,7 +139,7 @@ mod tests {
                 driver: String::new(),
             })
             .collect();
-        let samples = run(&requests, true, 100, 884)?;
+        let samples = run(&demand, true, 100, 884)?;
         assert_eq!(samples.len(), 784);
         assert_eq!(fields(samples[0]), [5, 1, 4, 4, 0, 0]);
         assert_eq!(fields(samples[1]), [5, 3, 2, 2, 0, 0]);
@@ -182,13 +182,13 @@ mod tests {
             [119766308, 10495496, 2259, 2267, 109268553, 8],
             [59886377, 5247897, 0, 0, 54638480, 0],
         ];
-        for (is_west, mut requests, expected) in
+        for (is_west, mut demand, expected) in
             [(true, west, expected_west), (false, east, expected_east)]
         {
             for (quarters, oracle) in [4, 2, 1].into_iter().zip(expected) {
-                requests.retain(|r| r.slot % 4 < quarters);
+                demand.retain(|r| r.slot % 4 < quarters);
                 let mut totals = [0; 6];
-                for sample in run(&requests, is_west, 10_800, 36_000)? {
+                for sample in run(&demand, is_west, 10_800, 36_000)? {
                     for (sum, value) in totals.iter_mut().zip(fields(sample)) {
                         *sum += value;
                     }

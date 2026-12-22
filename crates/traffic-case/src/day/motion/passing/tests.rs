@@ -219,7 +219,7 @@ fn simultaneous_occupancy_braking_release_and_replay() -> Result<(), String> {
 #[ignore = "selection-only pilot over the westbound morning"]
 fn first_morning_opportunity() -> Result<(), String> {
     let net = Network::new(true)?;
-    let [west, _] = crate::day::demand(1)?;
+    let [west, _] = crate::day::demand(1, &crate::day::networks()?)?;
     let mut road = Road::new(&net, &west, true)?;
     road.set_policy(Policy::Mixed);
     let mut poses = Vec::new();

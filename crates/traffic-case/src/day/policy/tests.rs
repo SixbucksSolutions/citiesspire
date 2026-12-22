@@ -70,10 +70,10 @@ fn lane_event_alone_changes_turn_bytes_and_identifies_first_difference() -> Test
     Ok(())
 }
 
-fn requests() -> [Vec<Request>; 2] {
+fn demand_events() -> [Vec<DemandEvent>; 2] {
     [
         (0..2)
-            .map(|slot| Request {
+            .map(|slot| DemandEvent {
                 slot,
                 second: 0,
                 direction: "west",
@@ -140,7 +140,7 @@ fn matched_trip_measures_and_camera_reconcile_with_the_day() -> Test {
     let dir = std::env::temp_dir().join(format!("day-measures-{}", Uuid::now_v7()));
     fs::create_dir(&dir)?;
     let nets = [Network::new(true)?, Network::new(false)?];
-    let req = requests();
+    let req = demand_events();
     let net = &nets[0];
     let from = net.paths[net.route(1)][1];
     let to = net.paths[net.route(2)][1];
@@ -222,7 +222,7 @@ fn unfinished_trips_and_worker_sidecar_mismatch_are_retained() -> Test {
     let dir = std::env::temp_dir().join(format!("day-unfinished-{}", Uuid::now_v7()));
     fs::create_dir(&dir)?;
     let nets = [Network::new(true)?, Network::new(false)?];
-    let req = requests();
+    let req = demand_events();
     let mut batch = [Batch::default(), Batch::default()];
     batch[0].counts[0] = Counts {
         offmap: 2,

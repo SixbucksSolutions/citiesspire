@@ -8,7 +8,7 @@ use super::{
 pub(super) use crate::peak::motion::length;
 use crate::{
     peak::motion::{GAP, Meter, next_speed, safe_speed, stop_distance, top_speed},
-    workday::Request,
+    workday::DemandEvent,
 };
 use std::collections::VecDeque;
 
@@ -85,7 +85,7 @@ struct Lane {
 
 pub(super) struct Road<'a> {
     net: &'a Network,
-    requests: &'a [Request],
+    demand: &'a [DemandEvent],
     lanes: Vec<Lane>,
     requested: usize,
     arrived: usize,
@@ -101,17 +101,17 @@ pub(super) struct Road<'a> {
 impl<'a> Road<'a> {
     pub(super) fn new(
         net: &'a Network,
-        requests: &'a [Request],
+        demand: &'a [DemandEvent],
         west: bool,
     ) -> Result<Self, String> {
         let direction = if west { "west" } else { "east" };
-        if requests.iter().enumerate().any(|(i, r)| {
+        if demand.iter().enumerate().any(|(i, r)| {
             r.direction != direction
                 || usize::try_from(r.slot) != Ok(i)
-                || (i > 0 && requests[i - 1].second > r.second)
+                || (i > 0 && demand[i - 1].second > r.second)
         }) {
             return Err(format!(
-                "Invalid {direction} workday request order or direction"
+                "Invalid {direction} workday trip order or direction"
             ));
         }
         // One seam must suffice to hold both the longest tail and all
@@ -134,7 +134,7 @@ impl<'a> Road<'a> {
         }
         Ok(Self {
             net,
-            requests,
+            demand,
             lanes,
             requested: 0,
             arrived: 0,
@@ -158,7 +158,7 @@ impl<'a> Road<'a> {
             .enumerate()
             .filter_map(|(link, lane)| {
                 let &index = lane.pending.front()?;
-                let r = &self.requests[index];
+                let r = &self.demand[index];
                 let room = lane
                     .bodies
                     .back()
@@ -168,7 +168,7 @@ impl<'a> Road<'a> {
             })
             .min();
         if let Some((index, link, room)) = entry {
-            let r = &self.requests[index];
+            let r = &self.demand[index];
             self.entrance.serve(step, r.truck);
             let lane = &mut self.lanes[link];
             lane.pending.pop_front();
@@ -414,7 +414,7 @@ impl<'a> Road<'a> {
     ) -> Result<Counts, String> {
         let step = u64::from(second) * 12 + u64::from(substep);
         if substep == 0 {
-            while let Some(r) = self.requests.get(self.requested) {
+            while let Some(r) = self.demand.get(self.requested) {
                 if r.second > second {
                     break;
                 }
@@ -426,7 +426,7 @@ impl<'a> Road<'a> {
                 self.requested += 1;
             }
         }
-        // An off-map request stays visible even when it has no pose. On
+        // An off-map trip stays visible even when it has no pose. On
         // admission its first on-road decision replaces the wait row.
         self.decision = self
             .selected

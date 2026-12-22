@@ -7,7 +7,9 @@ use std::env;
 use std::ffi::OsStr;
 use std::fs::File;
 use std::io::{self, BufWriter, Read, Write};
+use std::path::Path;
 use std::process::ExitCode;
+use traffic_trip::TripProposal;
 use uuid::Uuid;
 
 mod commute;
@@ -17,7 +19,7 @@ mod restore;
 mod scaling;
 mod trace;
 
-const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case PLAN --stream 1|2\ntraffic-case PLAN --replay OTHER_PLAN NEW_DIRECTORY\ntraffic-case --full-day NEW_DIR\ntraffic-case --follow-day NEW_DIR WEST_SLOT EAST_SLOT\ntraffic-case --policy-day mandatory|all|mixed|toggle NEW_DIR [WEST_SLOT]\ntraffic-case --morning-peak NEW_DIR\ntraffic-case --commute-check NEW_DIR\ntraffic-case --commute-verify CASE_DIR NEW_RESULT_DIR\ntraffic-case --commute-run 1|2 NEW_JSONL [--save NEW_CHECKPOINT | --resume CHECKPOINT]\ntraffic-case --trace-check 1|2 NEW_DIR\ntraffic-case --trace-run sync|queued|sync_slow|slow|failed 1|2 NEW_JSONL\ntraffic-case --scale LINKS WORKERS\ntraffic-case --scale-check LINKS WORKERS EXISTING_DIR [--inject]\ntraffic-case --corridor open|held 1|2\ntraffic-case --save-corridor STEP NEW_FILE\ntraffic-case --resume-corridor FILE [--delay-gate]\ntraffic-case --compare-suffix REFERENCE CANDIDATE FIRST END NEW_DIR\ntraffic-case --restore-check NEW_DIR\ntraffic-case --workday 1|2 [--seed N]\ntraffic-case --handoff one|fixed|shifted [--seed N] [--audit NEW_FILE]\ntraffic-case --handoff-check NEW_DIRECTORY [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
+const HELP: &str = "traffic-case FILE [--check REFERENCE.json]\ntraffic-case FILE --queue [--drain] [--motion NEW.jsonl]\ntraffic-case FILE --merge\ntraffic-case FILE --spillback open|held\ntraffic-case FILE --diversion original|detour|isolated\ntraffic-case --passing|--weave [--seed N]\ntraffic-case PLAN --stream 1|2\ntraffic-case PLAN --replay OTHER_PLAN NEW_DIRECTORY\ntraffic-case --full-day NEW_DIR\ntraffic-case --full-day-plan FILE NEW_DIR\ntraffic-case --follow-day NEW_DIR WEST_SLOT EAST_SLOT\ntraffic-case --policy-day mandatory|all|mixed|toggle NEW_DIR [WEST_SLOT]\ntraffic-case --morning-peak NEW_DIR\ntraffic-case --commute-check NEW_DIR\ntraffic-case --commute-verify CASE_DIR NEW_RESULT_DIR\ntraffic-case --commute-run 1|2 NEW_JSONL [--save NEW_CHECKPOINT | --resume CHECKPOINT]\ntraffic-case --trace-check 1|2 NEW_DIR\ntraffic-case --trace-run sync|queued|sync_slow|slow|failed 1|2 NEW_JSONL\ntraffic-case --scale LINKS WORKERS\ntraffic-case --scale-check LINKS WORKERS EXISTING_DIR [--inject]\ntraffic-case --corridor open|held 1|2\ntraffic-case --save-corridor STEP NEW_FILE\ntraffic-case --resume-corridor FILE [--delay-gate]\ntraffic-case --compare-suffix REFERENCE CANDIDATE FIRST END NEW_DIR\ntraffic-case --restore-check NEW_DIR\ntraffic-case --workday 1|2 [--seed N]\ntraffic-case --trip-plan 1|2 [--seed N]\ntraffic-case --committed-trips 1|2 [--seed N]\ntraffic-case --handoff one|fixed|shifted [--seed N] [--audit NEW_FILE]\ntraffic-case --handoff-check NEW_DIRECTORY [--seed N]\ntraffic-case --probe\ntraffic-case --recording-ids\ntraffic-case --notices";
 
 /// v2 uses Python's shortest decimal with scientific notation below 1e-4
 /// and two digits for small exponents. Keep the underlying f64 unchanged.
@@ -107,6 +109,29 @@ fn read(path: &OsStr, limit: usize) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+fn full_day_plan(file: &Path, dir: &Path) -> Result<serde_json::Value, String> {
+    // Fail early before reading a large plan. The engine also creates the
+    // directory exclusively after validation, in case it appears meanwhile.
+    if dir.try_exists().map_err(|e| e.to_string())? {
+        return Err("Full-day output already exists".into());
+    }
+    // The shared line reader caps each read at 256 KiB. Bound retries too.
+    let mut remaining = 128 * 1024 * 1024_usize;
+    let proposals = traffic_case::stream_compare::lines(file)?
+        .enumerate()
+        .map(|(index, line)| {
+            let parse = |bytes: Vec<u8>| {
+                remaining = remaining
+                    .checked_sub(bytes.len())
+                    .ok_or("Plan exceeds 128 MiB")?;
+                TripProposal::from_value(&traffic_case::input::parse(&bytes)?)
+            };
+            line.and_then(parse)
+                .map_err(|e| format!("Trip plan line {}: {e}", index + 1))
+        });
+    traffic_case::day::check_proposals(dir, proposals)
+}
+
 fn execute() -> Result<(), String> {
     let args: Vec<_> = env::args_os().skip(1).collect();
     let result = match args.as_slice() {
@@ -115,7 +140,10 @@ fn execute() -> Result<(), String> {
             return Ok(());
         }
         [flag, options @ ..]
-            if flag == "--full-day" || flag == "--follow-day" || flag == "--policy-day" =>
+            if flag == "--full-day"
+                || flag == "--full-day-plan"
+                || flag == "--follow-day"
+                || flag == "--policy-day" =>
         {
             let slot = |s: &OsStr| {
                 s.to_str()
@@ -123,6 +151,9 @@ fn execute() -> Result<(), String> {
                     .ok_or("Invalid directional slot")
             };
             let summary = match options {
+                [file, dir] if flag == "--full-day-plan" => {
+                    full_day_plan(Path::new(file), Path::new(dir))?
+                }
                 [dir] if flag == "--full-day" => {
                     traffic_case::day::check(std::path::Path::new(dir))?
                 }
@@ -194,7 +225,12 @@ fn execute() -> Result<(), String> {
                 workers,
             )?);
         }
-        [flag, workers, options @ ..] if flag == "--workday" => {
+        [flag, arguments @ ..]
+            if flag == "--workday" || flag == "--trip-plan" || flag == "--committed-trips" =>
+        {
+            let [workers, options @ ..] = arguments else {
+                return Err(HELP.into());
+            };
             let workers = match workers.to_str() {
                 Some("1") => 1,
                 Some("2") => 2,
@@ -210,7 +246,17 @@ fn execute() -> Result<(), String> {
                 _ => return Err(HELP.into()),
             };
             let mut out = BufWriter::new(io::stdout().lock());
-            traffic_case::workday::run(seed, workers, |request| emit(&mut out, &request.record()))?;
+            if flag == "--trip-plan" {
+                traffic_case::workday::proposals(seed, workers, |p| emit(&mut out, &p.to_value()))?;
+            } else if flag == "--committed-trips" {
+                traffic_case::workday::committed_trips(seed, workers, |p| {
+                    emit(&mut out, &p.to_value())
+                })?;
+            } else {
+                traffic_case::workday::run(seed, workers, |request| {
+                    emit(&mut out, &request.record())
+                })?;
+            }
             return out.flush().map_err(|e| e.to_string());
         }
         [flag, policy, options @ ..] if flag == "--handoff" => {

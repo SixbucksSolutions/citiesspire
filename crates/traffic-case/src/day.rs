@@ -17,11 +17,11 @@ mod ledger;
 mod record;
 use crate::{
     peak::{compare_inputs, record::Log, schedule::paired},
-    workday::{self, Request},
+    workday::{self, DemandEvent},
 };
 use ledger::{Ledger, frame};
 use motion::{Event, LaneEvent, Pass, Pose, Road};
-use network::Network;
+pub(crate) use network::Network;
 use serde_json::{Value, json};
 use std::{fs, path::Path, time::Instant};
 
@@ -91,9 +91,22 @@ impl Batch {
     }
 }
 
-fn demand(workers: usize) -> Result<[Vec<Request>; 2], String> {
+impl workday::Routes for [Network; 2] {
+    fn endpoints(&self, side: usize, slot: u32) -> Result<(&str, &str), String> {
+        let net = &self[side];
+        let path = &net.paths[net.route(slot)];
+        let last = *path.last().ok_or("Empty workday path")?;
+        Ok((&net.links[path[0]].key, &net.links[last].key))
+    }
+}
+
+pub(crate) fn networks() -> Result<[Network; 2], String> {
+    Ok([Network::new(true)?, Network::new(false)?])
+}
+
+fn demand(workers: usize, net: &[Network; 2]) -> Result<[Vec<DemandEvent>; 2], String> {
     let mut sides = [Vec::with_capacity(117_000), Vec::with_capacity(114_000)];
-    workday::run(42, workers, |r| {
+    workday::run_on(42, workers, net, |r| {
         let d = usize::from(r.direction == "east");
         if r.second >= DAY || r.slot as usize != sides[d].len() {
             return Err("Invalid day clock or slot".into());
@@ -101,12 +114,17 @@ fn demand(workers: usize) -> Result<[Vec<Request>; 2], String> {
         sides[d].push(r);
         Ok(())
     })?;
+    check_totals(&sides)?;
+    Ok(sides)
+}
+
+fn check_totals(sides: &[Vec<DemandEvent>; 2]) -> Result<(), String> {
     if sides.each_ref().map(Vec::len) != [117_000, 114_000]
         || sides.iter().flatten().filter(|r| r.truck).count() != 5960
     {
         return Err("Unexpected #0051 class or direction totals".into());
     }
-    Ok(sides)
+    Ok(())
 }
 
 struct Peak {
@@ -136,7 +154,7 @@ impl Peak {
 fn full_day(
     dir: &Path,
     net: &[Network; 2],
-    trips: &[Vec<Request>; 2],
+    trips: &[Vec<DemandEvent>; 2],
     mut tracks: Option<&mut [follow::Track; 2]>,
     mut experiment: Option<&mut policy::Experiment>,
 ) -> Result<Value, String> {
@@ -341,13 +359,32 @@ fn full_day(
     )
 }
 
-/// Run each original request through its assigned path. Keep the exact final
+/// Run each original trip through its assigned path. Keep the exact final
 /// rear-clearance step, or persist the unfinished ledger at the safety limit.
 pub fn check(dir: &Path) -> Result<Value, String> {
     run(dir, None, None)
 }
 
-/// Follow one zero-based request slot in each direction of the seed-42 day.
+/// Replay a complete, externally supplied Bay Bridge plan on both worker schedules.
+/// Resolve retries and validate the closed batch before creating any output.
+/// Worker agreement alone does not establish equality to the accepted workday.
+pub fn check_proposals(
+    dir: &Path,
+    proposals: impl IntoIterator<Item = Result<traffic_trip::TripProposal, String>>,
+) -> Result<Value, String> {
+    let start = Instant::now();
+    let net = networks()?;
+    let trips = workday::submit_batch(42, &net, proposals)?;
+    check_totals(&trips)?;
+    fs::create_dir(dir).map_err(|e| format!("Create new full-day directory: {e}"))?;
+    let mut report = full_day(dir, &net, &trips, None, None)?;
+    report["demand_source"] = json!("external-bay-workday-v1");
+    report["run_ns"] = json!(start.elapsed().as_nanos());
+    record::save(&dir.join("summary.json"), &report)?;
+    Ok(report)
+}
+
+/// Follow one zero-based trip slot in each direction of the seed-42 day.
 pub fn follow_day(dir: &Path, slots: [u32; 2]) -> Result<Value, String> {
     if slots[0] >= 117_000 || slots[1] >= 114_000 {
         return Err("Expected west slot 0..116999 and east slot 0..113999".into());
@@ -369,9 +406,9 @@ fn run(
 ) -> Result<Value, String> {
     fs::create_dir(dir).map_err(|e| format!("Create new full-day directory: {e}"))?;
     let start = Instant::now();
-    let net = [Network::new(true)?, Network::new(false)?];
-    let trips = demand(1)?;
-    compare_inputs(dir, &trips, &demand(2)?)?;
+    let net = networks()?;
+    let trips = demand(1, &net)?;
+    compare_inputs(dir, &trips, &demand(2, &net)?)?;
     let mut tracks = slots.map(|ids| {
         std::array::from_fn(|i| follow::Track::new(&net[i], &trips[i][ids[i] as usize]))
     });

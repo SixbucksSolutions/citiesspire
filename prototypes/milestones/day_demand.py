@@ -105,13 +105,15 @@ def profile(direction: str) -> tuple[int, ...]:
 
 
 @dataclass(frozen=True, slots=True)
-class Request:
+class DemandSample:
+    """A directional schedule sample. The scenario supplies the path and endpoints."""
+
     slot: int
     second: int
     truck: bool
 
     def identity(self, seed: int, direction: str):
-        """Identity uses logical direction/ordinal; creation records departure."""
+        """Identity uses logical direction/ordinal; creation records desired departure."""
         if direction not in DIRECTIONS:
             raise ValueError("Expected west or east")
         return creation(
@@ -123,7 +125,11 @@ class Request:
         )
 
 
-def demand(seed: int, direction: str) -> tuple[Request, ...]:
+# Compatibility for existing callers of the prototype schedule API.
+Request = DemandSample
+
+
+def demand(seed: int, direction: str) -> tuple[DemandSample, ...]:
     """Stratified seeded arrivals, stable slot order and exact truck allocation.
 
     Jitter each equal-width arrival stratum within its hour. Integer seconds
@@ -144,6 +150,6 @@ def demand(seed: int, direction: str) -> tuple[Request, ...]:
     for hour, count in enumerate(hours):
         for ordinal in range(count):
             second = hour * 3600 + (ordinal * 3600 + rng.randrange(3600)) // count
-            result.append(Request(slot, second, slot in trucks))
+            result.append(DemandSample(slot, second, slot in trucks))
             slot += 1
     return tuple(result)

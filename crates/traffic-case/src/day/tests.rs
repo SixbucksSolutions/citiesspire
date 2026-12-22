@@ -4,8 +4,8 @@ use uuid::Uuid;
 
 type Test = Result<(), Box<dyn Error>>;
 
-fn trip(west: bool) -> Request {
-    Request {
+fn trip(west: bool) -> DemandEvent {
+    DemandEvent {
         second: DAY - 1,
         direction: if west { "west" } else { "east" },
         slot: 0,
@@ -154,9 +154,9 @@ fn follow_matches_unobserved_day_through_queues_transfers_and_exit() -> Test {
     for link in nets.iter_mut().flat_map(|net| &mut net.links) {
         link.length = 45_000;
     }
-    let requests = [true, false].map(|west| {
+    let demand = [true, false].map(|west| {
         (0..100)
-            .map(|slot| Request {
+            .map(|slot| DemandEvent {
                 slot,
                 second: 1,
                 truck: slot % 7 == 0,
@@ -167,15 +167,15 @@ fn follow_matches_unobserved_day_through_queues_transfers_and_exit() -> Test {
             .collect::<Vec<_>>()
     });
     let slots = [98, 99];
-    let mut tracks = std::array::from_fn(|i| follow::Track::new(&nets[i], &requests[i][slots[i]]));
+    let mut tracks = std::array::from_fn(|i| follow::Track::new(&nets[i], &demand[i][slots[i]]));
     let roads = |observe: bool| -> Result<_, String> {
         let mut roads = [
-            Road::new(&nets[0], &requests[0], true)?,
-            Road::new(&nets[1], &requests[1], false)?,
+            Road::new(&nets[0], &demand[0], true)?,
+            Road::new(&nets[1], &demand[1], false)?,
         ];
         if observe {
             for i in 0..2 {
-                roads[i].selected = Some(requests[i][slots[i]].slot);
+                roads[i].selected = Some(demand[i][slots[i]].slot);
             }
         }
         Ok(roads)
@@ -211,7 +211,7 @@ fn follow_matches_unobserved_day_through_queues_transfers_and_exit() -> Test {
                     if let (Some((_, _, front, speed)), Some((_, _, _, new)), Some(limit)) =
                         (row.before, row.after, row.limit)
                     {
-                        let truck = requests[i][slots[i]].truck;
+                        let truck = demand[i][slots[i]].truck;
                         assert_eq!(
                             new,
                             crate::peak::motion::next_speed(
@@ -267,7 +267,7 @@ fn follow_rejects_invalid_selection_missing_decisions_and_first_difference() -> 
     let net = Network::new(true)?;
     let mut track = follow::Track::new(
         &net,
-        &Request {
+        &DemandEvent {
             second: 0,
             ..trip(true)
         },

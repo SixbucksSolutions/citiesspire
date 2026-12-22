@@ -1,26 +1,19 @@
 //! One direction of the peak. The five paths are disjoint, with no passing
 //! or lane changes. Share the two boundary meters across all five paths.
 use super::Counts;
-use crate::workday::Request;
+use crate::workday::DemandEvent;
 use std::collections::VecDeque;
 
-// Positions in mm, speed in mm per 1/12 s, acceleration in mm per step².
-const CAR_SPEED: i32 = 1_429;
-const TRUCK_SPEED: i32 = 1_250;
-pub(crate) const BRAKE: i32 = 38;
-pub(crate) const GAP: i32 = 2_000;
+#[cfg(test)]
+pub(crate) use traffic_engine::motion::BRAKE;
+pub(crate) use traffic_engine::motion::{
+    CAR_SPEED, GAP, length, next_speed, safe_speed, stop_distance, top_speed,
+};
+
 const LANES: [u8; 5] = [1, 2, 3, 4, 5];
 pub(super) const DECK_START: i32 = 180 * 12 * CAR_SPEED;
 pub(super) const EXIT_START: i32 = DECK_START + 7_200_000;
 pub(super) const END: i32 = EXIT_START + DECK_START;
-
-pub(crate) const fn length(truck: bool) -> i32 {
-    if truck { 12_000 } else { 4_500 }
-}
-
-pub(crate) fn top_speed(truck: bool) -> i32 {
-    if truck { TRUCK_SPEED } else { CAR_SPEED }
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Pose {
@@ -33,55 +26,6 @@ pub(super) struct Pose {
 struct Body {
     pose: Pose,
     truck: bool,
-}
-
-// Include the proposed move before any future braking. The sum of positive
-// speeds v, v - BRAKE, ... is the exact stop distance against a fixed wall.
-pub(crate) const fn stop_distance(v: i32) -> i32 {
-    let steps = (v + BRAKE - 1) / BRAKE;
-    steps * v - BRAKE * steps * (steps - 1) / 2
-}
-
-// Invert this monotone function once. Only the final 28 m or so of clear
-// road matter even at the car speed limit.
-const LIMIT: usize = stop_distance(CAR_SPEED).cast_unsigned() as usize;
-static SAFE_SPEED: [i32; LIMIT] = {
-    let mut table = [0; LIMIT];
-    let mut room = 0;
-    let mut v = 0;
-    while room < LIMIT {
-        if stop_distance(v + 1).cast_unsigned() as usize <= room {
-            v += 1;
-        }
-        table[room] = v;
-        room += 1;
-    }
-    table
-};
-
-pub(crate) fn safe_speed(room: i32) -> i32 {
-    debug_assert!(room >= 0);
-    SAFE_SPEED
-        .get(room.cast_unsigned() as usize)
-        .copied()
-        .unwrap_or(CAR_SPEED)
-}
-
-/// Movement shared by fixed peak lanes and the gateway network.
-pub(crate) fn next_speed(old: i32, truck: bool, room: i32, following: bool) -> i32 {
-    let accel = if truck { 10 } else { 18 };
-    // Allow a stopped queue to open up before starting. Use a smaller
-    // threshold on approach so a released vehicle can accelerate.
-    // The first vehicle instead eases right up to the terminal meter.
-    let speed = if following && old == 0 && room < 2_000 {
-        0
-    } else if following && room < 800 && old <= 200 {
-        (old - BRAKE).max(0)
-    } else {
-        top_speed(truck).min(old + accel).min(safe_speed(room))
-    };
-    debug_assert!(speed >= old - BRAKE && stop_distance(speed) <= room);
-    speed
 }
 
 impl Body {
@@ -136,7 +80,7 @@ struct Lane {
 }
 
 pub(super) struct Road<'a> {
-    requests: &'a [Request],
+    requests: &'a [DemandEvent],
     requested: usize,
     arrived: usize,
     lanes: [Lane; LANES.len()],
@@ -145,7 +89,7 @@ pub(super) struct Road<'a> {
 }
 
 impl<'a> Road<'a> {
-    pub(super) fn new(requests: &'a [Request], west: bool) -> Result<Self, String> {
+    pub(super) fn new(requests: &'a [DemandEvent], west: bool) -> Result<Self, String> {
         let direction = if west { "west" } else { "east" };
         if requests.iter().any(|r| r.direction != direction)
             || requests
@@ -298,8 +242,8 @@ impl<'a> Road<'a> {
 mod tests {
     use super::*;
 
-    fn request(slot: u32, truck: bool) -> Request {
-        Request {
+    fn request(slot: u32, truck: bool) -> DemandEvent {
+        DemandEvent {
             slot,
             second: 10_800,
             direction: "west",

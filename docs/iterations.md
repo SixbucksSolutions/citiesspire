@@ -1731,6 +1731,27 @@ For the Bay Bridge, follow these four parts of the same ceremony.
 4. **#0111 · Software Architecture.** Bring the evidence together in a
    diagram and a plain-language account of how the system works.
 
+## Vehicle trip review
+
+Four directed P2 cards reached Ready For Review during the #0114
+walkthrough. Search for `#terrydirectedchange` or `#p3mc10` on the board.
+Terry retains approval. The [review order](#post-milestone-order) and
+accepted #0056 baseline are unchanged.
+
+### Independent traffic engine and demand generator
+
+- **#0134** · The [VehicleTrip v1 contract](vehicle-trip.md) distinguishes
+  a planned trip, its submission, and the outcome of admission.
+- **#0135** · [Run either component alone](independent-traffic.md)
+  or compare both together across producers, worker layouts and restore.
+
+### Vehicle trips and departure times
+
+- **#0136** · [Compare Rust and Python trip records](independent-traffic.md#bridge-compatibility-and-migration).
+  Legacy recordings retain their original IDs, routes and clocks.
+- **#0137** · [Reconstruct the two trip intervals](two-commutes.md#reading-the-clocks)
+  from the same recording in Trip lab and the headless report.
+
 ## Tagged backlog
 
 In localswim, search **Backlog** with description search enabled.
@@ -1742,42 +1763,13 @@ all four tags. These tags preserve the existing priorities and approval gates.
 | Candidate tags | Tickets |
 | --- | --- |
 | Feature | #0014, #0015, #0016, #0019, #0020, #0021, #0022, #0023, #0035, #0037, #0042, #0043, #0044, #0047, #0048, #0054, #0060, #0101, #0113, #0122 |
-| Feature and debt | #0045, #0046, #0053, #0106, #0109, #0134, #0135 |
-| Debt | #0082, #0095, #0096, #0097, #0099, #0100, #0105, #0107, #0108, #0132, #0136, #0137, #0138 |
+| Feature and debt | #0045, #0046, #0053, #0106, #0109 |
+| Debt | #0082, #0095, #0096, #0097, #0099, #0100, #0105, #0107, #0108, #0132, #0138 |
 
 **#0138 · P5 · [Driver draw isolation](adr/0011-stochastic-driver-replay.md)**.
 Check whether adding a draw in the legacy lane prototype can change
 unrelated driver traits. Revisit before reusing that pattern. This is
 separate from the choice of seed width in #0132.
-
-### Independent traffic engine and demand generator
-
-During the first-car walkthrough (#0114), Terry asked to keep the
-generator and engine independently usable. [ADR0009](adr/0009-traffic-engine-and-demand.md)
-records the decision. Search for `#terrydirectedchange` to find the
-requested changes or `#p3mc10` for their review context.
-
-- **#0134 · P2** · Define the portable `VehicleTrip` contract and
-  admission outcomes before another producer depends on the bridge’s
-  slot scheme. Use [ADR0010](adr/0010-words-matter.md) for terminology.
-- **#0135 · P2** · After #0134, separate traffic simulation from Bay
-  Bridge demand generation. Verify each component alone and both together
-  while preserving the original workday replay.
-
-### Vehicle trips and departure times
-
-[ADR0010 · Words Matter (and Use Theirs)](adr/0010-words-matter.md)
-distinguishes a planned trip from the event of entering the network.
-
-- **#0136 · P2** · After #0134, refactor the Rust and Python workday
-  records and their callers. Preserve the Bay Bridge identity mapping
-  and replay bytes. Coordinate with #0135 on the shared interface.
-- **#0137 · P2** · Align Trip lab and headless reporting. Show how much
-  time a vehicle spent waiting to enter and how much it spent on the
-  road. This can be checked against existing recordings independently.
-
-All four cards remain in Backlog. The review queue and #0056 baseline
-are unchanged.
 
 ### Other backlog items
 

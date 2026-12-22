@@ -2,7 +2,9 @@
 
 For a [Bay Bridge workday](iterations.md#bay-bridge-workday-at-full-resolution),
 a comparison of lane rules needs the same people leaving at the same
-times. The Rust engine now creates all 231,000 requests on its own.
+times. The Rust workday scenario can generate all 231,000 trips or
+[load a complete external plan](independent-traffic.md#bridge-compatibility-and-migration)
+for the full-day run.
 A trip requested at 04:01 can still be waiting to enter at 04:05.
 This test ends at the request and makes no claim about travel times,
 active traffic, capacity or simulation speed.
@@ -41,10 +43,11 @@ and 2,941 east.
 
 ## Stable records
 
-The [Rust generator](../crates/traffic-case/src/workday/source.rs)
+The [workday adapter](../crates/traffic-case/src/workday/source.rs)
 uses the same fixed inputs as the [approved Python generator](../prototypes/milestones/day_demand.py).
 Integer largest remainders allocate the totals. Earlier hours win ties.
-Independent seeded draws choose seconds within the hour and the unique
+The [legacy scheduler](../crates/traffic-demand/src/sequential.rs)
+uses separate draws to choose seconds within the hour and the unique
 truck slots. The implementation matches the Python 3.15 selection rule
 for these two large populations. Recheck that rule before changing the
 population size or truck share. Seeds are integers from −9,007,199,254,740,991

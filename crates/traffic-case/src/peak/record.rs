@@ -5,7 +5,7 @@ use super::{
     motion::{self, Pose},
     schedule::Batch,
 };
-use crate::{trace_queue::TraceQueue, workday::Request};
+use crate::{trace_queue::TraceQueue, workday::DemandEvent};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -149,7 +149,7 @@ impl Log {
     }
 }
 
-fn closeup(poses: &[Pose], west: &[Request]) -> Result<Vec<Value>, String> {
+fn closeup(poses: &[Pose], west: &[DemandEvent]) -> Result<Vec<Value>, String> {
     let mut out = Vec::new();
     for p in poses {
         let distance = motion::END - p.front;
@@ -172,7 +172,7 @@ pub(super) fn minute(
     second: u32,
     batch: &[Batch; 2],
     fifo: [Counts; 2],
-    west: &[Request],
+    west: &[DemandEvent],
 ) -> Result<Value, String> {
     let micro = [batch[0].counts[STEPS - 1], batch[1].counts[STEPS - 1]];
     Ok(

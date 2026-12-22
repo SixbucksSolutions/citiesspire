@@ -67,7 +67,7 @@ continues at twelve steps per simulated second even away from the camera.
   cover 6,686.64 m in total. These distances, splits and turn proportions
   are assumptions. No local counts or travel times were fitted.
 - **Motion.** Cars are 4.5 m long and trucks 12 m. Both keep a 2 m gap on
-  shared pavement. The [following rule](../crates/traffic-case/src/peak/motion.rs)
+  shared pavement. The [following rule](../crates/traffic-engine/src/motion.rs)
   uses integer millimetres. Cars advance up to 1,429 mm per step and
   trucks up to 1,250. The engine checks room to brake. It processes each
   link front to back, downstream links first. A vehicle carries remaining

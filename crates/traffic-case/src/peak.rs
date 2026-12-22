@@ -5,7 +5,7 @@ mod reference;
 pub(crate) mod schedule;
 use crate::{
     merge::corridor::peak_paths,
-    workday::{self, Request},
+    workday::{self, DemandEvent},
 };
 use schedule::Batch;
 use serde_json::{Value, json};
@@ -47,9 +47,27 @@ impl Counts {
     }
 }
 
-fn demand(workers: usize) -> Result<[Vec<Request>; 2], String> {
+struct FixedPaths<'a>(&'a Value);
+
+impl workday::Routes for FixedPaths<'_> {
+    fn endpoints(&self, side: usize, slot: u32) -> Result<(&str, &str), String> {
+        let path = self.0[["west", "east"][side]][slot as usize % 5]
+            .as_array()
+            .ok_or("Missing peak path")?;
+        Ok((
+            path.first()
+                .and_then(Value::as_str)
+                .ok_or("Missing peak origin")?,
+            path.last()
+                .and_then(Value::as_str)
+                .ok_or("Missing peak destination")?,
+        ))
+    }
+}
+
+fn demand(workers: usize, paths: &Value) -> Result<[Vec<DemandEvent>; 2], String> {
     let mut sides = [Vec::new(), Vec::new()];
-    workday::run(42, workers, |r| {
+    workday::run_on(42, workers, &FixedPaths(paths), |r| {
         if (START..CUTOFF).contains(&r.second) {
             sides[usize::from(r.direction == "east")].push(r);
         }
@@ -109,10 +127,10 @@ fn matched(
 
 pub(crate) fn compare_inputs(
     dir: &Path,
-    a: &[Vec<Request>; 2],
-    b: &[Vec<Request>; 2],
+    a: &[Vec<DemandEvent>; 2],
+    b: &[Vec<DemandEvent>; 2],
 ) -> Result<(), String> {
-    // The two proposal schedules create requests independently. Check the
+    // The two proposal schedules create demand events independently. Check the
     // first differing pair in city time, even if it occurs in the east.
     let mismatch = (0..2)
         .filter_map(|d| {
@@ -129,7 +147,7 @@ pub(crate) fn compare_inputs(
         save(
             &dir.join("difference.json"),
             &json!({"second":second,"direction":(["west","east"][d]),
-            "one":a[d].get(i).map(Request::record),"two":b[d].get(i).map(Request::record)}),
+            "one":a[d].get(i).map(DemandEvent::record),"two":b[d].get(i).map(DemandEvent::record)}),
         )?;
         return Err(format!("Demand differs at second {second}"));
     }
@@ -137,7 +155,7 @@ pub(crate) fn compare_inputs(
 }
 
 fn arrivals(
-    requests: &[Vec<Request>; 2],
+    trips: &[Vec<DemandEvent>; 2],
     second: u32,
     counts: [Counts; 2],
     prior: &mut [usize; 2],
@@ -145,12 +163,9 @@ fn arrivals(
     let mut ids = Vec::new();
     for d in 0..2 {
         let stop = counts[d].requested;
-        for trip in requests[d]
-            .get(prior[d]..stop)
-            .ok_or("Bad request cursor")?
-        {
+        for trip in trips[d].get(prior[d]..stop).ok_or("Bad demand cursor")? {
             if trip.second != second {
-                return Err("Request on wrong tick".into());
+                return Err("Demand event on wrong tick".into());
             }
             let mut r = trip.record();
             r["lane"] = json!(1 + trip.slot % 5);
@@ -164,7 +179,7 @@ fn arrivals(
 fn stage(
     root: &Path,
     paths: &Value,
-    full: &[Vec<Request>; 2],
+    full: &[Vec<DemandEvent>; 2],
     quarters: u32,
     end: u32,
 ) -> Result<Value, String> {
@@ -173,15 +188,15 @@ fn stage(
         return Err("Invalid peak window".into());
     }
     let seconds = usize::try_from(end - START).map_err(|_| "Bad interval")?;
-    let requests = full.each_ref().map(|rows| {
+    let trips = full.each_ref().map(|rows| {
         rows.iter()
             .filter(|r| r.second < end && r.slot % 4 < quarters)
             .cloned()
             .collect::<Vec<_>>()
     });
     let first = Instant::now();
-    let west = reference::run(&requests[0], true, START, end)?;
-    let east = reference::run(&requests[1], false, START, end)?;
+    let west = reference::run(&trips[0], true, START, end)?;
+    let east = reference::run(&trips[1], false, START, end)?;
     let fifo_ns = first.elapsed().as_nanos();
     let dimensions = [motion::DECK_START, motion::EXIT_START, motion::END];
     let setup = bytes(
@@ -194,7 +209,7 @@ fn stage(
     let mut step = 0;
     let mut last = [Counts::default(); 2];
     let begun = Instant::now();
-    let execution = schedule::compare(&requests, end, |second, one, two| {
+    let execution = schedule::compare(&trips, end, |second, one, two| {
         let idx = usize::try_from(second - START).map_err(|_| "Invalid index")?;
         let fifo = [west[idx], east[idx]];
         for sub in 0..STEPS {
@@ -203,14 +218,14 @@ fn stage(
             let other = [two[0].counts[sub], two[1].counts[sub]];
             let start = Instant::now();
             let born = if sub == 0 {
-                arrivals(&requests, second, pair, &mut at)?
+                arrivals(&trips, second, pair, &mut at)?
             } else {
                 b"[]".to_vec()
             };
             let init = if step == 0 { setup.as_slice() } else { &[] };
             let view = |batch: &[Batch; 2]| -> Result<Vec<u8>, String> {
                 if (second + 1).is_multiple_of(60) && sub + 1 == STEPS {
-                    bytes(&record::minute(second, batch, fifo, &requests[0])?)
+                    bytes(&record::minute(second, batch, fifo, &trips[0])?)
                 } else {
                     Ok(Vec::new())
                 }
@@ -238,13 +253,13 @@ fn stage(
         (Err(run), Err(writer)) => return Err(format!("{run}. {writer}")),
         (Err(error), _) | (_, Err(error)) => return Err(error),
     };
-    if at != requests.each_ref().map(Vec::len) {
-        return Err("Lost request".into());
+    if at != trips.each_ref().map(Vec::len) {
+        return Err("Lost demand event".into());
     }
     let reference = [west[seconds - 1], east[seconds - 1]];
     Ok(
         json!({"percent":percent,"receipt":receipt,"metrics":timing,"loop_ns":loop_ns,"fifo_ns":fifo_ns,
-   "micro":last.map(Counts::object),"fifo":reference.map(Counts::object),"trucks":requests.each_ref().map(|r|r.iter().filter(|v|v.truck).count())}),
+   "micro":last.map(Counts::object),"fifo":reference.map(Counts::object),"trucks":trips.each_ref().map(|r|r.iter().filter(|v|v.truck).count())}),
     )
 }
 
@@ -252,11 +267,11 @@ fn stage(
 pub fn check(dir: &Path) -> Result<Value, String> {
     fs::create_dir(dir).map_err(|e| format!("Create a new peak directory: {e}"))?;
     let paths = peak_paths()?;
-    let requests = demand(1)?;
-    compare_inputs(dir, &requests, &demand(2)?)?;
+    let trips = demand(1, &paths)?;
+    compare_inputs(dir, &trips, &demand(2, &paths)?)?;
     let mut stages = Vec::new();
     for frac in [1, 2, 4] {
-        let result = stage(dir, &paths, &requests, frac, CUTOFF)?;
+        let result = stage(dir, &paths, &trips, frac, CUTOFF)?;
         eprintln!(
             "{}%: {} movements matched",
             result["percent"], result["receipt"]["matched"]

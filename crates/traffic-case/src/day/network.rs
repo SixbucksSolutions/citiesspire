@@ -20,10 +20,10 @@ struct Choices {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct Network {
-    pub links: Vec<Link>,
-    pub paths: Vec<Vec<usize>>,
-    pub order: Vec<usize>,
+pub(crate) struct Network {
+    pub(super) links: Vec<Link>,
+    pub(super) paths: Vec<Vec<usize>>,
+    pub(super) order: Vec<usize>,
     lanes: Vec<u8>,
     choices: [Choices; 5],
 }

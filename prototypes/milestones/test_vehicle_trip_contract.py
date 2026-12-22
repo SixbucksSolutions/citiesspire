@@ -7,8 +7,9 @@ from copy import deepcopy
 from itertools import permutations
 from pathlib import Path
 
-from coverage_network import Corridor
-from native_day_reference import STEPS, _route
+from bridge_vehicle_trips import BridgeRoutes, proposal_lines
+from day_demand import DemandSample, Request
+from native_day_reference import STEPS
 from native_demand_reference import reference
 from sim_identity import json_bytes
 from vehicle_trip_contract import FIXTURE, evaluate, load, verify
@@ -123,23 +124,52 @@ class TripTests(unittest.TestCase):
         self.assertEqual(line, json_bytes(example["legacy"]) + b"\n")
         record = json.loads(line)
         side, slot = record["direction"], record["slot"]
-        paths = [
-            p for p in Corridor(example["seed"]).paths if p[0].startswith(side + ".")
-        ]
-        route = paths[_route(side, slot)]
-        self.assertEqual(example["route"], list(route))
+        routes = BridgeRoutes(example["seed"])
+        self.assertEqual(example["route"], list(routes.route(side, slot)))
         self.assertEqual(example["steps_per_second"], STEPS)
-        proposal = {
-            "version": 1,
-            "source": example["world"] + "-v1",
-            "key": f"{side}.{slot:06d}",
-            "trip": {
-                "origin": route[0],
-                "destination": route[-1],
-                "vehicle_type": record["class"],
-                "desired_departure_time": record["second"] * STEPS,
-                "vehicle_id": record["vehicle"]["id"],
-                "traveler_ids": [record["driver"]["id"]],
-            },
+        committed = next(proposal_lines(example["seed"], committed=True))
+        self.assertEqual(committed, json_bytes(example["proposal"]) + b"\n")
+        plan = deepcopy(example["proposal"])
+        plan["trip"].update(vehicle_id=None, traveler_ids=[])
+        self.assertEqual(
+            next(proposal_lines(example["seed"])), json_bytes(plan) + b"\n"
+        )
+
+    def test_bridge_routes_and_tied_plans(self):
+        self.assertIs(Request, DemandSample)
+        routes = BridgeRoutes(42)
+        west = routes.proposal("west", DemandSample(40067, 28797, False))
+        self.assertEqual(west["key"], "west.040067")
+        self.assertEqual(west["trip"]["desired_departure_time"], 345564)
+        self.assertEqual(west["trip"]["origin"], "west.meter.9")
+        self.assertEqual(west["trip"]["destination"], "west.sf.ramp.1")
+        self.assertEqual(
+            routes.route("east", 9),
+            (
+                "east.ybi.entry",
+                "east.deck.D5.part.3",
+                "east.gain.7",
+                "east.split.7",
+                "east.branch.1",
+            ),
+        )
+        a, b, retry = [
+            routes.proposal("east", DemandSample(slot, 10, True)) for slot in (0, 5, 0)
+        ]
+        self.assertEqual(a, retry)
+        self.assertEqual(a["trip"]["vehicle_type"], "truck")
+        self.assertEqual(a["trip"], b["trip"])
+        self.assertNotEqual(a["key"], b["key"])
+        case = self.case | {
+            "commands": [a, b, retry],
+            "sources": [a["source"]],
+            "origins": [a["trip"]["origin"]],
+            "destinations": [a["trip"]["destination"]],
+            "vehicles": {},
+            "steps_per_second": STEPS,
+            "vehicle_types": ["truck"],
+            "steps": [{"at": i, "blocked": []} for i in range(122)],
         }
-        self.assertEqual(json_bytes(example["proposal"]), json_bytes(proposal))
+        final = evaluate(case)[-1]
+        self.assertEqual([row["key"] for row in final], [a["key"], b["key"]])
+        self.assertEqual([row["actual_departure_time"] for row in final], [120, 121])

@@ -3,6 +3,7 @@
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use traffic_case::input::parse;
+use traffic_case::workday;
 use traffic_engine::{
     TripProposal,
     admission::{AdmissionBatch, Scenario, Status},
@@ -123,9 +124,27 @@ fn conflict_does_not_claim_the_uncontested_person() -> TestResult {
 fn bridge_identity_keeps_its_legacy_key() -> TestResult {
     let case = parse(BRIDGE)?;
     let trip = TripProposal::from_value(&case["proposal"])?;
+    let mut planned = trip.clone();
+    planned.trip.vehicle_id = None;
+    planned.trip.traveler_ids.clear();
+    for workers in [1, 2] {
+        let mut observed = None;
+        workday::proposals(42, workers, |proposal| {
+            observed = Some(proposal);
+            Err("sample obtained".into())
+        })
+        .expect_err("sample stops at first proposal");
+        assert_eq!(observed.as_ref(), Some(&planned));
+        workday::committed_trips(42, workers, |proposal| {
+            observed = Some(proposal);
+            Err("sample obtained".into())
+        })
+        .expect_err("sample stops at first committed trip");
+        assert_eq!(observed.as_ref(), Some(&trip));
+    }
     let mut first = None;
-    traffic_case::workday::run(42, 1, |request| {
-        first = Some(request.record());
+    workday::run(42, 1, |event| {
+        first = Some(event.record());
         Err("sample obtained".into())
     })
     .expect_err("sample stops at first record");

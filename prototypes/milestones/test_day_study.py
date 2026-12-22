@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import day_study as study
-from day_demand import AADT, DAY, DIRECTIONS, TRUCK_AADT, Request
+from day_demand import AADT, DAY, DIRECTIONS, TRUCK_AADT, DemandSample
 from day_flow import FREE_SECONDS, Journey
 from day_playback import records
 from sim_identity import parse_id
@@ -16,10 +16,10 @@ from sim_identity import parse_id
 class AccountingTest(unittest.TestCase):
     def test_sample_and_cohort_boundaries(self):
         # Deliberately queue at every stage. At release, a trip leaves its queue.
-        a = Request(0, 4 * 3600, False)
-        b = Request(1, 10 * 3600, False)
-        c = Request(2, 13 * 3600, True)
-        d = Request(3, 19 * 3600, False)
+        a = DemandSample(0, 4 * 3600, False)
+        b = DemandSample(1, 10 * 3600, False)
+        c = DemandSample(2, 13 * 3600, True)
+        d = DemandSample(3, 19 * 3600, False)
         requests = [a, b, c, d]
         journeys = [
             Journey(a, 1, 15300, 16200, 17100, 18000),
@@ -42,7 +42,7 @@ class AccountingTest(unittest.TestCase):
         self.assertEqual(r.report()["drain_s"], 1)
 
     def test_ledger_names_entities_and_keeps_id_on_upgrade(self):
-        request = Request(10, 120, True)
+        request = DemandSample(10, 120, True)
         with (
             TemporaryDirectory() as folder,
             patch.object(study, "demand", return_value=[request]),

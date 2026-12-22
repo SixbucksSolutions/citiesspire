@@ -1,6 +1,6 @@
 //! Observe the selected directional slots, without feeding recorded state
 //! back into motion. Keep matched decisions in memory until timing stops.
-use super::{Batch, Event, Network, Request, STEPS, record};
+use super::{Batch, DemandEvent, Event, Network, STEPS, record};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -65,12 +65,12 @@ pub(super) struct Track {
 }
 
 impl Track {
-    pub fn new(net: &Network, request: &Request) -> Self {
-        let mut birth = request.record();
-        birth["route"] = json!(net.route(request.slot));
+    pub fn new(net: &Network, event: &DemandEvent) -> Self {
+        let mut birth = event.record();
+        birth["route"] = json!(net.route(event.slot));
         Self {
-            slot: request.slot,
-            first: request.second as usize * STEPS,
+            slot: event.slot,
+            first: event.second as usize * STEPS,
             birth,
             decisions: Vec::new(),
         }

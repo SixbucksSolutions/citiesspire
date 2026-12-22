@@ -85,8 +85,10 @@ The cost is maintaining a contract, compatibility examples and tests
 across components. Keep the interface small. A packaging change alone
 cannot satisfy these checks.
 
-This is the design direction. The prototype still uses its workday
-assumptions. [ADR0010](0010-words-matter.md) names the planned trip
+The [independent prototypes](../independent-traffic.md) exercise this
+boundary on direct links. The bridge still owns its workday assumptions
+and accepts an external plan through a scenario adapter.
+[ADR0010](0010-words-matter.md) names the planned trip
 `VehicleTrip` and distinguishes desired departure from actual entry.
-Crate boundaries and the wire format remain open. No new transport or
-seed migration is required.
+The [v1 JSON binding](../vehicle-trip.md) is one representation. No new
+transport or seed migration is required.

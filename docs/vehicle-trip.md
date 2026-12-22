@@ -6,9 +6,10 @@ Two cars want to leave Oak Street for the same school at 08:00:00. One
 enters immediately. The other waits a second. A planner needs both trips
 even if the recording ends before the second car gets in.
 
-**Scope of #0134.** This is a portable contract and a small executable
-example with one closed batch of proposals. It leaves the
-[accepted workday](full-day.md) running on its existing inputs. It
+**Scope of #0134.** This is a portable contract with a small executable
+example for one closed batch of proposals. The [engine and generator
+walkthrough](independent-traffic.md) demonstrates the interface on direct
+links and with the [accepted workday](full-day.md) inputs. The contract
 defines neither a transport nor a production road model. See
 [ADR0009](adr/0009-traffic-engine-and-demand.md) for who owns each
 decision and [ADR0010](adr/0010-words-matter.md) for the terminology.
@@ -178,9 +179,10 @@ cargo test --frozen -p traffic-case --test vehicle_trip
 
 Use this [compatibility view](../prototypes/milestones/fixtures/vehicle-trip/bridge-v1.json)
 only for the existing [workday records](native-demand.md#stable-records).
-Keep the original records, identifiers and turn bytes. The view describes
-an already committed request. Submitting it again would request another
-departure.
+Keep the original records, identifiers and turn bytes. The committed
+view is read-only. The [bridge importer](independent-traffic.md#bridge-compatibility-and-migration)
+accepts only unassigned proposals with `vehicle_id: null` and an empty
+`traveler_ids` array. The array does not tell us how many people are aboard.
 
 | Legacy input or scenario rule | VehicleTrip v1 view |
 | --- | --- |

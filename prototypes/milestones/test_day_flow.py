@@ -3,7 +3,7 @@
 import unittest
 from itertools import pairwise
 
-from day_demand import Request
+from day_demand import DemandSample
 from day_flow import (
     DECK_SECONDS,
     EXIT_SECONDS,
@@ -19,7 +19,7 @@ class DayFlowTests(unittest.TestCase):
     def test_free_flow_and_lane_identity(self):
         for direction in ("west", "east"):
             for lanes in range(1, 7):
-                (journey,) = simulate((Request(0, 12, False),), direction, lanes)
+                (journey,) = simulate((DemandSample(0, 12, False),), direction, lanes)
                 self.assertEqual(journey.finished, 12 + FREE_SECONDS)
                 self.assertEqual(journey.lane, 1)
                 parts = lane_parts(direction, lanes)
@@ -28,7 +28,7 @@ class DayFlowTests(unittest.TestCase):
                 self.assertEqual(tuple(simulate((), direction, lanes)), ())
 
     def test_finite_storage_and_spillback(self):
-        requests = tuple(Request(i, 0, i % 7 == 0) for i in range(18000))
+        requests = tuple(DemandSample(i, 0, i % 7 == 0) for i in range(18000))
         result = tuple(simulate(requests, "west", 6))
         config = settings("west", 6)
         for index, journey in enumerate(result):
@@ -54,8 +54,8 @@ class DayFlowTests(unittest.TestCase):
         self.assertGreater(result[-1].admitted, 0)
 
     def test_nominal_capacity_and_truck_penalty(self):
-        cars = tuple(Request(i, 0, False) for i in range(5000))
-        trucks = tuple(Request(i, 0, True) for i in range(5000))
+        cars = tuple(DemandSample(i, 0, False) for i in range(5000))
+        trucks = tuple(DemandSample(i, 0, True) for i in range(5000))
         car_run = tuple(simulate(cars, "east", 1))
         truck_run = tuple(simulate(trucks, "east", 1))
         self.assertEqual(car_run[-1].finished - car_run[0].finished, 4999 * 2)
@@ -65,7 +65,7 @@ class DayFlowTests(unittest.TestCase):
         self.assertLess(abs(wide[-1].finished - FREE_SECONDS - 4999 * 3600 / 6500), 1)
 
     def test_prefix_replay_and_long_drain(self):
-        requests = tuple(Request(i, i // 10, True) for i in range(70000))
+        requests = tuple(DemandSample(i, i // 10, True) for i in range(70000))
         full = tuple(simulate(requests, "west", 1))
         self.assertEqual(full[:100], tuple(simulate(requests[:100], "west", 1)))
         self.assertGreater(full[-1].finished, 72 * 3600)
@@ -84,7 +84,7 @@ class DayFlowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 tuple(
                     simulate(
-                        tuple(Request(i, t, False) for i, t in enumerate(seconds)),
+                        tuple(DemandSample(i, t, False) for i, t in enumerate(seconds)),
                         "west",
                         1,
                     )

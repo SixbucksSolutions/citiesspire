@@ -5,7 +5,7 @@ use super::{
     motion::{Event, Pose},
     network::Network,
 };
-use crate::workday::Request;
+use crate::workday::DemandEvent;
 use serde_json::{Value, json};
 
 pub(super) struct Ledger {
@@ -40,7 +40,7 @@ impl Ledger {
     pub fn verify(
         &mut self,
         net: &Network,
-        demand: &[Request],
+        demand: &[DemandEvent],
         step: usize,
         c: Counts,
         events: &[Event],

@@ -14,20 +14,22 @@ class NativeDemandReferenceTests(unittest.TestCase):
     def test_merge_order_tie_breaking_and_identities(self):
         schedule = {
             "west": (
-                day_demand.Request(slot=0, second=10, truck=False),
-                day_demand.Request(slot=1, second=10, truck=True),
-                day_demand.Request(slot=2, second=30, truck=False),
+                day_demand.DemandSample(slot=0, second=10, truck=False),
+                day_demand.DemandSample(slot=1, second=10, truck=True),
+                day_demand.DemandSample(slot=2, second=30, truck=False),
             ),
             "east": (
-                day_demand.Request(slot=0, second=5, truck=True),
-                day_demand.Request(slot=1, second=10, truck=False),
-                day_demand.Request(slot=2, second=10, truck=True),
-                day_demand.Request(slot=3, second=40, truck=False),
+                day_demand.DemandSample(slot=0, second=5, truck=True),
+                day_demand.DemandSample(slot=1, second=10, truck=False),
+                day_demand.DemandSample(slot=2, second=10, truck=True),
+                day_demand.DemandSample(slot=3, second=40, truck=False),
             ),
         }
         calls: list[tuple[int, str]] = []
 
-        def fake_demand(seed: int, direction: str) -> tuple[day_demand.Request, ...]:
+        def fake_demand(
+            seed: int, direction: str
+        ) -> tuple[day_demand.DemandSample, ...]:
             calls.append((seed, direction))
             return schedule[direction]
 
@@ -84,7 +86,7 @@ class NativeDemandReferenceTests(unittest.TestCase):
 
     def test_west_tail_when_east_empty(self):
         schedule = {
-            "west": (day_demand.Request(slot=0, second=12, truck=False),),
+            "west": (day_demand.DemandSample(slot=0, second=12, truck=False),),
             "east": (),
         }
         with patch.object(day_demand, "demand", side_effect=lambda _s, d: schedule[d]):
@@ -97,7 +99,7 @@ class NativeDemandReferenceTests(unittest.TestCase):
         )
 
     def test_east_only_when_west_empty(self):
-        request = day_demand.Request(0, 86399, True)
+        request = day_demand.DemandSample(0, 86399, True)
         with patch.object(day_demand, "demand", side_effect=[(), (request,)]):
             (row,) = reference(-7)
         east = json.loads(row)

@@ -9,10 +9,10 @@ fn output() -> Result<PathBuf, Box<dyn Error>> {
     Ok(root)
 }
 
-fn request(second: u32, direction: &'static str, slot: u32) -> Request {
+fn demand_event(second: u32, direction: &'static str, slot: u32) -> DemandEvent {
     let make =
         |kind| crate::identity::entity_id(42, "bay-workday", kind, &json!([direction, slot]));
-    Request {
+    DemandEvent {
         second,
         direction,
         slot,
@@ -26,8 +26,8 @@ fn request(second: u32, direction: &'static str, slot: u32) -> Request {
 fn first_diverging_birth_uses_city_time() -> Test {
     let dir = output()?;
     let one = [
-        vec![request(START + 1, "west", 1)],
-        vec![request(START, "east", 3)],
+        vec![demand_event(START + 1, "west", 1)],
+        vec![demand_event(START, "east", 3)],
     ];
     let mut other = one.clone();
     other[0].clear();
@@ -45,9 +45,9 @@ fn first_diverging_birth_uses_city_time() -> Test {
 #[test]
 fn pose_mismatch_retains_exact_coordinates_and_stops_worker() -> Test {
     let dir = output()?;
-    let requests = [vec![request(START, "west", 3)], vec![]];
+    let demand = [vec![demand_event(START, "west", 3)], vec![]];
     let mut visited = 0;
-    let result = schedule::compare(&requests, START + 20, |second, one, two| {
+    let result = schedule::compare(&demand, START + 20, |second, one, two| {
         visited += 1;
         assert_eq!(second, START);
         let mut changed = [Batch::default(), Batch::default()];
@@ -76,15 +76,22 @@ fn pose_mismatch_retains_exact_coordinates_and_stops_worker() -> Test {
 
 #[test]
 fn fixed_paths_and_cutoff_recording() -> Test {
+    use crate::workday::Routes;
     let dir = output()?;
     let paths = peak_paths()?;
+    let fixed = FixedPaths(&paths);
+    assert_eq!(fixed.endpoints(0, 2)?.1, "west.sf.ramp.1");
+    assert_eq!(
+        fixed.endpoints(1, 8)?,
+        ("east.sf.approach.4", "east.oakland.ramp.1")
+    );
     assert_eq!(paths["west"][2][4], "west.sf.ramp.1");
     assert_eq!(paths["east"][3][6], "east.oakland.ramp.1");
-    let mut last = request(START + 59, "east", 4);
+    let mut last = demand_event(START + 59, "east", 4);
     last.truck = true;
     let source = [
-        vec![request(START, "west", 1)],
-        vec![last.clone(), request(START + 60, "east", 5)],
+        vec![demand_event(START, "west", 1)],
+        vec![last.clone(), demand_event(START + 60, "east", 5)],
     ];
     let stats = stage(&dir, &paths, &source, 4, START + 60)?;
     let path = dir.join("peak-100.jsonl");

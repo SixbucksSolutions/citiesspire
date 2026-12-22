@@ -11,6 +11,11 @@ The current traffic prototypes use synthetic scenarios. They can show how
 the model responds to a change. Predicting outcomes on real streets will
 require field data, calibration and independent validation.
 
+**[Run the traffic engine and demand generator separately](docs/independent-traffic.md).**
+Try a school trip without the game, compare two producers, or supply
+a complete Bay Bridge plan. Both libraries use the
+[VehicleTrip v1 contract](docs/vehicle-trip.md).
+
 **[Traffic flow theory and MIT lecture notes](docs/traffic-references.md)**
 — Explore why one car brakes, how queues form and how routes are chosen.
 Or open the [MIT Transportation Flow Systems course](https://ocw.mit.edu/courses/1-225j-transportation-flow-systems-fall-2002/pages/lecture-notes/) directly.

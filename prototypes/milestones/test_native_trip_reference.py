@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from coverage_network import Corridor
-from day_demand import Request
+from day_demand import DemandSample
 from native_day_reference import _length, _Side
 from native_demand_reference import _encode
 from native_trip_demo import NativeTripWindow, explanation
@@ -49,7 +49,7 @@ class TripReferenceTests(unittest.TestCase):
         self.net: dict = {"links": links, "paths": [[0, 1], [0, 1]], "lanes": [1, 1]}
         self.road = _Side("west", graph, self.net)
         self.road.request(0)
-        self.request = Request(0, 0, False)
+        self.request = DemandSample(0, 0, False)
         self.birth = dict(json.loads(_encode(42, "west", self.request)), route=1)
         speed = 1429
         first = links[0]["length_mm"] = 4500 + 2 * speed

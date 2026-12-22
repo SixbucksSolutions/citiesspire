@@ -9,7 +9,7 @@ from dataclasses import asdict, dataclass, replace
 from itertools import zip_longest
 from pathlib import Path
 
-from day_demand import DAY, DIRECTIONS, Request, demand, profile
+from day_demand import DAY, DIRECTIONS, DemandSample, demand, profile
 from day_flow import (
     DECK_SECONDS,
     EXIT_SECONDS,
@@ -103,7 +103,7 @@ class Result:
         }
 
 
-def _summarize(requests: Sequence[Request], direction: str, lanes: int) -> Result:
+def _summarize(requests: Sequence[DemandSample], direction: str, lanes: int) -> Result:
     """Bin each event once. A queue includes [ready, release) at each sample."""
     # Request, admission, ready at deck, entry, ready at far shore, transfer,
     # ready for final exit, completion. Prefix totals reconstruct occupancy.

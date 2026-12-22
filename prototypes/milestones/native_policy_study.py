@@ -8,7 +8,7 @@ from array import array
 from dataclasses import dataclass
 from pathlib import Path
 
-from day_demand import Request
+from day_demand import DemandSample
 from native_day_study import (
     DIRECTION_TOTALS,
     MIDNIGHT,
@@ -311,7 +311,7 @@ def identity(index):
 
 def origin(case, index):
     side, slot = identity(index)
-    request = Request(slot, case.request[index] // STEPS, bool(case.trucks[index]))
+    request = DemandSample(slot, case.request[index] // STEPS, bool(case.trucks[index]))
     return json.loads(_encode(42, side, request))
 
 
