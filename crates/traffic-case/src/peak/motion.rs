@@ -2,6 +2,7 @@
 //! or lane changes. Share the two boundary meters across all five paths.
 use super::Counts;
 use crate::workday::DemandEvent;
+use citiesspire_traffic_sim::traffic::Meter;
 use std::collections::VecDeque;
 
 #[cfg(test)]
@@ -42,32 +43,6 @@ impl Body {
         let speed = next_speed(self.pose.speed, self.truck, room, leader_limit.is_some());
         self.pose.speed = speed;
         self.pose.front += speed;
-    }
-}
-
-pub(crate) struct Meter {
-    rate: u64,
-    next: u64,
-}
-
-impl Meter {
-    pub(crate) fn new(rate: u64) -> Self {
-        Self { rate, next: 0 }
-    }
-
-    pub(crate) fn open(&self, step: u64) -> bool {
-        step * self.rate >= self.next
-    }
-
-    pub(crate) fn serve(&mut self, step: u64, truck: bool) {
-        let now = step * self.rate;
-        debug_assert!(self.next <= now);
-        // Carry only the fractional overshoot from rounding a service
-        // instant up to the next step. Idle time cannot bank extra grants.
-        if now - self.next >= self.rate {
-            self.next = now;
-        }
-        self.next += 3_600 * 12 * if truck { 2 } else { 1 };
     }
 }
 
@@ -258,26 +233,6 @@ mod tests {
         for room in 0..=stop_distance(CAR_SPEED) {
             let v = safe_speed(room);
             assert!(stop_distance(v) <= room && stop_distance(v + 1) > room);
-        }
-    }
-
-    #[test]
-    fn service_carries_fractions_but_never_idle_credit() {
-        for rate in [6_500, 7_500, 10_800, 12_000] {
-            let mut meter = Meter::new(rate);
-            let mut units = 0_u64;
-            for i in 0..1_000 {
-                let due = 1_000 + (units * 43_200).div_ceil(rate);
-                if i != 0 {
-                    assert!(!meter.open(due - 1));
-                }
-                assert!(meter.open(due));
-                let truck = i % 7 == 0;
-                meter.serve(due, truck);
-                units += if truck { 2 } else { 1 };
-            }
-            meter.serve(50_000, false);
-            assert!(!meter.open(50_001));
         }
     }
 

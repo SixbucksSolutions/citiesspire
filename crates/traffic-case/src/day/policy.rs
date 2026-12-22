@@ -242,19 +242,19 @@ impl Side {
             }
         }
         for e in &batch.lateral[sub] {
-            if !policy.allows(west, e.slot) {
+            if !policy.allows(west, e.vehicle) {
                 return Err(format!("Lane change without permission at tick {tick}"));
             }
-            let path = &net.paths[net.route(e.slot)];
+            let path = &net.paths[net.route(e.vehicle)];
             if e.start && path.contains(&e.from) {
-                self.trips[e.slot as usize].passes += 1;
+                self.trips[e.vehicle as usize].passes += 1;
             }
-            self.events.push((tick, e.slot, e.from, e.to, e.start));
+            self.events.push((tick, e.vehicle, e.from, e.to, e.start));
         }
         // A brake episode starts with a decrease between two consecutive
         // on-road poses. Neither admission nor retirement invents a speed.
         for p in batch.poses(sub) {
-            let motion = &mut self.motion[p.slot as usize];
+            let motion = &mut self.motion[p.vehicle as usize];
             let braking = p.speed < motion.speed;
             motion.starts += u32::from(braking && !motion.braking);
             motion.braking_steps += u32::from(braking);
@@ -286,23 +286,23 @@ impl Camera {
         let locate = |s| {
             poses
                 .iter()
-                .find(|p| p.slot == s)
+                .find(|p| p.vehicle == s)
                 .ok_or_else(|| format!("Missing pose {s} at tick {tick}"))
         };
         let p = locate(slot)?;
-        self.driver.push((tick, p.link, p.front, p.speed));
+        self.driver.push((tick, p.lane, p.front, p.speed));
         let mut returned = false;
-        for e in batch.lateral[sub].iter().filter(|e| e.slot == slot) {
+        for e in batch.lateral[sub].iter().filter(|e| e.vehicle == slot) {
             if e.start && self.passing.is_none() {
                 let leader = poses
                     .iter()
-                    .filter(|q| q.link == e.from && q.front > p.front)
+                    .filter(|q| q.lane == e.from && q.front > p.front)
                     .min_by_key(|q| q.front)
                     .ok_or("Missing passing leader")?;
-                if !demand[leader.slot as usize].truck {
+                if !demand[leader.vehicle as usize].truck {
                     return Err("Passing leader is not a truck".into());
                 }
-                self.passing = Some((leader.slot, e.from));
+                self.passing = Some((leader.vehicle, e.from));
             } else if !e.start
                 && let Some((_, home)) = self.passing
             {
@@ -311,9 +311,9 @@ impl Camera {
         }
         if let Some((s, _)) = self.passing {
             let Pose {
-                link, front, speed, ..
+                lane, front, speed, ..
             } = *locate(s)?;
-            self.truck.push((tick, s, link, front, speed));
+            self.truck.push((tick, s, lane, front, speed));
             if returned {
                 self.passing = None;
             }

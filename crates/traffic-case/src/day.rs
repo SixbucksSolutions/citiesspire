@@ -20,7 +20,7 @@ use crate::{
     workday::{self, DemandEvent},
 };
 use ledger::{Ledger, frame};
-use motion::{Event, LaneEvent, Pass, Pose, Road};
+use motion::{Decision, Event, LaneChange, Pass, Pose, Road};
 pub(crate) use network::Network;
 use serde_json::{Value, json};
 use std::{fs, path::Path, time::Instant};
@@ -52,8 +52,8 @@ impl Counts {
 
 #[derive(Default)]
 struct Batch {
-    decisions: [Option<follow::Decision>; STEPS],
-    lateral: [Vec<LaneEvent>; STEPS],
+    decisions: [Option<Decision>; STEPS],
+    lateral: [Vec<LaneChange>; STEPS],
     passes: [Vec<Pass>; STEPS],
     counts: [Counts; STEPS],
     bodies: Vec<Pose>,
@@ -81,8 +81,9 @@ impl Batch {
                 &mut self.bodies,
                 &mut self.changes,
             )?;
-            self.decisions[sub] = road.decision;
-            self.lateral[sub].clone_from(&road.lane_events);
+            self.decisions[sub] = road.decision();
+            self.lateral[sub].clear();
+            self.lateral[sub].extend_from_slice(road.lane_changes());
             self.passes[sub].clear();
             self.passes[sub].extend_from_slice(road.active_passes());
             self.ends[sub] = (self.bodies.len(), self.changes.len());
@@ -165,7 +166,7 @@ fn full_day(
         ];
         if let Some(selected) = &tracks {
             for (road, track) in roads.iter_mut().zip(selected.iter()) {
-                road.selected = Some(track.slot);
+                road.watch(track.slot);
             }
         }
         if let Some(test) = &experiment {

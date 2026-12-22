@@ -11,6 +11,7 @@ pub mod identity;
 pub mod motion;
 pub mod network;
 pub mod run;
+pub mod traffic;
 pub use citiesspire_traffic_trip::{TripKey, TripProposal, VehicleTrip};
 pub use network::{Lane, Link, Node, RoadNetwork};
 pub use run::{Checkpoint, RunRules, SimulationRun, Submission};

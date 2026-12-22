@@ -25,20 +25,20 @@ fn event(e: &Event) -> Value {
 }
 
 fn pose(p: &Pose) -> Value {
-    json!([p.slot, p.link, p.front, p.speed])
+    json!([p.vehicle, p.lane, p.front, p.speed])
 }
 
 fn lateral(batch: &Batch, sub: usize) -> Vec<(u32, usize, usize, bool)> {
     batch.lateral[sub]
         .iter()
-        .map(|e| (e.slot, e.from, e.to, e.start))
+        .map(|e| (e.vehicle, e.from, e.to, e.start))
         .collect()
 }
 
 fn passes(batch: &Batch, sub: usize) -> Vec<(u32, usize, usize, u64, u64)> {
     batch.passes[sub]
         .iter()
-        .map(|p| (p.slot, p.home, p.away, p.start, p.returning))
+        .map(|p| (p.vehicle, p.home, p.away, p.start, p.returning))
         .collect()
 }
 

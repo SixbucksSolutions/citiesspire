@@ -1,6 +1,6 @@
 //! Observe the selected directional slots, without feeding recorded state
 //! back into motion. Keep matched decisions in memory until timing stops.
-use super::{Batch, DemandEvent, Event, Network, STEPS, record};
+use super::{Batch, DemandEvent, Event, Network, STEPS, motion::Decision, record};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -9,52 +9,20 @@ use std::{
     path::Path,
 };
 
-// Leg and link are zero-based. The front is local to that link.
-pub(super) type Position = (u8, usize, i32, i32);
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Limit {
-    pub front: i32,
-    pub reason: &'static str,
-    pub leader: Option<u32>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Decision {
-    pub slot: u32,
-    pub event: &'static str,
-    pub before: Option<Position>,
-    pub after: Option<Position>,
-    pub following: bool,
-    pub limit: Option<Limit>,
-}
-
-impl Decision {
-    pub fn wait(slot: u32) -> Self {
-        Self {
-            slot,
-            event: "wait",
-            before: None,
-            after: None,
-            following: false,
-            limit: None,
-        }
-    }
-
-    fn row(self, tick: usize) -> Value {
-        let reason = self.limit.map_or_else(
-            || match self.event {
-                "wait" => "offmap",
-                "exit" => "exit",
-                _ => "reserved",
-            },
-            |limit| limit.reason,
-        );
-        json!({"tick":tick,"slot":self.slot,"event":self.event,
-            "before":self.before,"after":self.after,"following":self.following,
-            "limit_mm":self.limit.map(|l|l.front),"leader_slot":self.limit.and_then(|l|l.leader),
-            "reason":reason})
-    }
+/// The recorded form keeps the field names of the original study.
+fn row(decision: Decision, tick: usize) -> Value {
+    let reason = decision.limit.map_or_else(
+        || match decision.event {
+            "wait" => "offmap",
+            "exit" => "exit",
+            _ => "reserved",
+        },
+        |limit| limit.reason,
+    );
+    json!({"tick":tick,"slot":decision.vehicle,"event":decision.event,
+        "before":decision.before,"after":decision.after,"following":decision.following,
+        "limit_mm":decision.limit.map(|l|l.front),"leader_slot":decision.limit.and_then(|l|l.leader),
+        "reason":reason})
 }
 
 pub(super) struct Track {
@@ -83,7 +51,7 @@ impl Track {
             record::save(
                 &dir.join("difference.json"),
                 &json!({"step":tick,"direction":self.birth["direction"],
-                    "one_decision":one.map(|d|d.row(tick)),"two_decision":two.map(|d|d.row(tick))}),
+                    "one_decision":one.map(|d|row(d,tick)),"two_decision":two.map(|d|row(d,tick))}),
             )?;
             return Err(format!("Follow replay diverged at movement {tick}"));
         }
@@ -94,7 +62,7 @@ impl Track {
                 .then_some(())
                 .ok_or_else(|| format!("Decision outside trip at {tick}"));
         }
-        let row = one.ok_or_else(|| format!("Missing decision at {tick}"))?;
+        let found = one.ok_or_else(|| format!("Missing decision at {tick}"))?;
         let event = a.events(sub).iter().find_map(|&e| match e {
             Event::Admit(s) if s == self.slot => Some("admit"),
             Event::Transfer(s, _) if s == self.slot => Some("transfer"),
@@ -103,15 +71,15 @@ impl Track {
         });
         let before = previous.and_then(|d| d.after);
         let expected = event.unwrap_or(if before.is_some() { "move" } else { "wait" });
-        if row.slot != self.slot
+        if found.vehicle != self.slot
             || tick != self.first + self.decisions.len()
-            || expected != row.event
-            || (expected != "admit" && row.before != before)
-            || row.after.is_some() != !matches!(expected, "wait" | "exit")
+            || expected != found.event
+            || (expected != "admit" && found.before != before)
+            || found.after.is_some() != !matches!(expected, "wait" | "exit")
         {
             return Err(format!("Decision disagrees with trip at {tick}"));
         }
-        self.decisions.push(row);
+        self.decisions.push(found);
         Ok(())
     }
 
@@ -125,7 +93,8 @@ impl Track {
         let mut line = Vec::new();
         for (i, d) in self.decisions.iter().enumerate() {
             line.clear();
-            serde_json::to_writer(&mut line, &d.row(self.first + i)).map_err(|e| e.to_string())?;
+            serde_json::to_writer(&mut line, &row(*d, self.first + i))
+                .map_err(|e| e.to_string())?;
             line.push(b'\n');
             output.write_all(&line).map_err(|e| e.to_string())?;
             digest.update(&line);

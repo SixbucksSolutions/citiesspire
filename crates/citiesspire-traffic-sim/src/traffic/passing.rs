@@ -1,38 +1,23 @@
-//! A deliberately narrow #0055 policy for the full day. Pass a slower truck
-//! only when a complete excursion can be reserved inside one deck section.
-//! Permission changes neither the route cursor nor any longitudinal grant.
-use super::{GAP, Lane, Limit, Network, Road, length, stop_distance, top_speed};
+//! Passing a slower truck on the lane beside it, and moving back.
+//!
+//! A pass starts only when the complete excursion can be reserved inside one
+//! link. Permission changes neither the route nor any commitment to cross a
+//! boundary or exit.
+use super::{GAP, Lane, Limit, Traffic, length, stop_distance, top_speed};
 
+/// One half of a lane change, before the movement it applies to. A start
+/// occupies both lanes and leaves the pose on `from`. A finish releases
+/// `from` and moves the pose to `to`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::day) enum Policy {
-    Mandatory,
-    All,
-    Mixed,
-    Toggle(u32),
-}
-
-impl Policy {
-    pub(in crate::day) fn allows(self, west: bool, slot: u32) -> bool {
-        match self {
-            Self::Mandatory => false,
-            Self::All => true,
-            Self::Mixed => slot.is_multiple_of(2),
-            Self::Toggle(extra) => slot.is_multiple_of(2) || (west && slot == extra),
-        }
-    }
-}
-
-/// Pre-movement transitions. A start holds both links and leaves the pose
-/// on `from`. A finish releases `from` and moves the pose to `to`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::day) struct LaneEvent {
-    pub slot: u32,
+pub struct LaneChange {
+    pub vehicle: u32,
     pub from: usize,
     pub to: usize,
     pub start: bool,
 }
 
-const CHANGE: u64 = 36;
+/// Movements one lane change takes, three seconds.
+pub(super) const CHANGE: u64 = 36;
 
 pub(super) fn longitudinal_cap() -> i32 {
     // Three seconds over an assumed 3.6 m lane width. Round down to keep
@@ -40,56 +25,14 @@ pub(super) fn longitudinal_cap() -> i32 {
     (top_speed(false).pow(2) - 100 * 100).isqrt()
 }
 
+/// A reserved excursion from `home` to `away` and back, in movement indices.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::day) struct Pass {
-    pub slot: u32,
+pub struct Pass {
+    pub vehicle: u32,
     pub home: usize,
     pub away: usize,
     pub start: u64,
     pub returning: u64,
-}
-
-pub(super) struct Passing {
-    pub(super) policy: Policy,
-    west: bool,
-    adjacent: Vec<(usize, Vec<usize>)>,
-    active: Vec<Pass>,
-}
-
-impl Passing {
-    pub(super) fn new(net: &Network, west: bool) -> Self {
-        let deck: Vec<_> = net
-            .links
-            .iter()
-            .enumerate()
-            .filter_map(|(i, link)| {
-                let (_, tail) = link.key.split_once(".deck.D")?;
-                let (lane, section) = tail.split_once(".part.")?;
-                Some((i, lane.parse::<u8>().ok()?, section))
-            })
-            .collect();
-        let adjacent = deck
-            .iter()
-            .map(|&(i, lane, section)| {
-                let peers = deck
-                    .iter()
-                    .filter_map(|&(j, other, part)| {
-                        (section == part
-                            && lane.abs_diff(other) == 1
-                            && net.links[i].length == net.links[j].length)
-                            .then_some(j)
-                    })
-                    .collect();
-                (i, peers)
-            })
-            .collect();
-        Self {
-            policy: Policy::Mandatory,
-            west,
-            adjacent,
-            active: Vec::new(),
-        }
-    }
 }
 
 /// Can a vehicle cruise for this many steps without a single forced brake?
@@ -125,25 +68,29 @@ fn cruise(
     front + speed * (steps - 1) + stop_distance(speed) <= end - length(true) - GAP
 }
 
-impl Road<'_> {
-    pub(in crate::day) fn active_passes(&self) -> &[Pass] {
-        &self.passing.active
+impl Traffic {
+    /// Passes under way.
+    pub fn passes(&self) -> &[Pass] {
+        &self.passes
     }
 
-    pub(in crate::day) fn set_policy(&mut self, policy: Policy) {
-        self.passing.policy = policy;
+    /// Lane changes that began or finished in the latest movement.
+    pub fn lane_changes(&self) -> &[LaneChange] {
+        &self.changes
     }
 
-    fn proposals(&self, step: u64, policy: Policy) -> Vec<Pass> {
+    /// Every pass that could safely begin now, by vehicle number and then
+    /// lane. Several can want the same space.
+    pub fn opportunities(&self, step: u64, may_pass: &dyn Fn(u32) -> bool) -> Vec<Pass> {
         let mut out = Vec::new();
         let slow = top_speed(true);
         let fast = top_speed(false);
-        for &(home, ref adjacent) in &self.passing.adjacent {
+        for (home, spec) in self.map.lanes.iter().enumerate() {
             let source = &self.lanes[home];
-            if source.locked {
+            if spec.beside.is_empty() || source.locked {
                 continue;
             }
-            let end = self.net.links[home].length;
+            let end = spec.length_mm;
             for (i, truck) in source.bodies.iter().enumerate() {
                 if !truck.truck || truck.speed != slow {
                     continue;
@@ -155,7 +102,7 @@ impl Road<'_> {
                 // A cruising truck within 50 m costs a faster car speed
                 // soon. Stay clear of inlet crossings and their braking area.
                 if car.truck
-                    || !policy.allows(self.passing.west, car.slot)
+                    || !may_pass(car.number)
                     || car.speed < slow
                     || car.front < 100_000
                     || gap > 50_000
@@ -176,7 +123,7 @@ impl Road<'_> {
                 {
                     continue;
                 }
-                for &away in adjacent {
+                for &away in &spec.beside {
                     let target = &self.lanes[away];
                     let j = target.bodies.partition_point(|b| b.front > car.front);
                     if target.locked
@@ -188,7 +135,7 @@ impl Road<'_> {
                         continue;
                     }
                     out.push(Pass {
-                        slot: car.slot,
+                        vehicle: car.number,
                         home,
                         away,
                         start: step,
@@ -197,20 +144,26 @@ impl Road<'_> {
                 }
             }
         }
-        // Resolve all requests from the same snapshot by stable slot, then
-        // adjacent link in network order. A reservation owns both sections.
-        out.sort_unstable_by_key(|p| (p.slot, p.away));
+        // Resolve all requests from the same snapshot by vehicle number, then
+        // lane. A reservation owns both lanes.
+        out.sort_unstable_by_key(|p| (p.vehicle, p.away));
         out
     }
 
-    fn transition(&mut self, slot: u32, from: usize, to: usize, start: bool) -> Result<(), String> {
+    fn transition(
+        &mut self,
+        vehicle: u32,
+        from: usize,
+        to: usize,
+        start: bool,
+    ) -> Result<(), String> {
         // Verify the reservation against the live gaps on both entry and
         // release. A new hold uses the pre-move rear, so its follower must
         // have room for the full next move as well as subsequent braking.
         let source = &self.lanes[from].bodies;
         let i = source
             .iter()
-            .position(|b| b.slot == slot)
+            .position(|b| b.number == vehicle)
             .ok_or("Missing changing car")?;
         let car = &source[i];
         let target = &self.lanes[to].bodies;
@@ -221,10 +174,10 @@ impl Road<'_> {
                     < stop_distance(rear.speed) - if start { 0 } else { rear.speed }
             })
         {
-            return Err(format!("Unsafe reserved gap for slot {slot}"));
+            return Err(format!("Unsafe reserved gap for vehicle {vehicle}"));
         }
         if start {
-            self.lanes[from].changing = Some(slot);
+            self.lanes[from].changing = Some(vehicle);
         } else {
             let source = &mut self.lanes[from];
             let car = source.bodies.remove(i).ok_or("Missing changing car")?;
@@ -232,12 +185,12 @@ impl Road<'_> {
             let target = &mut self.lanes[to];
             target.hold = None;
             target.bodies.insert(j, car);
-            if self.selected == Some(slot) {
-                self.selected_link = Some(to);
+            if let Some(watch) = self.watch.as_mut().filter(|w| w.number == vehicle) {
+                watch.lane = Some(to);
             }
         }
-        self.lane_events.push(LaneEvent {
-            slot,
+        self.changes.push(LaneChange {
+            vehicle,
             from,
             to,
             start,
@@ -245,57 +198,60 @@ impl Road<'_> {
         Ok(())
     }
 
-    fn hold(&mut self, slot: u32, from: usize, to: usize) -> Result<(), String> {
+    fn hold(&mut self, vehicle: u32, from: usize, to: usize) -> Result<(), String> {
         let car = self.lanes[from]
             .bodies
             .iter()
-            .find(|b| b.slot == slot)
+            .find(|b| b.number == vehicle)
             .ok_or("Missing passing car")?;
         self.lanes[to].hold = Some(Limit {
             front: car.clearance(),
             reason: "changing",
-            leader: Some(slot),
+            leader: Some(vehicle),
         });
         Ok(())
     }
 
-    pub(super) fn pass(&mut self, step: u64) -> Result<(), String> {
-        self.lane_events.clear();
-        if step.is_multiple_of(12) {
-            for p in self.proposals(step, self.passing.policy) {
+    pub(super) fn pass(
+        &mut self,
+        step: u64,
+        may_pass: Option<&dyn Fn(u32) -> bool>,
+    ) -> Result<(), String> {
+        // Drivers look for a pass once a second.
+        if let Some(may_pass) = may_pass
+            && step.is_multiple_of(12)
+        {
+            for p in self.opportunities(step, may_pass) {
                 if !self.lanes[p.home].locked && !self.lanes[p.away].locked {
                     self.lanes[p.home].locked = true;
                     self.lanes[p.away].locked = true;
-                    self.passing.active.push(p);
+                    self.passes.push(p);
                 }
             }
         }
         let mut i = 0;
-        while let Some(&p) = self.passing.active.get(i) {
+        while let Some(&p) = self.passes.get(i) {
             if step == p.start {
-                self.transition(p.slot, p.home, p.away, true)?;
+                self.transition(p.vehicle, p.home, p.away, true)?;
             }
             if step < p.start + CHANGE {
-                self.hold(p.slot, p.home, p.away)?;
+                self.hold(p.vehicle, p.home, p.away)?;
             } else if step == p.start + CHANGE {
-                self.transition(p.slot, p.home, p.away, false)?;
+                self.transition(p.vehicle, p.home, p.away, false)?;
             } else if step == p.returning + CHANGE {
-                self.transition(p.slot, p.away, p.home, false)?;
+                self.transition(p.vehicle, p.away, p.home, false)?;
                 self.lanes[p.home].locked = false;
                 self.lanes[p.away].locked = false;
-                self.passing.active.remove(i);
+                self.passes.remove(i);
                 continue;
             } else if step >= p.returning {
                 if step == p.returning {
-                    self.transition(p.slot, p.away, p.home, true)?;
+                    self.transition(p.vehicle, p.away, p.home, true)?;
                 }
-                self.hold(p.slot, p.away, p.home)?;
+                self.hold(p.vehicle, p.away, p.home)?;
             }
             i += 1;
         }
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests;

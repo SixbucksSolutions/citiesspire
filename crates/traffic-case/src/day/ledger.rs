@@ -146,7 +146,7 @@ pub(super) fn frame(
         let net = &nets[side];
         let mut stopped = 0;
         for p in poses[side] {
-            let cell = &mut link_counts[side][p.link];
+            let cell = &mut link_counts[side][p.lane];
             let waiting = u32::from(p.speed == 0);
             cell[0] += 1;
             cell[1] += waiting;
@@ -177,7 +177,7 @@ pub(super) fn frame(
             }
         }
         for p in poses[side] {
-            if let Some((lane, start)) = deck[p.link] {
+            if let Some((lane, start)) = deck[p.lane] {
                 let zone =
                     usize::try_from((start + p.front) / 240_000).map_err(|_| "Negative station")?;
                 let cell = flow[side][lane].get_mut(zone).ok_or("Beyond deck")?;

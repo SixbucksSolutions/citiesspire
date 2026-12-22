@@ -1,5 +1,5 @@
 use super::*;
-use crate::day::{Counts, LaneEvent, Pass, frame, policy_day, record};
+use crate::day::{Counts, LaneChange, Pass, frame, policy_day, record};
 use std::error::Error;
 use uuid::Uuid;
 
@@ -47,8 +47,8 @@ fn lane_event_alone_changes_turn_bytes_and_identifies_first_difference() -> Test
     fs::create_dir(&dir)?;
     let mut one = [Batch::default(), Batch::default()];
     let two = [Batch::default(), Batch::default()];
-    one[0].lateral[2].push(LaneEvent {
-        slot: 1,
+    one[0].lateral[2].push(LaneChange {
+        vehicle: 1,
         from: 3,
         to: 4,
         start: true,
@@ -93,7 +93,7 @@ fn future_return_deadline_is_compared_before_the_poses_diverge() -> Test {
     let mut one = [Batch::default(), Batch::default()];
     let mut two = [Batch::default(), Batch::default()];
     let pass = Pass {
-        slot: 7,
+        vehicle: 7,
         home: 3,
         away: 4,
         start: 0,
@@ -118,8 +118,8 @@ fn deck_view_counts_the_committed_lane_once() -> Test {
     let net = &nets[0];
     let link = net.paths[net.route(2)][1];
     let away = Pose {
-        slot: 1,
-        link,
+        vehicle: 1,
+        lane: link,
         front: 123_000,
         speed: 1250,
     };
@@ -157,16 +157,16 @@ fn matched_trip_measures_and_camera_reconcile_with_the_day() -> Test {
         }
         if tick < 7 {
             west.bodies.push(Pose {
-                slot: 0,
-                link: from,
+                vehicle: 0,
+                lane: from,
                 front: 20_000,
                 speed: 5,
             });
             if tick > 0 {
                 let link = if (3..=4).contains(&tick) { to } else { from };
                 west.bodies.push(Pose {
-                    slot: 1,
-                    link,
+                    vehicle: 1,
+                    lane: link,
                     front: 1000,
                     speed,
                 });
@@ -185,8 +185,8 @@ fn matched_trip_measures_and_camera_reconcile_with_the_day() -> Test {
         (4, to, from, true),
         (5, to, from, false),
     ] {
-        west.lateral[tick].push(LaneEvent {
-            slot: 1,
+        west.lateral[tick].push(LaneChange {
+            vehicle: 1,
             from: a,
             to: b,
             start,

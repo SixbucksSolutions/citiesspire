@@ -1,5 +1,5 @@
 use super::*;
-use crate::peak::motion::BRAKE;
+use citiesspire_traffic_sim::motion::{BRAKE, GAP, length, top_speed};
 
 fn demand_events(west: bool, count: u32) -> Vec<DemandEvent> {
     (0..count)
@@ -15,70 +15,48 @@ fn demand_events(west: bool, count: u32) -> Vec<DemandEvent> {
 }
 
 #[test]
-fn merge_breaks_ties_by_slot_and_keeps_the_slower_winners_grant() -> Result<(), String> {
-    let net = Network::new(true)?;
-    // Two Oakland approaches to W2. The higher slot soon draws closer.
-    let first = &net.paths[net.route(1)];
-    let second = &net.paths[net.route(6)];
-    assert_ne!(first[0], second[0]);
-    assert_eq!(first[1], second[1]);
-    let mut road = Road::new(&net, &[], true)?;
-    for (slot, link, speed) in [(1, first[0], 100), (6, second[0], 700)] {
-        road.lanes[link].bodies.push_back(Body {
-            slot,
-            truck: false,
-            front: net.links[link].length - 10_000,
-            speed,
-            leg: 0,
-        });
-    }
-    let mut poses = Vec::new();
-    let mut events = Vec::new();
-    for step in 0..100 {
-        road.reserve(step);
-        if events.is_empty() {
-            assert_eq!(road.lanes[first[1]].grant, Some(first[0]));
-        }
-        poses.clear();
-        for &link in &net.order {
-            road.move_lane(link, &mut poses, &mut events);
-        }
-        if events.len() == 2 {
-            let queue = &road.lanes[first[1]].bodies;
-            assert!(queue[1].front <= queue[0].clearance());
-            break;
+fn permission_changes_only_the_selected_west_slot() {
+    const CAR: u32 = 15;
+    for west in [false, true] {
+        for slot in 0..100 {
+            assert!(Policy::All.allows(west, slot));
+            assert!(!Policy::Mandatory.allows(west, slot));
+            let mixed = Policy::Mixed.allows(west, slot);
+            assert_eq!(mixed, slot % 2 == 0);
+            assert_eq!(
+                mixed != Policy::Toggle(CAR).allows(west, slot),
+                west && slot == CAR
+            );
         }
     }
-    assert_eq!(
-        events,
-        [Event::Transfer(1, first[1]), Event::Transfer(6, first[1])]
-    );
-    Ok(())
 }
 
 #[test]
-fn follower_does_not_restart_early_at_a_straight_seam() -> Result<(), String> {
-    let net = Network::new(true)?;
-    let path = &net.paths[net.route(1)];
-    let (source, target) = (path[1], path[2]);
-    let mut road = Road::new(&net, &[], true)?;
-    assert_eq!(road.lanes[target].inlets, [source]);
-    let car = |slot, front, leg| Body {
-        slot,
-        front,
-        leg,
-        speed: 0,
-        truck: false,
-    };
-    let start = net.links[source].length - 100;
-    road.lanes[source].bodies.push_back(car(6, start, 1));
-    road.lanes[target]
-        .bodies
-        .push_back(car(1, length(false) + GAP + 500, 2));
-    road.reserve(0);
-    let mut poses = Vec::new();
-    road.move_lane(source, &mut poses, &mut Vec::new());
-    assert_eq!(poses[0].front, start);
+fn only_deck_lanes_lie_side_by_side() -> Result<(), String> {
+    for west in [true, false] {
+        let net = Network::new(west)?;
+        let map = lane_map(&net)?;
+        let mut pairs = 0;
+        for (i, lane) in map.lanes().iter().enumerate() {
+            for &j in &lane.beside {
+                let split = |i: usize| net.links[i].key.split_once(".deck.D");
+                let (a, b) = (split(i).ok_or("Not deck")?.1, split(j).ok_or("Not deck")?.1);
+                assert_eq!(a[1..], b[1..]);
+                assert_eq!(a.as_bytes()[0].abs_diff(b.as_bytes()[0]), 1);
+                pairs += 1;
+            }
+        }
+        // Three deck parts, four neighbouring pairs, counted from both sides.
+        assert_eq!(pairs, 24);
+        let ends = net
+            .paths
+            .iter()
+            .filter_map(|p| p.last())
+            .collect::<std::collections::BTreeSet<_>>();
+        for (i, lane) in map.lanes().iter().enumerate() {
+            assert_eq!(lane.exit_gate.is_some(), ends.contains(&i));
+        }
+    }
     Ok(())
 }
 
@@ -110,12 +88,12 @@ fn free_front_keeps_cruise_and_rear_clears_on_exact_step() -> Result<(), String>
                     assert_eq!(pose.speed, speed);
                     let start: i32 = path
                         .iter()
-                        .take_while(|&&i| i != pose.link)
+                        .take_while(|&&i| i != pose.lane)
                         .map(|&i| net.links[i].length)
                         .sum();
                     assert_eq!(rear, start + pose.front - length(truck));
                 }
-                if road.arrived == 1 {
+                if road.traffic.arrived() == 1 {
                     break;
                 }
             }
@@ -155,22 +133,22 @@ fn congested_turns_protect_rears_and_drain_every_path() -> Result<(), String> {
                     c.offmap + poses.iter().filter(|p| p.speed == 0).count()
                 );
                 for &p in &poses {
-                    let i = p.slot as usize;
+                    let i = p.vehicle as usize;
                     let truck = batch[i].truck;
-                    let path = &net.paths[net.route(p.slot)];
+                    let path = &net.paths[net.route(p.vehicle)];
                     let leg = path
                         .iter()
-                        .position(|&l| l == p.link)
+                        .position(|&l| l == p.lane)
                         .ok_or("Left assigned route")?;
-                    crossed[p.link] = true;
+                    crossed[p.lane] = true;
                     queued_upstream |= p.speed == 0 && leg + 1 < path.len();
                     assert!((0..=top_speed(truck)).contains(&p.speed));
                     if let Some(old) = previous[i] {
-                        let advance = if old.link == p.link {
+                        let advance = if old.lane == p.lane {
                             p.front - old.front
                         } else {
-                            assert!(leg > 0 && old.link == path[leg - 1]);
-                            p.front + net.links[old.link].length - old.front
+                            assert!(leg > 0 && old.lane == path[leg - 1]);
+                            p.front + net.links[old.lane].length - old.front
                         };
                         assert_eq!(advance, p.speed);
                         assert!(
@@ -178,31 +156,40 @@ fn congested_turns_protect_rears_and_drain_every_path() -> Result<(), String> {
                         );
                     }
                     previous[i] = Some(p);
-                    // The vehicle's front is on its next link. Its occupied
-                    // tail must still protect the previous lane across a fork.
-                    let clearance = p.front - length(truck) - GAP;
+                }
+                // Rebuild each lane from the poses. Consecutive vehicles keep
+                // their gap. A front already on its next link still protects
+                // the lane its rear occupies, across a fork as well.
+                let mut fronts = vec![Vec::new(); net.links.len()];
+                for p in &poses {
+                    fronts[p.lane].push((p.front, p.vehicle));
+                }
+                for lane in &mut fronts {
+                    lane.sort_unstable_by(|a, b| b.cmp(a));
+                    for pair in lane.windows(2) {
+                        let truck = batch[pair[0].1 as usize].truck;
+                        assert!(pair[1].0 <= pair[0].0 - length(truck) - GAP);
+                    }
+                }
+                for p in &poses {
+                    let clearance = p.front - length(batch[p.vehicle as usize].truck) - GAP;
+                    let path = &net.paths[net.route(p.vehicle)];
+                    let leg = path.iter().position(|&l| l == p.lane).ok_or("Off route")?;
                     if leg > 0 && clearance < 0 {
                         let source = path[leg - 1];
-                        if let Some(behind) = road.lanes[source].bodies.front() {
-                            assert!(behind.front <= net.links[source].length + clearance);
+                        if let Some(&(front, _)) = fronts[source].first() {
+                            assert!(front <= net.links[source].length + clearance);
                         }
                     }
                 }
-                for lane in &road.lanes {
-                    let mut limit = i32::MAX;
-                    for b in &lane.bodies {
-                        assert!(b.front <= limit);
-                        limit = b.clearance();
-                    }
-                }
             }
-            if road.arrived == batch.len() {
+            if road.traffic.arrived() == batch.len() {
                 break;
             }
         }
         assert!(queued_upstream);
         assert!(crossed.iter().all(|&seen| seen));
-        assert_eq!(road.arrived, batch.len());
+        assert_eq!(road.traffic.arrived(), batch.len());
     }
     Ok(())
 }
@@ -217,4 +204,59 @@ fn rejects_bad_source_order_and_sections_too_short_to_brake() -> Result<(), Stri
     net.links[0].length = 10_000;
     assert!(Road::new(&net, &[], true).is_err());
     Ok(())
+}
+
+/// Select by departure window, then opportunity time and stable slot,
+/// without reading arrivals. The selected case must reproduce in Toggle.
+#[test]
+#[ignore = "selection-only pilot over the westbound morning"]
+fn first_morning_opportunity() -> Result<(), String> {
+    let net = Network::new(true)?;
+    let [west, _] = crate::day::demand(1, &crate::day::networks()?)?;
+    let mut road = Road::new(&net, &west, true)?;
+    road.set_policy(Policy::Mixed);
+    let mut poses = Vec::new();
+    let mut events = Vec::new();
+    for second in 0..36_000 {
+        if second >= 14_400 {
+            let mut claimed = vec![false; net.links.len()];
+            for p in road
+                .traffic
+                .opportunities(u64::from(second) * 12, &|_| true)
+            {
+                if claimed[p.home] || claimed[p.away] {
+                    continue;
+                }
+                if p.vehicle.is_multiple_of(2) {
+                    claimed[p.home] = true;
+                    claimed[p.away] = true;
+                } else if west[p.vehicle as usize].second >= 14_400 {
+                    println!(
+                        "Selected west {} departed {} opportunity {}s",
+                        p.vehicle, west[p.vehicle as usize].second, second
+                    );
+                    assert_eq!(
+                        (p.vehicle, west[p.vehicle as usize].second, second),
+                        (11_753, 15_383, 16_077)
+                    );
+                    road.set_policy(Policy::Toggle(p.vehicle));
+                    poses.clear();
+                    events.clear();
+                    road.step(second, 0, &mut poses, &mut events)?;
+                    assert!(
+                        road.lane_changes()
+                            .iter()
+                            .any(|e| e.vehicle == p.vehicle && e.start)
+                    );
+                    return Ok(());
+                }
+            }
+        }
+        for sub in 0..12 {
+            poses.clear();
+            events.clear();
+            road.step(second, sub, &mut poses, &mut events)?;
+        }
+    }
+    Err("No qualifying westbound morning pass".into())
 }

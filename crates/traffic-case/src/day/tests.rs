@@ -175,7 +175,7 @@ fn follow_matches_unobserved_day_through_queues_transfers_and_exit() -> Test {
         ];
         if observe {
             for i in 0..2 {
-                roads[i].selected = Some(demand[i][slots[i]].slot);
+                roads[i].watch(demand[i][slots[i]].slot);
             }
         }
         Ok(roads)
@@ -202,11 +202,11 @@ fn follow_matches_unobserved_day_through_queues_transfers_and_exit() -> Test {
                     let Some(row) = a[i].decisions[sub] else {
                         continue;
                     };
-                    let observed = a[i].poses(sub).iter().find(|p| p.slot == row.slot);
+                    let observed = a[i].poses(sub).iter().find(|p| p.vehicle == row.vehicle);
                     assert_eq!(
                         row.after
                             .map(|(_, link, front, speed)| (link, front, speed)),
-                        observed.map(|p| (p.link, p.front, p.speed))
+                        observed.map(|p| (p.lane, p.front, p.speed))
                     );
                     if let (Some((_, _, front, speed)), Some((_, _, _, new)), Some(limit)) =
                         (row.before, row.after, row.limit)
@@ -275,7 +275,7 @@ fn follow_rejects_invalid_selection_missing_decisions_and_first_difference() -> 
     let mut a = Batch::default();
     let mut b = Batch::default();
     assert!(track.compare(&dir, 0, &a, &b).is_err());
-    a.decisions[0] = Some(follow::Decision::wait(0));
+    a.decisions[0] = Some(motion::waiting(0));
     b.decisions[0] = a.decisions[0];
     track.compare(&dir, 0, &a, &b)?;
     a.decisions[1] = a.decisions[0];
