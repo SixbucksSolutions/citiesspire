@@ -1,5 +1,10 @@
 //! Identities that a trip can name. Each is 16 bytes in memory and reads as
 //! its kind, an underscore and a lowercase UUID.
+//!
+//! Memory (#0145): the same ID as text takes 44 bytes plus its bookkeeping.
+//! The short form saves about 130 MiB on the Bay Bridge day, which is 231,000
+//! trips in each of two runs. It also stops a vehicle from being passed where
+//! a traveler belongs.
 use serde_core::{
     Deserialize, Deserializer, Serialize, Serializer,
     de::{Error, Visitor},

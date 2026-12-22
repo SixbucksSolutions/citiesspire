@@ -50,26 +50,20 @@ impl Scenario {
     }
 }
 
-/// Existing vehicles and travelers, sorted by ID. Copies share them.
+/// Existing vehicles, each with the number of its type, and travelers. They
+/// never change during a run, so copies of a batch share them.
 #[derive(Clone, Debug, Eq, PartialEq)]
 struct Registry {
-    vehicles: Arc<[(VehicleId, u32)]>,
-    travelers: Arc<[TravelerId]>,
+    vehicles: Arc<BTreeMap<VehicleId, u32>>,
+    travelers: Arc<BTreeSet<TravelerId>>,
 }
 
-impl Registry {
-    /// The number of the vehicle's type.
-    fn vehicle(&self, id: VehicleId) -> Option<u32> {
-        let found = self.vehicles.binary_search_by_key(&id, |v| v.0).ok()?;
-        Some(self.vehicles[found].1)
-    }
-
-    fn traveler(&self, id: TravelerId) -> bool {
-        self.travelers.binary_search(&id).is_ok()
-    }
-}
-
-/// Text that many trips repeat, stored once and named by number.
+/// A string table: text that many trips repeat is stored once and named by
+/// number. Look a number up with [`Names::text`].
+///
+/// Memory (#0145): every trip would otherwise hold its own copy of its source,
+/// origin, destination and vehicle type. This saves about 100 MiB on the Bay
+/// Bridge day, which is 231,000 trips in each of two runs.
 #[derive(Clone, Debug, Default)]
 struct Names {
     text: Vec<Arc<str>>,
@@ -131,7 +125,10 @@ impl Outcome {
     }
 }
 
-/// Most trips carry nobody or one person, who then needs no list.
+/// The travelers on a trip, in the order given. Read them with [`People::ids`].
+///
+/// Memory (#0145): most trips carry nobody or one person, who then needs no
+/// separate list. This saves about 13 MiB on the Bay Bridge day.
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 enum People {
     Nobody,
@@ -241,8 +238,13 @@ pub(crate) struct Ready {
 }
 
 /// The trips of a run and who uses them. Only the engine changes this state. A
-/// source key identifies a single trip for the lifetime of this value. Inside,
-/// a trip is its position in `records`.
+/// source key identifies a single trip for the lifetime of this value.
+///
+/// Inside, a trip goes by its position in `records`: the third trip delivered is
+/// 2 everywhere. `index` finds the position of a key, and `key` goes back.
+///
+/// Memory (#0145): a position is 4 bytes and a key is text. Holding keys in the
+/// list of due trips alone would add about 70 MiB on the Bay Bridge day.
 #[derive(Clone, Debug)]
 pub struct AdmissionBatch {
     /// The registry is kept apart, in a form that copies cheaply.
@@ -320,10 +322,9 @@ impl AdmissionBatch {
         let registry = Registry {
             vehicles: vehicles
                 .map(|(id, kind)| Ok((id, names.number(&kind)?)))
-                .collect::<Result<_, String>>()?,
-            travelers: std::mem::take(&mut scenario.travelers)
-                .into_iter()
-                .collect(),
+                .collect::<Result<BTreeMap<_, _>, String>>()?
+                .into(),
+            travelers: std::mem::take(&mut scenario.travelers).into(),
         };
         Ok(Self {
             scenario,
@@ -433,7 +434,7 @@ impl AdmissionBatch {
             return Some("invalid_vehicle_type");
         }
         if trip.vehicle_id.is_some_and(|id| {
-            let kind = self.registry.vehicle(id);
+            let kind = self.registry.vehicles.get(&id).copied();
             kind.is_none_or(|kind| self.names.text(kind) != trip.vehicle_type)
         }) {
             return Some("invalid_vehicle");
@@ -442,7 +443,7 @@ impl AdmissionBatch {
         if trip
             .traveler_ids
             .iter()
-            .any(|&id| !self.registry.traveler(id) || !seen.insert(id))
+            .any(|&id| !self.registry.travelers.contains(&id) || !seen.insert(id))
         {
             return Some("invalid_traveler");
         }
@@ -717,7 +718,7 @@ impl AdmissionBatch {
         let people = record.plan.travelers.ids();
         // Check the whole group before reserving anyone, including when the
         // requested entry cannot open until a later movement.
-        if (created.is_some() && self.registry.vehicle(vehicle).is_some())
+        if (created.is_some() && self.registry.vehicles.contains_key(&vehicle))
             || self.vehicles.contains_key(&vehicle)
             || people.iter().any(|p| self.travelers.contains_key(p))
         {
